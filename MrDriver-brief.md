@@ -95,6 +95,12 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   (Robin): a stand-in in its shape in code now; Walter, AD's three concepts start from it.
 - 2026-11-04: "have the SD find some free car driving sounds to use" (Robin): Gordon, SD's first task; his chat waits
   for a message typed on the PC.
+- 2026-11-04, the plan for most of the game (Robin): "a graphical update so it doesnt look so bland, square and boring.
+  It needs some roundness and ambience", "make stores and other places have a purpose. That you can buy stuff etc.",
+  "make a massive graphical update to cars so its not just a block", "create the shop where you can buy cars and
+  customize", "create some sort of menu where you can select car etc.", "Think through a good gameplay loop and add
+  it", "test properly". The draft list is `Game Developer\docs\plan-the-game.md`, waiting for his yes; then the work
+  runs without stopping.
 - 2026-11-04: the game is for Robin's brother in Norrköping, who loves driving and cars: missions, money, cars to buy
   and customize, houses to buy and start from (Robin's words above). "How can you improve the graphics? Right now its
   very blocky and plain": a second graphics pass by the Game Developer (mine): windows, gabled roofs, chimneys,
