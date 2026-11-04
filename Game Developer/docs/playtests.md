@@ -40,6 +40,16 @@ still look messy at places."
 | drives over the bridge instead of under it | the car took the bridge's height whenever it was inside the bridge's footprint, so the lower road lifted it onto the deck (and the first picture shows the car on its nose: the height jumped under it) | the car is on a bridge only when it drives onto it along the bridge's direction, and stays on it until it leaves the footprint; a bridge over a road is raised for 4.6 m of clearance; the deck has sides, an underside and railings, so it is seen from below | a thing with two levels needs a state (which level the car is on), not a lookup by position |
 | the roads still look messy | each kind of road sat at its own height and every street's pavement was 1.6 m wider than the street, so at a junction one road's pavement crossed the other road; the lane dashes ran through the junctions; parked cars stood in them | all drivable roads at one height with every pavement under them; no dashes, parked cars or street trees within 12 m of another road | things that meet at one height must share the height; a junction is nobody's road |
 
-## Round 4, _date_: _…_
+## Round 4, 2026-11-04: round 3's fixes (three pictures from his phone: Gredelbyleden, the roundabout, the bridge)
+
+**Robin's notes**: "Road still isnt cleaned up. And the bridge looks weird. Shouldnt it be a proper bridge with
+walls on the side?"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| the road still not cleaned up | the pavement was a wider ribbon under the road; at a bend its mitred corner points reached up to 2.5 times the width out, sampled the ground far away, and folded over the road in wedges (the roundabout worst, a ring of tight bends) | the roads are three strips side by side (pavement, road, pavement) that never overlap, each segment a plain quad, the corners filled with round fans; the mitre is gone | a wider ribbon under a narrower one on a slope always shows; strips side by side cannot |
+| the bridge looks weird, no walls on the side | thin dark railings and a dark underside | concrete side walls 1.1 m high, a concrete body, piers to the ground every 18 m | a bridge is read by its walls and piers, not by its road |
+
+## Round 5, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

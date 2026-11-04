@@ -15,16 +15,20 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   as flat polygons.
 - **The water**: a flat polygon (Three's `ShapeUtils.triangulateShape`, with holes) 0.15 m over its lowest shore;
   where the shore rises the paint on the ground carries the colour.
-- **The roads**: ribbons (`geom.ribbon`) of the road's width, cut every 8 m and **draped** on the ground (the
-  heights read on the same triangles the ground is drawn with, so the ground never shows through), paths 0.12 m
-  over it and every drivable road 0.17 m (one height for all, so no road's pavement crosses another road at a
-  junction; Robin, round 3: "the roads still look messy"), dark asphalt; paths sand. Streets and main roads get a
-  **pavement** 1.6 m wider on each side, light grey, 2 cm under the road, and **lane dashes** (3 m every 9 m, pale
-  yellow) when 6 m or wider, none within 8 m of another road. A **bridge** rides its deck from the simulation (flat
-  between its ends, humped for 4.6 m of clearance over a road under it), as a body 0.9 m thick with sides and an
-  underside and 1 m railings, so it is a bridge from below too; no pavement or dashes on it. Rails as 1.6 m
-  ribbons, on a deck where they bridge. The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin:
-  "hills feel too mild").
+- **The roads** (`addRoadStrips`; Robin, round 4: "Road still isnt cleaned up"): every drivable road is three
+  strips side by side, the road between a pavement on each side (1.6 m, light grey, 2 cm lower; none on service
+  roads or bridges), cut every 8 m and **draped** on the ground (the heights read on the same triangles the ground
+  is drawn with, so the ground never shows through), every drivable road 0.17 m over it (one height for all, so no
+  road crosses another at a junction), dark asphalt. Each piece is a plain quad with square ends; at every bend a
+  round fan on the outside of the turn fills the gap, for the road and for its pavement, so no corner point ever
+  reaches away from the road and no strip lies over another (the mitred ribbon did, and folded over the road on
+  slopes). Paths (0.12 m, sand) and rails (1.6 m, 0.1 m) are still mitred ribbons (`geom.ribbon`). **Lane dashes**
+  (3 m every 9 m, pale yellow) on streets 6 m or wider, none within 8 m of another road. A **bridge** rides its deck
+  from the simulation (flat between its ends, humped for 4.6 m of clearance over a road under it) with concrete
+  side walls 1.1 m high and 0.35 m thick, a concrete body 0.9 m deep with its underside, and a pier 1.3 m square
+  down to the ground on every other piece where the deck stands more than 2.5 m up (Robin, round 4: "a proper
+  bridge with walls on the side"). The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin: "hills
+  feel too mild").
 - **The buildings** (the second pass, Robin, 2026-11-04: "very blocky and plain"): a wall per edge of every ring,
   facing out (a hole's walls face in), from 1.5 m under the lowest corner's ground (so nothing floats on a slope) up
   to the building's height over it, in two parts: a 1.2 m foot that darkens to 70% at the ground, then the wall.

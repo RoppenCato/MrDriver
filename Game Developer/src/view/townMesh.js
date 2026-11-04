@@ -41,6 +41,8 @@ export const PALETTE = {
   pole: C(0x4a4f58),
   lamp: C(0xfff1c0),
   post: C(0x3a3f48),
+  concrete: C(0xb8b5ad),
+  pier: C(0xa3a098),
   barrier: { fence: C(0x9a9289), wall: C(0x8f8a84), hedge: C(0x4f8f3f) },
   cars: [0xf2f3f0, 0x2b2f36, 0x8d9299, 0x1f4e9c, 0xb8322a, 0xd9d2b4, 0x3a6b3a, 0x6b4a8a].map(C),
   carGlass: C(0x20262e),
@@ -300,6 +302,130 @@ function addRibbon(mb, line, width, yOff, color, hAt, deck = null) {
       mb.wall(b, c, 1.0, [dz, 0, -dx], rail);
       mb.wall(b, c, 1.0, [-dz, 0, dx], rail);
     }
+  }
+}
+
+/**
+ * A drivable road as strips side by side: the road between two pavements (none on a bridge), each segment a plain
+ * quad with square ends, and at every bend a round fan on the outside of the turn, so no strip ever lies over
+ * another and no corner point reaches away from the road (Robin, 2026-11-04, round 4: "Road still isnt cleaned
+ * up"). On a bridge the road rides its deck and gets concrete side walls, a body and piers to the ground.
+ */
+function addRoadStrips(mb, road, hAt, deck, yRoad, pave) {
+  const p = subdivide(road.p, 8);
+  const n = p.length / 2;
+  if (n < 2) return;
+  const half = road.w / 2;
+  const outer = half + 1.6;
+  const roadColor = road.k === 'path' ? PALETTE.path : PALETTE.road;
+  const yPave = yRoad - 0.02;
+  // The deck's height along the road, when it is a bridge.
+  let along = null;
+  if (deck) {
+    along = [0];
+    for (let i = 2; i < p.length; i += 2) along.push(along[along.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
+  }
+  const groundOrDeck = (i, x, z) => (deck ? deckHeight(deck, along[i]) : hAt(x, z));
+  const pt = (i, x, z, yOff) => [x, groundOrDeck(i, x, z) + yOff, z];
+  const dirs = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dx = p[2 * i + 2] - p[2 * i];
+    const dz = p[2 * i + 3] - p[2 * i + 1];
+    const l = Math.hypot(dx, dz) || 1;
+    dirs.push([dx / l, dz / l]);
+  }
+  // Each segment: the road quad and, beside it, the two pavement quads.
+  for (let i = 0; i < n - 1; i++) {
+    const [dx, dz] = dirs[i];
+    const nx = dz;
+    const nz = -dx; // the left side
+    const ax = p[2 * i];
+    const az = p[2 * i + 1];
+    const bx = p[2 * i + 2];
+    const bz = p[2 * i + 3];
+    const strip = (o0, o1, y, color) => {
+      mb.quad(pt(i, ax + nx * o1, az + nz * o1, y), pt(i, ax + nx * o0, az + nz * o0, y), pt(i + 1, bx + nx * o0, bz + nz * o0, y), pt(i + 1, bx + nx * o1, bz + nz * o1, y), color);
+    };
+    strip(-half, half, yRoad, roadColor);
+    if (pave) {
+      strip(half, outer, yPave, PALETTE.pavement);
+      strip(-outer, -half, yPave, PALETTE.pavement);
+    }
+    if (deck) addBridgePiece(mb, i, ax, az, bx, bz, nx, nz, half, pt, hAt, groundOrDeck);
+  }
+  // Each bend: a fan on the outside of the turn, for the road and for its pavement.
+  for (let i = 1; i < n - 1; i++) {
+    const [ix, iz] = dirs[i - 1];
+    const [ox, oz] = dirs[i];
+    const cross = ix * oz - iz * ox;
+    const dot = Math.max(-1, Math.min(1, ix * ox + iz * oz));
+    const turn = Math.acos(dot);
+    if (turn < 0.1) continue;
+    const side = cross > 0 ? 1 : -1; // the outside of the turn: left for a right turn in this frame
+    const cx = p[2 * i];
+    const cz = p[2 * i + 1];
+    const a0 = Math.atan2(iz * side, ix * side); // the incoming perpendicular, outer side
+    const a1 = Math.atan2(oz * side, ox * side);
+    let sweep = a1 - a0;
+    while (sweep > Math.PI) sweep -= 2 * Math.PI;
+    while (sweep < -Math.PI) sweep += 2 * Math.PI;
+    const steps = Math.max(1, Math.ceil(Math.abs(sweep) / 0.35));
+    for (let k = 0; k < steps; k++) {
+      const t0 = a0 + (sweep * k) / steps;
+      const t1 = a0 + (sweep * (k + 1)) / steps;
+      const q = (r, t) => [cx + Math.cos(t) * r, cz + Math.sin(t) * r];
+      const [x0, z0] = q(half, t0);
+      const [x1, z1] = q(half, t1);
+      mb.tri(pt(i, cx, cz, yRoad), pt(i, x0, z0, yRoad), pt(i, x1, z1, yRoad), UP, roadColor);
+      if (pave) {
+        const [ox0, oz0] = q(outer, t0);
+        const [ox1, oz1] = q(outer, t1);
+        mb.quad(pt(i, x0, z0, yPave), pt(i, ox0, oz0, yPave), pt(i, ox1, oz1, yPave), pt(i, x1, z1, yPave), PALETTE.pavement);
+      }
+    }
+  }
+}
+
+/** One segment of a bridge: concrete walls on both sides, the body under the deck, a pier to the ground now and then. */
+function addBridgePiece(mb, i, ax, az, bx, bz, nx, nz, half, pt, hAt, groundOrDeck) {
+  const wallH = 1.1;
+  const thick = 0.35;
+  const body = 0.9;
+  const concrete = PALETTE.concrete;
+  for (const s of [1, -1]) {
+    const o0 = half * s;
+    const o1 = (half + thick) * s;
+    const a0 = pt(i, ax + nx * o0, az + nz * o0, 0);
+    const b0 = pt(i + 1, bx + nx * o0, bz + nz * o0, 0);
+    const a1 = pt(i, ax + nx * o1, az + nz * o1, 0);
+    const b1 = pt(i + 1, bx + nx * o1, bz + nz * o1, 0);
+    const dx = b0[0] - a0[0];
+    const dz = b0[2] - a0[2];
+    const out = [nx * s, 0, nz * s];
+    const inn = [-nx * s, 0, -nz * s];
+    // The wall: its outer face from the body's bottom up to the top, its inner face from the deck, its top.
+    mb.wall([a1[0], a1[1] - body, a1[2]], [b1[0], b1[1] - body, b1[2]], body + wallH, out, concrete);
+    mb.wall(a0, b0, wallH, inn, concrete);
+    const top = (q) => [q[0], q[1] + wallH, q[2]];
+    mb.quad(top(a0), top(a1), top(b1), top(b0), concrete);
+    void dx;
+    void dz;
+  }
+  // The body's underside.
+  const lo = (q) => [q[0], q[1] - body, q[2]];
+  const aL = pt(i, ax + nx * (half + thick), az + nz * (half + thick), 0);
+  const aR = pt(i, ax - nx * (half + thick), az - nz * (half + thick), 0);
+  const bL = pt(i + 1, bx + nx * (half + thick), bz + nz * (half + thick), 0);
+  const bR = pt(i + 1, bx - nx * (half + thick), bz - nz * (half + thick), 0);
+  mb.tri(lo(aL), lo(aR), lo(bR), [0, -1, 0], scaled(concrete, 0.8));
+  mb.tri(lo(aL), lo(bR), lo(bL), [0, -1, 0], scaled(concrete, 0.8));
+  // A pier where the deck stands more than 2.5 m over the ground, on every other segment (about every 16 m).
+  if (i % 2 === 0) {
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    const deckY = groundOrDeck(i, mx, mz);
+    const ground = hAt(mx, mz);
+    if (deckY - body - ground > 2.5) mb.box(mx, ground - 0.3, mz, 1.3, deckY - body - ground + 0.3, 1.3, PALETTE.pier, Math.atan2(nx, -nz));
   }
 }
 
@@ -773,8 +899,9 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
   for (const r of town.roads) {
     const y = Y[r.k] ?? 0.17;
     const deck = deckOf(r);
-    if (!deck && (r.k === 'street' || r.k === 'major')) addRibbon(roads, r.p, r.w + 3.2, y - 0.02, PALETTE.pavement, hAt);
-    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, deck);
+    const pave = !deck && (r.k === 'street' || r.k === 'major');
+    if (r.k === 'path' && !deck) addRibbon(roads, r.p, r.w, y, PALETTE.path, hAt);
+    else addRoadStrips(roads, r, hAt, deck, y, pave);
     if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !deck) addLaneDashes(roads, r, y + 0.01, PALETTE.lane, hAt, index);
     stats.roads++;
   }
