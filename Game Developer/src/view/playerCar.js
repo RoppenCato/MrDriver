@@ -7,6 +7,7 @@ import { createCarModel } from './car/build.js';
 export function createPlayerCar(env) {
   const group = new THREE.Group();
   let model = null;
+  let air = null; // the body's height and its vertical speed, for jumps over crests
   let night = 0;
   // Headlights at night: one spot light ahead of the car (no shadow, cheap).
   const beam = new THREE.SpotLight(0xfff1cf, 0, 60, 0.55, 0.6, 1.2);
@@ -43,9 +44,12 @@ export function createPlayerCar(env) {
       model.setDirt(dirt);
       model.setCondition(condition);
     },
-    /** Moves the car to its place; `heightAt(x, z)` gives the ground so it sits and tilts on hills. */
+    /**
+     * Moves the car to its place; `heightAt(x, z)` gives the ground so it sits and tilts on hills. Over a crest at
+     * speed it leaves the ground and lands with a bounce (step 15); returns how hard it landed (m/s), or 0.
+     */
     update(car, dt, heightAt = () => 0) {
-      if (!model) return;
+      if (!model) return 0;
       const sh = model.model.shape;
       const fx = Math.sin(car.heading);
       const fz = -Math.cos(car.heading);
@@ -58,14 +62,51 @@ export function createPlayerCar(env) {
       const behind = heightAt(car.x - fx * half, car.z - fz * half);
       const right = heightAt(car.x + rx * side, car.z + rz * side);
       const left = heightAt(car.x - rx * side, car.z - rz * side);
-      group.position.set(car.x, Math.max(y, (ahead + behind) / 2), car.z);
-      const pitch = Math.atan2(ahead - behind, sh.wb);
+      const ground = Math.max(y, (ahead + behind) / 2);
+      // The body's own height: it follows the ground up, but the ground falling away faster than gravity lets the car
+      // fall is a jump. A long step (a test's leap, a pause) just puts it down.
+      let landed = 0;
+      if (!air || dt > 0.08 || dt <= 0 || Math.abs(air.y - ground) > 6) {
+        air = { y: ground, vy: 0, flying: false, pitch: 0 };
+      } else {
+        const g = 9.81 * 1.25;
+        const vy = air.vy - g * dt;
+        const ny = air.y + vy * dt;
+        if (ny <= ground) {
+          if (air.flying && -vy > 2.2) {
+            landed = -vy;
+            air.vy = -vy * 0.18; // a little bounce
+            air.y = ground + 0.001;
+            air.flying = air.vy > 0.3;
+            air.squash = Math.min(0.14, landed * 0.025);
+          } else {
+            air.vy = Math.max(0, (ground - air.y) / dt);
+            air.y = ground;
+            air.flying = false;
+          }
+        } else {
+          air.vy = vy;
+          air.y = ny;
+          air.flying = ny > ground + 0.05;
+        }
+      }
+      air.squash = Math.max(0, (air.squash || 0) - dt * 0.6);
+      group.position.set(car.x, air.y - air.squash, car.z);
+      let pitch = Math.atan2(ahead - behind, sh.wb);
+      // In the air the nose keeps its angle, dipping slowly.
+      if (air.flying) pitch = air.pitch = (air.pitch || pitch) * 0.98 - dt * 0.15;
+      else air.pitch = pitch;
       const roll = Math.atan2(right - left, side * 2);
       // The body leans a little out of a fast corner and shivers on a hit.
       const lean = (car.drift || 0) * 0.25 + car.steer * Math.min(1, Math.abs(car.speed) / 25) * 0.035;
       group.rotation.set(pitch, -car.heading, roll + lean, 'YXZ');
       model.roll(car.speed, car.steer, dt);
       model.group.children[0].rotation.z = car.crash * 0.06 * Math.sin(performance.now() * 0.05);
+      return landed;
+    },
+    /** True while the car is in the air. */
+    get flying() {
+      return !!(air && air.flying);
     },
   };
   return api;

@@ -60,6 +60,26 @@ export function createStatus(root) {
       setTimeout(() => t.classList.add('out'), ms - 400);
       setTimeout(() => t.remove(), ms);
     },
+    /** The big moment (a level up): a banner in the middle that grows in, with confetti, gone after two seconds. */
+    celebrate(title, sub) {
+      const c = document.createElement('div');
+      c.className = 'celebrate';
+      c.innerHTML = `<div class="cb"><b></b><small></small></div>`;
+      c.querySelector('b').textContent = title;
+      c.querySelector('small').textContent = sub;
+      const bits = ['🎉', '⭐', '✨', '🎊', '💰'];
+      for (let i = 0; i < 18; i++) {
+        const s = document.createElement('span');
+        s.className = 'confetti';
+        s.textContent = bits[i % bits.length];
+        s.style.left = `${5 + Math.random() * 90}%`;
+        s.style.animationDelay = `${Math.random() * 0.5}s`;
+        s.style.fontSize = `${16 + Math.random() * 16}px`;
+        c.appendChild(s);
+      }
+      el.appendChild(c);
+      setTimeout(() => c.remove(), 2600);
+    },
     /** The rules' events as pops and toasts. */
     events(events) {
       for (const e of events) {

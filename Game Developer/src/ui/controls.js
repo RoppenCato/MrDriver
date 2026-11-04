@@ -44,11 +44,22 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     }
   }
 
+  // The handbrake (step 15): two quick taps on BRAKE pull it for a moment and keep the speed you had.
+  let lastBrake = null;
+  let handbrakeUntil = 0;
   function pedalDown(zone) {
     if (zone === 'gas') setNotch(notch + 1);
     if (zone === 'brake') {
-      setNotch(notch - 1);
-      brakeHeldSince = now();
+      const t = now();
+      if (lastBrake && t - lastBrake.at < 300) {
+        setNotch(lastBrake.notch);
+        handbrakeUntil = t + 650;
+        lastBrake = null;
+      } else {
+        lastBrake = { at: t, notch };
+        setNotch(notch - 1);
+      }
+      brakeHeldSince = t;
     }
   }
 
@@ -140,7 +151,8 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     }
     for (const z of ZONES) zoneEls[z].classList.toggle('on', on[z]);
     const kmh = notch < 0 ? REVERSE_KMH : NOTCHES[notch];
-    return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping };
+    const handbrake = now() < handbrakeUntil || keys.has('KeyX') || keys.has('ShiftLeft');
+    return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping, handbrake };
   }
 
   return {

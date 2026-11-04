@@ -144,7 +144,7 @@ export function buildWorld(town, { terrainScale } = {}) {
    */
   function addSolid(outer, holes, tag, gaps = false) {
     const box = bbox(outer);
-    const block = { p: outer, i: holes || [], walls: [], tag };
+    const block = { p: outer, i: holes || [], walls: [], tag, top: null };
     blocks.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, block);
     const rings = [{ p: outer, hole: false }];
     for (const h of holes || []) rings.push({ p: h, hole: true });
@@ -176,6 +176,7 @@ export function buildWorld(town, { terrainScale } = {}) {
         }
       }
     }
+    return block;
   }
 
   /** An open line (a rail, a fence) as walls that push the car away whichever side it comes from. */
@@ -196,7 +197,11 @@ export function buildWorld(town, { terrainScale } = {}) {
   const roofs = new Grid(24);
   town.buildings.forEach((b, bi) => {
     if (!b.o) {
-      addSolid(b.p, b.i, `building ${bi}`);
+      const blk = addSolid(b.p, b.i, `building ${bi}`);
+      // Its roof's height, for the camera to keep out of it (`solidAt`).
+      let base = Infinity;
+      for (let i = 0; i < b.p.length; i += 2) base = Math.min(base, groundAt(b.p[i], b.p[i + 1]));
+      blk.top = base + b.h + 1;
       return;
     }
     const box = bbox(b.p);
@@ -205,6 +210,18 @@ export function buildWorld(town, { terrainScale } = {}) {
     roofs.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, { p: b.p, box, under: base + b.o, top: base + b.h });
   });
   const roofScratch = [];
+  const solidScratch = [];
+  /** The top of the building at (x, z) (its roof and a little), or null where there is none. */
+  function solidAt(x, z) {
+    for (const blk of blocks.query(x, z, 0, solidScratch)) {
+      if (blk.top === null || blk.top === undefined) continue;
+      if (!pointInRing(x, z, blk.p)) continue;
+      let inHole = false;
+      for (const h of blk.i) if (pointInRing(x, z, h)) inHole = true;
+      if (!inHole) return blk.top;
+    }
+    return null;
+  }
   /** The open roof over (x, z): { under, top } heights, or null. */
   function ceilingAt(x, z) {
     for (const r of roofs.query(x, z, 0, roofScratch)) {
@@ -458,6 +475,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     bridgeAt,
     collide,
     ceilingAt,
+    solidAt,
     landmarkNear,
     counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, parked: parked.length, bridges: town.roads.filter((r) => r.b).length },
   };

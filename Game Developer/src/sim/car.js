@@ -59,6 +59,7 @@ export function normalizeInput(input = {}) {
     brake: clamp(Number(input.brake) || 0, 0, 1),
     cruise: null,
     stop: !!input.stop,
+    handbrake: !!input.handbrake,
   };
   if (input.cruise !== undefined && input.cruise !== null && Number.isFinite(Number(input.cruise))) out.cruise = Number(input.cruise);
   return out;
@@ -155,16 +156,20 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
 
   // Turning: a bicycle model. The wheels' angle shrinks with speed so the car does not spin at 90 km/h.
   const angle = steer * lerp(P.steerMax, P.steerMin, Math.min(1, Math.abs(speed) / P.maxSpeed));
-  const yawRate = (speed / P.wheelbase) * Math.tan(angle);
+  // The handbrake (step 15, a double tap on BRAKE): the rear wheels lock, the tail comes round, the car turns
+  // tighter and slides, and loses speed while it does.
+  const hb = input.handbrake && Math.abs(speed) > 3;
+  const yawRate = (speed / P.wheelbase) * Math.tan(angle) * (hb ? 1.6 : 1);
+  if (hb) speed = toward(speed, 0, (2 + Math.abs(speed) * 0.35) * dt);
   heading += yawRate * dt;
   if (heading > Math.PI) heading -= 2 * Math.PI;
   if (heading < -Math.PI) heading += 2 * Math.PI;
   // The tail slides a little in a fast corner: the car points further round than it travels, and the grip pulls
   // the two together again (Robin, 2026-11-04: "make it feel nicer and more interesting").
   const fast = Math.min(1, Math.abs(speed) / P.maxSpeed);
-  drift += yawRate * dt * P.driftGain * fast * fast;
-  drift = toward(drift, 0, P.grip * dt * Math.abs(drift) + 0.02 * dt);
-  drift = clamp(drift, -P.driftMax, P.driftMax);
+  drift += yawRate * dt * (hb ? 1.4 : P.driftGain * fast * fast);
+  drift = toward(drift, 0, (hb ? P.grip * 0.12 : P.grip) * dt * Math.abs(drift) + 0.02 * dt);
+  drift = clamp(drift, -(hb ? 0.9 : P.driftMax), hb ? 0.9 : P.driftMax);
 
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);

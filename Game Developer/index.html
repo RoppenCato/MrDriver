@@ -1411,6 +1411,67 @@
         transform: scale(0.92);
         background: rgba(255, 210, 80, 0.6);
       }
+      /* The level-up moment (step 15). */
+      #wallet .celebrate {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      #wallet .celebrate .cb {
+        position: absolute;
+        top: 34%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 16px 28px;
+        border-radius: 20px;
+        background: linear-gradient(135deg, #ffcf3f, #ff8a1f);
+        color: #2a1600;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+        animation: cbIn 2.4s ease-out both;
+      }
+      #wallet .celebrate .cb b {
+        font-size: 40px;
+        font-weight: 900;
+      }
+      #wallet .celebrate .cb small {
+        font-size: 14px;
+        font-weight: 700;
+      }
+      @keyframes cbIn {
+        0% {
+          transform: translate(-50%, -50%) scale(0.3);
+          opacity: 0;
+        }
+        14% {
+          transform: translate(-50%, -50%) scale(1.12);
+          opacity: 1;
+        }
+        22% {
+          transform: translate(-50%, -50%) scale(1);
+        }
+        85% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate(-50%, -60%) scale(1);
+          opacity: 0;
+        }
+      }
+      #wallet .celebrate .confetti {
+        position: absolute;
+        top: -30px;
+        animation: fall 2.2s linear both;
+      }
+      @keyframes fall {
+        to {
+          transform: translateY(70vh) rotate(540deg);
+          opacity: 0;
+        }
+      }
       #rescue {
         position: absolute;
         left: 50%;

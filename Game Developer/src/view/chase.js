@@ -11,7 +11,9 @@ export function createChase(camera) {
   let ready = false;
   let lean = 0;
 
-  function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null) {
+  let shakeAmp = 0;
+  let shakeT = 0;
+  function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null, solidAt = null) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
@@ -24,12 +26,38 @@ export function createChase(camera) {
     // Under a canopy (or a carport) the camera stays under its roof, never inside the slab.
     const roof = ceilingAt && ceilingAt(wx, wz);
     if (roof && want.y > roof.under - 0.4 && want.y < roof.top + 1.5) want.y = Math.max(carY + 1.6, roof.under - 0.4);
+    // A building between the car and the camera (backed up to a wall, a narrow yard): the camera comes in front of
+    // it, closer to the car and a little higher, never inside the house.
+    if (solidAt) {
+      const steps = 8;
+      for (let k = 1; k <= steps; k++) {
+        const f = k / steps;
+        const sx = car.x + (want.x - car.x) * f;
+        const sz = car.z + (want.z - car.z) * f;
+        const sy = carY + 1.2 + (want.y - carY - 1.2) * f;
+        const top = solidAt(sx, sz);
+        if (top !== null && sy < top) {
+          const keep = Math.max(0.25, (k - 1) / steps - 0.04);
+          want.set(car.x + (want.x - car.x) * keep, Math.max(carY + 2.6, carY + (want.y - carY) * keep + 1.2), car.z + (want.z - car.z) * keep);
+          // Close in fast: the camera never shows the inside of a wall for long.
+          pos.lerp(want, 1 - Math.exp(-dt * 14));
+          break;
+        }
+      }
+    }
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
     const lx = car.x + fx * (6 + sp * 6);
     const lz = car.z + fz * (6 + sp * 6);
     want.set(lx, heightAt(lx, lz) + 1.2, lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
+    // A shake on a bump, dying away fast.
+    if (shakeAmp > 0.001) {
+      shakeT += dt * 60;
+      camera.position.x += Math.sin(shakeT * 1.7) * shakeAmp;
+      camera.position.y += Math.sin(shakeT * 2.3 + 1) * shakeAmp * 0.7;
+      shakeAmp *= Math.exp(-dt * 7);
+    }
     camera.up.set(0, 1, 0);
     camera.lookAt(look);
     // A lean into the corner, and a wider lens with speed.
@@ -47,9 +75,13 @@ export function createChase(camera) {
 
   return {
     update,
-    reset(car, portrait, heightAt, ceilingAt = null) {
+    /** A shake of `amount` metres (a bump: 0.05 to 0.3). */
+    shake(amount) {
+      shakeAmp = Math.max(shakeAmp, amount);
+    },
+    reset(car, portrait, heightAt, ceilingAt = null, solidAt = null) {
       ready = false;
-      update(car, 0.016, portrait, heightAt, ceilingAt);
+      update(car, 0.016, portrait, heightAt, ceilingAt, solidAt);
     },
   };
 }

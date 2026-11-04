@@ -137,3 +137,25 @@ describe('the car', () => {
     }
   });
 });
+
+describe('the handbrake (step 15)', () => {
+  it('swings the tail out and tightens the turn, losing speed', async () => {
+    const { newCar: nc, stepCar: sc, CAR: P } = await import('../src/sim/car.js');
+    const go = (handbrake) => {
+      let car = { ...nc({ x: 0, z: 0, heading: 0 }), speed: 20 };
+      let maxDrift = 0;
+      const h0 = car.heading;
+      for (let i = 0; i < 40; i++) {
+        car = sc(car, { steer: 1, cruise: 20, handbrake }, 1 / 60, null, P);
+        maxDrift = Math.max(maxDrift, Math.abs(car.drift));
+      }
+      return { drift: maxDrift, turned: Math.abs(car.heading - h0), speed: car.speed };
+    };
+    const plain = go(false);
+    const slide = go(true);
+    console.log(`  in 2/3 s at 72 km/h, full lock: drift ${plain.drift.toFixed(2)} → ${slide.drift.toFixed(2)}, turned ${plain.turned.toFixed(2)} → ${slide.turned.toFixed(2)} rad, speed ${plain.speed.toFixed(1)} → ${slide.speed.toFixed(1)} m/s`);
+    expect(slide.drift).toBeGreaterThan(plain.drift * 1.5);
+    expect(slide.turned).toBeGreaterThan(plain.turned);
+    expect(slide.speed).toBeLessThan(plain.speed);
+  });
+});

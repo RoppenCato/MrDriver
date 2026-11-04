@@ -82,6 +82,13 @@ and its meshes, and runs the loop.
   painted by the instance), the people as one instanced figure (shirt by the instance, a bob as they walk), moved
   every frame in steps of at most 1/30 s. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
+- **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or left
+  Shift on a keyboard): the tail swings out, the turn tightens, the car slides and slows (`sim\car.js`). A slide
+  lays black tyre marks from the rear wheels (a ring of 700 pieces) and puffs smoke (`src\view\fx.js`); a bump
+  throws sparks off the front and shakes the camera; over a crest at speed the car leaves the ground and lands with
+  a little bounce, a squash, a thump and a shake (`src\view\playerCar.js`). A level up: a big banner grows in the
+  middle with confetti and a fanfare. The camera never stays inside a building: a house between the car and the
+  camera brings it in closer and a little higher (`world.solidAt`).
 - **The start screen** (step 10, `#menu`): the title, a big green "Kör i Norrköping" (the save's town; "Fortsätt
   köra" once a town is loaded), "Dina bilar", "Inställningar", the towns to pick from (free to change here; the train
   costs a ticket on the road), the log button, the map credit.

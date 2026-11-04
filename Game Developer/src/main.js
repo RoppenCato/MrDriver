@@ -39,6 +39,7 @@ import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
+import { createFx } from './view/fx.js';
 import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 
@@ -197,6 +198,8 @@ doorHandlers.dealer = (p) => {
 
 // Life in the streets (step 13): the traffic and the people, drawn instanced.
 const streetLife = createStreetLife(view.scene);
+// The juice (step 15): tyre marks, smoke, sparks.
+const fx = createFx(view.scene);
 
 // The houses (step 11): the estate agent's list.
 const houseList = createHouseList({
@@ -238,7 +241,10 @@ session.on((events, s) => {
   for (const e of events) {
     if (e.t === 'earned' && e.amount > 0) sound.ui('cash');
     else if (e.t === 'paid' && e.amount > 0) sound.ui('buy');
-    else if (e.t === 'levelUp') setTimeout(() => sound.ui('level'), 350);
+    else if (e.t === 'levelUp') {
+      setTimeout(() => sound.ui('level'), 350);
+      status.celebrate(`Nivå ${e.level}!`, 'Nya bilar och bättre jobb väntar');
+    }
     else if (e.t === 'refused') sound.ui('error');
   }
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
@@ -301,6 +307,8 @@ const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
 // The open roof over a point (a canopy), for the camera to keep under.
 const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
+// The top of a building at a point, for the camera to keep out of it.
+const solidAt = (x, z) => (state.world ? state.world.solidAt(x, z) : null);
 
 async function boot() {
   if (flags.look && /^[a-z0-9-]+$/.test(flags.look)) {
@@ -391,6 +399,7 @@ async function startTown(id, { at = null } = {}) {
     },
   };
   streetLife.clear();
+  fx.clear();
   jobs.cancel(true);
   state.leftPlace = null;
   state.inPlace = null;
@@ -406,7 +415,7 @@ async function startTown(id, { at = null } = {}) {
   session.checkDay();
   syncCar();
   status.show(session.state, session.car);
-  chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
   state.shown = updateTiles(state.tiles, state.car.x, state.car.z, view.drawDistance());
@@ -520,7 +529,7 @@ function endTestDrive() {
   if (p) {
     state.car = { ...state.car, x: p.sx, z: p.sz, heading: p.heading, speed: 0, steer: 0, deck: null };
     state.leftPlace = p;
-    chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
   }
   controls.setNotch(0);
   openShop('dealer');
@@ -777,7 +786,7 @@ function rescue() {
   state.stuckFor = 0;
   state.offFor = 0;
   controls.setNotch(0);
-  chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
   rescueBtn.hidden = true;
   return true;
 }
@@ -860,6 +869,14 @@ function step(input) {
   if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
     state.lastCrash = state.time;
     sound.crash(state.car.crash);
+    // Sparks off the front (or the back, reversing), and the camera shakes with the bump.
+    const c = state.car;
+    const dir = c.speed >= 0 && before.speed >= 0 ? 1 : -1;
+    const fx0 = Math.sin(c.heading) * dir;
+    const fz0 = -Math.cos(c.heading) * dir;
+    const half = driving.entry.shape.L / 2;
+    fx.sparks(c.x + fx0 * half, heightAt(c.x, c.z) + 0.5, c.z + fz0 * half, -fx0, -fz0, c.crash);
+    chase.shake(Math.min(0.3, 0.05 + c.crash * 0.3));
     jobs.hit();
     if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
   }
@@ -887,6 +904,29 @@ function updateDay(dt) {
   sound.setDay(light.night < 0.5);
 }
 
+/** The juice each frame: marks and smoke in a slide, a thump and a shake on a hard landing. */
+function updateFx(dt, landed) {
+  const car = state.car;
+  const sh = driving.entry.shape;
+  const fx0 = Math.sin(car.heading);
+  const fz0 = -Math.cos(car.heading);
+  const rx = Math.cos(car.heading);
+  const rz = Math.sin(car.heading);
+  const back = sh.wb / 2;
+  const side = sh.W / 2 - 0.2;
+  const wheels = [-1, 1].map((s) => {
+    const x = car.x - fx0 * back + rx * side * s;
+    const z = car.z - fz0 * back + rz * side * s;
+    return [x, heightAt(x, z), z];
+  });
+  const slide = carMesh.flying || Math.abs(car.speed) < 5 ? 0 : Math.max(0, Math.min(1, (Math.abs(car.drift || 0) - 0.08) * 4));
+  fx.update(dt, wheels, slide);
+  if (landed > 3) {
+    chase.shake(Math.min(0.25, landed * 0.04));
+    sound.crash(Math.min(0.45, landed * 0.07));
+  }
+}
+
 function update(dt) {
   updateDay(dt);
   state.tick += dt;
@@ -908,8 +948,9 @@ function update(dt) {
   jobs.update(dt);
   updatePlaces(dt);
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
-  carMesh.update(state.car, dt, heightAt);
-  chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt);
+  const landed = carMesh.update(state.car, dt, heightAt);
+  updateFx(dt, landed);
+  chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt, solidAt);
   view.followLight(state.car.x, state.car.z);
   state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(state.car, state.world, frames(), controls.notch());
@@ -1125,7 +1166,7 @@ window.dev = {
     if (!state.car) throw new Error('no town loaded');
     state.car = { ...state.car, x, z, heading, speed: 0, steer: 0, deck: null };
     controls.setNotch(0);
-    chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
     update(0);
     view.render();
     return { ...state.car };
