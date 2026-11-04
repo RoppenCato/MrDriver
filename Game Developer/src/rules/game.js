@@ -165,15 +165,7 @@ export function apply(state, action, ctx = {}) {
     }
     case 'buyPart': {
       const { kind, value } = action;
-      let price;
-      if (kind === 'rim') price = RIMS.includes(value) ? PART_PRICES.rim[value] : null;
-      else if (kind === 'spoiler') price = SPOILERS.includes(value) ? PART_PRICES.spoiler[value] : null;
-      else if (kind === 'lower' || kind === 'tint') price = Number.isInteger(value) && value >= 0 && value <= 3 ? PART_PRICES[kind][value] : null;
-      else if (kind === 'stripes') price = PART_PRICES.stripes;
-      else if (kind === 'roofbox') price = value ? PART_PRICES.roofbox : 0;
-      else if (kind === 'plate') price = /^[A-ZÅÄÖ0-9 ]{2,7}$/.test(String(value || '')) ? PART_PRICES.plate : null;
-      else if (kind === 'paint') price = value && PART_PRICES.paint[value.finish] ? PART_PRICES.paint[value.finish] : null;
-      else if (kind === 'rimColor') price = PART_PRICES.rimColor;
+      const price = partPrice(kind, value);
       if (price === null || price === undefined) return refuse(state, 'Den delen finns inte');
       if (s.money < price) return refuse(state, `Det kostar ${kr(price)}`);
       pay(s, price, ev, `part:${kind}`);
@@ -188,10 +180,9 @@ export function apply(state, action, ctx = {}) {
     case 'upgrade': {
       const part = action.part;
       if (!PERF_PRICES[part]) return refuse(state, 'Den delen finns inte');
-      const next = (car.perf[part] || 0) + 1;
+      const { next, price, need } = upgradePrice(state, part);
       if (next > 3) return refuse(state, 'Redan bästa nivån');
-      if (s.level < PERF_LEVEL_NEEDED[next]) return refuse(state, `Kräver nivå ${PERF_LEVEL_NEEDED[next]}`);
-      const price = Math.round((PERF_PRICES[part][next] * f) / 100) * 100;
+      if (s.level < need) return refuse(state, `Kräver nivå ${need}`);
       if (s.money < price) return refuse(state, `Det kostar ${kr(price)}`);
       pay(s, price, ev, `upgrade:${part}`);
       car.perf[part] = next;
@@ -306,7 +297,8 @@ export function apply(state, action, ctx = {}) {
     }
     case 'travel': {
       if (action.town === s.town) return refuse(state, 'Du är redan här');
-      const ticket = PRICES.train;
+      // `free`: the start screen's choice of town; the train costs a ticket.
+      const ticket = action.free ? 0 : PRICES.train;
       if (s.money < ticket) return refuse(state, `Tåget kostar ${kr(ticket)}`);
       pay(s, ticket, ev, 'train');
       s.town = action.town;
@@ -323,6 +315,28 @@ export function apply(state, action, ctx = {}) {
 }
 
 // ---- the save ----------------------------------------------------------------------------------------------------
+
+/** What a visual part costs (the same for every car), or null when there is no such part. Taking one off is free. */
+export function partPrice(kind, value) {
+  if (kind === 'rim') return RIMS.includes(value) ? PART_PRICES.rim[value] : null;
+  if (kind === 'spoiler') return SPOILERS.includes(value) ? PART_PRICES.spoiler[value] : null;
+  if (kind === 'lower' || kind === 'tint') return Number.isInteger(value) && value >= 0 && value <= 3 ? PART_PRICES[kind][value] : null;
+  if (kind === 'stripes') return value === null ? 0 : Number.isInteger(value) ? PART_PRICES.stripes : null;
+  if (kind === 'roofbox') return value ? PART_PRICES.roofbox : 0;
+  if (kind === 'plate') return /^[A-ZÅÄÖ0-9 ]{2,7}$/.test(String(value || '')) ? PART_PRICES.plate : null;
+  if (kind === 'paint') return value && Number.isInteger(value.color) && PART_PRICES.paint[value.finish] ? PART_PRICES.paint[value.finish] : null;
+  if (kind === 'rimColor') return Number.isInteger(value) ? PART_PRICES.rimColor : null;
+  return null;
+}
+
+/** The active car's next level of a performance part: { next (1..3, 4 when done), price, need (the driver's level) }. */
+export function upgradePrice(state, part) {
+  const car = activeCar(state);
+  const next = (car.perf[part] || 0) + 1;
+  if (next > 3) return { next, price: null, need: null };
+  const f = classFactor(CAR_BY_ID[car.model]);
+  return { next, price: Math.round((PERF_PRICES[part][next] * f) / 100) * 100, need: PERF_LEVEL_NEEDED[next] };
+}
 
 /**
  * What a service costs the active car now, for the shops' buttons (the same sums the actions charge): refuel (to

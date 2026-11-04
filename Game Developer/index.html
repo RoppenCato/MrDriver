@@ -451,10 +451,134 @@
       #logPanel button.close {
         background: rgba(255, 255, 255, 0.14);
       }
-      #status {
+      #menuStatus {
         min-height: 1.4em;
         margin: 20px 0 0;
         opacity: 0.9;
+      }
+      .startBtns {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(100%, 360px);
+      }
+      .startBtns button {
+        border: 0;
+        border-radius: 16px;
+        padding: 14px;
+        font: inherit;
+        font-weight: 800;
+        color: #fff;
+        background: rgba(255, 255, 255, 0.14);
+        cursor: pointer;
+      }
+      .startBtns .big {
+        padding: 20px;
+        font-size: 22px;
+        background: #22a35a;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      }
+      .row2 {
+        display: flex;
+        gap: 10px;
+      }
+      .row2 > * {
+        flex: 1;
+      }
+      #menu h3.pick {
+        margin: 26px 0 10px;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.7;
+      }
+      /* The pause menu and the settings (step 10). */
+      #pauseMenu .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      #pauseMenu .grid button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 18px 8px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 700;
+        font-size: 15px;
+      }
+      #pauseMenu .grid button span {
+        font-size: 28px;
+      }
+      #pauseMenu .grid button[data-k='resume'] {
+        background: #22a35a;
+      }
+      #settings .seg {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #settings .seg button {
+        flex: 1;
+        padding: 11px 8px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      #settings .seg button.on {
+        background: #2f8cff;
+      }
+      #settings .slider {
+        display: grid;
+        grid-template-columns: 120px 1fr;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 0;
+        font-size: 14px;
+      }
+      #settings .slider input {
+        width: 100%;
+        accent-color: #2f8cff;
+      }
+      #settings .note {
+        margin: 6px 0 0;
+        font-size: 12px;
+        opacity: 0.6;
+      }
+      #settings .row2 button,
+      #settings .doImport {
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.12);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      #settings .doImport {
+        width: 100%;
+        margin-top: 8px;
+        background: #2f8cff;
+      }
+      #settings .code {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 8px;
+        border-radius: 10px;
+        padding: 8px;
+        font: 12px/1.3 ui-monospace, monospace;
+        background: #0b1118;
+        color: #cfe3ff;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+      #settings .reset {
+        background: rgba(200, 60, 40, 0.5) !important;
+      }
+      #settings[hidden],
+      #pauseMenu[hidden] {
+        display: none;
       }
       .credit {
         position: absolute;
@@ -856,6 +980,371 @@
         font-size: 12px;
         flex: none;
       }
+      /* The shops (steps 9 and 10): over the showroom's turntable. */
+      #shop {
+        position: fixed;
+        inset: 0;
+        z-index: 18;
+        pointer-events: auto;
+        touch-action: none;
+        color: #fff;
+      }
+      #shop[hidden] {
+        display: none;
+      }
+      #shop button {
+        font: inherit;
+        color: #fff;
+        border: 0;
+        cursor: pointer;
+      }
+      #shop .top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+        background: linear-gradient(rgba(10, 14, 20, 0.8), rgba(10, 14, 20, 0));
+      }
+      #shop .top .back {
+        background: none;
+        font-weight: 700;
+        font-size: 16px;
+        padding: 6px 0;
+        width: 96px;
+        text-align: left;
+      }
+      #shop .top .title {
+        font-size: 16px;
+        text-align: center;
+      }
+      #shop .top .money {
+        width: 96px;
+        text-align: right;
+        font-weight: 800;
+        color: #ffd34d;
+      }
+      #shop .head {
+        position: absolute;
+        top: calc(max(10px, env(safe-area-inset-top)) + 46px);
+        left: 8px;
+        right: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      #shop .head .name {
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      }
+      #shop .head .name b {
+        font-size: 20px;
+      }
+      #shop .head .name small {
+        opacity: 0.8;
+      }
+      #shop .head > button {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.14);
+        font-size: 28px;
+        line-height: 1;
+      }
+      #shop .head.single > button {
+        visibility: hidden;
+      }
+      #shop .panel {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        max-height: 56vh;
+        overflow-y: auto;
+        padding: 12px 14px max(14px, env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+        background: rgba(14, 20, 28, 0.94);
+        touch-action: pan-y;
+      }
+      #shop .price {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      #shop .price b {
+        font-size: 24px;
+        color: #ffd34d;
+      }
+      #shop .price span {
+        opacity: 0.7;
+      }
+      #shop .stat {
+        display: grid;
+        grid-template-columns: 96px 1fr 64px;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        margin: 5px 0;
+      }
+      #shop .stat i {
+        position: relative;
+        height: 8px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      #shop .stat em {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        border-radius: 4px;
+        background: #4fa3ff;
+      }
+      #shop .stat em.next {
+        background: rgba(142, 240, 168, 0.55);
+      }
+      #shop .stat small {
+        text-align: right;
+        opacity: 0.75;
+      }
+      #shop .btns {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      #shop .btns button {
+        flex: 1;
+        padding: 14px 10px;
+        border-radius: 14px;
+        background: #2f8cff;
+        font-weight: 800;
+        font-size: 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #shop .btns button small {
+        font-weight: 600;
+        opacity: 0.85;
+        font-size: 12px;
+      }
+      #shop .btns .drive,
+      #shop .btns .alt {
+        background: rgba(255, 255, 255, 0.14);
+      }
+      #shop button:disabled {
+        opacity: 0.45;
+      }
+      #shop .link {
+        background: none;
+        margin-top: 10px;
+        opacity: 0.75;
+        font-size: 14px;
+      }
+      #shop .sells {
+        margin-top: 6px;
+      }
+      #shop .sellrow {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        font-size: 14px;
+      }
+      #shop .sellrow button {
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        font-weight: 700;
+      }
+      #shop .tabs {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        margin-bottom: 10px;
+        scrollbar-width: none;
+      }
+      #shop .tabs button {
+        flex: none;
+        padding: 9px 14px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 700;
+        font-size: 14px;
+      }
+      #shop .tabs button.on {
+        background: #2f8cff;
+      }
+      #shop h5 {
+        margin: 12px 0 6px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.65;
+      }
+      #shop .seg {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      #shop .seg button,
+      #shop .opts button {
+        flex: 1;
+        padding: 9px 6px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 700;
+        font-size: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      #shop .seg button small,
+      #shop .opts button small {
+        font-weight: 600;
+        font-size: 11px;
+        color: #ffd34d;
+      }
+      #shop .seg button.on,
+      #shop .opts button.on {
+        outline: 2px solid #4fa3ff;
+        background: rgba(79, 163, 255, 0.18);
+      }
+      #shop .opts {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      #shop .swatches {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 8px;
+      }
+      #shop .swatches.small {
+        grid-template-columns: repeat(6, 1fr);
+      }
+      #shop .swatches button {
+        aspect-ratio: 1;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        padding: 0;
+        font-size: 14px;
+      }
+      #shop .swatches button.on {
+        outline: 3px solid #fff;
+        outline-offset: 2px;
+      }
+      #shop .plate {
+        display: flex;
+        gap: 8px;
+      }
+      #shop .plate input {
+        flex: 1;
+        min-width: 0;
+        padding: 12px;
+        border-radius: 10px;
+        border: 3px solid #1d2b5c;
+        background: #f6f7f2;
+        color: #111;
+        font: 800 22px/1 ui-monospace, monospace;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        text-align: center;
+      }
+      #shop .plate button {
+        padding: 0 18px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.14);
+        font-weight: 800;
+      }
+      #shop .hint {
+        display: block;
+        margin-top: 6px;
+        opacity: 0.6;
+      }
+      #shop .perf {
+        margin-top: 10px;
+      }
+      #shop .prow {
+        display: grid;
+        grid-template-columns: 1fr auto 104px;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 0;
+        font-size: 15px;
+      }
+      #shop .pips i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin: 0 2px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+      }
+      #shop .pips i.on {
+        background: #8ef0a8;
+      }
+      #shop .prow button {
+        padding: 9px 6px;
+        border-radius: 10px;
+        background: #2f8cff;
+        font-weight: 800;
+        font-size: 13px;
+      }
+      #shop .pay {
+        position: sticky;
+        bottom: -14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 12px -14px -14px;
+        padding: 10px 14px max(12px, env(safe-area-inset-bottom));
+        background: #0b1118;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      #shop .pay span {
+        flex: 1;
+        font-weight: 700;
+      }
+      #shop .pay .undo {
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.12);
+        font-weight: 700;
+      }
+      #shop .pay .paybtn {
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: #22a35a;
+        font-weight: 800;
+      }
+      #shop .facts {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+      #shop .toast {
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 10px 16px;
+        border-radius: 14px;
+        background: rgba(20, 120, 70, 0.95);
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      #shop .toast.warn {
+        background: rgba(170, 60, 40, 0.95);
+      }
       #rescue {
         position: absolute;
         left: 50%;
@@ -1101,8 +1590,13 @@
     <div id="menu">
       <h1>MrDriver</h1>
       <p class="sub">Kör runt i en riktig stad.</p>
+      <div class="startBtns">
+        <button id="continueBtn" type="button" data-ui class="big">Kör</button>
+        <div class="row2"><button id="carsBtn" type="button" data-ui>🚗 Dina bilar</button><button id="settingsBtn" type="button" data-ui>⚙️ Inställningar</button></div>
+      </div>
+      <h3 class="pick">Välj stad</h3>
       <div id="towns"></div>
-      <p id="status"></p>
+      <p id="menuStatus"></p>
       <button id="logBtn" type="button" data-ui class="linkbtn">Logg och prestanda</button>
       <p class="credit">Kartdata &copy; OpenStreetMap contributors (ODbL) &middot; Höjder: Terrain Tiles (AWS Open Data)</p>
     </div>

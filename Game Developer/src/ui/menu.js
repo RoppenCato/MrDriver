@@ -2,13 +2,24 @@
 // line in tools/towns.config.mjs and `npm run town <id>`; this screen reads whatever the index lists. A button opens
 // the log panel (frames and errors) for Robin's phone.
 
-export function createMenu(root, { onPick, onLog }) {
+export function createMenu(root, { onPick, onLog, onContinue, onCars, onSettings }) {
   const list = root.querySelector('#towns');
-  const status = root.querySelector('#status');
+  const status = root.querySelector('#menuStatus');
   const logBtn = root.querySelector('#logBtn');
   if (logBtn && onLog) logBtn.addEventListener('click', onLog);
+  // The start screen (step 10): drive on where you were, your cars, the settings.
+  const cont = root.querySelector('#continueBtn');
+  if (cont && onContinue) cont.addEventListener('click', onContinue);
+  const cars = root.querySelector('#carsBtn');
+  if (cars && onCars) cars.addEventListener('click', onCars);
+  const settingsBtn = root.querySelector('#settingsBtn');
+  if (settingsBtn && onSettings) settingsBtn.addEventListener('click', onSettings);
 
   return {
+    /** The big button's words ("Kör i Norrköping", "Fortsätt köra"). */
+    setContinue(text) {
+      if (cont) cont.textContent = text;
+    },
     setTowns(towns) {
       list.textContent = '';
       for (const t of towns) {

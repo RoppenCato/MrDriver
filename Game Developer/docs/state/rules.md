@@ -25,9 +25,13 @@ plan: kronor, the start town).
 | `jobDone { kind, km, stars, tip, hits, raceId, seconds }` | pay and xp by kind, length, level and stars; a race's best time |
 | `buyHouse { house }`, `setHome { id }` | houses; the first bought is home (the start spot) |
 | `newDay { day }` | three challenges for the day (the same for every player), the houses' rent for each day missed |
-| `travel { town }` | the train to the other town, 120 kr |
+| `travel { town, free }` | the train to the other town, 120 kr; `free` when picked on the start screen |
+| `hotel` | a night at the hotel, 450 kr (the screen sets the clock to seven) |
 
 Fuel and wear are mild and can be turned off (`fuelWear: false`, the setting; Robin, 2026-11-04, assumption 3).
+
+For the screens: `priceOf(state, what)` (fuel to full, a wash, a snack, a repair, the hotel, the train),
+`partPrice(kind, value)` and `upgradePrice(state, part)`: the same sums the actions charge.
 
 ## The numbers (`src\data\economy.js`, mine until Robin has played them)
 

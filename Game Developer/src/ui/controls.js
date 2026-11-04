@@ -21,6 +21,12 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   let brakeHeldSince = null; // the time the brake went down, until it comes up
   let stopping = false;
   let changed = null; // a listener for the HUD
+  // Tilt steering (step 10, a setting): the phone's left-right lean, held upright; null until the phone tells it.
+  let tilt = false;
+  let gamma = null;
+  window.addEventListener('deviceorientation', (e) => {
+    if (e.gamma !== null && e.gamma !== undefined) gamma = e.gamma;
+  });
 
   function zoneOf(x, y) {
     const w = window.innerWidth;
@@ -121,6 +127,11 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       on.right = true;
       steer += 1;
     }
+    // Tilted: 3° of lean does nothing, 25° is full lock; fingers still steer on top.
+    if (tilt && gamma !== null) {
+      const g = Math.abs(gamma) < 3 ? 0 : gamma - Math.sign(gamma) * 3;
+      steer += Math.max(-1, Math.min(1, g / 22));
+    }
     if (keys.has('ArrowUp') || keys.has('KeyW')) on.gas = true;
     if (keys.has('ArrowDown') || keys.has('KeyS')) on.brake = true;
     if (brakeHeldSince !== null && now() - brakeHeldSince >= HOLD_MS) {
@@ -141,6 +152,20 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       changed = fn;
     },
     pressed: () => ({ ...on, notch, stopping }),
+    /** Tilt steering on or off. On iPhones the page must ask first, from a tap (`requestTilt`). */
+    setTilt(v) {
+      tilt = !!v;
+    },
+    async requestTilt() {
+      try {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          return (await DeviceOrientationEvent.requestPermission()) === 'granted';
+        }
+      } catch {
+        return false;
+      }
+      return true;
+    },
     setVisible(v) {
       overlay.style.display = v ? '' : 'none';
     },

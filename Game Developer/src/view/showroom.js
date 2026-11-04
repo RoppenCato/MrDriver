@@ -67,10 +67,15 @@ export function createShowroom(renderer, envMap) {
       view = { dist: 5.8 + size * 1.0, height: 1.6 + entry.shape.H * 0.8, lookY: entry.shape.H * 0.45 };
       return car;
     },
-    /** Sizes the camera to the canvas. */
-    resize(w, h) {
+    /**
+     * Sizes the camera to the canvas; `up` (0..0.5) moves the car up the screen by that share of its height, so a
+     * panel can cover the lower part (the shops).
+     */
+    resize(w, h, up = 0) {
       camera.aspect = w / h;
       camera.fov = h > w ? 44 : 30;
+      if (up > 0) camera.setViewOffset(w, h, 0, h * up, w, h);
+      else camera.clearViewOffset();
       camera.updateProjectionMatrix();
     },
     /** Turns the car: by the finger while dragged, slowly by itself otherwise. */
@@ -81,8 +86,8 @@ export function createShowroom(renderer, envMap) {
       }
       holder.rotation.y = angle;
       const portrait = camera.aspect < 1;
-      const dist = view.dist * (portrait ? 1.25 : 1);
-      camera.position.set(0, view.height + (portrait ? 0.6 : 0), dist);
+      const dist = view.dist * (portrait ? 1.5 : 1);
+      camera.position.set(0, view.height + (portrait ? 1.2 : 0), dist);
       camera.lookAt(0, view.lookY + (portrait ? -0.25 : 0), 0);
     },
     pointerDown(x) {

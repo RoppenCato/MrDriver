@@ -1,0 +1,412 @@
+// The shops (steps 9 and 10 of the plan): one screen over the showroom's turntable, three ways in.
+// - The car dealer: the line-up by price, swiped through; each car's class, price, level and stat bars; a test drive
+//   round the block; buy it, or trade in the car you drive; sell a car you have.
+// - The garage (verkstad): the car you drive, every change previewed live on the turntable before you pay: paint and
+//   its finish, rims and their colour, spoiler, lowering, tinted glass, stripes, a roof box, the number plate; the
+//   engine, tyres, brakes and weight in levels with the stat bars moving.
+// - Your cars: swipe between them, pick the one to drive, sell one.
+// The money moves only through the rules (`session.act`). The words are Swedish.
+import { createShowroom } from '../view/showroom.js';
+import { CARS, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, defaultLook, physicsOf } from '../data/cars.js';
+import { CAR } from '../sim/car.js';
+import { partPrice, upgradePrice, activeCar, garageSlots } from '../rules/game.js';
+import { carValue } from '../data/economy.js';
+import { kr } from './status.js';
+
+const PAINTS = [0xf2f3f0, 0xc9ccd1, 0x5a6470, 0x15171a, 0xc8102e, 0x8a1f1f, 0xf97316, 0xf2b705, 0x84cc16, 0x166534, 0x0f766e, 0x38bdf8, 0x1d4ed8, 0x1f2f4a, 0x7c3aed, 0xec4899];
+const RIM_COLORS = [0xc9ccd1, 0x17191c, 0xd4a017, 0xf2f3f0, 0x4b5563, 0xc8102e];
+const STRIPES = [null, 0xffffff, 0x111111, 0xc8102e, 0xf2b705, 0x1d4ed8];
+const FINISH = { gloss: 'Blank', metallic: 'Metallic', matte: 'Matt' };
+const RIM_NAMES = { steel: 'Stål', five: 'Femekrad', mesh: 'Nät', turbine: 'Turbin', split: 'Delad', aero: 'Aero' };
+const SPOILER_NAMES = { none: 'Ingen', lip: 'Läpp', wing: 'Vinge', gt: 'GT-vinge' };
+const PERF = { engine: { name: 'Motor', icon: '⚙️' }, tyres: { name: 'Däck', icon: '🛞' }, brakes: { name: 'Bromsar', icon: '🛑' }, weight: { name: 'Vikt', icon: '🪶' } };
+const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
+
+// The stat bars: each against the best any car can reach, fully upgraded.
+const STATS = [
+  { key: 'top', name: 'Toppfart', get: (p) => p.maxSpeed * 3.6, unit: ' km/h' },
+  { key: 'accel', name: 'Acceleration', get: (p) => p.accel },
+  { key: 'grip', name: 'Väggrepp', get: (p) => p.grip },
+  { key: 'brake', name: 'Bromsar', get: (p) => p.brake },
+];
+const FULL = { engine: 3, tyres: 3, brakes: 3, weight: 3 };
+const MAX = Object.fromEntries(STATS.map((s) => [s.key, Math.max(...CARS.map((c) => s.get(physicsOf(c, FULL, CAR))))]));
+
+function statBars(model, perf, preview = null) {
+  const p = physicsOf(model, perf, CAR);
+  const q = preview ? physicsOf(model, preview, CAR) : null;
+  return STATS.map((s) => {
+    const v = s.get(p);
+    const w = Math.min(100, (v / MAX[s.key]) * 100);
+    const w2 = q ? Math.min(100, (s.get(q) / MAX[s.key]) * 100) : w;
+    return `<div class="stat"><span>${s.name}</span><i><em class="next" style="width:${w2}%"></em><em style="width:${w}%"></em></i><small>${s.unit ? Math.round(v) + s.unit : ''}</small></div>`;
+  }).join('');
+}
+
+export function createShop({ view, session, onClose, onTestDrive }) {
+  let room = null;
+  let mode = null;
+  let raf = 0;
+  let last = 0;
+  // The dealer's and the garage's state.
+  let di = 0; // the dealer's car
+  let tab = 'paint';
+  let draft = null; // the look as previewed
+  let pending = null; // { kind, value, price, label } the change on the turntable, not paid for
+  let ci = 0; // your cars
+  let finish = 'gloss';
+  let sellOpen = false;
+
+  const el = document.createElement('div');
+  el.id = 'shop';
+  el.dataset.ui = '';
+  el.hidden = true;
+  el.innerHTML = `
+    <div class="top"><button type="button" class="back">‹ Tillbaka</button><b class="title"></b><span class="money"></span></div>
+    <div class="head"><button type="button" class="prev" aria-label="Förra">‹</button><div class="name"><b></b><small></small></div><button type="button" class="next" aria-label="Nästa">›</button></div>
+    <div class="panel"></div>`;
+  document.body.appendChild(el);
+  const panel = el.querySelector('.panel');
+  const title = el.querySelector('.title');
+  const money = el.querySelector('.money');
+  const nameB = el.querySelector('.name b');
+  const nameS = el.querySelector('.name small');
+  el.querySelector('.back').addEventListener('click', () => api.close());
+  el.querySelector('.prev').addEventListener('click', () => step(-1));
+  el.querySelector('.next').addEventListener('click', () => step(1));
+  // Dragging on the open part of the screen turns the car.
+  const canvas = view.renderer.domElement;
+  const down = (e) => {
+    if (!mode || e.target.closest('.panel, .top, .head button')) return;
+    room.pointerDown(e.clientX);
+  };
+  el.addEventListener('pointerdown', down);
+  window.addEventListener('pointermove', (e) => mode && room && room.pointerMove(e.clientX));
+  window.addEventListener('pointerup', () => mode && room && room.pointerUp());
+  // A swipe on the car changes it (dealer and your cars).
+  let swipe = null;
+  el.addEventListener('touchstart', (e) => {
+    if (e.target.closest('.panel, .top')) return;
+    swipe = { x: e.touches[0].clientX, t: performance.now() };
+  }, { passive: true });
+  el.addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const dx = e.changedTouches[0].clientX - swipe.x;
+    if (Math.abs(dx) > 70 && performance.now() - swipe.t < 400 && mode !== 'garage') step(dx < 0 ? 1 : -1);
+    swipe = null;
+  }, { passive: true });
+
+  const state = () => session.state;
+  const car = () => activeCar(session.state);
+  const dealerCars = () => CARS.filter((c) => c.price > 0).sort((a, b) => a.price - b.price);
+
+  function loop(now) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(0.1, last ? (now - last) / 1000 : 0);
+    last = now;
+    room.resize(canvas.clientWidth, canvas.clientHeight, 0.1);
+    room.update(dt);
+    view.render(room);
+  }
+
+  function open(m) {
+    if (!room) room = createShowroom(view.renderer, view.envMap);
+    mode = m;
+    el.hidden = false;
+    el.dataset.mode = m;
+    pending = null;
+    sellOpen = false;
+    last = 0;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
+    render();
+  }
+
+  function step(d) {
+    if (mode === 'dealer') {
+      const list = dealerCars();
+      di = (di + d + list.length) % list.length;
+    } else if (mode === 'cars') {
+      const n = state().cars.length;
+      ci = (ci + d + n) % n;
+    }
+    render();
+  }
+
+  function act(action) {
+    const r = session.act(action);
+    const refused = r.events.find((e) => e.t === 'refused');
+    if (refused) toast(refused.reason, 'warn');
+    return !refused;
+  }
+
+  let toastTimer = 0;
+  function toast(text, kind = 'ok') {
+    let t = el.querySelector('.toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'toast';
+      el.appendChild(t);
+    }
+    t.textContent = text;
+    t.className = `toast ${kind}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.remove(), 2600);
+  }
+
+  // ---- the dealer ----------------------------------------------------------------------------------------------
+
+  function renderDealer() {
+    const list = dealerCars();
+    const m = list[di];
+    title.textContent = 'Bilhallen';
+    room.show(m, defaultLook(m));
+    nameB.textContent = `${m.name}`;
+    nameS.textContent = `${m.year} · ${CAR_CLASSES[m.cls].name}`;
+    const s = state();
+    const mine = car();
+    const owned = s.cars.filter((c) => c.model === m.id).length;
+    const locked = s.level < m.level;
+    const full = s.cars.length >= garageSlots(s);
+    const value = carValue(mine);
+    const tradeNet = m.price - value;
+    let buttons;
+    if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
+    else if (full) buttons = `<button type="button" class="trade" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din ${CAR_BY_ID[mine.model].name.split(' ').slice(-1)[0]} <small>du betalar ${kr(Math.max(0, tradeNet))}</small></button>`;
+    else buttons = `<button type="button" class="buy" ${s.money < m.price ? 'disabled' : ''}>Köp för ${kr(m.price)}</button>${s.cars.length ? `<button type="button" class="trade alt" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din bil <small>${kr(Math.max(0, tradeNet))}</small></button>` : ''}`;
+    panel.innerHTML = `
+      <div class="price"><b>${kr(m.price)}</b><span>${locked ? `nivå ${m.level}` : owned ? `du har ${owned === 1 ? 'en' : owned}` : full ? 'garaget är fullt' : ''}</span></div>
+      ${statBars(m, {})}
+      <div class="btns"><button type="button" class="drive">🔑 Provkör</button>${buttons}</div>
+      <button type="button" class="link sell">Sälj en av dina bilar ›</button>
+      ${sellOpen ? sellList() : ''}`;
+    panel.querySelector('.drive').addEventListener('click', () => {
+      api.close();
+      if (onTestDrive) onTestDrive(m.id);
+    });
+    const buy = panel.querySelector('.buy:not([disabled])');
+    if (buy) buy.addEventListener('click', () => {
+      if (act({ t: 'buyCar', model: m.id })) {
+        toast(`Grattis! ${m.name} är din.`);
+        render();
+      }
+    });
+    const trade = panel.querySelector('.trade:not([disabled])');
+    if (trade) trade.addEventListener('click', () => {
+      if (act({ t: 'tradeIn', model: m.id })) {
+        toast(`Inbytt! ${m.name} är din.`);
+        render();
+      }
+    });
+    panel.querySelector('.sell').addEventListener('click', () => {
+      sellOpen = !sellOpen;
+      render();
+    });
+    panel.querySelectorAll('[data-sell]').forEach((b) => b.addEventListener('click', () => {
+      if (act({ t: 'sellCar', uid: b.dataset.sell })) {
+        toast('Såld!');
+        render();
+      }
+    }));
+  }
+
+  function sellList() {
+    const s = state();
+    return `<div class="sells">${s.cars.map((c) => `<div class="sellrow"><span>${CAR_BY_ID[c.model].name}${c.uid === s.active ? ' (kör nu)' : ''}</span><button type="button" data-sell="${c.uid}" ${s.cars.length <= 1 ? 'disabled' : ''}>Sälj ${kr(carValue(c))}</button></div>`).join('')}</div>`;
+  }
+
+  // ---- the garage ----------------------------------------------------------------------------------------------
+
+  function preview(kind, value, label) {
+    const c = car();
+    const price = partPrice(kind, value);
+    draft = { ...c.look };
+    if (kind === 'paint') {
+      draft.paint = value.color;
+      draft.finish = value.finish;
+    } else draft[kind] = value;
+    const same = kind === 'paint' ? c.look.paint === value.color && c.look.finish === value.finish : c.look[kind] === value;
+    pending = same ? null : { kind, value, price, label };
+    render();
+  }
+
+  function renderGarage() {
+    const c = car();
+    const m = CAR_BY_ID[c.model];
+    title.textContent = 'Verkstan';
+    if (!draft) draft = { ...c.look };
+    room.show(m, draft);
+    room.car.setDirt(c.dirt);
+    room.car.setCondition(c.condition);
+    nameB.textContent = m.name;
+    nameS.textContent = `${c.look.plate} · skick ${Math.round(c.condition * 100)}%`;
+    const tabs = { paint: 'Lack', rims: 'Fälgar', body: 'Kaross', plate: 'Skylt', perf: 'Motor' };
+    let body = '';
+    if (tab === 'paint') {
+      body = `<div class="seg">${Object.entries(FINISH).map(([k, n]) => `<button type="button" data-finish="${k}" class="${finish === k ? 'on' : ''}">${n}<small>${kr(partPrice('paint', { color: 0, finish: k }))}</small></button>`).join('')}</div>
+        <div class="swatches">${PAINTS.map((p) => `<button type="button" data-paint="${p}" style="background:${hex(p)}" class="${draft.paint === p ? 'on' : ''}"></button>`).join('')}</div>`;
+    } else if (tab === 'rims') {
+      body = `<div class="opts">${RIMS.map((r) => `<button type="button" data-rim="${r}" class="${draft.rim === r ? 'on' : ''}">${RIM_NAMES[r]}<small>${c.look.rim === r ? 'din' : kr(partPrice('rim', r))}</small></button>`).join('')}</div>
+        <h5>Fälgfärg · ${kr(partPrice('rimColor', 0))}</h5>
+        <div class="swatches small">${RIM_COLORS.map((p) => `<button type="button" data-rimcolor="${p}" style="background:${hex(p)}" class="${draft.rimColor === p ? 'on' : ''}"></button>`).join('')}</div>`;
+    } else if (tab === 'body') {
+      const row = (label, kind, values, names) => `<h5>${label}</h5><div class="opts">${values.map((v, i) => `<button type="button" data-kind="${kind}" data-i="${i}" class="${draft[kind] === v ? 'on' : ''}">${names[i]}<small>${c.look[kind] === v ? 'din' : kr(partPrice(kind, v))}</small></button>`).join('')}</div>`;
+      body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s]))
+        + row('Sänkning', 'lower', [0, 1, 2, 3], ['Ingen', 'Lite', 'Mer', 'Mest'])
+        + row('Tonade rutor', 'tint', [0, 1, 2, 3], ['Inga', 'Ljusa', 'Mörka', 'Svarta'])
+        + `<h5>Ränder</h5><div class="swatches small">${STRIPES.map((p, i) => `<button type="button" data-kind="stripes" data-i="${i}" style="background:${p === null ? 'transparent' : hex(p)}" class="${draft.stripes === p ? 'on' : ''} ${p === null ? 'none' : ''}">${p === null ? '✕' : ''}</button>`).join('')}</div>`
+        + row('Takbox', 'roofbox', [false, true], ['Nej', 'Ja']);
+    } else if (tab === 'plate') {
+      body = `<h5>Registreringsskylt · ${kr(partPrice('plate', 'AB'))}</h5>
+        <div class="plate"><input type="text" maxlength="7" value="${draft.plate}" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="button" class="setplate">Visa</button></div>
+        <small class="hint">2 till 7 tecken: A–Ö, 0–9 och mellanslag.</small>`;
+    } else if (tab === 'perf') {
+      const s = state();
+      body = `${statBars(m, c.perf, pendingPerf(c))}<div class="perf">${Object.entries(PERF).map(([k, p]) => {
+        const u = upgradePrice(s, k);
+        const lvl = c.perf[k] || 0;
+        const pips = [1, 2, 3].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
+        let btn;
+        if (u.next > 3) btn = '<button type="button" disabled>Max</button>';
+        else if (s.level < u.need) btn = `<button type="button" disabled>🔒 nivå ${u.need}</button>`;
+        else btn = `<button type="button" data-up="${k}" ${s.money < u.price ? 'disabled' : ''}>${kr(u.price)}</button>`;
+        return `<div class="prow" data-hover="${k}"><span>${p.icon} ${p.name}</span><span class="pips">${pips}</span>${btn}</div>`;
+      }).join('')}</div>`;
+    }
+    const bar = pending
+      ? `<div class="pay"><span>${pending.label}</span><button type="button" class="undo">Ångra</button><button type="button" class="paybtn" ${state().money < pending.price ? 'disabled' : ''}>${pending.price ? `Köp ${kr(pending.price)}` : 'Ta bort'}</button></div>`
+      : '';
+    panel.innerHTML = `<div class="tabs">${Object.entries(tabs).map(([k, n]) => `<button type="button" data-tab="${k}" class="${tab === k ? 'on' : ''}">${n}</button>`).join('')}</div><div class="tabbody">${body}</div>${bar}`;
+
+    panel.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => {
+      tab = b.dataset.tab;
+      draft = { ...car().look };
+      pending = null;
+      render();
+    }));
+    panel.querySelectorAll('[data-finish]').forEach((b) => b.addEventListener('click', () => {
+      finish = b.dataset.finish;
+      preview('paint', { color: draft.paint, finish }, `${FINISH[finish]} lack`);
+    }));
+    panel.querySelectorAll('[data-paint]').forEach((b) => b.addEventListener('click', () => preview('paint', { color: Number(b.dataset.paint), finish }, `${FINISH[finish]} lack`)));
+    panel.querySelectorAll('[data-rim]').forEach((b) => b.addEventListener('click', () => preview('rim', b.dataset.rim, `Fälgar: ${RIM_NAMES[b.dataset.rim]}`)));
+    panel.querySelectorAll('[data-rimcolor]').forEach((b) => b.addEventListener('click', () => preview('rimColor', Number(b.dataset.rimcolor), 'Fälgfärg')));
+    panel.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
+      const kind = b.dataset.kind;
+      const i = Number(b.dataset.i);
+      const values = { spoiler: SPOILERS, lower: [0, 1, 2, 3], tint: [0, 1, 2, 3], stripes: STRIPES, roofbox: [false, true] }[kind];
+      const names = { spoiler: 'Spoiler', lower: 'Sänkning', tint: 'Tonade rutor', stripes: 'Ränder', roofbox: 'Takbox' };
+      preview(kind, values[i], names[kind]);
+    }));
+    const plateBtn = panel.querySelector('.setplate');
+    if (plateBtn) plateBtn.addEventListener('click', () => {
+      const v = panel.querySelector('.plate input').value.toUpperCase().replace(/[^A-ZÅÄÖ0-9 ]/g, '').slice(0, 7);
+      if (partPrice('plate', v) === null) toast('2 till 7 tecken: A–Ö, 0–9 och mellanslag', 'warn');
+      else preview('plate', v, `Skylt: ${v}`);
+    });
+    panel.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
+      const k = b.dataset.up;
+      if (act({ t: 'upgrade', part: k })) {
+        toast(`${PERF[k].name} uppgraderad!`);
+        render();
+      }
+    }));
+    const undo = panel.querySelector('.undo');
+    if (undo) undo.addEventListener('click', () => {
+      draft = { ...car().look };
+      pending = null;
+      render();
+    });
+    const pay = panel.querySelector('.paybtn:not([disabled])');
+    if (pay) pay.addEventListener('click', () => {
+      if (act({ t: 'buyPart', kind: pending.kind, value: pending.value })) {
+        toast('Klart! Snyggt.');
+        draft = { ...car().look };
+        pending = null;
+        render();
+      }
+    });
+  }
+
+  // The next level of every part, for the stat bars' pale "after" part.
+  function pendingPerf(c) {
+    const p = { ...c.perf };
+    for (const k of Object.keys(PERF)) p[k] = Math.min(3, (p[k] || 0) + 1);
+    return p;
+  }
+
+  // ---- your cars -----------------------------------------------------------------------------------------------
+
+  function renderCars() {
+    const s = state();
+    if (ci >= s.cars.length) ci = 0;
+    const c = s.cars[ci];
+    const m = CAR_BY_ID[c.model];
+    title.textContent = `Dina bilar · ${s.cars.length} av ${garageSlots(s)} platser`;
+    room.show(m, c.look);
+    room.car.setDirt(c.dirt);
+    room.car.setCondition(c.condition);
+    nameB.textContent = m.name;
+    nameS.textContent = `${c.look.plate} · ${m.year}`;
+    const driving = c.uid === s.active;
+    panel.innerHTML = `
+      <div class="facts"><span>⛽ ${Math.round(c.fuel * 100)}%</span><span>🔧 ${Math.round(c.condition * 100)}%</span><span>🫧 ${c.dirt > 0.3 ? 'smutsig' : 'ren'}</span><span>💰 ${kr(carValue(c))}</span></div>
+      ${statBars(m, c.perf)}
+      <div class="btns">${driving ? '<button type="button" class="buy" disabled>Du kör den här</button>' : '<button type="button" class="buy pick">Kör den här</button>'}</div>`;
+    const pick = panel.querySelector('.pick');
+    if (pick) pick.addEventListener('click', () => {
+      if (act({ t: 'selectCar', uid: c.uid })) {
+        toast(`Du kör nu ${m.name}.`);
+        render();
+      }
+    });
+  }
+
+  function render() {
+    money.textContent = kr(state().money);
+    el.querySelector('.head').classList.toggle('single', mode === 'garage');
+    if (mode === 'dealer') renderDealer();
+    else if (mode === 'garage') renderGarage();
+    else if (mode === 'cars') renderCars();
+  }
+
+  const api = {
+    openDealer(modelId = null) {
+      if (modelId) {
+        const i = dealerCars().findIndex((c) => c.id === modelId);
+        if (i >= 0) di = i;
+      }
+      open('dealer');
+    },
+    openGarage() {
+      draft = null;
+      tab = 'paint';
+      finish = car().look.finish || 'gloss';
+      open('garage');
+    },
+    openCars() {
+      ci = Math.max(0, state().cars.findIndex((c) => c.uid === state().active));
+      open('cars');
+    },
+    close() {
+      if (!mode) return;
+      mode = null;
+      el.hidden = true;
+      cancelAnimationFrame(raf);
+      draft = null;
+      pending = null;
+      if (onClose) onClose();
+    },
+    get open() {
+      return !!mode;
+    },
+    /** For the pane: draw one frame now (a hidden pane does not run the loop). */
+    frame() {
+      if (!mode) return;
+      room.resize(canvas.clientWidth, canvas.clientHeight, 0.1);
+      room.update(0);
+      view.render(room);
+    },
+  };
+  return api;
+}

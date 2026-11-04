@@ -178,3 +178,27 @@ describe('the save', () => {
     expect(s).toEqual(copy);
   });
 });
+
+describe('the shop prices (step 9)', () => {
+  it('prices parts the way the rules charge them, taking a part off for free', async () => {
+    const { partPrice, upgradePrice } = await import('../src/rules/game.js');
+    expect(partPrice('rim', 'mesh')).toBe(4200);
+    expect(partPrice('rim', 'gold')).toBeNull();
+    expect(partPrice('stripes', null)).toBe(0);
+    expect(partPrice('stripes', 0xffffff)).toBe(1500);
+    expect(partPrice('paint', { color: 0x123456, finish: 'matte' })).toBe(9000);
+    expect(partPrice('paint', { color: 'red', finish: 'matte' })).toBeNull();
+    expect(partPrice('plate', 'ROBIN 1')).toBe(1000);
+    expect(partPrice('plate', 'robin')).toBeNull();
+    const s = { ...newGame(), money: 99999 };
+    expect(upgradePrice(s, 'engine')).toEqual({ next: 1, price: 6000, need: 2 });
+    const r = apply({ ...s, level: 2, xp: xpForLevel(2) }, { t: 'upgrade', part: 'engine' });
+    expect(r.state.money).toBe(99999 - 6000);
+    const off = apply(apply(s, { t: 'buyPart', kind: 'stripes', value: 0xffffff }).state, { t: 'buyPart', kind: 'stripes', value: null });
+    expect(off.state.money).toBe(99999 - 1500);
+  });
+
+  it('lets the start screen change town for free; the train costs a ticket', () => {
+    expect(apply(newGame(), { t: 'travel', town: 'knivsta', free: true }).state.money).toBe(START_MONEY);
+  });
+});

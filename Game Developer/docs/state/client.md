@@ -58,6 +58,29 @@ and its meshes, and runs the loop.
   3-2-1-KÖR! with the car held, the whole loop on the GPS, the checkpoints in order (drive through, 12 m), the clock
   counting up; the best run is kept as a ghost (`localStorage['mrdriver.ghosts']`, ten points a second) that drives
   beside the next try as a pale blue car. A new game starts with a guided first fare.
+- **The shops** (steps 9 and 10, `src\ui\shop.js`): one screen over the showroom's turntable (`src\view\showroom.js`,
+  the car framed in the upper part, a finger turns it, a swipe changes it), the HUD and the touch zones hidden. The
+  dealer (the "Bilhallen" door at a dealer place): the line-up by price, ‹ › or a swipe; each car's name, year, class,
+  price, stat bars (top speed, acceleration, grip, brakes, against the best a fully upgraded car reaches); "Provkör"
+  (a minute in it on the road, a card counting down, then back at the dealer with it on the turntable; ✕ ends it
+  early), "Köp", "Byt in din bil" (the car you drive counts at its value), "Sälj en av dina bilar" (a list with each
+  car's value). The garage ("Verkstan" at a garage place): tabs Lack (16 colours, gloss, metallic, matte), Fälgar
+  (six designs, six colours), Kaross (spoiler, lowering, tinted glass, stripes, a roof box), Skylt (the plate's text)
+  and Motor (engine, tyres, brakes, weight in three levels, each opened by the driver's level; the stat bars show
+  what the next levels add in pale green). Every choice shows on the turntable at once; a bar at the bottom says what
+  it is and its price, "Ångra" or "Köp"; taking a part off is free. Your cars (the start screen, the pause menu):
+  swipe between them, fuel, condition, dirt, value, stat bars, "Kör den här". Switching cars works anywhere (mine:
+  simpler for a young player than only at home or a garage). Prices come from the rules (`partPrice`,
+  `upgradePrice`), so the screen and the rules never disagree.
+- **The start screen** (step 10, `#menu`): the title, a big green "Kör i Norrköping" (the save's town; "Fortsätt
+  köra" once a town is loaded), "Dina bilar", "Inställningar", the towns to pick from (free to change here; the train
+  costs a ticket on the road), the log button, the map credit.
+- **The pause menu** (☰ while driving, `src\ui\menus.js`): Fortsätt köra, Karta, Jobb och gatulopp, Dina bilar,
+  Inställningar, Till startskärmen; the game waits.
+- **The settings**: three volumes (all, music, the car and the town: for step 14), the quality (Auto, Hög, Mellan,
+  Låg; applied at once), steering by touch or by tilting the phone (25° of lean is full lock; an iPhone asks first),
+  the steering's sensitivity (0.5 to 1.5), fuel and wear on or off, the backup code out (copied) and in, start over
+  (two taps), the log.
 - **Stuck** (step 8): the pedals asking for speed while the car does not move for 2.5 s, or 10 s slowly off the
   roads, shows "🛟 Till vägen" over the pedals: the car is lifted onto the nearest road, facing along it.
 

@@ -31,6 +31,8 @@ import { homesOf, raceCourses } from './sim/jobs.js';
 import { createJobs } from './game/jobs.js';
 import { createJobUi } from './ui/jobs.js';
 import { createGhost } from './view/ghost.js';
+import { createShop } from './ui/shop.js';
+import { createPauseMenu, createSettings } from './ui/menus.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -51,8 +53,14 @@ const gameEl = document.getElementById('game');
 let look = getLook('varm');
 const view = createScene(document.getElementById('view'), { quality: QUALITY[level], look });
 const controls = createControls(gameEl);
-const hud = createHud(document.getElementById('hud'), { onMenu: openMenu });
-const menu = createMenu(document.getElementById('menu'), { onPick: startTown, onLog: () => logPanel.show() });
+const hud = createHud(document.getElementById('hud'), { onMenu: openPause });
+const menu = createMenu(document.getElementById('menu'), {
+  onPick: pickTown,
+  onLog: () => logPanel.show(),
+  onContinue: continueGame,
+  onCars: () => openShop('cars'),
+  onSettings: () => settingsUi.show(),
+});
 const logPanel = createLogPanel(document.body, { report });
 const chase = createChase(view.camera);
 const carMesh = createPlayerCar(view.envMap);
@@ -104,7 +112,7 @@ const jobUi = createJobUi(document.getElementById('hud'), {
     resume();
     jobs.startRace(r);
   },
-  onCancel: () => jobs.cancel(),
+  onCancel: () => (driving.test ? endTestDrive() : jobs.cancel()),
   onCloseBoard: resume,
   onDoneClose: resume,
   onMore: openBoard,
@@ -140,6 +148,37 @@ for (const key of Object.keys(JOB_OF_DOOR)) {
   doors.add(key);
   doorHandlers[key] = (p) => jobs.startHere(JOB_OF_DOOR[key], p);
 }
+
+// The shops (step 9): the dealer, the garage, your cars, over the showroom's turntable. The game waits meanwhile.
+const shop = createShop({ view, session, onClose: shopClosed, onTestDrive: testDrive });
+doors.add('shop');
+doors.add('dealer');
+doorHandlers.shop = () => openShop('garage');
+doorHandlers.dealer = (p) => {
+  state.dealerPlace = p;
+  openShop('dealer');
+};
+
+// The menus (step 10): the pause menu behind ☰, the settings.
+const pauseMenu = createPauseMenu({
+  resume,
+  map: openMap,
+  jobs: openBoard,
+  cars: () => openShop('cars'),
+  settings: () => settingsUi.show(),
+  start: openMenu,
+});
+const settingsUi = createSettings({
+  get: () => settings,
+  set: applySetting,
+  session,
+  onLog: () => logPanel.show(),
+  onClose: () => {
+    if (state.car && document.getElementById('menu').hidden) resume();
+  },
+  onTilt: () => controls.requestTilt(),
+});
+controls.setTilt(settings.steering === 'tilt');
 session.on((events, s) => {
   status.events(events);
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
@@ -166,8 +205,8 @@ function syncCar() {
 }
 /** The simulation's numbers with the car's state: a battered car is slower, an empty tank crawls, a snack boosts. */
 function effectivePhysics() {
-  // A customer's car (a car delivery) drives as it left the dealer: none of the player's wear, fuel or snacks.
-  if (jobs.borrowed) {
+  // A customer's car (a car delivery, a test drive) drives as it left the dealer: none of the player's wear or snacks.
+  if (borrowed()) {
     driving.P = driving.base;
     return;
   }
@@ -212,6 +251,7 @@ async function boot() {
   try {
     state.index = await loadIndex();
     menu.setTowns(state.index.towns);
+    menu.setContinue(`Kör i ${townName(session.state.town)}`);
     if (flags.town) await startTown(flags.town);
   } catch (err) {
     menu.say(`Kunde inte ladda städerna: ${err.message}`);
@@ -247,6 +287,9 @@ async function startTown(id, { at = null } = {}) {
     return;
   }
   state.town = town;
+  // The start screen's choice of town is free; the save follows the town being driven.
+  if (session.state.town !== id) session.act({ t: 'travel', town: id, free: true });
+  if (driving.test) driving.test = null;
   state.graph = buildRoadGraph(town.roads);
   state.world = buildWorld(town);
   state.places = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
@@ -308,7 +351,117 @@ function openMenu() {
   state.running = false;
   controls.clear();
   menu.say('');
+  menu.setContinue(state.town ? 'Fortsätt köra' : `Kör i ${townName(session.state.town)}`);
   menu.show();
+}
+
+const townName = (id) => (state.index && (state.index.towns.find((t) => t.id === id) || {}).name) || id;
+
+/** The start screen's big button: drive on in the town the save is in (or the one already loaded). */
+function continueGame() {
+  if (state.town && state.town.id === session.state.town) {
+    menu.hide();
+    hud.show();
+    resume();
+    return;
+  }
+  startTown(session.state.town);
+}
+
+/** A town picked on the start screen: free to change there (the train costs a ticket, on the road). */
+function pickTown(id) {
+  if (state.town && state.town.id === id) {
+    continueGame();
+    return;
+  }
+  startTown(id);
+}
+
+function openPause() {
+  if (!state.car) return;
+  state.running = false;
+  controls.clear();
+  pauseMenu.show();
+}
+
+let shopFromMenu = false;
+function openShop(kind) {
+  state.running = false;
+  controls.clear();
+  // From the start screen: it steps aside for the turntable and comes back after.
+  shopFromMenu = !document.getElementById('menu').hidden;
+  if (shopFromMenu) menu.hide();
+  hud.hide();
+  controls.setVisible(false);
+  if (kind === 'dealer') shop.openDealer();
+  else if (kind === 'garage') shop.openGarage();
+  else shop.openCars();
+}
+
+function shopClosed() {
+  // Back to where the shop was opened from: the start screen, or the road.
+  if (shopFromMenu || !state.car) {
+    shopFromMenu = false;
+    menu.show();
+    return;
+  }
+  syncCar();
+  effectivePhysics();
+  hud.show();
+  controls.setVisible(true);
+  resume();
+}
+
+/** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
+function testDrive(model) {
+  driving.test = { model, until: state.time + 60 };
+  setDriving(CAR_BY_ID[model], defaultLook(CAR_BY_ID[model]), {});
+  carMesh.setWear(0, 1);
+  driving.P = driving.base;
+  status.toast(`Provkör ${CAR_BY_ID[model].name} en minut!`, 'level', 2600);
+  hud.show();
+  controls.setVisible(true);
+  resume();
+}
+
+function endTestDrive() {
+  const t = driving.test;
+  if (!t) return;
+  driving.test = null;
+  jobUi.hideCard();
+  syncCar();
+  effectivePhysics();
+  // Back at the dealer, the car still on the turntable.
+  const p = state.dealerPlace;
+  if (p) {
+    state.car = { ...state.car, x: p.sx, z: p.sz, heading: p.heading, speed: 0, steer: 0, deck: null };
+    state.leftPlace = p;
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+  }
+  controls.setNotch(0);
+  openShop('dealer');
+  shop.openDealer(t.model);
+}
+
+/** A changed setting: kept on the phone, and put to work at once. */
+function applySetting(patch) {
+  Object.assign(settings, patch);
+  saveSettings(settings);
+  if ('steering' in patch) controls.setTilt(settings.steering === 'tilt');
+  if ('quality' in patch) {
+    const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
+    if (QUALITY[want] && want !== level) {
+      level = want;
+      view.setQuality(QUALITY[level]);
+      if (state.town) buildMeshes();
+    }
+  }
+  if ('fuelWear' in patch) effectivePhysics();
+}
+
+/** A borrowed car (a car delivery, a test drive) gets none of the player's fuel use or wear. */
+function borrowed() {
+  return jobs.borrowed || !!driving.test;
 }
 
 /** Steps the quality down one level (auto mode), keeps it for next time, and rebuilds the props' density. */
@@ -545,19 +698,19 @@ function step(input) {
   if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
     state.lastCrash = state.time;
     jobs.hit();
-    if (!jobs.borrowed) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
+    if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
   }
 }
 
 /** Once a second: the distance driven to the rules (fuel, dirt, km), the car's state into its physics and its paint. */
 function everySecond() {
   if (state.metres > 0.5) {
-    if (!jobs.borrowed) session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
+    if (!borrowed()) session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
     state.metres = 0;
   }
   effectivePhysics();
   const c = session.car;
-  if (!jobs.borrowed) carMesh.setWear(c.dirt, c.condition);
+  if (!borrowed()) carMesh.setWear(c.dirt, c.condition);
   status.show(session.state, c);
 }
 
@@ -579,6 +732,11 @@ function update(dt) {
   }
   state.frameNo++;
   rescueBtn.hidden = !(state.stuckFor > 2.5 || state.offFor > 10);
+  if (driving.test) {
+    const left = driving.test.until - state.time;
+    jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);
+    if (left <= 0) endTestDrive();
+  }
   updateNav(dt);
   jobs.update(dt);
   updatePlaces(dt);
@@ -600,6 +758,8 @@ function frame(now) {
   frameLog.n = Math.min(frameLog.n + 1, frameLog.times.length);
   if (!forced && auto.frame(dt * 1000) === 'down') stepDown();
   const input = controls.read();
+  // The steering's sensitivity (a setting): more turns the wheel further for the same finger or lean.
+  input.steer = Math.max(-1, Math.min(1, input.steer * (settings.sensitivity || 1)));
   state.acc += dt;
   let steps = 0;
   while (state.acc >= DT && steps < 4) {
@@ -676,6 +836,10 @@ window.dev = {
   nav: () => ({ target: nav.target, length: nav.route && nav.route.length, along: nav.along, left: nav.left, turns: nav.turns, wrongWay: nav.route && nav.route.wrongWay }),
   map: openMap,
   rescue,
+  /** The shops (step 9): open one, draw a frame of it (a hidden pane does not run its loop). */
+  shop: (kind = 'dealer') => openShop(kind),
+  shopFrame: () => shop.frame(),
+  shopApi: shop,
   /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */
   driving: () => driving,
   /** The jobs (step 8): the board, the job running, taking one, a race. */
