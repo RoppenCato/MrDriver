@@ -46,6 +46,11 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
    because only the band within the radius of a wall was checked. Rule: a collision test includes the deep-inside case,
    and the world checks inside-the-polygon before the walls.
 
+4. **A docs script with Windows paths inside a JavaScript template string broke** (`\v`, `\c` and a backslash before
+   a backtick), and the commit after it went through without the docs (2026-11-04, step 4). Rule (the template's
+   lesson 44 again): docs are edited with the Edit tool; a script only for code, and never one that holds Windows
+   paths in a template string; check the script's exit before committing.
+
 ## Harvested
 
 - _(nothing yet; at the close of chapter 1)_

@@ -111,14 +111,35 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
 
 The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is a set of hex colours for it.
 
-## The car (`carMesh.js`)
+## The cars (step 4 of the plan; Robin, 2026-11-04: "make a massive graphical update to cars so its not just a block")
 
-Robin, 2026-11-04: "a white volkswagen up 2012". A stand-in in its shape and size (3.54 by 1.64 m, 1.49 high,
-wheelbase 2.42): a side profile of the body up to the belt line pulled across the width (`ExtrudeGeometry`), a
-second profile for the upright glasshouse in dark glass, a white roof slab, a black sill and grille, headlights and
-tail lights that glow, mirrors, four wheels (0.3 m, twelve-sided) with lighter hubcaps that roll with the speed and
-steer at the front. Forward is -Z; `rotation.y = -heading`; the body pitches and rolls with the ground. The Art
-Director's three concepts for the car start from Robin's reference.
+- **The line-up** (`src\data\cars.js`): ten cars, each with its price, level, class, paint, driving stats and shape:
+  Volkswagen up! 2012 (Robin's white car, free), Volvo 240 GL Kombi, Saab 900 Turbo, Volkswagen Transporter,
+  Volkswagen Golf GTI, Volvo V70, Volvo XC90, Polestar 2, Porsche 911, Koenigsegg Jesko. Real makes while the game is
+  private (the plan's assumption 4).
+- **The builder** (`src\view\car\`): `shape.js` turns a shape's numbers into side lines (the body's top and bottom,
+  the glasshouse), a plan taper and the axles; a loft sweeps a superellipse cross-section (rounder or boxier by `p`)
+  along the car; the wheel arches are carved into the body's lower edge. `build.js` makes the body (paint, a black
+  sill and underside), the glasshouse (glass, with the roof and the A, B and C or D pillars in paint, chosen per quad
+  so the edges run straight), bumpers, grille, head and tail lights (vertical on estates, vans and the SUV), a light
+  bar on the electric and sports cars, mirrors, door seams, an exhaust, roof rails on estates and the SUV, and number
+  plates (`plate.js`: a Swedish plate with the EU band, the text the car's own). `wheels.js`: a lathed tyre with a
+  rounded shoulder and six rim designs (steel with hubcap, five spokes, mesh, turbine, split, aero), shared.
+- **Paint** reflects a soft room (`scene.envMap`, a PMREM of three's RoomEnvironment): gloss, metallic, matte.
+  `setDirt` browns and dulls it, `setCondition` shows up to eight scuffs on the sides, `setNight` brightens the lamps
+  and dims the reflections.
+- **The parts** (`look`): rims and their colour, a spoiler (lip, wing, GT wing with end plates; on the roof of
+  hatches, estates, vans and the SUV, on the boot of the others), lowering (three steps of 3 cm), window tint, two
+  stripes (bonnet, roof, boot), a roof box, the plate's text.
+- **The player's car** (`src\view\playerCar.js`): the model of the car being driven, on the ground and tilted with it
+  over its wheelbase and track, leaning a little out of corners, its wheels rolling and steering, a spot light ahead
+  at night. `window.dev.drive(id, look)` swaps it.
+- **The many cars** (`low.js`): the same shapes in about 240 triangles (seven sections, no arches, no underside,
+  six-sided wheels, painted lights), with a `paintMask` so an instance's colour paints only the body. The parked cars
+  are drawn from eight of the models, the everyday ones most often (`sim\parked.js`).
+- **The showroom** (`src\view\showroom.js`): a car on a turntable under studio light in its own scene, turned by a
+  finger; the test page `?page=cars` shows every car with buttons for rims, finish, spoiler, stripes, lowering, dirt
+  and scuffs. The dealer and the garage use it.
 
 ## The light and the sky (`scene.js`)
 

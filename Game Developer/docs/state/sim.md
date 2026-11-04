@@ -40,6 +40,14 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
    45°), and stays on it until it leaves the width; so crossing under a bridge on the lower road keeps it on the
    ground, and `world.heightAt(x, z, car.deck)` gives the ground there.
 
+## The car being driven
+
+`physicsOf(model, perf, CAR)` (`src\data\cars.js`) gives `stepCar` its numbers for a car of the line-up with its
+upgrades: the top speed (the model's km/h), the pull, the brake, the wheelbase, a collision radius from its size, the
+wheels' angles by its steering, the grip and the slide by its grip. Upgrades (engine, tyres, brakes, weight, levels
+0..3) add their steps (`PERF_STEP`). Today the Up tops out at 115 km/h, the van about 125, the Golf 175, the 911 250,
+the Jesko 300.
+
 ## The world (`world.js`)
 
 `buildWorld(town)` → `{ bounds, terrain, trees, roadAt, onRoad, heightAt, collide, landmarkNear, counts }`, from a

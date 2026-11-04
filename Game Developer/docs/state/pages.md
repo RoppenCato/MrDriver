@@ -10,6 +10,7 @@ The AI always adds `?mute=1`. The judging size is 412 by 915 upright (the pane's
 | `http://localhost:5174/?mute=1&town=norrkoping&fps=1` | Norrköping with the frame log in the corner |
 | `http://localhost:5174/?mute=1&town=knivsta&drive=1` | the clock stopped: `window.dev.step(60, { gas: 1 })` drives a second and draws |
 | `http://localhost:5174/?mute=1&town=knivsta&lite=1` | no shadows, pixel ratio 1: how a weak phone sees it |
+| `http://localhost:5174/?mute=1&page=cars` | every car of the line-up on the turntable, with buttons for the parts |
 | `http://localhost:4174/?mute=1` | the built app (`npm run build && npm run preview`), the one that installs |
 
 No editor or test scene yet; the numbers are edited in `src\sim\car.js` (`CAR`) and `src\view\townMesh.js` (`PALETTE`).

@@ -31,6 +31,7 @@ earlier games made, so the pane and Robin's device are part of the check.
 | `test\osm.test.js` | `npm test` | the projection and the bounding box, roads and buildings and areas classified, rings chained from pieces, a town from a fixture with a relation and a hole, the spawn on its street |
 | `test\towns.test.js` | `npm test` | every town in the index: version 1, enough roads and buildings, every number finite, heights and colours in range, the spawn on a road and clear of walls, landmarks present and tied to their buildings, the ground's heights present and sane, the file under 2.5 MB; prints each town's numbers |
 | `test\budget.test.js` | `npm test` | both towns built in Node at Hög and Låg: tiles, meshes, triangles, the heaviest tile, the build time and the file size printed; fails over the budgets (a tile's triangles and meshes, a town's triangles, a file's size, the script's size after a build); Låg draws fewer lamps but every tree |
+| `test\cars.test.js` | `npm test` | ten cars with their own ids, the Up free; every shape holds together; top speeds printed and in order (van, hot hatch, 911, Jesko); upgrades make a car better; every car builds, whole and finite, standing on its wheels; the light models under 400 triangles; parked cars mostly the everyday ones |
 | `test\purity.test.js` | `npm test` | `src\sim` imports only itself and never touches Three.js, the screen, the clock, the network or `Math.random` |
 | the build | `npm run build` | everything parsed and bundled; the chunk size |
 
