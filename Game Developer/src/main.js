@@ -34,6 +34,10 @@ import { createGhost } from './view/ghost.js';
 import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
 import { housesFor, ownedPlace } from './sim/houses.js';
+import { createTraffic } from './sim/traffic.js';
+import { createPeople } from './sim/people.js';
+import { createStreetLife } from './view/traffic.js';
+import { hash } from './sim/rand.js';
 import { createHouseList } from './ui/houses.js';
 
 const q = new URLSearchParams(location.search);
@@ -160,6 +164,9 @@ doorHandlers.dealer = (p) => {
   state.dealerPlace = p;
   openShop('dealer');
 };
+
+// Life in the streets (step 13): the traffic and the people, drawn instanced.
+const streetLife = createStreetLife(view.scene);
 
 // The houses (step 11): the estate agent's list.
 const houseList = createHouseList({
@@ -328,6 +335,24 @@ async function startTown(id, { at = null } = {}) {
   state.homes = homesOf(town, state.graph, free);
   state.races = raceCourses(town, state.graph);
   state.townHouses = housesFor(town, state.homes);
+  // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
+  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
+  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
+  const baseCollide = state.world.collide;
+  state.worldT = {
+    ...state.world,
+    collide(x, z, r) {
+      const a = baseCollide(x, z, r);
+      const b = state.traffic.pushOut(a.x, a.z, r);
+      if (!b.hit) return a;
+      if (!a.hit) return b;
+      const nx = a.nx + b.nx;
+      const nz = a.nz + b.nz;
+      const l = Math.hypot(nx, nz) || 1;
+      return { x: b.x, z: b.z, hit: true, nx: nx / l, nz: nz / l };
+    },
+  };
+  streetLife.clear();
   jobs.cancel(true);
   state.leftPlace = null;
   state.inPlace = null;
@@ -473,6 +498,8 @@ function applySetting(patch) {
       level = want;
       view.setQuality(QUALITY[level]);
       if (state.town) buildMeshes();
+      if (state.traffic) state.traffic.setCount(QUALITY[level].traffic);
+      if (state.people) state.people.setCount(QUALITY[level].people);
     }
   }
   if ('fuelWear' in patch) effectivePhysics();
@@ -492,6 +519,8 @@ function stepDown() {
   settings.detected = level;
   saveSettings(settings);
   if (state.town) buildMeshes();
+  if (state.traffic) state.traffic.setCount(QUALITY[level].traffic);
+  if (state.people) state.people.setCount(QUALITY[level].people);
   errors.push(`kvalitet sänkt till ${QUALITY[level].name}`);
 }
 
@@ -746,6 +775,21 @@ function openHouses() {
   houseList.show(forSale, session.state.money, state.car, session.state.houses.length);
 }
 
+/** The traffic and the people moved (in steps of at most 1/30 s) and drawn. */
+function updateStreetLife(dt) {
+  if (!state.traffic) return;
+  const car = state.car;
+  let rem = Math.min(dt, 1);
+  while (rem > 1e-6) {
+    const h = Math.min(rem, 1 / 30);
+    state.people.step(h, car);
+    state.traffic.step(h, car, state.people.onRoad());
+    rem -= h;
+  }
+  streetLife.cars(state.traffic.cars, (c) => roadHeight(c.x, c.z, state.graph.edges[c.e].road));
+  streetLife.people(state.people.people, state.world.groundAt, dt);
+}
+
 function openMap() {
   if (!state.car) return;
   state.running = false;
@@ -763,7 +807,7 @@ function step(input) {
   const before = state.car;
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
-  state.car = stepCar(before, input, DT, state.world, driving.P);
+  state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
   // Stuck: the pedals ask for speed and the car does not move; or a long while off the roads, slowly.
   const asks = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
   state.stuckFor = asks && Math.abs(state.car.speed) < 0.3 ? (state.stuckFor || 0) + DT : 0;
@@ -806,6 +850,7 @@ function update(dt) {
     everySecond();
   }
   state.frameNo++;
+  updateStreetLife(dt);
   rescueBtn.hidden = !(state.stuckFor > 2.5 || state.offFor > 10);
   if (driving.test) {
     const left = driving.test.until - state.time;

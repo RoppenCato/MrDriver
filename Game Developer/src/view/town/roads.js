@@ -260,9 +260,24 @@ export function addSpots(tiles, town, hAt, look) {
       }
       count++;
     } else if (s.k === 'signal' || s.k === 'bus') {
+      // Beside the road, on the side and a little along it where no road is: at a junction the nearest road may
+      // be the crossing one, and a pole must never stand in the street.
       const off = road.w / 2 + (s.k === 'bus' ? 1.7 : 0.7);
-      const px = cx + nx * off;
-      const pz = cz + nz * off;
+      const step = road.w / 2 + 2;
+      let placed = null;
+      for (const along of [0, step, -step, step * 2, -step * 2]) {
+        for (const side of [1, -1]) {
+          const px = cx + nx * off * side + dx * along;
+          const pz = cz + nz * off * side + dz * along;
+          const other = nearestRoad(town.roads, boxes, px, pz, 12);
+          if (other && other.d < other.road.w / 2 + 0.35) continue;
+          placed = [px, pz];
+          break;
+        }
+        if (placed) break;
+      }
+      if (!placed) continue;
+      const [px, pz] = placed;
       tiles.spot(s.k, px, pz, [px, hAt(px, pz), pz, 1, Math.atan2(dx, -dz)]);
       count++;
     }

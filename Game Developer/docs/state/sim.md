@@ -134,9 +134,23 @@ never the family's own number there. A block of flats (three floors or more, or 
 120 m²; a house sells whole. Priced by `housePrice` (size, floors, nearness to the centre): 40 000 to about 170 000 kr
 now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
 
+## Life in the streets (`traffic.js`, `people.js`, step 13 of the plan)
+
+`createTraffic(graph, { seed, count })`: cars of the parked line-up's models and colours on the streets and big roads
+within 380 m of the player (one beyond 480 m comes back 160 to 380 m away), on the right-hand lane (a quarter of
+the road's width from the middle; one-way streets in the middle), at 50 km/h on big roads, 40 on streets. Each keeps
+7.5 m to the car ahead, stops for the player in its lane (30 m look) and for people crossing, gives way at a
+junction to a car already nearer it, turns at random where the node allows (never against a one-way street, never
+back but at a dead end). `pushOut(x, z, r)`: the player's car out of a car (a 4.2 by 1.8 m box), which then waits two
+seconds; the game folds it into the world's `collide`, so a bump wears the car like a wall. `createPeople(graph,
+spots, { seed, count })`: people walking the pavements of streets within 220 m (1.5 m outside the kerb), turning
+at the corners, crossing at a zebra crossing about half the time they pass one; one the player's car comes at fast
+hops aside. The counts are the quality's: 26 cars and 40 people at high, 16 and 24 at medium, 8 and 12 at low.
+
 ## Tests
 
-`test\houses.test.js` (houses for sale in both towns, spread, priced, Östra Promenaden first and never its number
+`test\traffic.test.js` (the traffic on the road and moving, the same from a seed, stopping for the player, a bump;
+people on the pavements, crossing, hopping aside), `test\houses.test.js` (houses for sale in both towns, spread, priced, Östra Promenaden first and never its number
 37), `test\jobs.test.js` (every kind of job in both towns, the board, the stars, the races), `test\places.test.js`
 (every needed kind in both towns, each spot on a road with room for a car, never two on one
 spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip

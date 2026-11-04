@@ -78,6 +78,10 @@ and its meshes, and runs the loop.
   bought is home. The estate agent's door ("Hus till salu") lists them all, nearest first, with "Visa vägen" (the GPS)
   and "Köp". Houses show on the minimap and the map ("Hus till salu" chip). The train (the station's panel) takes
   the car to the other town's station for 120 kr; the save follows the town.
+- **Life in the streets** (step 13, `src\view\traffic.js`): the traffic as instanced low-poly cars (a draw a model,
+  painted by the instance), the people as one instanced figure (shirt by the instance, a bob as they walk), moved
+  every frame in steps of at most 1/30 s. Traffic lights and bus stops now stand where no road is (a pole stood in
+  the street at some junctions).
 - **The start screen** (step 10, `#menu`): the title, a big green "Kör i Norrköping" (the save's town; "Fortsätt
   köra" once a town is loaded), "Dina bilar", "Inställningar", the towns to pick from (free to change here; the train
   costs a ticket on the road), the log button, the map credit.
