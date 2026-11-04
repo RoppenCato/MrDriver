@@ -7,7 +7,7 @@ export const kr = (n) => `${Math.round(n).toLocaleString('sv-SE')} kr`;
 
 export function createStatus(root) {
   const el = document.createElement('div');
-  el.id = 'status';
+  el.id = 'wallet';
   el.innerHTML = `
     <div class="wallet"><b class="money">0 kr</b><div class="lvl"><span class="n">Nivå 1</span><i><em></em></i></div></div>
     <div class="gauges">

@@ -54,19 +54,32 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
 { v: 1, id, name, country, center: [lat, lon], radius,
   bounds: { minX, maxX, minZ, maxZ },                      the square, metres
   spawn: { x, z, heading, road },                          heading in radians, road the street's name or null
-  roads:     [{ k, w, d, n?, p }],                         k major|street|service|path, w metres, d 1 drivable, n name
+  roads:     [{ k, w, d, n?, o?, r?, b?, p }],             k major|street|service|path, w metres, d 1 drivable, n name,
+                                                           o 1 one-way along p (a street mapped against its traffic is
+                                                           turned round), r 1 a roundabout, b 1 a bridge
   rails:     [{ k, p }],                                   k rail|tram
-  buildings: [{ h, c, p, i?, n?, t? }],                    h metres, c colour 0..7, i holes, n/t a landmark's sign and kind
+  buildings: [{ h, c, p, i?, n?, t?, a? }],                h metres, c colour 0..7, i holes, n/t a landmark's sign and kind,
+                                                           a the address ("Östra Promenaden 9": the building's own, else
+                                                           the first address point inside it)
   areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
   barriers:  [{ k, p }],                                   k fence|hedge|wall, open lines
   spots:     [{ k, x, z }],                                k crossing|signal|bus
   landmarks: [{ n, t, x, z, b }],                          the sign's text, the kind, where, b the building's index or -1
+                                                           (the first 110 by priority: these get a sign)
+  places:    [{ n, t, x, z }],                             every named place, signed or not, up to 300 (the GPS, the
+                                                           map, the jobs); t also dealer|garage|carwash|estate|food
   terrain:   { x0, z0, step, cols, rows, h, min, max, source },   h base64 of Int16 decimetres, row by row from (x0, z0)
-  stats: { roads, drivable, rails, buildings, areas, barriers, landmarks }, source, attribution, fetched }
+  stats: { roads, drivable, oneway, rails, buildings, addresses, areas, barriers, spots, landmarks, places },
+  source, attribution, fetched }
 ```
 `p` is a flat list `[x0, z0, x1, z1, …]`; a ring does not repeat its first point. The game reads `v` and refuses any
 other version; a change to the form bumps `v` and `tools\osm.mjs` writes the new one (every town is then refetched
 from the cache with `npm run towns`).
+
+The car places (step 5 of the plan, mine): `shop=car` is a dealer (Bilhandlare), `shop=car_repair|tyres` a garage
+(Bilverkstad), `amenity=car_wash` a car wash (Biltvätt), `office=estate_agent` an estate agent (Mäklare); cafés and
+restaurants with a name are food places. A town that lacks one gets a made-up one in the game (step 7), never in
+the file. The fields added in step 5 are optional, so the version stays 1.
 
 ## Budgets (mine)
 

@@ -20,6 +20,21 @@ and its meshes, and runs the loop.
   the menu button (red when low), toasts in the top middle for news (a level up, a low tank, a refusal, a challenge
   done). The rules' events drive it (`docs\state\rules.md`).
 
+- **The GPS** (step 5): a soft blue band on the road with white arrows flowing the way (`src\view\gps.js`), cut
+  behind the car every 8 m, riding a bridge's deck or the ground under it as the route does; a turning column of
+  light and a pulsing ring on the target. Under the street's name a dark pill (`src\ui\nav.js`): the next turn's
+  arrow, how far ("150 m", "Nu"), "in på Drottninggatan"; "Vänd, när det går" when the route runs behind the car;
+  "Framme" in green on arrival; under it the target and the distance left. Off the route for a second: a new route
+  (at most every 2.5 s). On arrival a toast, and the line goes after 2.5 s.
+- **The minimap** (`#minimap`, `src\ui\map.js`): a round window 104 px across under the gauges, top left, on the
+  town drawn once from above (`bakeTownMap`: the ground, water, parks, buildings, the roads by kind; about 1.7 m a
+  pixel in Norrköping), turned so ahead is up, about 260 m across, with the route, the car places as coloured dots
+  and the target's pin (on the edge when outside). Drawn every second frame. A tap opens the map.
+- **The map screen** (`#mapScreen`): the whole town, dragged with a finger, pinched or + and − to zoom; the car,
+  the route, the target; the places as icons (food, shops and hotels only when zoomed in); chips along the top for
+  the nearest of each kind ("Närmaste mack", "Bilhandlare" …). A tap on an icon or a street shows its name and
+  "Kör dit"; that sets the GPS and goes back to the road. The game waits while the map is open.
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive
@@ -51,7 +66,10 @@ steps n times and draws once; for the pane, lesson 41).
 `car()`, `town()`, `world()`, `stats()` (buildings, roads, areas, barriers, trees, lamps, landmarks, triangles,
 buildMs, grid cells), `frames()`, `errors`, `load(id)`, `menu()`, `pressed()` (the zones, the notch), `notch(n)`
 (read or set the notch), `step(n, input)` (with no input the controls' own: the notch and the steering fingers),
-`place(x, z, heading)` (the car put down at rest, for a test or a picture), `flags`, `CAR`.
+`place(x, z, heading)` (the car put down at rest, for a test or a picture), `flags`, `CAR`. Step 5: `session`
+(the rules' state), `act(action)`, `navigate(x, z, name)`, `navigateKind(kind)` (the nearest dealer, fuel …),
+`nav()` (the target, the length, how far along, the turns), `map()` (opens the map), `autopilot(seconds, kmh)` (a
+test driver that follows the GPS route and says where it got: arrived, metres left, hits, new routes).
 
 ## Quality, the logs (step 2 of the plan)
 

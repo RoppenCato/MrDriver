@@ -83,8 +83,21 @@ edges of a road with mitres, clamped at a hairpin), `lineLength`. `mulberry32(se
 `unit(key)` for a number that depends only on a key (a building's colour). `scatterTrees(town)`: one tree per 140 m²
 of wood and per 600 m² of park, up to 3 500, from the town's id, so the view and the world agree.
 
+## The road network (`roads.js`, step 5 of the plan)
+
+`buildRoadGraph(roads)`: the drivable roads as a graph, a node where roads share a point (the map's ways share their
+junction nodes) and at every end, an edge for each stretch between (its points, length, running length, road, and
+one-way flag). A bridge and the street under it share no point, so never meet. `snapToRoad(g, x, z, r)`: the nearest
+point on a drivable road. `route(g, from, to)`: A* from the snapped start to the snapped target, keeping the one-way
+streets; turning round costs 40 m when `from.heading` is given; when only a wrong-way stretch gets there, it takes it
+at three times its length and says `wrongWay`. It gives the points, the road under each point, the length, the edges.
+`routeProgress(r, x, z, hint)`: how far along, how much is left, how far off. `routeTurns(r)`: every bend over 35°
+within 12 m, left or right as the driver sees it, with the street it turns into. Norrköping: about 1 500 junctions,
+a route in at most 2 ms; 117 of 118 random trips between buildings find a way.
+
 ## Tests
 
-`test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
+`test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
+found, fast), `test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
 crossing, a fence, the water, the trees), `test\terrain.test.js`, `test\geom.test.js`, `test\purity.test.js`
 (`..\tests.md`).

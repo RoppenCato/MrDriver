@@ -45,7 +45,11 @@ export function overpassQuery(cfg) {
   way[natural~"^(wood|scrub|heath|grassland)$"];
   way[amenity=parking];
   node[shop];
-  node[amenity~"^(fuel|pharmacy|hospital|library|townhall|police|fire_station|cinema|theatre|bank|fast_food|post_office|bus_station|place_of_worship|school|university|college|community_centre)$"];
+  way[shop~"^(car|car_repair|tyres|supermarket)$"];
+  node[amenity~"^(fuel|pharmacy|hospital|library|townhall|police|fire_station|cinema|theatre|bank|fast_food|restaurant|cafe|post_office|bus_station|place_of_worship|school|university|college|community_centre|car_wash)$"];
+  way[amenity=car_wash];
+  node[office=estate_agent];
+  node["addr:housenumber"]["addr:street"];
   node[railway~"^(station|halt)$"];
   node[public_transport=station];
   node[tourism~"^(hotel|museum|attraction)$"];
@@ -155,6 +159,11 @@ export function classifyArea(tags) {
 const LANDMARKS = {
   station: { pr: 0, word: 'Station' },
   supermarket: { pr: 1, word: null }, // a nameless shop is noise, not a landmark
+  // The car places (step 5 of the plan): where cars are bought, fixed and washed, and where houses are sold.
+  dealer: { pr: 1, word: 'Bilhandlare' },
+  garage: { pr: 2, word: 'Bilverkstad' },
+  carwash: { pr: 2, word: 'Biltvätt' },
+  estate: { pr: 3, word: 'Mäklare' },
   fuel: { pr: 2, word: 'Bensin' },
   pharmacy: { pr: 3, word: 'Apotek' },
   hospital: { pr: 3, word: 'Sjukhus' },
@@ -167,12 +176,16 @@ const LANDMARKS = {
   sport: { pr: 7, word: null },
   shop: { pr: 8, word: null },
 };
-export const LANDMARK_CAP = 90;
+export const LANDMARK_CAP = 110;
 
 /** The landmark kind and the sign's text for a thing's tags, or null when it is not one worth a sign. */
 export function landmarkOf(tags) {
   let t = null;
   if (tags.railway === 'station' || tags.railway === 'halt' || tags.public_transport === 'station' || tags.building === 'train_station') t = 'station';
+  else if (tags.shop === 'car') t = 'dealer';
+  else if (tags.shop === 'car_repair' || tags.shop === 'tyres') t = 'garage';
+  else if (tags.amenity === 'car_wash') t = 'carwash';
+  else if (tags.office === 'estate_agent') t = 'estate';
   else if (['supermarket', 'convenience', 'department_store', 'mall'].includes(tags.shop)) t = 'supermarket';
   else if (tags.shop) t = ['alcohol', 'doityourself', 'hardware', 'furniture', 'sports', 'electronics', 'clothes', 'kiosk', 'bakery'].includes(tags.shop) ? 'shop' : null;
   else if (tags.amenity === 'fuel') t = 'fuel';
@@ -182,7 +195,7 @@ export function landmarkOf(tags) {
   else if (['school', 'university', 'college'].includes(tags.amenity) || ['school', 'university', 'college'].includes(tags.building)) t = 'school';
   else if (['library', 'townhall', 'police', 'fire_station', 'post_office', 'bus_station', 'community_centre', 'bank'].includes(tags.amenity)) t = 'civic';
   else if (['cinema', 'theatre'].includes(tags.amenity) || ['museum', 'attraction'].includes(tags.tourism)) t = 'culture';
-  else if (tags.amenity === 'fast_food') t = 'food';
+  else if (['fast_food', 'restaurant', 'cafe'].includes(tags.amenity)) t = 'food';
   else if (tags.tourism === 'hotel' || tags.building === 'hotel') t = 'hotel';
   else if (['sports_centre', 'stadium', 'swimming_pool', 'ice_rink'].includes(tags.leisure) || ['sports_hall', 'sports_centre'].includes(tags.building)) t = 'sport';
   if (!t) return null;
@@ -203,6 +216,30 @@ function shorten(label) {
   while (kept.length > 1 && kept[kept.length - 1].replace(/[,.]$/, '').length <= 3) kept.pop();
   s = kept.join(' ').replace(/[,.]$/, '');
   return s.length > 24 ? s.slice(0, 23) + '…' : s;
+}
+
+/** "Östra Promenaden 9" from a thing's address tags, or null. */
+export function addressOf(tags) {
+  const street = tags['addr:street'];
+  const nr = tags['addr:housenumber'];
+  if (!street || !nr) return null;
+  return `${street} ${String(nr).split(/[;,]/)[0].trim()}`;
+}
+
+/** 1 when a road is one-way along its points, -1 when against them, 0 when both ways. */
+export function onewayOf(tags) {
+  const o = tags.oneway;
+  if (o === 'yes' || o === 'true' || o === '1') return 1;
+  if (o === '-1' || o === 'reverse') return -1;
+  if (o === 'no') return 0;
+  if (tags.junction === 'roundabout' || tags.junction === 'circular' || tags.highway === 'motorway') return 1;
+  return 0;
+}
+
+function reversePoints(p) {
+  const out = [];
+  for (let i = p.length - 2; i >= 0; i -= 2) out.push(p[i], p[i + 1]);
+  return out;
 }
 
 const RAIL = new Set(['rail', 'tram', 'light_rail']);
@@ -305,9 +342,12 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
   const marks = []; // { n, t, pr, x, z, b } with b the building's index or -1
   const points = []; // landmark nodes and non-building landmark ways, placed after the buildings are known
 
+  const addresses = []; // { a, x, z }: the address points, put on the building they stand in
   const addBuilding = (tags, id, outer, holes) => {
     const b = { ...classifyBuilding(tags, id, Math.abs(signedArea(outer))), p: outer };
     if (holes && holes.length) b.i = holes;
+    const a = addressOf(tags);
+    if (a) b.a = a;
     const lm = landmarkOf(tags);
     if (lm) {
       b.n = lm.n;
@@ -334,6 +374,8 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
       if (!Number.isFinite(el.lat)) continue;
       const [x, z] = proj.toLocal(el.lat, el.lon);
       if (SPOTS[tags.highway]) spots.push({ k: SPOTS[tags.highway], x, z });
+      const a = addressOf(tags);
+      if (a) addresses.push({ a, x, z });
       const lm = landmarkOf(tags);
       if (lm) points.push({ ...lm, x, z });
     } else if (el.type === 'way') {
@@ -348,7 +390,11 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
         }
         const r = classifyRoad(tags);
         if (!r) continue;
-        const road = { k: r.kind, w: r.width, d: r.drivable ? 1 : 0, p: pts };
+        const one = r.drivable ? onewayOf(tags) : 0;
+        // A one-way street runs along its points (o: 1); one drawn against its traffic is turned round.
+        const road = { k: r.kind, w: r.width, d: r.drivable ? 1 : 0, p: one < 0 ? reversePoints(pts) : pts };
+        if (one) road.o = 1;
+        if (tags.junction === 'roundabout' || tags.junction === 'circular') road.r = 1;
         if (tags.name) road.n = tags.name;
         if (tags.bridge && tags.bridge !== 'no') road.b = 1; // a bridge: flat between its ends, over the water
         roads.push(road);
@@ -393,6 +439,18 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
 
   // The landmark points: into the building they stand in, if it has no sign yet; else a sign of their own.
   const boxes = buildings.map((b) => bbox(b.p));
+  // The address points: the first one in a building without its own address names it (Swedish homes carry the
+  // address on the entrance, not on the building).
+  for (const ad of addresses) {
+    for (let i = 0; i < buildings.length; i++) {
+      const box = boxes[i];
+      if (ad.x < box.minX || ad.x > box.maxX || ad.z < box.minZ || ad.z > box.maxZ) continue;
+      if (pointInRingFlat(ad.x, ad.z, buildings[i].p)) {
+        if (!buildings[i].a) buildings[i].a = ad.a;
+        break;
+      }
+    }
+  }
   for (const pt of points) {
     let bi = -1;
     for (let i = 0; i < buildings.length; i++) {
@@ -447,6 +505,8 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     landmarks.push(m);
   }
   const kept = landmarks.slice(0, LANDMARK_CAP).map(({ n, t, x, z, b }) => ({ n, t, x, z, b }));
+  // Every named place, signed or not (the jobs start and end at them: a café's food, a shop's parcel), up to 300.
+  const places = landmarks.slice(0, 300).map(({ n, t, x, z }) => ({ n, t, x: round1(x), z: round1(z) }));
   const keptBuildings = new Set(kept.filter((m) => m.b >= 0).map((m) => m.b));
   buildings.forEach((b, i) => {
     if (b.n && !keptBuildings.has(i)) {
@@ -475,7 +535,8 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     barriers,
     spots: spots.slice(0, 600),
     landmarks: kept,
-    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length },
+    places,
+    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, oneway: roads.filter((r) => r.o).length, rails: rails.length, buildings: buildings.length, addresses: buildings.filter((b) => b.a).length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length, places: places.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,

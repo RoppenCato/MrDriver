@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projector, bboxOf, classifyRoad, classifyBuilding, classifyArea, assembleRings, processOsm, overpassQuery, distPointSeg, landmarkOf } from '../tools/osm.mjs';
+import { projector, bboxOf, classifyRoad, classifyBuilding, classifyArea, assembleRings, processOsm, overpassQuery, distPointSeg, landmarkOf, addressOf, onewayOf } from '../tools/osm.mjs';
 
 const cfg = { id: 'test', name: 'Testby', country: 'Sweden', center: [60, 17], radius: 500 };
 
@@ -169,5 +169,42 @@ describe('a town from elements', () => {
     const p = town.roads[0].p;
     expect(distPointSeg(x, z, p[0], p[1], p[2], p[3]).d).toBeLessThan(0.2);
     expect(Math.abs(Math.cos(heading))).toBeCloseTo(1, 3); // north or south
+  });
+});
+
+describe('the car places, the addresses, the one-way streets (step 5)', () => {
+  it('knows the dealer, the garage, the car wash and the estate agent', () => {
+    expect(landmarkOf({ shop: 'car', name: 'Edins bil' })).toMatchObject({ t: 'dealer', n: 'Edins bil' });
+    expect(landmarkOf({ shop: 'car_repair' })).toMatchObject({ t: 'garage', n: 'Bilverkstad' });
+    expect(landmarkOf({ shop: 'tyres', name: 'Däckia' })).toMatchObject({ t: 'garage' });
+    expect(landmarkOf({ amenity: 'car_wash' })).toMatchObject({ t: 'carwash', n: 'Biltvätt' });
+    expect(landmarkOf({ office: 'estate_agent', name: 'Mäklarhuset' })).toMatchObject({ t: 'estate' });
+    expect(landmarkOf({ amenity: 'cafe', name: 'Café Carl Johan' })).toMatchObject({ t: 'food' });
+    expect(landmarkOf({ amenity: 'restaurant' })).toBeNull(); // a nameless restaurant is no place to go
+  });
+
+  it('reads an address, and which way a street runs', () => {
+    expect(addressOf({ 'addr:street': 'Östra Promenaden', 'addr:housenumber': '9;11' })).toBe('Östra Promenaden 9');
+    expect(addressOf({ 'addr:street': 'Östra Promenaden' })).toBeNull();
+    expect(onewayOf({ oneway: 'yes' })).toBe(1);
+    expect(onewayOf({ oneway: '-1' })).toBe(-1);
+    expect(onewayOf({ junction: 'roundabout' })).toBe(1);
+    expect(onewayOf({ junction: 'roundabout', oneway: 'no' })).toBe(0);
+    expect(onewayOf({ highway: 'residential' })).toBe(0);
+  });
+
+  it('turns a street drawn against its traffic round, names buildings by the address inside them', () => {
+    const cfg = { id: 't', name: 'T', country: 'SE', center: [59, 17], radius: 300 };
+    const sq = (lat, lon, d) => [[lat, lon], [lat, lon + d], [lat + d, lon + d], [lat + d, lon], [lat, lon]].map(([a, b]) => ({ lat: a, lon: b }));
+    const town = processOsm([
+      { type: 'way', id: 1, tags: { highway: 'residential', oneway: '-1' }, geometry: [{ lat: 59, lon: 17 }, { lat: 59.001, lon: 17 }] },
+      { type: 'way', id: 2, tags: { building: 'house' }, geometry: sq(59.0005, 17.0005, 0.0002) },
+      { type: 'node', id: 3, lat: 59.0006, lon: 17.0006, tags: { 'addr:street': 'Lindövägen', 'addr:housenumber': '4' } },
+    ], cfg);
+    const road = town.roads[0];
+    expect(road.o).toBe(1);
+    expect(road.p[1]).toBeLessThan(road.p[3]); // reversed: it now runs from the north end (smaller z) south
+    expect(town.buildings[0].a).toBe('Lindövägen 4');
+    expect(town.stats).toMatchObject({ oneway: 1, addresses: 1 });
   });
 });

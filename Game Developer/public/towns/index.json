@@ -14,14 +14,17 @@
       "stats": {
         "roads": 666,
         "drivable": 317,
+        "oneway": 39,
         "rails": 9,
         "buildings": 888,
+        "addresses": 584,
         "areas": 154,
         "barriers": 17,
         "spots": 101,
-        "landmarks": 31
+        "landmarks": 45,
+        "places": 45
       },
-      "kb": 297,
+      "kb": 314,
       "fetched": "2026-11-04"
     },
     {
@@ -37,14 +40,17 @@
       "stats": {
         "roads": 1990,
         "drivable": 1200,
+        "oneway": 317,
         "rails": 167,
         "buildings": 1225,
+        "addresses": 538,
         "areas": 401,
         "barriers": 36,
         "spots": 386,
-        "landmarks": 90
+        "landmarks": 110,
+        "places": 297
       },
-      "kb": 761,
+      "kb": 793,
       "fetched": "2026-11-04"
     }
   ]

@@ -19,6 +19,10 @@ import { createSession } from './game/session.js';
 import { createStatus } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
 import { newCar, stepCar, CAR } from './sim/car.js';
+import { buildRoadGraph, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
+import { createGps } from './view/gps.js';
+import { createNav } from './ui/nav.js';
+import { bakeTownMap, createMinimap, createMapScreen } from './ui/map.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -48,6 +52,21 @@ view.scene.add(carMesh.group);
 // The game being played (step 5): the rules' state on the phone, and what shows it.
 const session = createSession({ fresh: q.has('fresh') });
 const status = createStatus(document.getElementById('hud'));
+// The GPS (step 5): the line on the road, the turn on screen, the minimap, the map.
+const gps = createGps(view.scene);
+const navUi = createNav(document.getElementById('hud'));
+const minimap = createMinimap(document.getElementById('hud'), { onTap: openMap });
+const mapScreen = createMapScreen(document.body, {
+  onPick: (t) => {
+    resumeFromMap();
+    navigateTo(t);
+  },
+  onClose: resumeFromMap,
+  nearestRoad: (x, z, r) => {
+    const s = state.graph && snapToRoad(state.graph, x, z, r);
+    return s ? { x: s.x, z: s.z, name: state.graph.edges[s.e].road.n || null } : null;
+  },
+});
 session.on((events, s) => {
   status.events(events);
   if (events.some((e) => e.t === 'boughtCar' || e.t === 'selected' || e.t === 'partFitted' || e.t === 'upgraded' || e.t === 'loaded' || e.t === 'sold')) syncCar();
@@ -94,7 +113,9 @@ effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0 };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0 };
+// Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.
+const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, offFor: 0, routedAt: -10, arrivedAt: null, onArrive: null };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
@@ -147,7 +168,12 @@ async function startTown(id) {
   }
   state.town = town;
   state.world = buildWorld(town);
+  state.graph = buildRoadGraph(town.roads);
   buildMeshes();
+  clearNav();
+  const baked = bakeTownMap(town);
+  minimap.setTown(baked, town.places || town.landmarks);
+  mapScreen.setTown(baked, town.places || town.landmarks);
   // The player's home, if it stands in this town; else the town's own start.
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
   state.car = newCar(home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
@@ -191,6 +217,93 @@ function stepDown() {
   errors.push(`kvalitet sänkt till ${QUALITY[level].name}`);
 }
 
+/** The height of a road's surface at (x, z): a bridge's deck for a bridge, else the ground. */
+function roadHeight(x, z, road) {
+  if (road && road.b && road.deck) return state.world.heightAt(x, z, road);
+  return state.world.groundAt(x, z);
+}
+
+/** Sets the GPS to a target { x, z, name }: the route from the car, the line, the turns. False when no way there. */
+function navigateTo(target, { quiet = false, onArrive = null } = {}) {
+  const car = state.car;
+  const r = route(state.graph, { x: car.x, z: car.z, heading: car.heading }, target);
+  if (!r) {
+    if (!quiet) status.toast('Hittar ingen väg dit.', 'warn');
+    return false;
+  }
+  nav.target = target;
+  nav.route = r;
+  nav.turns = routeTurns(r);
+  nav.along = 0;
+  nav.left = r.length;
+  nav.hint = 0;
+  nav.offFor = 0;
+  nav.routedAt = state.time;
+  nav.arrivedAt = null;
+  if (onArrive) nav.onArrive = onArrive;
+  gps.set(r, roadHeight);
+  return true;
+}
+
+function clearNav() {
+  nav.target = null;
+  nav.route = null;
+  nav.turns = [];
+  nav.onArrive = null;
+  gps.clear();
+  navUi.hide();
+}
+
+/** The GPS each frame: the car's progress, the next turn on screen, a new route when the car left this one. */
+function updateNav(dt) {
+  if (!nav.route) return;
+  const car = state.car;
+  const p = routeProgress(nav.route, car.x, car.z, nav.hint);
+  nav.hint = p.i;
+  nav.along = p.along;
+  nav.left = p.left;
+  gps.update(p.along, dt);
+  let next = nav.turns.find((t) => t.at > p.along - 4) || null;
+  // The route runs the other way from where the car faces: turn round first.
+  const pts = nav.route.points;
+  const i = Math.min(p.i, pts.length / 2 - 2);
+  const sx = pts[i * 2 + 2] - pts[i * 2];
+  const sz = pts[i * 2 + 3] - pts[i * 2 + 1];
+  const sl = Math.hypot(sx, sz) || 1;
+  if ((sx * Math.sin(car.heading) - sz * Math.cos(car.heading)) / sl < -0.4 && car.speed > -1) next = { dir: 'uturn', at: p.along };
+  navUi.show(next, p.along, p.left, nav.target.name);
+  if (p.left < 14 && p.off < 12) {
+    if (nav.arrivedAt === null) {
+      nav.arrivedAt = state.time;
+      const done = nav.onArrive;
+      if (done) done(nav.target);
+      else status.toast(`Framme${nav.target.name ? ' vid ' + nav.target.name : ''}!`, 'level', 2600);
+    }
+    if (state.time - nav.arrivedAt > 2.5) clearNav();
+    return;
+  }
+  // Off the route for a second (a wrong turn): a new route from here, at most every 2.5 s.
+  nav.offFor = p.off > 22 ? nav.offFor + dt : 0;
+  if (nav.offFor > 1 && state.time - nav.routedAt > 2.5) {
+    const t = nav.target;
+    const arrive = nav.onArrive;
+    if (!navigateTo(t, { quiet: true, onArrive: arrive })) nav.routedAt = state.time;
+  }
+}
+
+function openMap() {
+  if (!state.car) return;
+  state.running = false;
+  controls.clear();
+  mapScreen.show(state.car, nav.route, nav.target);
+}
+
+function resumeFromMap() {
+  mapScreen.hide();
+  controls.clear();
+  state.running = true;
+}
+
 function step(input) {
   const before = state.car;
   state.car = stepCar(before, input, DT, state.world, driving.P);
@@ -230,6 +343,9 @@ function update(dt) {
     state.tick = 0;
     everySecond();
   }
+  state.frameNo++;
+  updateNav(dt);
+  if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   carMesh.update(state.car, dt, heightAt);
   chase.update(state.car, dt, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
@@ -313,6 +429,55 @@ window.dev = {
   /** The game being played: its state, an action through the rules, a fresh start. */
   session,
   act: (a) => session.act(a),
+  /** The GPS: a route to (x, z), or to the nearest place of a kind ('fuel', 'dealer' …); the state of it. */
+  navigate: (x, z, name = null) => navigateTo({ x, z, name }),
+  navigateKind(kind) {
+    const c = state.car;
+    const list = (state.town.places || state.town.landmarks).filter((p) => p.t === kind).sort((a, b) => Math.hypot(a.x - c.x, a.z - c.z) - Math.hypot(b.x - c.x, b.z - c.z));
+    return list.length ? navigateTo({ x: list[0].x, z: list[0].z, name: list[0].n }) : false;
+  },
+  nav: () => ({ target: nav.target, length: nav.route && nav.route.length, along: nav.along, left: nav.left, turns: nav.turns, wrongWay: nav.route && nav.route.wrongWay }),
+  map: openMap,
+  /**
+   * A test driver for the GPS: follows the route for up to `seconds` of game time at `kmh`, slowing for corners,
+   * the screen drawn once at the end. Returns where it got: arrived, metres left, hits, times off the route.
+   */
+  autopilot(seconds = 30, kmh = 40) {
+    if (!nav.route) return { error: 'no route' };
+    let hits = 0;
+    let rerouted = 0;
+    let lastRoute = nav.route;
+    const n = Math.round(seconds / DT);
+    for (let k = 0; k < n; k++) {
+      const car = state.car;
+      const r = nav.route;
+      if (!r) break;
+      if (r !== lastRoute) {
+        rerouted++;
+        lastRoute = r;
+      }
+      const look = 5 + Math.max(0, car.speed) * 0.7;
+      const s = Math.min(r.length, nav.along + look);
+      let j = 0;
+      while (j < r.cum.length - 2 && r.cum[j + 1] < s) j++;
+      const t = (s - r.cum[j]) / (r.cum[j + 1] - r.cum[j] || 1);
+      const tx = r.points[j * 2] + (r.points[j * 2 + 2] - r.points[j * 2]) * t;
+      const tz = r.points[j * 2 + 1] + (r.points[j * 2 + 3] - r.points[j * 2 + 1]) * t;
+      const want = Math.atan2(tx - car.x, -(tz - car.z));
+      let diff = want - car.heading;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const turnSoon = nav.turns.some((tt) => tt.at > nav.along && tt.at - nav.along < 30);
+      const v = Math.abs(diff) > 0.6 ? 12 : turnSoon ? Math.min(kmh, 25) : kmh;
+      const before = car.crash;
+      step({ steer: Math.max(-1, Math.min(1, diff * 2.2)), cruise: v / 3.6, stop: false });
+      if (state.car.crash > before + 0.12) hits++;
+      if (k % 6 === 5) update(DT * 6);
+    }
+    update(0);
+    view.render();
+    return { arrived: !nav.route || nav.arrivedAt !== null, left: nav.route ? Math.round(nav.left) : 0, hits, rerouted, car: { x: Math.round(state.car.x), z: Math.round(state.car.z) } };
+  },
   /** Drives another car of the line-up (an id), with a look. */
   drive: (id, look) => setDriving(CAR_BY_ID[id], { ...defaultLook(CAR_BY_ID[id]), ...(look || {}) }),
   /** Reads or sets the hour of the day (0..24). */
