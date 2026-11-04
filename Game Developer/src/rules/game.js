@@ -296,9 +296,15 @@ export function apply(state, action, ctx = {}) {
       if (rent > 0) earn(s, rent, 0, ev, 'rent');
       return { state: s, events: ev };
     }
+    case 'hotel': {
+      if (s.money < PRICES.hotel) return refuse(state, `En natt kostar ${kr(PRICES.hotel)}`);
+      pay(s, PRICES.hotel, ev, 'hotel');
+      ev.push({ t: 'slept' });
+      return { state: s, events: ev };
+    }
     case 'travel': {
       if (action.town === s.town) return refuse(state, 'Du är redan här');
-      const ticket = 120;
+      const ticket = PRICES.train;
       if (s.money < ticket) return refuse(state, `Tåget kostar ${kr(ticket)}`);
       pay(s, ticket, ev, 'train');
       s.town = action.town;
@@ -315,6 +321,31 @@ export function apply(state, action, ctx = {}) {
 }
 
 // ---- the save ----------------------------------------------------------------------------------------------------
+
+/**
+ * What a service costs the active car now, for the shops' buttons (the same sums the actions charge): refuel (to
+ * full), wash, snack, repair, hotel, train. Null when there is nothing to do (a full tank, a clean or whole car).
+ */
+export function priceOf(state, what) {
+  const car = activeCar(state);
+  const f = classFactor(CAR_BY_ID[car.model]);
+  switch (what) {
+    case 'refuel':
+      return car.fuel >= 0.995 ? null : Math.round(Math.ceil((1 - car.fuel) * 100) * PRICES.fuelPerPercent * f);
+    case 'wash':
+      return car.dirt < 0.02 ? null : PRICES.wash;
+    case 'snack':
+      return PRICES.snack;
+    case 'repair':
+      return car.condition >= 0.995 ? null : Math.max(100, Math.round((PRICES.repairFull * f * (1 - car.condition)) / 10) * 10);
+    case 'hotel':
+      return PRICES.hotel;
+    case 'train':
+      return PRICES.train;
+    default:
+      return null;
+  }
+}
 
 const MIGRATIONS = {
   // 1 → 2 and on go here, one per step; never removed.

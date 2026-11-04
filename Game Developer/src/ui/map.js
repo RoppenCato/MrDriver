@@ -4,18 +4,9 @@
 // town, dragged and pinched, with the places that matter as icons; a tap on a place or a street, then "Kör dit",
 // sets the GPS. The words are Swedish.
 
-// The places worth a trip, as the map shows them: the word, the colour, the icon.
-export const PLACE_KINDS = {
-  fuel: { name: 'Bensin', near: 'Närmaste mack', color: '#ff8a1f', icon: '⛽' },
-  dealer: { name: 'Bilhandlare', near: 'Bilhandlare', color: '#ffd400', icon: '🚗' },
-  garage: { name: 'Verkstad', near: 'Verkstad', color: '#94a3b8', icon: '🔧' },
-  carwash: { name: 'Biltvätt', near: 'Biltvätt', color: '#38bdf8', icon: '🫧' },
-  estate: { name: 'Mäklare', near: 'Mäklare', color: '#e07a3f', icon: '🏠' },
-  station: { name: 'Station', near: 'Stationen', color: '#3b82f6', icon: '🚆' },
-  food: { name: 'Mat', near: 'Mat', color: '#f2a007', icon: '🍔' },
-  supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒' },
-  hotel: { name: 'Hotell', near: 'Hotell', color: '#14b8a6', icon: '🛏️' },
-};
+import { PLACE_KINDS } from '../data/places.js';
+
+export { PLACE_KINDS };
 
 const COLORS = {
   ground: '#26323b',

@@ -35,6 +35,16 @@ and its meshes, and runs the loop.
   the nearest of each kind ("Närmaste mack", "Bilhandlare" …). A tap on an icon or a street shows its name and
   "Kör dit"; that sets the GPS and goes back to the road. The game waits while the map is open.
 
+- **The places** (step 7): a ring at each place's entrance on the road (`src\view\rings.js`): the place's colour,
+  a soft glow inside, a low wall of light, its icon floating over it; the twelve nearest within 170 m are drawn.
+  The car stopped (under 5 km/h) in a ring for a third of a second opens the place's panel (`#placePanel`,
+  `src\ui\placePanel.js`): the icon, the name, the kind ("påhittad plats" for a made-up one), a big row per thing
+  it offers with the rules' price (`src\game\services.js`): fuel to full (or for what the money buys), a wash, a
+  snack (a minute's boost), a repair, a night at the hotel (the clock to seven), the train to the other town (the car
+  comes along and starts at that town's station); the doors to the shop, the dealer, the houses and the jobs as
+  their steps land. "Kör vidare" closes it; the ring opens again only after the car has left it. The game waits
+  while it is open. Open roofs are a slab on posts; the camera keeps under them.
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive

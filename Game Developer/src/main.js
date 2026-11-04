@@ -23,6 +23,10 @@ import { buildRoadGraph, route, routeProgress, routeTurns, snapToRoad } from './
 import { createGps } from './view/gps.js';
 import { createNav } from './ui/nav.js';
 import { bakeTownMap, createMinimap, createMapScreen } from './ui/map.js';
+import { placesOf, placeAt } from './sim/places.js';
+import { createRings } from './view/rings.js';
+import { createPlacePanel } from './ui/placePanel.js';
+import { rowsFor } from './game/services.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -67,9 +71,15 @@ const mapScreen = createMapScreen(document.body, {
     return s ? { x: s.x, z: s.z, name: state.graph.edges[s.e].road.n || null } : null;
   },
 });
+// The places (step 7): the rings at their entrances, the panel that opens when the car stops in one. `doors` are the
+// bigger screens and jobs a place can open (each step adds its own); `doorHandlers` open them.
+const rings = createRings(view.scene);
+const doors = new Set();
+const doorHandlers = {};
+const placePanel = createPlacePanel(document.body, { onAction: placeAction, onClose: closePlace });
 session.on((events, s) => {
   status.events(events);
-  if (events.some((e) => e.t === 'boughtCar' || e.t === 'selected' || e.t === 'partFitted' || e.t === 'upgraded' || e.t === 'loaded' || e.t === 'sold')) syncCar();
+  if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
   status.show(s, session.car);
 });
 
@@ -113,12 +123,14 @@ effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0 };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, jobPlaces: null };
 // Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.
 const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, offFor: 0, routedAt: -10, arrivedAt: null, onArrive: null };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
+// The open roof over a point (a canopy), for the camera to keep under.
+const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
 
 async function boot() {
   if (flags.look && /^[a-z0-9-]+$/.test(flags.look)) {
@@ -155,7 +167,7 @@ function buildMeshes() {
   state.buildMs = Math.round(performance.now() - t0);
 }
 
-async function startTown(id) {
+async function startTown(id, { at = null } = {}) {
   const entry = state.index && state.index.towns.find((t) => t.id === id);
   menu.say(`Laddar ${entry ? entry.name : id}…`);
   let town;
@@ -167,20 +179,36 @@ async function startTown(id) {
     return;
   }
   state.town = town;
-  state.world = buildWorld(town);
   state.graph = buildRoadGraph(town.roads);
+  state.world = buildWorld(town);
+  state.places = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
+  // A made-up place gets its sign and its name on the map like a real one (once per loaded town).
+  if (!town.madeUpAdded) {
+    town.madeUpAdded = true;
+    for (const p of state.places) {
+      if (!p.madeUp) continue;
+      town.landmarks.push({ n: p.name, t: p.kind, x: p.x, z: p.z, b: p.b });
+      if (p.b >= 0) Object.assign(town.buildings[p.b], { n: p.name, t: p.kind });
+      if (town.places) town.places.push({ n: p.name, t: p.kind, x: p.x, z: p.z });
+    }
+  }
   buildMeshes();
+  rings.setPlaces(state.places);
+  state.leftPlace = null;
+  state.inPlace = null;
   clearNav();
   const baked = bakeTownMap(town);
   minimap.setTown(baked, town.places || town.landmarks);
   mapScreen.setTown(baked, town.places || town.landmarks);
   // The player's home, if it stands in this town; else the town's own start.
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
-  state.car = newCar(home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
+  const station = at === 'station' ? state.places.find((p) => p.kind === 'station') : null;
+  state.car = newCar(station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
+  if (station) state.leftPlace = station;
   session.checkDay();
   syncCar();
   status.show(session.state, session.car);
-  chase.reset(state.car, view.portrait(), heightAt);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
   state.shown = updateTiles(state.tiles, state.car.x, state.car.z, view.drawDistance());
@@ -291,6 +319,71 @@ function updateNav(dt) {
   }
 }
 
+/** The places each frame: the rings round the car; a car stopped in a ring for a moment opens the place. */
+function updatePlaces(dt) {
+  const car = state.car;
+  if (state.leftPlace && Math.hypot(state.leftPlace.sx - car.x, state.leftPlace.sz - car.z) > 9) state.leftPlace = null;
+  const p = placeAt(state.places, car.x, car.z, 4.2, state.jobPlaces);
+  state.inPlace = p;
+  rings.update(dt, car.x, car.z, roadHeight, state.jobPlaces, p);
+  if (!state.running || !p || p === state.leftPlace || Math.abs(car.speed) > 1.4) {
+    state.placeHold = 0;
+    return;
+  }
+  state.placeHold += dt;
+  if (state.placeHold > 0.35) openPlace(p);
+}
+
+function placeCtx() {
+  const other = state.index ? state.index.towns.find((t) => t.id !== state.town.id) : null;
+  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null };
+}
+
+function openPlace(p) {
+  state.placeHold = 0;
+  state.running = false;
+  controls.clear();
+  controls.setNotch(0);
+  state.car = { ...state.car, speed: 0 };
+  // A job that ends or starts here has the first word (step 8).
+  if (doorHandlers.arrive && doorHandlers.arrive(p)) return;
+  placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
+}
+
+function placeAction(key, p) {
+  if (['refuel', 'wash', 'snack', 'repair', 'hotel'].includes(key)) {
+    const r = session.act({ t: key });
+    const ok = !r.events.some((e) => e.t === 'refused');
+    if (ok && key === 'hotel') {
+      state.hour = 7;
+      updateDay(0);
+      status.toast('God morgon! Klockan är sju.', 'level', 3000);
+    }
+    if (ok && key === 'snack') status.toast('Mums! Bilen känns piggare en minut.', 'level', 2600);
+    if (ok) effectivePhysics();
+    placePanel.update(rowsFor(p, session.state, doors, placeCtx()));
+    return;
+  }
+  if (key === 'train') {
+    const ctx = placeCtx();
+    const r = session.act({ t: 'travel', town: ctx.otherId });
+    if (r.events.some((e) => e.t === 'refused')) return;
+    placePanel.hide();
+    startTown(ctx.otherId, { at: 'station' });
+    return;
+  }
+  if (doorHandlers[key]) {
+    placePanel.hide();
+    doorHandlers[key](p);
+  }
+}
+
+function closePlace(p) {
+  state.leftPlace = p;
+  controls.clear();
+  state.running = true;
+}
+
 function openMap() {
   if (!state.car) return;
   state.running = false;
@@ -345,9 +438,10 @@ function update(dt) {
   }
   state.frameNo++;
   updateNav(dt);
+  updatePlaces(dt);
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   carMesh.update(state.car, dt, heightAt);
-  chase.update(state.car, dt, view.portrait(), heightAt);
+  chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt);
   view.followLight(state.car.x, state.car.z);
   state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(state.car, state.world, frames(), controls.notch());
@@ -438,6 +532,15 @@ window.dev = {
   },
   nav: () => ({ target: nav.target, length: nav.route && nav.route.length, along: nav.along, left: nav.left, turns: nav.turns, wrongWay: nav.route && nav.route.wrongWay }),
   map: openMap,
+  /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
+  places: () => state.places,
+  placeIn: () => state.inPlace,
+  goTo(kind, i = 0) {
+    const p = state.places.filter((pl) => pl.kind === kind)[i];
+    if (!p) return null;
+    window.dev.place(p.sx, p.sz, p.heading);
+    return p;
+  },
   /**
    * A test driver for the GPS: follows the route for up to `seconds` of game time at `kmh`, slowing for corners,
    * the screen drawn once at the end. Returns where it got: arrived, metres left, hits, times off the route.
@@ -506,7 +609,7 @@ window.dev = {
     if (!state.car) throw new Error('no town loaded');
     state.car = { ...state.car, x, z, heading, speed: 0, steer: 0, deck: null };
     controls.setNotch(0);
-    chase.reset(state.car, view.portrait(), heightAt);
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
     update(0);
     view.render();
     return { ...state.car };

@@ -58,9 +58,10 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
                                                            o 1 one-way along p (a street mapped against its traffic is
                                                            turned round), r 1 a roundabout, b 1 a bridge
   rails:     [{ k, p }],                                   k rail|tram
-  buildings: [{ h, c, p, i?, n?, t?, a? }],                h metres, c colour 0..7, i holes, n/t a landmark's sign and kind,
+  buildings: [{ h, c, p, i?, n?, t?, a?, o? }],            h metres, c colour 0..7, i holes, n/t a landmark's sign and kind,
                                                            a the address ("Östra Promenaden 9": the building's own, else
-                                                           the first address point inside it)
+                                                           the first address point inside it), o an open roof's underside
+                                                           (building=roof|carport: a petrol station's canopy; no wall)
   areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
   barriers:  [{ k, p }],                                   k fence|hedge|wall, open lines
   spots:     [{ k, x, z }],                                k crossing|signal|bus

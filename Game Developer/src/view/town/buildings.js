@@ -89,7 +89,56 @@ function streetEdge(p, sign, index, maxD = 30) {
 }
 
 /** One building's walls, roof and details into the builders. Returns the wall top. */
+/**
+ * An open roof (a petrol station's canopy, a carport, a bus shelter's roof; `b.o` the underside's height): a slab
+ * on slim posts at its corners, which a car drives under (the world gives it no wall). Returns the slab's top.
+ */
+function addOpenRoof(B, b, index, hAt, look) {
+  const { roofs } = B;
+  const base = baseOf(b.p, hAt);
+  const bottom = base + b.o;
+  const top = Math.max(bottom + 0.35, base + b.h);
+  const color = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(look.roofs[b.c] || look.roofs[0], 0.07, `r${index}`);
+  const under = scaled(new THREE.Color(0xf2efe8), 0.92); // the underside: pale, lit by the lamps at night in life
+  const edge = scaled(color, 0.9);
+  const p = b.p;
+  const m = p.length / 2;
+  const sign = signedArea(p) > 0 ? 1 : -1;
+  for (let i = 0; i < m; i++) {
+    const j = (i + 1) % m;
+    const want = [sign * (p[2 * j + 1] - p[2 * i + 1]), 0, -sign * (p[2 * j] - p[2 * i])];
+    roofs.wall([p[2 * i], bottom, p[2 * i + 1]], [p[2 * j], bottom, p[2 * j + 1]], top - bottom, want, edge);
+  }
+  addPolygon(roofs, p, b.i, top, color);
+  addPolygon(roofs, p, b.i, bottom, under, [0, -1, 0]);
+  // The posts: at the corners, a little in, up to eight (the sharpest corners first).
+  const corners = [];
+  for (let i = 0; i < m; i++) {
+    const h = (i + m - 1) % m;
+    const j = (i + 1) % m;
+    const ax = p[2 * i] - p[2 * h];
+    const az = p[2 * i + 1] - p[2 * h + 1];
+    const bx = p[2 * j] - p[2 * i];
+    const bz = p[2 * j + 1] - p[2 * i + 1];
+    const turn = Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz));
+    corners.push([turn, i]);
+  }
+  corners.sort((a, c) => c[0] - a[0]);
+  const [cx, cz] = centroid(p);
+  for (const [turn, i] of corners.slice(0, 8)) {
+    if (turn < 0.4) continue;
+    // Half a metre in from the corner, toward the middle.
+    const f = Math.min(0.3, 0.5 / Math.max(0.5, Math.hypot(cx - p[2 * i], cz - p[2 * i + 1])));
+    const x = p[2 * i] + (cx - p[2 * i]) * f;
+    const z = p[2 * i + 1] + (cz - p[2 * i + 1]) * f;
+    const g = hAt(x, z);
+    roofs.box(x, g - 0.2, z, 0.3, bottom - g + 0.2, 0.3, scaled(new THREE.Color(0xd9d9d9), 0.9));
+  }
+  return top;
+}
+
 export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
+  if (b.o) return addOpenRoof(B, b, index, hAt, look);
   const { walls, roofs, ao, spot } = B;
   const wallColor = jitter(look.walls[b.c] || look.walls[0], 0.07, `w${index}`);
   const darkWall = scaled(wallColor, 0.72);

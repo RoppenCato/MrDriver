@@ -191,7 +191,28 @@ export function buildWorld(town, { terrainScale } = {}) {
     }
   }
 
-  town.buildings.forEach((b, bi) => addSolid(b.p, b.i, `building ${bi}`));
+  // An open roof (a canopy, a carport: `o`, its underside) is no wall: a car drives under it, and the camera keeps
+  // below it (`ceilingAt`).
+  const roofs = new Grid(24);
+  town.buildings.forEach((b, bi) => {
+    if (!b.o) {
+      addSolid(b.p, b.i, `building ${bi}`);
+      return;
+    }
+    const box = bbox(b.p);
+    let base = Infinity;
+    for (let i = 0; i < b.p.length; i += 2) base = Math.min(base, groundAt(b.p[i], b.p[i + 1]));
+    roofs.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, { p: b.p, box, under: base + b.o, top: base + b.h });
+  });
+  const roofScratch = [];
+  /** The open roof over (x, z): { under, top } heights, or null. */
+  function ceilingAt(x, z) {
+    for (const r of roofs.query(x, z, 0, roofScratch)) {
+      if (x < r.box.minX || x > r.box.maxX || z < r.box.minZ || z > r.box.maxZ) continue;
+      if (pointInRing(x, z, r.p)) return r;
+    }
+    return null;
+  }
 
   for (const a of town.areas) {
     if (a.k === 'parking' || a.k === 'plaza') {
@@ -436,6 +457,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     groundAt,
     bridgeAt,
     collide,
+    ceilingAt,
     landmarkNear,
     counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, parked: parked.length, bridges: town.roads.filter((r) => r.b).length },
   };

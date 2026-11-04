@@ -11,7 +11,7 @@ export function createChase(camera) {
   let ready = false;
   let lean = 0;
 
-  function update(car, dt, portrait, heightAt = () => 0) {
+  function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
@@ -21,6 +21,9 @@ export function createChase(camera) {
     const wx = car.x - fx * dist;
     const wz = car.z - fz * dist;
     want.set(wx, Math.max(carY + height, heightAt(wx, wz) + 2.2), wz);
+    // Under a canopy (or a carport) the camera stays under its roof, never inside the slab.
+    const roof = ceilingAt && ceilingAt(wx, wz);
+    if (roof && want.y > roof.under - 0.4 && want.y < roof.top + 1.5) want.y = Math.max(carY + 1.6, roof.under - 0.4);
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
     const lx = car.x + fx * (6 + sp * 6);
     const lz = car.z + fz * (6 + sp * 6);
@@ -44,9 +47,9 @@ export function createChase(camera) {
 
   return {
     update,
-    reset(car, portrait, heightAt) {
+    reset(car, portrait, heightAt, ceilingAt = null) {
       ready = false;
-      update(car, 0.016, portrait, heightAt);
+      update(car, 0.016, portrait, heightAt, ceilingAt);
     },
   };
 }

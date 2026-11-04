@@ -348,6 +348,14 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     if (holes && holes.length) b.i = holes;
     const a = addressOf(tags);
     if (a) b.a = a;
+    // An open roof: a petrol station's canopy, a carport, a shelter's roof. `o` is its underside (the map's
+    // min_height, else 0.6 m under its top); the game draws a slab on posts and the car drives under it. A part of
+    // a building mapped from higher up stays a block from the ground, as before.
+    const mh = parseMetres(tags.min_height);
+    if (tags.building === 'roof' || tags.building === 'carport') {
+      b.o = round1(mh != null && mh >= 2 ? mh : Math.max(2.4, b.h - 0.6));
+      b.h = round1(Math.max(b.h, b.o + 0.4));
+    }
     const lm = landmarkOf(tags);
     if (lm) {
       b.n = lm.n;

@@ -95,9 +95,26 @@ at three times its length and says `wrongWay`. It gives the points, the road und
 within 12 m, left or right as the driver sees it, with the street it turns into. Norrköping: about 1 500 junctions,
 a route in at most 2 ms; 117 of 118 random trips between buildings find a way.
 
+## The places (`places.js`, step 7 of the plan)
+
+`placesOf(town, graph, free)`: the town's places with a purpose (fuel, car wash, garage, dealer, estate agent,
+station, hotel, supermarket, food, pharmacy) from `town.places`, one per kind within 30 m, each with a drive-in spot
+on the nearest drivable road toward its side (1.8 m in from the kerb), facing along the road. A spot on another
+spot, or where a car does not fit (`free`, the world's walls), moves along its road 9, 16, 24 … m. A town without a
+fuel station, a car wash, a garage, a dealer or an estate agent gets one at a fitting real building (250 to 4 000
+m², not a church or school or landmark, by a street, 120 m or more from the centre, 70 m from other places), chosen
+by the town's id, marked `madeUp` with a made-up name ("Glans Biltvätt", "Bilhallen"): the game adds its sign and
+its map entry. Now: Norrköping has a made-up car wash; Knivsta a made-up car wash and dealer. `placeAt(places, x, z,
+r, only)`: the place whose spot the car is in (the always-out kinds, or the ids a job wants). `SERVICES` says what
+each kind offers; `ALWAYS` which kinds show their ring at all times.
+
+An open roof (`o` on a building) is no wall; `ceilingAt(x, z)` gives its underside and top, so the camera keeps
+under a canopy.
+
 ## Tests
 
-`test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
+`test\places.test.js` (every needed kind in both towns, each spot on a road with room for a car, never two on one
+spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
 found, fast), `test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
 crossing, a fence, the water, the trees), `test\terrain.test.js`, `test\geom.test.js`, `test\purity.test.js`
 (`..\tests.md`).

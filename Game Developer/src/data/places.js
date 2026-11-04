@@ -1,0 +1,14 @@
+// The kinds of places as the screen shows them (step 5 and 7 of the plan): the Swedish word, the chip's words on
+// the map ("Närmaste mack"), the colour of the icon and the ring, the icon. Pure data.
+export const PLACE_KINDS = {
+  fuel: { name: 'Bensinmack', near: 'Närmaste mack', color: '#ff8a1f', icon: '⛽' },
+  dealer: { name: 'Bilhandlare', near: 'Bilhandlare', color: '#ffd400', icon: '🚗' },
+  garage: { name: 'Verkstad', near: 'Verkstad', color: '#94a3b8', icon: '🔧' },
+  carwash: { name: 'Biltvätt', near: 'Biltvätt', color: '#38bdf8', icon: '🫧' },
+  estate: { name: 'Mäklare', near: 'Mäklare', color: '#e07a3f', icon: '🏠' },
+  station: { name: 'Station', near: 'Stationen', color: '#3b82f6', icon: '🚆' },
+  hotel: { name: 'Hotell', near: 'Hotell', color: '#14b8a6', icon: '🛏️' },
+  food: { name: 'Mat', near: 'Mat', color: '#f2a007', icon: '🍔' },
+  supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒' },
+  pharmacy: { name: 'Apotek', near: 'Apotek', color: '#22c55e', icon: '💊' },
+};

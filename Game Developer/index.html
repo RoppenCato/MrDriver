@@ -662,6 +662,112 @@
       #mapScreen .pick small {
         opacity: 0.7;
       }
+      /* The place's panel (step 7): over the pedals, big rows for a thumb. */
+      #placePanel {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 15;
+        max-height: 70vh;
+        overflow-y: auto;
+        padding: 16px 14px max(14px, env(safe-area-inset-bottom));
+        border-radius: 20px 20px 0 0;
+        background: rgba(14, 22, 30, 0.95);
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.4);
+        pointer-events: auto;
+        animation: sheetUp 0.22s ease-out;
+      }
+      #placePanel[hidden] {
+        display: none;
+      }
+      @keyframes sheetUp {
+        from {
+          transform: translateY(40px);
+        }
+      }
+      #placePanel .head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      #placePanel .icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        font-size: 24px;
+        flex: none;
+        border: 3px solid #fff;
+      }
+      #placePanel .head div {
+        display: flex;
+        flex-direction: column;
+      }
+      #placePanel .name {
+        font-size: 19px;
+      }
+      #placePanel .kind {
+        opacity: 0.7;
+      }
+      #placePanel .rows {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #placePanel button {
+        font: inherit;
+        color: #fff;
+        border: 0;
+        cursor: pointer;
+      }
+      #placePanel .row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        min-height: 58px;
+        padding: 8px 14px 8px 10px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.09);
+        text-align: left;
+      }
+      #placePanel .row:active {
+        background: rgba(255, 255, 255, 0.18);
+      }
+      #placePanel .row:disabled {
+        opacity: 0.45;
+      }
+      #placePanel .ri {
+        font-size: 24px;
+        width: 30px;
+        text-align: center;
+      }
+      #placePanel .rt {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      #placePanel .rt small {
+        opacity: 0.7;
+      }
+      #placePanel .rp {
+        font-weight: 800;
+        font-size: 16px;
+        color: #ffd34d;
+        white-space: nowrap;
+      }
+      #placePanel .close {
+        width: 100%;
+        margin-top: 12px;
+        padding: 14px;
+        border-radius: 14px;
+        background: #2f8cff;
+        font-weight: 800;
+        font-size: 17px;
+      }
       #mapScreen .go {
         flex: none;
         padding: 12px 18px;

@@ -26,6 +26,8 @@ export const PRICES = {
   wash: 150,
   snack: 49,
   repairFull: 3000, // a wreck to new, times the class factor
+  hotel: 450, // a night at the hotel: the clock to the morning
+  train: 120, // the train to the other town
 };
 // How fast a car uses its tank (share of the tank per km) and gets dirty (per km).
 export const USE = { fuelPerKm: { small: 0.035, sporty: 0.06, big: 0.05, electric: 0.04 }, dirtPerKm: 0.025, wearPerHit: 0.09 };

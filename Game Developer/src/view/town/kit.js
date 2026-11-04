@@ -123,8 +123,11 @@ export function subdivide(line, maxLen) {
   return out;
 }
 
-/** A flat polygon with holes at height y (or at the height `yAt(x, z)` gives). Skipped when it cannot be cut. */
-export function addPolygon(mb, outer, holes, y, color) {
+/**
+ * A flat polygon with holes at height y (or at the height `yAt(x, z)` gives), facing up (or `want`). Skipped when
+ * it cannot be cut.
+ */
+export function addPolygon(mb, outer, holes, y, color, want = UP) {
   const contour = toV2(outer);
   const hs = (holes || []).map(toV2);
   let faces;
@@ -139,7 +142,7 @@ export function addPolygon(mb, outer, holes, y, color) {
     const a = verts[i];
     const b = verts[j];
     const c = verts[k];
-    mb.tri([a.x, Y(a.x, a.y), a.y], [b.x, Y(b.x, b.y), b.y], [c.x, Y(c.x, c.y), c.y], UP, color);
+    mb.tri([a.x, Y(a.x, a.y), a.y], [b.x, Y(b.x, b.y), b.y], [c.x, Y(c.x, c.y), c.y], want, color);
   }
   return faces.length;
 }
