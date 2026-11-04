@@ -40,9 +40,9 @@ export function createNav(root) {
      * Shows the next step: `turn` { at, dir, street } or null (straight on to the target), the metres along the
      * route the car is, the metres left, and the target's name.
      */
-    show(turn, along, leftM, name) {
+    show(turn, along, leftM, name, withLeft = true) {
       el.hidden = false;
-      left.hidden = false;
+      left.hidden = !withLeft;
       let d;
       let s;
       let dir;

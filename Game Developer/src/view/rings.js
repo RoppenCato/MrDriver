@@ -105,17 +105,19 @@ export function createRings(scene) {
   let places = [];
   let time = 0;
   let pickT = 0;
+  let lastExtra = '';
 
-  /** The nearest places to (x, z) that should show a ring, into the pool. */
+  /** The nearest places to (x, z) that should show a ring, into the pool; a job's own spots always. */
   function assign(x, z, extra, heightOf) {
     const near = [];
     for (const p of places) {
-      if (!p.always && !(extra && extra.has(p.id))) continue;
+      if (!p.always) continue;
       const d = Math.hypot(p.sx - x, p.sz - z);
-      if (d < REACH || (extra && extra.has(p.id))) near.push([d, p]);
+      if (d < REACH) near.push([d, p]);
     }
     near.sort((a, b) => a[0] - b[0]);
-    const keep = new Set(near.slice(0, POOL).map((n) => n[1]));
+    const wanted = (extra || []).map((p) => [0, p]).concat(near);
+    const keep = new Set(wanted.slice(0, POOL).map((n) => n[1]));
     // A slot that holds a place still wanted keeps it (no flicker); the free slots take the new ones.
     for (const s of slots) if (s.place && !keep.has(s.place)) s.place = null;
     const held = new Set(slots.filter((s) => s.place).map((s) => s.place));
@@ -131,6 +133,7 @@ export function createRings(scene) {
       s.icon.material.map = iconTexture(p.kind);
       s.icon.material.needsUpdate = true;
       s.g.position.set(p.sx, heightOf(p.sx, p.sz, p.road) + 0.2, p.sz);
+      s.g.scale.setScalar(p.scale || 1);
     }
     for (const s of slots) s.g.visible = !!s.place;
   }
@@ -146,12 +149,18 @@ export function createRings(scene) {
       pickT = 0;
     },
     /**
-     * Each frame: the rings round the car (re-picked twice a second), their pulse; `extra` the ids of places a job
-     * wants shown; `inside` the place the car is stopped in (its ring brightens).
+     * Each frame: the rings round the car (re-picked twice a second, or at once when a job's spots change), their
+     * pulse; `extra` the spots a job wants shown (place-like: id, kind, sx, sz, road, scale); `inside` the place the
+     * car is stopped in (its ring brightens).
      */
     update(dt, x, z, heightOf, extra = null, inside = null) {
       time += dt;
       pickT -= dt;
+      const key = extra ? extra.map((p) => p.id).join('|') : '';
+      if (key !== lastExtra) {
+        lastExtra = key;
+        pickT = 0;
+      }
       if (pickT <= 0) {
         assign(x, z, extra, heightOf);
         pickT = 0.5;

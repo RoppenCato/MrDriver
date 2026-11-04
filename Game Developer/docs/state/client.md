@@ -45,6 +45,22 @@ and its meshes, and runs the loop.
   their steps land. "Kör vidare" closes it; the ring opens again only after the car has left it. The game waits
   while it is open. Open roofs are a slab on posts; the camera keeps under them.
 
+- **The jobs** (step 8; `src\game\jobs.js` runs them, `src\ui\jobs.js` shows them): the round "Jobb" button under
+  the minimap opens the job board (a sheet: three jobs near the car with kind, where to, from where, km, time and
+  about what they pay; the kinds still locked; the three street races with the best time and the goal; the day's
+  challenges with their bars). A job: the GPS to the pickup (its ring; a home's ring is purple), stop in it, the load
+  gets in ("Lina kliver in"), the clock starts, the GPS to the drop-off, stop in its ring. The job card under the
+  turn arrow says what to do, the time left (red when late) and the hits; ✕ twice cancels. The job-done sheet: the
+  stars popping in, the pay, the tip, the time against the limit, the hits, the XP; "Fler jobb" or "Kör vidare". A
+  place's panel starts its own jobs (taxi at the station, groceries at a shop, medicine at a pharmacy, a customer's car
+  at the dealer), picked up at once. A car delivery swaps in the customer's car (its own physics, no wear or fuel on
+  the player's car) and gives the player's back at the end. A race: the GPS to the start, stop in the big white ring,
+  3-2-1-KÖR! with the car held, the whole loop on the GPS, the checkpoints in order (drive through, 12 m), the clock
+  counting up; the best run is kept as a ghost (`localStorage['mrdriver.ghosts']`, ten points a second) that drives
+  beside the next try as a pale blue car. A new game starts with a guided first fare.
+- **Stuck** (step 8): the pedals asking for speed while the car does not move for 2.5 s, or 10 s slowly off the
+  roads, shows "🛟 Till vägen" over the pedals: the car is lifted onto the nearest road, facing along it.
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive

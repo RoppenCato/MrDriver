@@ -253,6 +253,8 @@ export function apply(state, action, ctx = {}) {
       ev.push({ t: 'jobPaid', kind: action.kind, amount, stars });
       progressDaily(s, ev, 'jobs');
       progressDaily(s, ev, action.kind);
+      // Medicine and a customer's car are deliveries too.
+      if (action.kind === 'pharmacy' || action.kind === 'cardelivery') progressDaily(s, ev, 'delivery');
       if (stars === 3) progressDaily(s, ev, 'stars');
       if (!action.hits) progressDaily(s, ev, 'clean');
       if (action.kind === 'race' && action.raceId && action.seconds > 0) {

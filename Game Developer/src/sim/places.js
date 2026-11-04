@@ -12,7 +12,7 @@ export const SERVICES = {
   fuel: ['refuel', 'wash', 'snack'],
   carwash: ['wash'],
   garage: ['repair', 'shop'],
-  dealer: ['dealer'],
+  dealer: ['dealer', 'cardelivery'],
   estate: ['houses'],
   station: ['train', 'taxi'],
   hotel: ['hotel'],
@@ -21,7 +21,7 @@ export const SERVICES = {
   pharmacy: ['pharmacy'],
 };
 // The kinds whose ring is always out; the rest show theirs when a job starts or ends there.
-export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel']);
+export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy']);
 // The kinds a town must have, and the made-up place's name when it has none.
 const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare' };
 
@@ -106,6 +106,7 @@ export function placesOf(town, graph, free = () => true) {
     const fz = -Math.cos(p.heading);
     const x0 = p.sx;
     const z0 = p.sz;
+    p.stuck = true;
     for (const k of [0, 9, -9, 16, -16, 24, -24, 32, -32, 42, -42]) {
       const x = x0 + fx * k;
       const z = z0 + fz * k;
@@ -115,10 +116,15 @@ export function placesOf(town, graph, free = () => true) {
       if (!s || (s !== true && graph.edges[s.e].road !== p.road)) continue;
       p.sx = x;
       p.sz = z;
+      p.stuck = false;
       break;
     }
   }
-  return out;
+  // A place with no room for a car anywhere along its street is left out: a ring nobody can reach is worse than none.
+  return out.filter((p) => !p.stuck).map((p) => {
+    delete p.stuck;
+    return p;
+  });
 }
 
 function place(i, kind, name, x, z, spot, madeUp, b) {

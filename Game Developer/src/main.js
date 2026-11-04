@@ -26,7 +26,11 @@ import { bakeTownMap, createMinimap, createMapScreen } from './ui/map.js';
 import { placesOf, placeAt } from './sim/places.js';
 import { createRings } from './view/rings.js';
 import { createPlacePanel } from './ui/placePanel.js';
-import { rowsFor } from './game/services.js';
+import { rowsFor, JOB_OF_DOOR } from './game/services.js';
+import { homesOf, raceCourses } from './sim/jobs.js';
+import { createJobs } from './game/jobs.js';
+import { createJobUi } from './ui/jobs.js';
+import { createGhost } from './view/ghost.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -77,6 +81,65 @@ const rings = createRings(view.scene);
 const doors = new Set();
 const doorHandlers = {};
 const placePanel = createPlacePanel(document.body, { onAction: placeAction, onClose: closePlace });
+// Stuck (wedged between a wall and a fence, or lost in a park): a button lifts the car back onto the nearest road.
+const rescueBtn = document.createElement('button');
+rescueBtn.id = 'rescue';
+rescueBtn.type = 'button';
+rescueBtn.dataset.ui = '';
+rescueBtn.hidden = true;
+rescueBtn.textContent = '🛟 Till vägen';
+rescueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+rescueBtn.addEventListener('click', () => rescue());
+document.getElementById('hud').appendChild(rescueBtn);
+
+// The jobs (step 8): the button and the board, the job that runs, the ghost of a race.
+const ghost = createGhost(view.scene);
+const jobUi = createJobUi(document.getElementById('hud'), {
+  onOpenBoard: openBoard,
+  onTake: (j) => {
+    resume();
+    jobs.begin(j);
+  },
+  onRace: (r) => {
+    resume();
+    jobs.startRace(r);
+  },
+  onCancel: () => jobs.cancel(),
+  onCloseBoard: resume,
+  onDoneClose: resume,
+  onMore: openBoard,
+});
+const jobs = createJobs({
+  session,
+  status,
+  ui: jobUi,
+  ghost,
+  town: () => ({ graph: state.graph, places: state.places, homes: state.homes }),
+  car: () => state.car,
+  carY: () => heightAt(state.car.x, state.car.z),
+  time: () => state.time,
+  navigate: (t, o) => navigateTo(t, o),
+  showRoute,
+  clearNav,
+  pause: (on) => {
+    state.running = !on;
+    controls.clear();
+  },
+  borrow: (id) => {
+    setDriving(CAR_BY_ID[id], defaultLook(CAR_BY_ID[id]), {});
+    carMesh.setWear(0, 1);
+    driving.P = driving.base;
+  },
+  giveBack: () => {
+    syncCar();
+    effectivePhysics();
+  },
+  modelId: () => driving.entry.id,
+});
+for (const key of Object.keys(JOB_OF_DOOR)) {
+  doors.add(key);
+  doorHandlers[key] = (p) => jobs.startHere(JOB_OF_DOOR[key], p);
+}
 session.on((events, s) => {
   status.events(events);
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
@@ -103,6 +166,11 @@ function syncCar() {
 }
 /** The simulation's numbers with the car's state: a battered car is slower, an empty tank crawls, a snack boosts. */
 function effectivePhysics() {
+  // A customer's car (a car delivery) drives as it left the dealer: none of the player's wear, fuel or snacks.
+  if (jobs.borrowed) {
+    driving.P = driving.base;
+    return;
+  }
   const c = session.car;
   const P = { ...driving.base };
   if (settings.fuelWear) {
@@ -123,7 +191,7 @@ effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, jobPlaces: null };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, homes: [], races: [] };
 // Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.
 const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, offFor: 0, routedAt: -10, arrivedAt: null, onArrive: null };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
@@ -194,6 +262,10 @@ async function startTown(id, { at = null } = {}) {
   }
   buildMeshes();
   rings.setPlaces(state.places);
+  const free = (x, z) => !state.world.collide(x, z, 2).hit;
+  state.homes = homesOf(town, state.graph, free);
+  state.races = raceCourses(town, state.graph);
+  jobs.cancel(true);
   state.leftPlace = null;
   state.inPlace = null;
   clearNav();
@@ -204,7 +276,8 @@ async function startTown(id, { at = null } = {}) {
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
   const station = at === 'station' ? state.places.find((p) => p.kind === 'station') : null;
   state.car = newCar(station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
-  if (station) state.leftPlace = station;
+  // A ring the car starts in does not open until the car has left it.
+  state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
   syncCar();
   status.show(session.state, session.car);
@@ -220,6 +293,11 @@ async function startTown(id, { at = null } = {}) {
   controls.setVisible(true);
   hud.showNotch(0);
   hud.hint('Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+  // The guided first fare for a new player, after the controls' hint.
+  if (!session.state.flags.tutorialDone && !jobs.active) {
+    const first = jobs.firstFare();
+    if (first) setTimeout(() => hud.hint(`Ditt första uppdrag: ${first.who} väntar på taxi. Följ den blå linjen och stanna i ringen.`), 6500);
+  }
   state.running = true;
   state.acc = 0;
   auto.reset();
@@ -299,7 +377,8 @@ function updateNav(dt) {
   const sz = pts[i * 2 + 3] - pts[i * 2 + 1];
   const sl = Math.hypot(sx, sz) || 1;
   if ((sx * Math.sin(car.heading) - sz * Math.cos(car.heading)) / sl < -0.4 && car.speed > -1) next = { dir: 'uturn', at: p.along };
-  navUi.show(next, p.along, p.left, nav.target.name);
+  // While a job runs its card stands where the distance left would: the card says where to.
+  navUi.show(next, p.along, p.left, nav.target.name, !jobs.active);
   if (p.left < 14 && p.off < 12) {
     if (nav.arrivedAt === null) {
       nav.arrivedAt = state.time;
@@ -307,7 +386,8 @@ function updateNav(dt) {
       if (done) done(nav.target);
       else status.toast(`Framme${nav.target.name ? ' vid ' + nav.target.name : ''}!`, 'level', 2600);
     }
-    if (state.time - nav.arrivedAt > 2.5) clearNav();
+    // A plain trip ends here; a job's line stays until the job moves on (the car may still be metres from its ring).
+    if (!nav.onArrive && state.time - nav.arrivedAt > 2.5) clearNav();
     return;
   }
   // Off the route for a second (a wrong turn): a new route from here, at most every 2.5 s.
@@ -323,9 +403,9 @@ function updateNav(dt) {
 function updatePlaces(dt) {
   const car = state.car;
   if (state.leftPlace && Math.hypot(state.leftPlace.sx - car.x, state.leftPlace.sz - car.z) > 9) state.leftPlace = null;
-  const p = placeAt(state.places, car.x, car.z, 4.2, state.jobPlaces);
+  const p = placeAt(state.places, car.x, car.z, 4.2);
   state.inPlace = p;
-  rings.update(dt, car.x, car.z, roadHeight, state.jobPlaces, p);
+  rings.update(dt, car.x, car.z, roadHeight, jobs.spots(), p);
   if (!state.running || !p || p === state.leftPlace || Math.abs(car.speed) > 1.4) {
     state.placeHold = 0;
     return;
@@ -341,12 +421,15 @@ function placeCtx() {
 
 function openPlace(p) {
   state.placeHold = 0;
+  // A job that picks up or drops off here has the first word (step 8): no panel.
+  if (jobs.claims(p)) {
+    state.leftPlace = p;
+    return;
+  }
   state.running = false;
   controls.clear();
   controls.setNotch(0);
   state.car = { ...state.car, speed: 0 };
-  // A job that ends or starts here has the first word (step 8).
-  if (doorHandlers.arrive && doorHandlers.arrive(p)) return;
   placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
 }
 
@@ -374,14 +457,65 @@ function placeAction(key, p) {
   }
   if (doorHandlers[key]) {
     placePanel.hide();
+    closePlace(p);
     doorHandlers[key](p);
   }
+}
+
+/** The job board: the jobs near the car, the races, the day's challenges. The game waits while it is open. */
+function openBoard() {
+  if (!state.car) return;
+  state.running = false;
+  controls.clear();
+  jobs.refreshBoard();
+  jobUi.showBoard({ jobs: jobs.board, races: state.races, best: session.state.stats.races, daily: session.state.daily, level: session.state.level });
+}
+
+function resume() {
+  controls.clear();
+  state.running = true;
+}
+
+/** Shows a route made elsewhere (a race's loop) on the GPS, with its target. */
+function showRoute(r, target) {
+  nav.target = target;
+  nav.route = r;
+  nav.turns = routeTurns(r);
+  nav.along = 0;
+  nav.left = r.length;
+  nav.hint = 0;
+  nav.offFor = 0;
+  nav.routedAt = state.time + 1e9; // a race's line is never rerouted
+  nav.arrivedAt = null;
+  nav.onArrive = () => {};
+  gps.set(r, roadHeight);
 }
 
 function closePlace(p) {
   state.leftPlace = p;
   controls.clear();
   state.running = true;
+}
+
+/** The car lifted onto the nearest road, facing along it the way it was facing, at rest. */
+function rescue() {
+  const car = state.car;
+  const s = snapToRoad(state.graph, car.x, car.z, 400);
+  if (!s) return false;
+  const e = state.graph.edges[s.e];
+  const j = s.i * 2;
+  let h = Math.atan2(e.pts[j + 2] - e.pts[j], -(e.pts[j + 3] - e.pts[j + 1]));
+  let d = h - car.heading;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  if (Math.abs(d) > Math.PI / 2) h += Math.PI;
+  state.car = { ...car, x: s.x, z: s.z, heading: h, speed: 0, steer: 0, deck: e.road.b ? e.road : null, drift: 0 };
+  state.stuckFor = 0;
+  state.offFor = 0;
+  controls.setNotch(0);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
+  rescueBtn.hidden = true;
+  return true;
 }
 
 function openMap() {
@@ -399,24 +533,31 @@ function resumeFromMap() {
 
 function step(input) {
   const before = state.car;
+  // The race's countdown: the car stands at the start.
+  if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.car = stepCar(before, input, DT, state.world, driving.P);
+  // Stuck: the pedals ask for speed and the car does not move; or a long while off the roads, slowly.
+  const asks = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
+  state.stuckFor = asks && Math.abs(state.car.speed) < 0.3 ? (state.stuckFor || 0) + DT : 0;
+  state.offFor = !state.car.onRoad && Math.abs(state.car.speed) < 3 ? (state.offFor || 0) + DT : 0;
   state.metres += Math.hypot(state.car.x - before.x, state.car.z - before.z);
   // A hit: the crash meter jumps (a scrape along a wall keeps it level and costs nothing more).
   if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
     state.lastCrash = state.time;
-    session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
+    jobs.hit();
+    if (!jobs.borrowed) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
   }
 }
 
 /** Once a second: the distance driven to the rules (fuel, dirt, km), the car's state into its physics and its paint. */
 function everySecond() {
   if (state.metres > 0.5) {
-    session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
+    if (!jobs.borrowed) session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
     state.metres = 0;
   }
   effectivePhysics();
   const c = session.car;
-  carMesh.setWear(c.dirt, c.condition);
+  if (!jobs.borrowed) carMesh.setWear(c.dirt, c.condition);
   status.show(session.state, c);
 }
 
@@ -437,7 +578,9 @@ function update(dt) {
     everySecond();
   }
   state.frameNo++;
+  rescueBtn.hidden = !(state.stuckFor > 2.5 || state.offFor > 10);
   updateNav(dt);
+  jobs.update(dt);
   updatePlaces(dt);
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   carMesh.update(state.car, dt, heightAt);
@@ -532,6 +675,19 @@ window.dev = {
   },
   nav: () => ({ target: nav.target, length: nav.route && nav.route.length, along: nav.along, left: nav.left, turns: nav.turns, wrongWay: nav.route && nav.route.wrongWay }),
   map: openMap,
+  rescue,
+  /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */
+  driving: () => driving,
+  /** The jobs (step 8): the board, the job running, taking one, a race. */
+  jobs,
+  board: openBoard,
+  take: (i = 0) => {
+    jobs.refreshBoard();
+    const j = jobs.board[i];
+    if (j) jobs.begin(j);
+    return j;
+  },
+  race: (i = 0) => jobs.startRace(state.races[i]),
   /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
   places: () => state.places,
   placeIn: () => state.inPlace,
@@ -546,15 +702,23 @@ window.dev = {
    * the screen drawn once at the end. Returns where it got: arrived, metres left, hits, times off the route.
    */
   autopilot(seconds = 30, kmh = 40) {
-    if (!nav.route) return { error: 'no route' };
+    if (!nav.route && !jobs.active) return { error: 'no route' };
     let hits = 0;
     let rerouted = 0;
     let lastRoute = nav.route;
     const n = Math.round(seconds / DT);
+    let stuck = 0;
+    let backUntil = -1;
     for (let k = 0; k < n; k++) {
       const car = state.car;
       const r = nav.route;
-      if (!r) break;
+      // No line for now (a passenger getting in): stand still and let the time pass.
+      if (!r) {
+        if (!jobs.active || !state.running) break;
+        step({ steer: 0, cruise: 0, stop: true });
+        if (k % 6 === 5) update(DT * 6);
+        continue;
+      }
       if (r !== lastRoute) {
         rerouted++;
         lastRoute = r;
@@ -571,9 +735,26 @@ window.dev = {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const turnSoon = nav.turns.some((tt) => tt.at > nav.along && tt.at - nav.along < 30);
-      const v = Math.abs(diff) > 0.6 ? 12 : turnSoon ? Math.min(kmh, 25) : kmh;
+      let v = Math.abs(diff) > 0.6 ? 12 : turnSoon ? Math.min(kmh, 25) : kmh;
+      if (nav.left < 40) v = Math.min(v, 15);
       const before = car.crash;
-      step({ steer: Math.max(-1, Math.min(1, diff * 2.2)), cruise: v / 3.6, stop: false });
+      // Stuck against something, or the way on is right behind: back up with the wheel the other way, then go on.
+      const atEnd = nav.left < 1.5;
+      stuck = !atEnd && Math.abs(car.speed) < 0.3 ? stuck + DT : 0;
+      // (A back-up is followed by at least two seconds forward at full lock: a three-point turn.)
+      if (k > backUntil + 120 && (stuck > 0.8 || (Math.abs(diff) > 2.3 && car.speed < 2))) {
+        backUntil = k + 80;
+        stuck = 0;
+      }
+      // Wedged for good: the button a player would press.
+      if (state.stuckFor > 4) {
+        rescue();
+        backUntil = -1;
+      }
+      if (k < backUntil) step({ steer: diff > 0 ? -1 : 1, cruise: -10 / 3.6, stop: false });
+      else if (k < backUntil + 120) step({ steer: diff > 0 ? 1 : -1, cruise: 12 / 3.6, stop: false });
+      // At the end of the route it stops, so a job's ring takes it.
+      else step({ steer: Math.max(-1, Math.min(1, diff * 2.2)), cruise: v / 3.6, stop: atEnd });
       if (state.car.crash > before + 0.12) hits++;
       if (k % 6 === 5) update(DT * 6);
     }

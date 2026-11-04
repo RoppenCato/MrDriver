@@ -111,9 +111,25 @@ each kind offers; `ALWAYS` which kinds show their ring at all times.
 An open roof (`o` on a building) is no wall; `ceilingAt(x, z)` gives its underside and top, so the camera keeps
 under a canopy.
 
+## The jobs (`jobs.js`, step 8 of the plan)
+
+`homesOf(town, graph, free)`: the homes with an address (up to 500), each with a drive-in spot on its street: where
+passengers live and parcels go. `makeJob(kind, ctx, seed, from)`: a job of a kind (taxi, delivery, food, pharmacy,
+cardelivery) from a place near the car (80 to 900 m) or from the given place, to a home (a taxi now and then to a
+place) at the kind's distance; its route length, km, time limit (a base plus the route at the kind's speed: food
+fastest), the passenger's name for a taxi, a customer's car for a car delivery (from the next levels up).
+`makeBoard(ctx, seed, n)`: up to three jobs of different kinds the level opens, from different places. `starsFor`:
+three within 80% of the time, two within it, one within 140%; a fragile load (medicine, a customer's car) loses a star
+a hit, others one for two hits; a car under half condition earns two at most. `tipFor`: a taxi's tip for three stars
+and no hits. `raceCourses(town, graph)`: three loops of five junction checkpoints round a point near the centre, with
+the route through them, 1 to 4 km, a par time at 45 km/h; `raceStars`. All seeded, the same on every phone.
+
+The kinds open by level: taxi, groceries and food at 1, medicine and races at 2, car deliveries at 3.
+
 ## Tests
 
-`test\places.test.js` (every needed kind in both towns, each spot on a road with room for a car, never two on one
+`test\jobs.test.js` (every kind of job in both towns, the board, the stars, the races), `test\places.test.js`
+(every needed kind in both towns, each spot on a road with room for a car, never two on one
 spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
 found, fast), `test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
 crossing, a fence, the water, the trees), `test\terrain.test.js`, `test\geom.test.js`, `test\purity.test.js`

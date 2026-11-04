@@ -3,6 +3,17 @@
 // screens (the garage's shop, the dealer, the houses, the jobs) when the game has them. The words are Swedish.
 import { priceOf, activeCar } from '../rules/game.js';
 import { kr } from '../ui/status.js';
+import { JOB_KINDS } from '../sim/jobs.js';
+
+// The jobs a place starts (step 8): the door's key, the job's kind, the row's words.
+export const JOB_OF_DOOR = { taxi: 'taxi', groceries: 'delivery', food: 'food', pharmacy: 'pharmacy', cardelivery: 'cardelivery' };
+const DOOR_ROWS = {
+  taxi: { icon: '🚕', label: 'Kör taxi', note: 'En passagerare väntar här' },
+  groceries: { icon: '🛒', label: 'Leverera varor', note: 'Till en adress i stan' },
+  food: { icon: '🍕', label: 'Leverera mat', note: 'Varm mat, kör snabbt' },
+  pharmacy: { icon: '💊', label: 'Leverera medicin', note: 'Ömtåligt, kör mjukt' },
+  cardelivery: { icon: '🔑', label: 'Leverera en kunds bil', note: 'Kör en finare bil, utan en skråma' },
+};
 
 /**
  * The rows for a place: { key, icon, label, note, price, disabled, go }. `doors` is the set of screens and jobs the
@@ -57,17 +68,18 @@ export function rowsFor(place, state, doors, ctx = {}) {
         if (doors.has(key)) rows.push({ key, icon: '🏠', label: 'Hus till salu', note: 'Ett hem att starta från', go: true });
         break;
       case 'taxi':
-        if (doors.has(key)) rows.push({ key, icon: '🚕', label: 'Taxi', note: 'Passagerare väntar här', go: true });
-        break;
       case 'groceries':
-        if (doors.has(key)) rows.push({ key, icon: '🛒', label: 'Leverera varor', note: 'Till en adress i stan', go: true });
-        break;
       case 'food':
-        if (doors.has(key)) rows.push({ key, icon: '🍕', label: 'Leverera mat', note: 'Varm mat, kör snabbt', go: true });
-        break;
       case 'pharmacy':
-        if (doors.has(key)) rows.push({ key, icon: '💊', label: 'Leverera medicin', note: 'Ömtåligt, kör mjukt', go: true });
+      case 'cardelivery': {
+        if (!doors.has(key)) break;
+        const kind = JOB_OF_DOOR[key];
+        const need = JOB_KINDS[kind].level;
+        const row = DOOR_ROWS[key];
+        if (state.level < need) rows.push({ key, icon: row.icon, label: row.label, note: `Öppnas på nivå ${need}`, disabled: true });
+        else rows.push({ key, icon: row.icon, label: row.label, note: row.note, go: true });
         break;
+      }
       default:
         break;
     }

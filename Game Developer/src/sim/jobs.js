@@ -1,0 +1,227 @@
+// The jobs (step 8 of the plan): what a job is, where it starts and ends, how long it may take, and how many stars
+// it earns. Pure: the job board, the place panels and the tests all make the same jobs from the same seed. The
+// money itself is the rules' (`jobDone` in src/rules/game.js); this file only says what was done and how well.
+
+import { route, snapToRoad } from './roads.js';
+import { spotFor } from './places.js';
+import { mulberry32, hash } from './rand.js';
+import { signedArea } from './geom.js';
+import { CARS } from '../data/cars.js';
+
+// The kinds: the Swedish name, the icon, the level that opens it, where it starts, how far it goes (metres, as the
+// crow flies), the seconds it may take (a base plus a speed in m/s along the route), and how a hit counts.
+export const JOB_KINDS = {
+  taxi: { name: 'Taxi', icon: '🚕', level: 1, from: ['station', 'hotel', 'supermarket', 'home'], dist: [450, 1800], base: 20, speed: 8.5 },
+  delivery: { name: 'Varuleverans', icon: '🛒', level: 1, from: ['supermarket'], dist: [350, 1500], base: 25, speed: 8.5 },
+  food: { name: 'Matleverans', icon: '🍕', level: 1, from: ['food'], dist: [350, 1300], base: 15, speed: 10, hot: true },
+  pharmacy: { name: 'Medicin', icon: '💊', level: 2, from: ['pharmacy'], dist: [400, 1600], base: 25, speed: 8, fragile: true },
+  cardelivery: { name: 'Billeverans', icon: '🔑', level: 3, from: ['dealer'], dist: [800, 2200], base: 30, speed: 8, fragile: true },
+};
+export const RACE = { name: 'Gatulopp', icon: '🏁', level: 2 };
+
+export const PASSENGERS = ['Anna', 'Erik', 'Maja', 'Lars', 'Elsa', 'Omar', 'Sara', 'Johan', 'Fatima', 'Nils', 'Ebba', 'Ali', 'Karin', 'Oskar', 'Lina', 'Ahmed', 'Ingrid', 'Mohammed', 'Saga', 'Viktor', 'Leila', 'Gustav', 'Alva', 'Hassan'];
+
+function centroidOf(p) {
+  let x = 0;
+  let z = 0;
+  for (let i = 0; i < p.length; i += 2) {
+    x += p[i];
+    z += p[i + 1];
+  }
+  return [(x * 2) / p.length, (z * 2) / p.length];
+}
+
+/**
+ * The homes with an address (where the passengers live and the groceries go): { id, kind: 'home', name (the
+ * address), b, x, z, sx, sz, heading, road }, each with a drive-in spot on its street. Up to `max`, in the file's
+ * order, so every phone has the same.
+ */
+export function homesOf(town, graph, free = () => true, max = 500) {
+  const out = [];
+  town.buildings.forEach((b, i) => {
+    if (out.length >= max || !b.a || b.o || b.n || b.c > 5) return;
+    const area = Math.abs(signedArea(b.p));
+    if (area < 40 || area > 3000) return;
+    const [x, z] = centroidOf(b.p);
+    const spot = spotFor(graph, x, z, 45);
+    if (!spot || !free(spot.x, spot.z)) return;
+    out.push({ id: `home:${i}`, kind: 'home', name: b.a, b: i, x, z, sx: spot.x, sz: spot.z, heading: spot.heading, road: spot.road });
+  });
+  return out;
+}
+
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+
+/** A drive-in spot as the route finder wants it. */
+const at = (s) => ({ x: s.sx, z: s.sz });
+
+/**
+ * One job of a kind: { id, kind, from, to, length (route metres), km, limit (seconds), who, model?, fragile, hot }
+ * or null when the town has nowhere for it. `ctx`: { graph, places, homes, level, near: { x, z } }; `from` a place
+ * to start at (a panel's job), else a start near `near`.
+ */
+export function makeJob(kind, ctx, seed, from = null) {
+  const K = JOB_KINDS[kind];
+  if (!K) return null;
+  const rng = mulberry32(hash(`${kind}:${seed}`));
+  const { graph, places, homes } = ctx;
+  const near = ctx.near || { x: 0, z: 0 };
+  let start = from;
+  if (!start) {
+    const pool = [];
+    for (const k of K.from) {
+      const list = k === 'home' ? homes : places.filter((p) => p.kind === k);
+      for (const p of list) {
+        const d = Math.hypot(p.sx - near.x, p.sz - near.z);
+        if (d > 80 && d < 900) pool.push(p);
+      }
+    }
+    if (!pool.length) {
+      // Nothing near: the nearest of the kinds, wherever it is.
+      const all = K.from.flatMap((k) => (k === 'home' ? homes : places.filter((p) => p.kind === k)));
+      all.sort((a, b) => Math.hypot(a.sx - near.x, a.sz - near.z) - Math.hypot(b.sx - near.x, b.sz - near.z));
+      if (all.length) pool.push(all[Math.min(all.length - 1, Math.floor(rng() * 3))]);
+    }
+    if (!pool.length) return null;
+    start = pick(pool, rng);
+  }
+  // The end: a home (a place for a taxi now and then) at the kind's distance from the start.
+  const [dMin, dMax] = K.dist;
+  const ends = (kind === 'taxi' && rng() < 0.35 ? places.filter((p) => p.always) : homes).filter((h) => {
+    const d = Math.hypot(h.sx - start.sx, h.sz - start.sz);
+    return d >= dMin && d <= dMax && h.id !== start.id;
+  });
+  for (let tries = 0; tries < 6 && ends.length; tries++) {
+    const end = ends.splice(Math.floor(rng() * ends.length), 1)[0];
+    const r = route(graph, at(start), at(end));
+    if (!r || r.length < 250) continue;
+    const limit = Math.round((K.base + r.length / K.speed) / 5) * 5;
+    const job = {
+      id: `${kind}:${seed}`,
+      kind,
+      from: start,
+      to: end,
+      length: Math.round(r.length),
+      km: Math.round(r.length / 100) / 10,
+      limit,
+      fragile: !!K.fragile,
+      hot: !!K.hot,
+      who: kind === 'taxi' ? pick(PASSENGERS, rng) : null,
+    };
+    if (kind === 'cardelivery') {
+      // A customer's car the player does not own yet: from the next levels up, never the Up.
+      const lv = ctx.level || 1;
+      const cars = CARS.filter((c) => c.id !== 'up' && c.level > lv - 2 && c.level <= lv + 8);
+      job.model = (cars.length ? pick(cars, rng) : CARS[1]).id;
+    }
+    return job;
+  }
+  return null;
+}
+
+/** The kinds the driver's level opens. */
+export const kindsFor = (level) => Object.keys(JOB_KINDS).filter((k) => JOB_KINDS[k].level <= level);
+
+/** Up to n jobs near the car for the job board, of different kinds where the level allows. */
+export function makeBoard(ctx, seed, n = 3) {
+  const kinds = kindsFor(ctx.level || 1);
+  const rng = mulberry32(hash(`board:${seed}`));
+  const out = [];
+  const order = kinds.slice();
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  for (let i = 0; out.length < n && i < n * 3; i++) {
+    const kind = order[i % order.length];
+    const job = makeJob(kind, ctx, `${seed}:${i}`);
+    if (job && !out.some((j) => j.from.id === job.from.id)) out.push(job);
+  }
+  return out;
+}
+
+/**
+ * The stars for a job done in `seconds` with `hits`: three within 80% of the time, two within the time, one within
+ * 140%, else none; a fragile load loses a star a hit, anything else one for every two; a car under half condition
+ * earns two at most (the pay is lower until it is repaired).
+ */
+export function starsFor(job, seconds, hits = 0, condition = 1) {
+  const t = seconds / Math.max(1, job.limit);
+  let s = t <= 0.8 ? 3 : t <= 1 ? 2 : t <= 1.4 ? 1 : 0;
+  s -= job.fragile ? hits : Math.floor(hits / 2);
+  if (condition < 0.5) s = Math.min(s, 2);
+  return Math.max(0, Math.min(3, s));
+}
+
+/** A taxi's tip: a tenth of the fare for three stars and no hits. */
+export const tipFor = (job, stars, hits, fare) => (job.kind === 'taxi' && stars === 3 && hits === 0 ? Math.round(fare / 100) * 10 : 0);
+
+const RACE_NAMES = ['Centrumvarvet', 'Kvarterssprinten', 'Stora rundan'];
+
+/**
+ * The town's street races: three loops of five checkpoints at junctions round a point near the centre, each with
+ * its route, its length and its par time (an average of 45 km/h): { id, name, checkpoints [{ x, z }], route, length,
+ * par }. The same for every player of the town.
+ */
+export function raceCourses(town, graph) {
+  const junctions = graph.nodes.filter((n) => n.degree >= 3 && n.out.some((o) => ['major', 'street'].includes(graph.edges[o.e].road.k)));
+  const races = [];
+  const R = Math.min(520, (town.radius || 700) * 0.55);
+  for (let i = 0; races.length < 3 && i < 12; i++) {
+    const rng = mulberry32(hash(`race:${town.id}:${i}`));
+    const cx = (rng() - 0.5) * R * 0.6;
+    const cz = (rng() - 0.5) * R * 0.6;
+    const radius = R * (0.45 + 0.4 * rng());
+    const a0 = rng() * Math.PI * 2;
+    const cps = [];
+    for (let k = 0; k < 5; k++) {
+      const a = a0 + (k / 5) * Math.PI * 2;
+      const tx = cx + Math.cos(a) * radius;
+      const tz = cz + Math.sin(a) * radius;
+      let best = null;
+      let bestD = 140;
+      for (const n of junctions) {
+        const d = Math.hypot(n.x - tx, n.z - tz);
+        if (d < bestD && !cps.some((c) => Math.hypot(c.x - n.x, c.z - n.z) < 120)) {
+          bestD = d;
+          best = n;
+        }
+      }
+      if (best) cps.push({ x: best.x, z: best.z });
+    }
+    if (cps.length < 4) continue;
+    // The route through them and back to the start; every leg must exist.
+    const points = [];
+    const roads = [];
+    let length = 0;
+    let ok = true;
+    for (let k = 0; k < cps.length; k++) {
+      const a = cps[k];
+      const b = cps[(k + 1) % cps.length];
+      const r = route(graph, a, b);
+      if (!r) {
+        ok = false;
+        break;
+      }
+      const skip = points.length ? 2 : 0;
+      for (let j = skip; j < r.points.length; j += 2) {
+        points.push(r.points[j], r.points[j + 1]);
+        roads.push(r.roads[j / 2]);
+      }
+      length += r.length;
+    }
+    if (!ok || length < 1000 || length > 4000) continue;
+    const name = RACE_NAMES[races.length];
+    races.push({ id: `${town.id}:race${races.length}`, name, checkpoints: cps, route: { points, roads, length, edges: [], wrongWay: false }, length: Math.round(length), par: Math.round(length / 12.5 / 5) * 5 });
+  }
+  return races;
+}
+
+/** The stars for a race: three at par or better, two within 20% over, one within 50%. */
+export function raceStars(race, seconds) {
+  const t = seconds / race.par;
+  return t <= 1 ? 3 : t <= 1.2 ? 2 : t <= 1.5 ? 1 : 0;
+}
+
+/** Whether (x, z) is on a drivable road near a spot, for a test. */
+export const nearRoad = (graph, x, z, r = 5) => !!snapToRoad(graph, x, z, r);

@@ -62,6 +62,7 @@ export const JOB_PAY = {
   taxi: { base: 140, perKm: 320 },
   delivery: { base: 160, perKm: 280 },
   food: { base: 120, perKm: 360 },
+  pharmacy: { base: 180, perKm: 300 },
   race: { base: 300, perKm: 650 },
   cardelivery: { base: 450, perKm: 420 },
 };
