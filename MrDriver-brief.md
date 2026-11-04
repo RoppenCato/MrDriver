@@ -99,8 +99,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   It needs some roundness and ambience", "make stores and other places have a purpose. That you can buy stuff etc.",
   "make a massive graphical update to cars so its not just a block", "create the shop where you can buy cars and
   customize", "create some sort of menu where you can select car etc.", "Think through a good gameplay loop and add
-  it", "test properly". The draft list is `Game Developer\docs\plan-the-game.md`, waiting for his yes; then the work
-  runs without stopping.
+  it", "test properly". The list is `Game Developer\docs\plan-the-game.md` (Robin, 2026-11-04: "Approved. Go."), with
+  its six assumptions accepted as written: Swedish words, kronor, mild fuel and wear, real car makes while private, no
+  real person's address marked, Norrköping as the start town. The work runs without stopping.
 - 2026-11-04: the game is for Robin's brother in Norrköping, who loves driving and cars: missions, money, cars to buy
   and customize, houses to buy and start from (Robin's words above). "How can you improve the graphics? Right now its
   very blocky and plain": a second graphics pass by the Game Developer (mine): windows, gabled roofs, chimneys,

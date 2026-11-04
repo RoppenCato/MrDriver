@@ -1,4 +1,4 @@
-# The plan for most of the game (draft, waiting for Robin's yes)
+# The plan for most of the game (approved by Robin, 2026-11-04: "Approved. Go.")
 
 Arthur, GD, 2026-11-04, at Robin's ask: "write me a list of steps of work you're gonna do. It should be many steps
 and do most of the game. Break does steps into relevant subtasks also. I will then approve your list or change

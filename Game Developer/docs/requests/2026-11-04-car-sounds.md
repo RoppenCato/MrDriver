@@ -1,6 +1,8 @@
 # Request to Gordon, SD: the car's sounds, found free (wave 1)
 
-From Arthur, GD, 2026-11-04. Sent by `SendMessage` the moment Gordon, SD's chat is open; kept here until then.
+From Arthur, GD, 2026-11-04. Sent by `SendMessage` the moment Gordon, SD's chat is open (the app refused twice over
+Remote Control; it waits for one line Robin types on the PC); kept here until then. The rest of wave 1 (UI, ambience,
+music) is in `docs\sound-demands.md`. The GD's stand-ins (Web Audio synthesis, `src\audio\`) play meanwhile.
 Robin's words (2026-11-04): "Also have the SD find some free car driving sounds to use."
 
 - **What**: the engine (a seamless loop at one steady pitch that the game pitches with the speed, 0.6 to 2.0 times,
