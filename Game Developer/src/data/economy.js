@@ -1,0 +1,83 @@
+// The game's money, all in kronor, and its levels (step 5 of the plan). Mine until Robin has felt them: a first part
+// within about ten minutes of play (the plan's assumption 2), a cheap classic in under an hour, the Koenigsegg a long
+// dream. Pure data and pure functions.
+import { CAR_BY_ID, CAR_CLASSES } from './cars.js';
+
+export const START_MONEY = 1500;
+export const START_GARAGE = 2; // car places before any house: the Up and one more
+
+/** The experience a level needs: level 2 after a few jobs, 10 after some seventy, 20 after about two hundred. */
+export function xpForLevel(level) {
+  return level <= 1 ? 0 : Math.round(400 * (level - 1) ** 1.6);
+}
+export const MAX_LEVEL = 25;
+export function levelOf(xp) {
+  let l = 1;
+  while (l < MAX_LEVEL && xp >= xpForLevel(l + 1)) l++;
+  return l;
+}
+
+// The services: per car class a factor (a big car's tank and repairs cost more).
+const CLASS_FACTOR = { small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4 };
+export const classFactor = (model) => CLASS_FACTOR[model.cls] ?? 1;
+
+export const PRICES = {
+  fuelPerPercent: 7, // kronor per 1% of the tank, times the class factor (a full small tank: 700 kr)
+  wash: 150,
+  snack: 49,
+  repairFull: 3000, // a wreck to new, times the class factor
+};
+// How fast a car uses its tank (share of the tank per km) and gets dirty (per km).
+export const USE = { fuelPerKm: { small: 0.035, sporty: 0.06, big: 0.05, electric: 0.04 }, dirtPerKm: 0.025, wearPerHit: 0.09 };
+export function fuelPerKm(model) {
+  return USE.fuelPerKm[CAR_CLASSES[model.cls].engine] ?? 0.045;
+}
+
+/** What a car sells for: 60% of its price (an Up still 9 000), less for wear, plus a share of its parts. */
+export function carValue(car) {
+  const model = CAR_BY_ID[car.model];
+  const base = Math.max(9000, model.price * 0.6);
+  return Math.round((base * (0.6 + 0.4 * car.condition) + (car.partsValue || 0) * 0.4) / 100) * 100;
+}
+
+// The parts the garage sells (step 9): what each costs, times the class factor for the performance parts.
+export const PART_PRICES = {
+  rim: { steel: 900, five: 2500, mesh: 4200, turbine: 3500, split: 4800, aero: 3800 },
+  spoiler: { none: 0, lip: 1800, wing: 4500, gt: 9500 },
+  lower: [0, 2500, 4500, 7000],
+  tint: [0, 1200, 2000, 2800],
+  stripes: 1500,
+  roofbox: 2200,
+  plate: 1000,
+  paint: { gloss: 4000, metallic: 7500, matte: 9000 },
+  rimColor: 800,
+};
+export const PERF_PRICES = { engine: [0, 6000, 14000, 28000], tyres: [0, 3000, 7000, 13000], brakes: [0, 2500, 6000, 11000], weight: [0, 5000, 12000, 24000] };
+export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's level needs
+
+// The jobs (step 8): what each kind pays, before the level and the stars.
+export const JOB_PAY = {
+  taxi: { base: 140, perKm: 320 },
+  delivery: { base: 160, perKm: 280 },
+  food: { base: 120, perKm: 360 },
+  race: { base: 300, perKm: 650 },
+  cardelivery: { base: 450, perKm: 420 },
+};
+export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
+export const levelFactor = (level) => 1 + 0.08 * (level - 1);
+export function jobPay(kind, km, level, stars) {
+  const p = JOB_PAY[kind] || JOB_PAY.taxi;
+  return Math.round(((p.base + p.perKm * km) * levelFactor(level) * STAR_FACTOR[stars]) / 10) * 10;
+}
+export function jobXp(km, stars) {
+  return Math.round(80 + 60 * km + 40 * stars);
+}
+
+// Houses (step 11): what a home costs, by its size and how near the centre it stands; what it pays a day.
+export function housePrice(area, distFromCentre, floors = 1) {
+  const size = Math.max(60, Math.min(400, area)) * Math.max(1, floors) ** 0.5;
+  const central = 1.6 - Math.min(1, distFromCentre / 1200) * 0.7;
+  return Math.round((size * 6500 * central) / 10000) * 10000;
+}
+export const HOUSE_SLOTS = 2;
+export const houseIncome = (price) => Math.round(price * 0.004 / 10) * 10; // a day's rent while you are away

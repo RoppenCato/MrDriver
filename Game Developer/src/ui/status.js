@@ -1,0 +1,74 @@
+// What the player owns and how the car is, on screen while driving (step 5 of the plan): the money (top right, with
+// "+570 kr" rising from it when paid), the level with its bar, the fuel and the car's condition as two small gauges
+// (top left, under the menu), and toasts for news: a level up, a low tank, a challenge done. The words are Swedish.
+import { xpForLevel } from '../data/economy.js';
+
+export const kr = (n) => `${Math.round(n).toLocaleString('sv-SE')} kr`;
+
+export function createStatus(root) {
+  const el = document.createElement('div');
+  el.id = 'status';
+  el.innerHTML = `
+    <div class="wallet"><b class="money">0 kr</b><div class="lvl"><span class="n">Nivå 1</span><i><em></em></i></div></div>
+    <div class="gauges">
+      <div class="g fuel"><span>⛽</span><i><em></em></i></div>
+      <div class="g cond"><span>🔧</span><i><em></em></i></div>
+    </div>
+    <div class="toasts"></div>`;
+  root.appendChild(el);
+  const money = el.querySelector('.money');
+  const lvl = el.querySelector('.lvl .n');
+  const bar = el.querySelector('.lvl em');
+  const fuel = el.querySelector('.fuel em');
+  const cond = el.querySelector('.cond em');
+  const toasts = el.querySelector('.toasts');
+  let shownMoney = null;
+
+  function pop(text, kind = 'plus') {
+    const p = document.createElement('div');
+    p.className = `pop ${kind}`;
+    p.textContent = text;
+    el.querySelector('.wallet').appendChild(p);
+    setTimeout(() => p.remove(), 1600);
+  }
+
+  return {
+    /** Shows the state: money, level, the active car's fuel and condition. */
+    show(state, car) {
+      if (shownMoney !== state.money) {
+        money.textContent = kr(state.money);
+        shownMoney = state.money;
+      }
+      lvl.textContent = `Nivå ${state.level}`;
+      const a = xpForLevel(state.level);
+      const b = xpForLevel(state.level + 1);
+      bar.style.width = `${Math.max(0, Math.min(100, ((state.xp - a) / Math.max(1, b - a)) * 100))}%`;
+      fuel.style.width = `${Math.round(car.fuel * 100)}%`;
+      fuel.parentElement.parentElement.classList.toggle('low', car.fuel < 0.15);
+      cond.style.width = `${Math.round(car.condition * 100)}%`;
+      cond.parentElement.parentElement.classList.toggle('low', car.condition < 0.5);
+    },
+    pop,
+    /** A short message in the middle of the screen's top, gone after a few seconds. */
+    toast(text, kind = 'info', ms = 3200) {
+      const t = document.createElement('div');
+      t.className = `toast ${kind}`;
+      t.textContent = text;
+      toasts.appendChild(t);
+      setTimeout(() => t.classList.add('out'), ms - 400);
+      setTimeout(() => t.remove(), ms);
+    },
+    /** The rules' events as pops and toasts. */
+    events(events) {
+      for (const e of events) {
+        if (e.t === 'earned' && e.amount > 0) pop(`+${kr(e.amount)}`);
+        if (e.t === 'paid' && e.amount > 0) pop(`−${kr(e.amount)}`, 'minus');
+        if (e.t === 'levelUp') this.toast(`Nivå ${e.level}! Nya bilar och uppdrag väntar.`, 'level', 4000);
+        if (e.t === 'fuelLow') this.toast('Bensinen tar snart slut. Kör till en bensinstation.', 'warn', 4500);
+        if (e.t === 'fuelEmpty') this.toast('Tanken är tom! Bilen kryper fram till närmaste mack.', 'warn', 5000);
+        if (e.t === 'dailyDone') this.toast(`Dagens utmaning klar: ${e.text}`, 'level', 4000);
+        if (e.t === 'refused') this.toast(e.reason, 'warn');
+      }
+    },
+  };
+}

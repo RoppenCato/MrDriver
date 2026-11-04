@@ -210,6 +210,131 @@
       #fps[hidden] {
         display: none;
       }
+      /* The status: money and level (top right), fuel and condition (top left), toasts (top middle). */
+      #status {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      #status .wallet {
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top));
+        right: max(10px, env(safe-area-inset-right));
+        text-align: right;
+      }
+      #status .money {
+        display: inline-block;
+        font-size: 18px;
+        font-weight: 800;
+        padding: 6px 10px;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      #status .lvl {
+        margin-top: 5px;
+        font-size: 12px;
+        font-weight: 700;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+      #status .lvl i,
+      #status .g i {
+        display: block;
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.25);
+        overflow: hidden;
+        margin-top: 3px;
+      }
+      #status .lvl i {
+        width: 92px;
+        margin-left: auto;
+      }
+      #status .lvl em,
+      #status .g em {
+        display: block;
+        height: 100%;
+        background: #ffd34d;
+        border-radius: 3px;
+        transition: width 0.4s;
+      }
+      #status .gauges {
+        position: absolute;
+        top: calc(max(10px, env(safe-area-inset-top)) + 56px);
+        left: max(12px, env(safe-area-inset-left));
+        width: 64px;
+      }
+      #status .g {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        margin-bottom: 6px;
+        font-size: 13px;
+      }
+      #status .g i {
+        flex: 1;
+        margin: 0;
+      }
+      #status .g.fuel em {
+        background: #4ade80;
+      }
+      #status .g.cond em {
+        background: #60a5fa;
+      }
+      #status .g.low em {
+        background: #f87171;
+      }
+      #status .pop {
+        position: absolute;
+        right: 4px;
+        top: 4px;
+        font-weight: 800;
+        font-size: 17px;
+        color: #86efac;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+        animation: rise 1.6s ease-out forwards;
+      }
+      #status .pop.minus {
+        color: #fca5a5;
+      }
+      @keyframes rise {
+        from {
+          transform: translateY(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateY(46px);
+          opacity: 0;
+        }
+      }
+      #status .toasts {
+        position: absolute;
+        top: calc(max(14px, env(safe-area-inset-top)) + 70px);
+        left: 16px;
+        right: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      #status .toast {
+        max-width: 340px;
+        padding: 9px 14px;
+        border-radius: 12px;
+        background: rgba(15, 20, 30, 0.78);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        transition: opacity 0.4s;
+      }
+      #status .toast.level {
+        background: rgba(180, 120, 10, 0.88);
+      }
+      #status .toast.warn {
+        background: rgba(170, 40, 40, 0.86);
+      }
+      #status .toast.out {
+        opacity: 0;
+      }
       /* The map select screen. */
       #menu {
         position: fixed;

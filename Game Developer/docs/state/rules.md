@@ -1,0 +1,50 @@
+# The rules (`src\rules\game.js`, `src\data\economy.js`, `src\game\session.js`)
+
+Step 5 of the plan (`docs\plan-the-game.md`). The rules are one pure function: `apply(state, action, ctx)` →
+`{ state, events }`. `ctx` carries `now` (ms) and `day` (the local day number); the rules never read the clock, the
+screen or the storage. The state is copied (`structuredClone`) and never changed in place; a refused action gives
+the same state back with a `refused` event and a reason in Swedish.
+
+## The state (version 1)
+
+`{ v, town, money, xp, level, cars[{ uid, model, look, perf, fuel, dirt, condition, km }], active, nextUid,
+houses[{ id, town, name, price, x, z, heading }], home, day, daily[], boostUntil, stats{ km, jobs, hits, races{} },
+tutorial }`. A new game: the white Up, 1 500 kr, level 1, Norrköping (Robin, 2026-11-04, assumptions 2 and 6 of the
+plan: kronor, the start town).
+
+## The actions
+
+| action | what it does |
+|---|---|
+| `drove { m, fuelWear }` | fuel (by engine), dirt and km for the active car; `fuelLow` under 15%, `fuelEmpty` at 0 |
+| `hit { strength, fuelWear }` | wear 9% × strength, never under 5% |
+| `refuel`, `wash`, `snack`, `repair` | the petrol station and the garage; refuel fills what the money buys |
+| `buyPart { kind, value }` | rim, spoiler, lower, tint, stripes, roofbox, plate, paint `{ color, finish }`, rimColor |
+| `upgrade { part }` | engine, tyres, brakes, weight in levels 0..3, each opened by the driver's level (2, 6, 12) |
+| `buyCar`, `tradeIn { model }`, `sellCar { uid }`, `selectCar { uid }` | the dealer and the garage; the garage has 2 places, 2 more a house |
+| `jobDone { kind, km, stars, tip, hits, raceId, seconds }` | pay and xp by kind, length, level and stars; a race's best time |
+| `buyHouse { house }`, `setHome { id }` | houses; the first bought is home (the start spot) |
+| `newDay { day }` | three challenges for the day (the same for every player), the houses' rent for each day missed |
+| `travel { town }` | the train to the other town, 120 kr |
+
+Fuel and wear are mild and can be turned off (`fuelWear: false`, the setting; Robin, 2026-11-04, assumption 3).
+
+## The numbers (`src\data\economy.js`, mine until Robin has played them)
+
+Start 1 500 kr. The first upgrade in about ten minutes of jobs (assumption 2). Levels: `400 × (l − 1)^1.6` xp, up to
+25. Prices and pay are in the file, one table each; balancing is editing them.
+
+## The save (`src\game\session.js`)
+
+`createSession()` reads `localStorage['mrdriver.save']` (or starts new; `?fresh=1` starts new without touching the
+save). Every action goes through `session.act`, which tells every listener (`on`) the events. The save is written
+at once after money changes hands, else at most every 4 s, and on leaving the page. `readSave` checks the version and
+runs the migrations (none yet); a broken or unknown save gives a new game, never a crash. `exportCode` /
+`importCode`: the backup code `MRD1:` + base64, for moving the game to another phone.
+
+## In the loop (`src\main.js`)
+
+The distance driven goes to the rules once a second (`drove`); a jump of the car's crash meter is a `hit`. Once a
+second the car's state goes into its physics: under 50% condition the top speed drops (to 60% at nothing), an empty
+tank crawls at 20 km/h with 40% pull, a snack gives 20% more pull and 5% more top speed for a minute. The car's dirt
+and wear show on its paint. The player starts at home when home is in the town.

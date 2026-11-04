@@ -15,6 +15,8 @@ import { createMenu } from './ui/menu.js';
 import { createLogPanel } from './ui/logPanel.js';
 import { loadIndex, loadTown } from './towns.js';
 import { loadSettings, saveSettings } from './game/settings.js';
+import { createSession } from './game/session.js';
+import { createStatus } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
 import { newCar, stepCar, CAR } from './sim/car.js';
 
@@ -43,20 +45,56 @@ const logPanel = createLogPanel(document.body, { report });
 const chase = createChase(view.camera);
 const carMesh = createPlayerCar(view.envMap);
 view.scene.add(carMesh.group);
+// The game being played (step 5): the rules' state on the phone, and what shows it.
+const session = createSession({ fresh: q.has('fresh') });
+const status = createStatus(document.getElementById('hud'));
+session.on((events, s) => {
+  status.events(events);
+  if (events.some((e) => e.t === 'boughtCar' || e.t === 'selected' || e.t === 'partFitted' || e.t === 'upgraded' || e.t === 'loaded' || e.t === 'sold')) syncCar();
+  status.show(s, session.car);
+});
+
 // The car being driven: its catalog entry, its look, and the simulation's numbers for it with its upgrades.
-const driving = { entry: CAR_BY_ID.up, look: defaultLook(CAR_BY_ID.up), perf: {}, P: null };
+const driving = { entry: CAR_BY_ID.up, look: defaultLook(CAR_BY_ID.up), perf: {}, P: null, base: null, key: '' };
 function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.entry = entry;
   driving.look = look;
   driving.perf = perf;
-  driving.P = physicsOf(entry, perf, CAR);
+  driving.base = physicsOf(entry, perf, CAR);
+  driving.P = driving.base;
+  driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
 }
-setDriving(CAR_BY_ID.up);
+/** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
+function syncCar() {
+  const c = session.car;
+  const entry = CAR_BY_ID[c.model];
+  if (JSON.stringify([entry.id, c.look, c.perf]) !== driving.key) setDriving(entry, c.look, c.perf);
+  carMesh.setWear(c.dirt, c.condition);
+}
+/** The simulation's numbers with the car's state: a battered car is slower, an empty tank crawls, a snack boosts. */
+function effectivePhysics() {
+  const c = session.car;
+  const P = { ...driving.base };
+  if (settings.fuelWear) {
+    if (c.condition < 0.5) P.maxSpeed *= 0.6 + 0.8 * c.condition;
+    if (c.fuel <= 0) {
+      P.maxSpeed = Math.min(P.maxSpeed, 20 / 3.6);
+      P.accel *= 0.4;
+    }
+  }
+  if (session.state.boostUntil > Date.now()) {
+    P.accel *= 1.2;
+    P.maxSpeed *= 1.05;
+  }
+  driving.P = P;
+}
+syncCar();
+effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0 };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0 };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
@@ -110,7 +148,12 @@ async function startTown(id) {
   state.town = town;
   state.world = buildWorld(town);
   buildMeshes();
-  state.car = newCar(town.spawn);
+  // The player's home, if it stands in this town; else the town's own start.
+  const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
+  state.car = newCar(home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
+  session.checkDay();
+  syncCar();
+  status.show(session.state, session.car);
   chase.reset(state.car, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
@@ -149,7 +192,26 @@ function stepDown() {
 }
 
 function step(input) {
-  state.car = stepCar(state.car, input, DT, state.world, driving.P);
+  const before = state.car;
+  state.car = stepCar(before, input, DT, state.world, driving.P);
+  state.metres += Math.hypot(state.car.x - before.x, state.car.z - before.z);
+  // A hit: the crash meter jumps (a scrape along a wall keeps it level and costs nothing more).
+  if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
+    state.lastCrash = state.time;
+    session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
+  }
+}
+
+/** Once a second: the distance driven to the rules (fuel, dirt, km), the car's state into its physics and its paint. */
+function everySecond() {
+  if (state.metres > 0.5) {
+    session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
+    state.metres = 0;
+  }
+  effectivePhysics();
+  const c = session.car;
+  carMesh.setWear(c.dirt, c.condition);
+  status.show(session.state, c);
 }
 
 /** The time of day: one game hour every two real minutes; the sky, the light, the windows and lamps, the headlights. */
@@ -163,6 +225,11 @@ function updateDay(dt) {
 
 function update(dt) {
   updateDay(dt);
+  state.tick += dt;
+  if (state.tick >= 1) {
+    state.tick = 0;
+    everySecond();
+  }
   carMesh.update(state.car, dt, heightAt);
   chase.update(state.car, dt, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
@@ -243,6 +310,9 @@ window.dev = {
     return level;
   },
   load: startTown,
+  /** The game being played: its state, an action through the rules, a fresh start. */
+  session,
+  act: (a) => session.act(a),
   /** Drives another car of the line-up (an id), with a look. */
   drive: (id, look) => setDriving(CAR_BY_ID[id], { ...defaultLook(CAR_BY_ID[id]), ...(look || {}) }),
   /** Reads or sets the hour of the day (0..24). */

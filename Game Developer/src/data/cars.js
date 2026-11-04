@@ -4,7 +4,7 @@
 // 2026-11-04, assumption 4 of the plan). The numbers are mine until Robin has felt them.
 //
 // shape (metres; the car's nose toward -z): L length, W width, H height, wb wheelbase, wr wheel radius, sill the
-// body's bottom, belt the window line, hood the hood's height at the windscreen, nose the front's top edge, tail the
+// body's bottom, belt the glass line, hood the hood's height at the windscreen, nose the front's top edge, tail the
 // rear's top edge; along the car from the rear (0) to the front (1): rg the rear glass's foot, rr and rf the roof's
 // rear and front ends, wb0 the windscreen's foot; style: hatch | wagon | sedan | fastback | van | suv | sports;
 // p the cross-section's squareness (2 round, 8 boxy).

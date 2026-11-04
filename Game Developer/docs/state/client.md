@@ -15,6 +15,11 @@ and its meshes, and runs the loop.
   the middle of the pedal band with a pip per notch under it (the first pip red when backing up), a hint that
   fades after 6 s on every town start, the frame log when `?fps=1`.
 
+- **The status** (`#status`, `src\ui\status.js`, step 5): the money top right with the level and its bar under it,
+  "+570 kr" rising from the money when paid (red when paying), the fuel and the condition as two small gauges under
+  the menu button (red when low), toasts in the top middle for news (a level up, a low tank, a refusal, a challenge
+  done). The rules' events drive it (`docs\state\rules.md`).
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive

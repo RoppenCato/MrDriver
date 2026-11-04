@@ -1,0 +1,366 @@
+// The rules of the game (step 5 of the plan): the wallet, the level, the cars and their parts, fuel, dirt and wear, the
+// houses, the daily challenges. A pure function: `apply(state, action, ctx)` → { state, events }. The state is never
+// changed in place; a refused action gives the same state and a `refused` event with its reason (in Swedish, for the
+// screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
+// The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
+import { CAR_BY_ID, defaultLook, RIMS, SPOILERS } from '../data/cars.js';
+import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome } from '../data/economy.js';
+import { mulberry32, hash } from '../sim/rand.js';
+
+export const STATE_VERSION = 1;
+
+/** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
+export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
+  const up = CAR_BY_ID.up;
+  return {
+    v: STATE_VERSION,
+    money: START_MONEY,
+    xp: 0,
+    level: 1,
+    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }],
+    active: 'c1',
+    nextUid: 2,
+    houses: [],
+    home: null,
+    town,
+    day: 0,
+    daily: [],
+    boostUntil: 0,
+    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {} },
+    flags: { tutorialDone: false },
+  };
+}
+
+export const garageSlots = (s) => START_GARAGE + s.houses.length * HOUSE_SLOTS;
+export const activeCar = (s) => s.cars.find((c) => c.uid === s.active) || s.cars[0];
+
+// ---- the daily challenges ----------------------------------------------------------------------------------------
+
+const DAILY_KINDS = [
+  { kind: 'jobs', n: 3, reward: 800, text: 'Gör 3 uppdrag' },
+  { kind: 'km', n: 5, reward: 600, text: 'Kör 5 km' },
+  { kind: 'stars', n: 2, reward: 1000, text: 'Få tre stjärnor 2 gånger' },
+  { kind: 'clean', n: 2, reward: 900, text: 'Gör 2 uppdrag utan att krocka' },
+  { kind: 'taxi', n: 2, reward: 700, text: 'Kör 2 taxiresor' },
+  { kind: 'delivery', n: 2, reward: 700, text: 'Gör 2 leveranser' },
+  { kind: 'food', n: 1, reward: 600, text: 'Leverera mat 1 gång' },
+  { kind: 'race', n: 1, reward: 900, text: 'Kör ett gatulopp' },
+];
+
+/** The day's three challenges, the same for everyone on that day. */
+export function dailyFor(day) {
+  const rand = mulberry32(hash(`daily${day}`));
+  const pool = DAILY_KINDS.slice();
+  const out = [];
+  while (out.length < 3) {
+    const k = pool.splice(Math.floor(rand() * pool.length), 1)[0];
+    out.push({ ...k, id: `${day}-${k.kind}`, done: 0, claimed: false });
+  }
+  return out;
+}
+
+// ---- apply -------------------------------------------------------------------------------------------------------
+
+const clone = (s) => structuredClone(s);
+const refuse = (state, reason) => ({ state, events: [{ t: 'refused', reason }] });
+const kr = (n) => `${Math.round(n).toLocaleString('sv-SE')} kr`;
+
+function pay(s, amount, events, what) {
+  s.money -= amount;
+  s.stats.spent += amount;
+  events.push({ t: 'paid', amount, what });
+}
+
+function earn(s, amount, xp, events, why) {
+  s.money += amount;
+  s.stats.earned += amount;
+  s.xp += xp;
+  events.push({ t: 'earned', amount, xp, why });
+  const level = levelOf(s.xp);
+  if (level > s.level) {
+    s.level = level;
+    events.push({ t: 'levelUp', level });
+  }
+}
+
+function progressDaily(s, events, kind, by = 1) {
+  for (const d of s.daily) {
+    if (d.claimed || d.kind !== kind) continue;
+    d.done = Math.min(d.n, d.done + by);
+    if (d.done >= d.n) {
+      d.claimed = true;
+      earn(s, d.reward, 120, events, `daily:${d.kind}`);
+      events.push({ t: 'dailyDone', id: d.id, text: d.text, reward: d.reward });
+    }
+  }
+}
+
+/** Applies one action. Unknown actions are refused. */
+export function apply(state, action, ctx = {}) {
+  const s = clone(state);
+  const ev = [];
+  const car = s.cars.find((c) => c.uid === (action.uid || s.active)) || activeCar(s);
+  const model = CAR_BY_ID[car.model];
+  const f = classFactor(model);
+
+  switch (action.t) {
+    // The car on the road: the distance driven since the last report, and the hits.
+    case 'drove': {
+      const km = Math.max(0, action.m || 0) / 1000;
+      s.stats.km += km;
+      if (action.fuelWear !== false) {
+        const before = car.fuel;
+        car.fuel = Math.max(0, car.fuel - fuelPerKm(model) * km);
+        car.dirt = Math.min(1, car.dirt + USE.dirtPerKm * km);
+        if (before > 0.15 && car.fuel <= 0.15) ev.push({ t: 'fuelLow' });
+        if (before > 0 && car.fuel <= 0) ev.push({ t: 'fuelEmpty' });
+      }
+      progressDaily(s, ev, 'km', km);
+      return { state: s, events: ev };
+    }
+    case 'hit': {
+      s.stats.hits++;
+      if (action.fuelWear !== false) car.condition = Math.max(0.05, car.condition - USE.wearPerHit * Math.min(1, action.strength || 0));
+      ev.push({ t: 'hit', condition: car.condition });
+      return { state: s, events: ev };
+    }
+
+    // The petrol station.
+    case 'refuel': {
+      if (car.fuel >= 0.995) return refuse(state, 'Tanken är redan full');
+      const perPct = PRICES.fuelPerPercent * f;
+      const want = Math.ceil((1 - car.fuel) * 100);
+      const pct = Math.min(want, Math.floor(s.money / perPct));
+      if (pct <= 0) return refuse(state, 'Du har inte råd att tanka');
+      pay(s, Math.round(pct * perPct), ev, 'fuel');
+      car.fuel = Math.min(1, car.fuel + pct / 100);
+      ev.push({ t: 'refueled', fuel: car.fuel });
+      return { state: s, events: ev };
+    }
+    case 'wash': {
+      if (car.dirt < 0.02) return refuse(state, 'Bilen är redan ren');
+      if (s.money < PRICES.wash) return refuse(state, `Biltvätten kostar ${kr(PRICES.wash)}`);
+      pay(s, PRICES.wash, ev, 'wash');
+      car.dirt = 0;
+      ev.push({ t: 'washed' });
+      return { state: s, events: ev };
+    }
+    case 'snack': {
+      if (s.money < PRICES.snack) return refuse(state, `Fikat kostar ${kr(PRICES.snack)}`);
+      pay(s, PRICES.snack, ev, 'snack');
+      s.boostUntil = (ctx.now || 0) + 60000;
+      ev.push({ t: 'boost', until: s.boostUntil });
+      return { state: s, events: ev };
+    }
+
+    // The garage: repairs, parts, upgrades.
+    case 'repair': {
+      if (car.condition >= 0.995) return refuse(state, 'Bilen är hel');
+      const price = Math.max(100, Math.round((PRICES.repairFull * f * (1 - car.condition)) / 10) * 10);
+      if (s.money < price) return refuse(state, `Reparationen kostar ${kr(price)}`);
+      pay(s, price, ev, 'repair');
+      car.condition = 1;
+      ev.push({ t: 'repaired' });
+      return { state: s, events: ev };
+    }
+    case 'buyPart': {
+      const { kind, value } = action;
+      let price;
+      if (kind === 'rim') price = RIMS.includes(value) ? PART_PRICES.rim[value] : null;
+      else if (kind === 'spoiler') price = SPOILERS.includes(value) ? PART_PRICES.spoiler[value] : null;
+      else if (kind === 'lower' || kind === 'tint') price = Number.isInteger(value) && value >= 0 && value <= 3 ? PART_PRICES[kind][value] : null;
+      else if (kind === 'stripes') price = PART_PRICES.stripes;
+      else if (kind === 'roofbox') price = value ? PART_PRICES.roofbox : 0;
+      else if (kind === 'plate') price = /^[A-ZÅÄÖ0-9 ]{2,7}$/.test(String(value || '')) ? PART_PRICES.plate : null;
+      else if (kind === 'paint') price = value && PART_PRICES.paint[value.finish] ? PART_PRICES.paint[value.finish] : null;
+      else if (kind === 'rimColor') price = PART_PRICES.rimColor;
+      if (price === null || price === undefined) return refuse(state, 'Den delen finns inte');
+      if (s.money < price) return refuse(state, `Det kostar ${kr(price)}`);
+      pay(s, price, ev, `part:${kind}`);
+      if (kind === 'paint') {
+        car.look.paint = value.color;
+        car.look.finish = value.finish;
+      } else car.look[kind] = value;
+      car.partsValue += price;
+      ev.push({ t: 'partFitted', kind, value });
+      return { state: s, events: ev };
+    }
+    case 'upgrade': {
+      const part = action.part;
+      if (!PERF_PRICES[part]) return refuse(state, 'Den delen finns inte');
+      const next = (car.perf[part] || 0) + 1;
+      if (next > 3) return refuse(state, 'Redan bästa nivån');
+      if (s.level < PERF_LEVEL_NEEDED[next]) return refuse(state, `Kräver nivå ${PERF_LEVEL_NEEDED[next]}`);
+      const price = Math.round((PERF_PRICES[part][next] * f) / 100) * 100;
+      if (s.money < price) return refuse(state, `Det kostar ${kr(price)}`);
+      pay(s, price, ev, `upgrade:${part}`);
+      car.perf[part] = next;
+      car.partsValue += price;
+      ev.push({ t: 'upgraded', part, level: next });
+      return { state: s, events: ev };
+    }
+
+    // The dealer.
+    case 'buyCar':
+    case 'tradeIn': {
+      const m = CAR_BY_ID[action.model];
+      if (!m) return refuse(state, 'Den bilen finns inte');
+      if (s.level < m.level) return refuse(state, `Kräver nivå ${m.level}`);
+      let credit = 0;
+      if (action.t === 'tradeIn') {
+        if (s.cars.length < 2 && car.model === m.id) return refuse(state, 'Du har redan den bilen');
+        credit = carValue(car);
+      } else if (s.cars.length >= garageSlots(s)) return refuse(state, 'Garaget är fullt: köp ett hus eller byt in en bil');
+      if (s.money + credit < m.price) return refuse(state, `Den kostar ${kr(m.price)}`);
+      if (action.t === 'tradeIn') {
+        s.cars = s.cars.filter((c) => c.uid !== car.uid);
+        ev.push({ t: 'sold', uid: car.uid, amount: credit });
+      }
+      s.money += credit;
+      pay(s, m.price, ev, `car:${m.id}`);
+      const uid = `c${s.nextUid++}`;
+      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
+      s.active = uid;
+      ev.push({ t: 'boughtCar', uid, model: m.id });
+      return { state: s, events: ev };
+    }
+    case 'sellCar': {
+      if (s.cars.length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
+      const sold = s.cars.find((c) => c.uid === action.uid);
+      if (!sold) return refuse(state, 'Den bilen är inte din');
+      const amount = carValue(sold);
+      s.cars = s.cars.filter((c) => c.uid !== sold.uid);
+      s.money += amount;
+      if (s.active === sold.uid) s.active = s.cars[0].uid;
+      ev.push({ t: 'sold', uid: sold.uid, amount });
+      return { state: s, events: ev };
+    }
+    case 'selectCar': {
+      if (!s.cars.some((c) => c.uid === action.uid)) return refuse(state, 'Den bilen är inte din');
+      s.active = action.uid;
+      ev.push({ t: 'selected', uid: action.uid });
+      return { state: s, events: ev };
+    }
+
+    // Jobs (step 8): the job's kind and length, the stars earned; a tip on top.
+    case 'jobDone': {
+      const stars = Math.max(0, Math.min(3, action.stars | 0));
+      const km = Math.max(0, Math.min(20, action.km || 0));
+      const amount = jobPay(action.kind, km, s.level, stars) + Math.max(0, Math.min(1000, action.tip || 0));
+      s.stats.jobs++;
+      s.stats.stars += stars;
+      earn(s, amount, jobXp(km, stars), ev, `job:${action.kind}`);
+      ev.push({ t: 'jobPaid', kind: action.kind, amount, stars });
+      progressDaily(s, ev, 'jobs');
+      progressDaily(s, ev, action.kind);
+      if (stars === 3) progressDaily(s, ev, 'stars');
+      if (!action.hits) progressDaily(s, ev, 'clean');
+      if (action.kind === 'race' && action.raceId && action.seconds > 0) {
+        const best = s.stats.races[action.raceId];
+        if (!best || action.seconds < best) {
+          s.stats.races[action.raceId] = action.seconds;
+          ev.push({ t: 'newBest', raceId: action.raceId, seconds: action.seconds });
+        }
+      }
+      return { state: s, events: ev };
+    }
+
+    // Houses (step 11): bought with their price, a start spot, garage places, a little rent a day.
+    case 'buyHouse': {
+      const h = action.house;
+      if (!h || !h.id || !(h.price > 0)) return refuse(state, 'Det huset finns inte');
+      if (s.houses.some((x) => x.id === h.id)) return refuse(state, 'Du äger redan huset');
+      if (s.money < h.price) return refuse(state, `Huset kostar ${kr(h.price)}`);
+      pay(s, h.price, ev, `house:${h.id}`);
+      s.houses.push({ id: h.id, town: h.town, name: h.name, price: h.price, x: h.x, z: h.z, heading: h.heading || 0 });
+      if (!s.home) s.home = h.id;
+      ev.push({ t: 'boughtHouse', id: h.id });
+      return { state: s, events: ev };
+    }
+    case 'setHome': {
+      if (action.id !== null && !s.houses.some((x) => x.id === action.id)) return refuse(state, 'Det huset är inte ditt');
+      s.home = action.id;
+      ev.push({ t: 'homeSet', id: action.id });
+      return { state: s, events: ev };
+    }
+
+    // A new day: the day's challenges, the houses' rent.
+    case 'newDay': {
+      const day = action.day | 0;
+      if (day <= s.day) return { state, events: [] };
+      const days = s.day ? Math.min(7, day - s.day) : 1;
+      s.day = day;
+      s.daily = dailyFor(day);
+      ev.push({ t: 'daily', challenges: s.daily });
+      const rent = s.houses.reduce((t, h) => t + houseIncome(h.price), 0) * days;
+      if (rent > 0) earn(s, rent, 0, ev, 'rent');
+      return { state: s, events: ev };
+    }
+    case 'travel': {
+      if (action.town === s.town) return refuse(state, 'Du är redan här');
+      const ticket = 120;
+      if (s.money < ticket) return refuse(state, `Tåget kostar ${kr(ticket)}`);
+      pay(s, ticket, ev, 'train');
+      s.town = action.town;
+      ev.push({ t: 'travelled', town: action.town });
+      return { state: s, events: ev };
+    }
+    case 'tutorialDone': {
+      s.flags.tutorialDone = true;
+      return { state: s, events: [] };
+    }
+    default:
+      return refuse(state, `okänd handling ${action.t}`);
+  }
+}
+
+// ---- the save ----------------------------------------------------------------------------------------------------
+
+const MIGRATIONS = {
+  // 1 → 2 and on go here, one per step; never removed.
+};
+
+/** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
+export function readSave(raw) {
+  try {
+    let s = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!s || typeof s !== 'object' || !Number.isInteger(s.v)) return null;
+    while (s.v < STATE_VERSION) {
+      const m = MIGRATIONS[s.v];
+      if (!m) return null;
+      s = m(s);
+    }
+    if (s.v !== STATE_VERSION) return null;
+    if (!Array.isArray(s.cars) || !s.cars.length || !s.cars.every((c) => CAR_BY_ID[c.model])) return null;
+    if (!Number.isFinite(s.money) || !Number.isFinite(s.xp)) return null;
+    const fresh = newGame();
+    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags } };
+    if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
+    out.level = levelOf(out.xp);
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** A save as a short code to copy to another phone (base64 of the JSON). */
+export function saveCode(state) {
+  const json = JSON.stringify(state);
+  const bytes = new TextEncoder().encode(json);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return `MRD1:${btoa(bin)}`;
+}
+
+/** A code back into a state; null when it is not a save. */
+export function readCode(code) {
+  try {
+    const m = /^MRD1:([A-Za-z0-9+/=]+)$/.exec(String(code).trim());
+    if (!m) return null;
+    const bin = atob(m[1]);
+    const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+    return readSave(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
