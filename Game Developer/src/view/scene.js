@@ -66,7 +66,7 @@ export function createScene(canvas, { lite = false } = {}) {
     const h = canvas.clientHeight || 1;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // A phone held upright sees less to the sides, so the lens opens a little.
+    // A phone held upright sees less to the sides, so the lens opens a little (the chase camera widens it with speed).
     camera.fov = h > w ? 68 : 58;
     camera.updateProjectionMatrix();
   }

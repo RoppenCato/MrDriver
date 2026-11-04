@@ -33,6 +33,8 @@ describe('the parked cars and the street trees', () => {
       const onCross = Math.abs(c.z - 300) < 3.5 && Math.abs(c.x) < 800;
       expect(onLong || onCross).toBe(true);
       expect(Math.hypot(c.x, c.z)).toBeGreaterThanOrEqual(20);
+      // Not in the junction of the two streets at (0, 300).
+      expect(Math.hypot(c.x, c.z - 300)).toBeGreaterThan(11);
     }
     console.log(`  ${cars.length} parked cars on two streets, ${trees.filter((x) => x.kind === 'street').length} street trees, ${trees.filter((x) => x.kind === 'park').length} park trees`);
   });

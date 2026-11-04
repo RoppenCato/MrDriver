@@ -16,11 +16,15 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
 - **The water**: a flat polygon (Three's `ShapeUtils.triangulateShape`, with holes) 0.15 m over its lowest shore;
   where the shore rises the paint on the ground carries the colour.
 - **The roads**: ribbons (`geom.ribbon`) of the road's width, cut every 8 m and **draped** on the ground (the
-  heights read on the same triangles the ground is drawn with, so the ground never shows through), 0.12 to 0.2 m
-  over it by kind (paths lowest, main roads highest), dark asphalt; paths sand. Streets and main roads get a
+  heights read on the same triangles the ground is drawn with, so the ground never shows through), paths 0.12 m
+  over it and every drivable road 0.17 m (one height for all, so no road's pavement crosses another road at a
+  junction; Robin, round 3: "the roads still look messy"), dark asphalt; paths sand. Streets and main roads get a
   **pavement** 1.6 m wider on each side, light grey, 2 cm under the road, and **lane dashes** (3 m every 9 m, pale
-  yellow) when 6 m or wider. A bridge is flat from end to end, 0.3 m over the ground at its ends. Rails as 1.6 m
-  ribbons. The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin: "hills feel too mild").
+  yellow) when 6 m or wider, none within 8 m of another road. A **bridge** rides its deck from the simulation (flat
+  between its ends, humped for 4.6 m of clearance over a road under it), as a body 0.9 m thick with sides and an
+  underside and 1 m railings, so it is a bridge from below too; no pavement or dashes on it. Rails as 1.6 m
+  ribbons, on a deck where they bridge. The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin:
+  "hills feel too mild").
 - **The buildings** (the second pass, Robin, 2026-11-04: "very blocky and plain"): a wall per edge of every ring,
   facing out (a hole's walls face in), from 1.5 m under the lowest corner's ground (so nothing floats on a slope) up
   to the building's height over it, in two parts: a 1.2 m foot that darkens to 70% at the ground, then the wall.
@@ -43,7 +47,8 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   up to 2 500.
 - **The parked cars**: one small hatchback shape (a body, a dark cabin, a black sill) instanced in eight colours at
   the right edge of residential streets, every 14 m four times in ten, where `sim\parked.js` put them (the car bumps
-  into them), none within 20 m of the spawn, up to 1 500.
+  into them), none within 20 m of the spawn or 12 m of a junction, up to 1 500. The street trees keep out of
+  junctions the same way.
 - **The street's small things** (the map's points): **zebra crossings** (0.44 m stripes a metre apart across the
   road, 2.4 m long, on the nearest road), **traffic lights** (a pole with a dark head and red, amber and green
   lights, on the right side) and **bus stops** (a pole with a blue sign and a yellow band, on the pavement),

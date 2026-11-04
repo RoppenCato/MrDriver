@@ -88,6 +88,45 @@ describe('the walls', () => {
     expect(r.hit).toBe(true);
   });
 
+  it('lets the car pass under a bridge on the lower road, and over it on the bridge', () => {
+    // A bridge east-west over a street north-south; flat ground at 10 m.
+    const t = {
+      id: 'underpass',
+      bounds: { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 },
+      roads: [
+        { k: 'street', w: 6, d: 1, b: 1, n: 'Bron', p: [0, -30, 220, -30] },
+        { k: 'street', w: 6, d: 1, n: 'Under', p: [110, -300, 110, 300] },
+      ],
+      rails: [],
+      buildings: [],
+      areas: [],
+      terrain: makeTerrain(-1000, -1000, 20, 101, 101, () => 10),
+    };
+    const w = buildWorld(t, { terrainScale: 1 });
+    expect(w.heightAt(110, -30)).toBeGreaterThan(14.5); // the deck, lifted for 4.6 m of clearance
+    expect(w.heightAt(110, -30, null)).toBeCloseTo(10, 5); // the ground under it
+    // Along the lower road, north through the underpass: never lifted.
+    let c = newCar({ x: 110, z: 60, heading: 0 });
+    let maxH = 0;
+    for (let i = 0; i < 60 * 8; i++) {
+      c = stepCar(c, { gas: 1 }, DT, w);
+      maxH = Math.max(maxH, w.heightAt(c.x, c.z, c.deck));
+      expect(c.deck).toBeNull();
+    }
+    expect(c.z).toBeLessThan(-80);
+    expect(maxH).toBeCloseTo(10, 5);
+    // Onto the bridge from its west end, east: on the deck in the middle.
+    c = newCar({ x: -3, z: -30, heading: Math.PI / 2 });
+    let onDeckAtMiddle = null;
+    for (let i = 0; i < 60 * 12; i++) {
+      c = stepCar(c, { gas: 1 }, DT, w);
+      if (Math.abs(c.x - 110) < 2 && onDeckAtMiddle === null) onDeckAtMiddle = w.heightAt(c.x, c.z, c.deck);
+    }
+    console.log(`  the deck over the underpass is ${w.heightAt(110, -30).toFixed(1)} m; the car on it read ${onDeckAtMiddle && onDeckAtMiddle.toFixed(1)} m, under it 10.0 m`);
+    expect(onDeckAtMiddle).toBeGreaterThan(14.5);
+    expect(c.deck).toBeNull(); // off the far end again
+  });
+
   it('has trees in the wood that stop the car', () => {
     expect(world.trees.length).toBeGreaterThan(100);
     let blocked = 0;

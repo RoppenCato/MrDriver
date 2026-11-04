@@ -1,7 +1,7 @@
 // Where the parked cars stand: along the right edge of residential streets, now and then, from a stream seeded
 // by the street, so the view draws them and the world stops the car at the same places on every device. None
-// near the spawn, so the player's car starts clear. Pure.
-import { walkLine } from './geom.js';
+// near the spawn, so the player's car starts clear, and none in a junction. Pure.
+import { walkLine, roadIndex } from './geom.js';
 import { unit } from './rand.js';
 
 export const PARKED = { length: 3.6, width: 1.6 };
@@ -10,6 +10,7 @@ export const PARKED = { length: 3.6, width: 1.6 };
 export function scatterParked(town, cap = 1500) {
   const out = [];
   const spawn = town.spawn || { x: 0, z: 0 };
+  const index = roadIndex(town);
   (town.roads || []).forEach((r, ri) => {
     if (r.k !== 'street' || r.b || !r.d || r.w < 6 || out.length >= cap) return;
     const off = r.w / 2 - 1.0;
@@ -20,6 +21,7 @@ export function scatterParked(town, cap = 1500) {
       const px = x - dz * off;
       const pz = z + dx * off;
       if (Math.hypot(px - spawn.x, pz - spawn.z) < 20) return;
+      if (index.otherRoadNear(x, z, r, 12)) return; // a junction is nobody's parking
       out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8) });
     });
   });

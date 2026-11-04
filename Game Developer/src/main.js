@@ -34,7 +34,8 @@ controls.onNotch((n) => hud.showNotch(n));
 
 const state = { index: null, town: null, world: null, car: null, group: null, running: false, acc: 0, last: 0 };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
-const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z) : 0);
+// The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
+const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
 
 async function boot() {
   try {
@@ -165,7 +166,7 @@ window.dev = {
   /** Puts the car down at rest at (x, z) facing `heading`, for a test or a picture. */
   place(x, z, heading = 0) {
     if (!state.car) throw new Error('no town loaded');
-    state.car = { ...state.car, x, z, heading, speed: 0, steer: 0 };
+    state.car = { ...state.car, x, z, heading, speed: 0, steer: 0, deck: null };
     controls.setNotch(0);
     chase.reset(state.car, view.portrait(), heightAt);
     update(0);

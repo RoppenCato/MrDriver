@@ -95,17 +95,32 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') pedalUp();
   });
 
-  /** The input for this frame: steer -1..1, the cruise speed in m/s, stop while the brake is held. */
+  /**
+   * The input for this frame: steer -1..1, the cruise speed in m/s, stop while the brake is held. The steering is
+   * by how far from the middle the thumb is: a touch near the middle steers a little, the screen's edge is full
+   * lock (Robin, 2026-11-04: "make it feel nicer"); a key is full lock.
+   */
   function read() {
     for (const z of ZONES) on[z] = false;
+    let steer = 0;
     for (const p of pointers.values()) {
       // A steering finger counts for where it is now; a pedal finger counts for the pedal it pressed.
       const zone = p.zone === 'gas' || p.zone === 'brake' ? p.zone : zoneOf(p.x, p.y);
-      if (zone === 'left' || zone === 'right') on[zone] = true;
-      else on[zone] = true;
+      on[zone] = true;
+      if (zone === 'left' || zone === 'right') {
+        const half = window.innerWidth / 2;
+        const amount = Math.min(1, Math.max(0.25, Math.abs(p.x - half) / (half * 0.85)));
+        steer += zone === 'right' ? amount : -amount;
+      }
     }
-    if (keys.has('ArrowLeft') || keys.has('KeyA')) on.left = true;
-    if (keys.has('ArrowRight') || keys.has('KeyD')) on.right = true;
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) {
+      on.left = true;
+      steer -= 1;
+    }
+    if (keys.has('ArrowRight') || keys.has('KeyD')) {
+      on.right = true;
+      steer += 1;
+    }
     if (keys.has('ArrowUp') || keys.has('KeyW')) on.gas = true;
     if (keys.has('ArrowDown') || keys.has('KeyS')) on.brake = true;
     if (brakeHeldSince !== null && now() - brakeHeldSince >= HOLD_MS) {
@@ -114,7 +129,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     }
     for (const z of ZONES) zoneEls[z].classList.toggle('on', on[z]);
     const kmh = notch < 0 ? REVERSE_KMH : NOTCHES[notch];
-    return { steer: (on.right ? 1 : 0) - (on.left ? 1 : 0), cruise: kmh / 3.6, stop: stopping };
+    return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping };
   }
 
   return {

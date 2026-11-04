@@ -1,86 +1,98 @@
-// The town as the car feels it: which ground is road, where the walls are, how high the ground is, where the edge
-// is. Built once from a town file (docs/state/towns.md) into grids of 24 m cells, so each query looks at a few
-// cells. Walls (Robin, 2026-11-04: "invisible walls at places you shouldn't drive"): every building's and every
-// water's edge, the rails except at the crossings, the fences, hedges and walls of the map, and the trees. Pure.
-import { distPointSeg, pointInRing, signedArea, bbox, dedupe } from './geom.js';
+// The town as the car feels it: which ground is road, where the walls are, how high the ground is, where the
+// bridges are, where the edge is. Built once from a town file (docs/state/towns.md) into grids of 24 m cells, so
+// each query looks at a few cells. Walls (Robin, 2026-11-04: "invisible walls at places you shouldn't drive"):
+// every building's and every water's edge, the rails except at the crossings, the fences, hedges and walls of
+// the map, the trees and the parked cars. Pure.
+import { distPointSeg, pointInRing, signedArea, bbox, dedupe, segIntersect, Grid } from './geom.js';
 import { decodeTerrain, heightAt as terrainHeight } from './terrain.js';
 import { scatterTrees } from './trees.js';
 import { scatterParked } from './parked.js';
 
-const CELL = 24;
+const CLEARANCE = 4.6; // metres under a bridge that crosses a road
+const DECK_LIFT = 0.3; // a bridge's deck over the ground at its ends (a kerb's step)
 
-class Grid {
-  constructor() {
-    this.cells = new Map();
-  }
-  key(cx, cz) {
-    return cx * 100003 + cz;
-  }
-  insertBox(minX, minZ, maxX, maxZ, item) {
-    const x0 = Math.floor(minX / CELL);
-    const x1 = Math.floor(maxX / CELL);
-    const z0 = Math.floor(minZ / CELL);
-    const z1 = Math.floor(maxZ / CELL);
-    for (let cx = x0; cx <= x1; cx++) {
-      for (let cz = z0; cz <= z1; cz++) {
-        const k = this.key(cx, cz);
-        let list = this.cells.get(k);
-        if (!list) {
-          list = [];
-          this.cells.set(k, list);
-        }
-        list.push(item);
-      }
-    }
-  }
-  /** Every item whose box touches the square of half-size r round (x, z); an item in two cells comes twice. */
-  query(x, z, r, out) {
-    out.length = 0;
-    const x0 = Math.floor((x - r) / CELL);
-    const x1 = Math.floor((x + r) / CELL);
-    const z0 = Math.floor((z - r) / CELL);
-    const z1 = Math.floor((z + r) / CELL);
-    for (let cx = x0; cx <= x1; cx++) {
-      for (let cz = z0; cz <= z1; cz++) {
-        const list = this.cells.get(this.key(cx, cz));
-        if (list) for (const it of list) out.push(it);
-      }
-    }
-    return out;
-  }
+/** The height of a bridge's deck `along` metres from its start: a line between its ends plus a hump if it needs clearance. */
+export function deckHeight(deck, along) {
+  const t = Math.max(0, Math.min(1, along / deck.L));
+  return deck.h0 + (deck.h1 - deck.h0) * t + deck.R * Math.sin(Math.PI * t);
 }
 
 /** The world of a town: onRoad, roadAt, heightAt, collide, landmarkNear, and the bounds. */
 export function buildWorld(town, { terrainScale } = {}) {
-  const roads = new Grid();
-  const bridges = new Grid();
-  const walls = new Grid();
-  const lots = new Grid();
-  const blocks = new Grid();
-  const trunks = new Grid();
+  const roads = new Grid(24);
+  const bridges = new Grid(24);
+  const walls = new Grid(24);
+  const lots = new Grid(24);
+  const blocks = new Grid(24);
+  const trunks = new Grid(24);
   const bounds = town.bounds;
   const terrain = terrainScale === undefined ? decodeTerrain(town.terrain) : decodeTerrain(town.terrain, terrainScale);
   const groundAt = (x, z) => terrainHeight(terrain, x, z);
+  const scratch = [];
 
+  // Every drivable road's segments, each knowing where along its road it is.
   for (const road of town.roads) {
     const p = road.p;
     const half = road.w / 2 + 0.6;
-    // A bridge is flat between its two ends, 0.3 m over the ground there (a kerb's step where the road meets it);
-    // its segments know where along it they are.
-    let L = 0;
-    for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
-    const bridge = road.b ? { h0: groundAt(p[0], p[1]) + 0.3, h1: groundAt(p[p.length - 2], p[p.length - 1]) + 0.3, L: Math.max(L, 0.01) } : null;
     let s0 = 0;
     for (let i = 2; i < p.length; i += 2) {
       const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
-      const seg = { ax: p[i - 2], az: p[i - 1], bx: p[i], bz: p[i + 1], half, road, bridge, s0, len };
+      const seg = { ax: p[i - 2], az: p[i - 1], bx: p[i], bz: p[i + 1], half, road, s0, len };
       if (road.d) roads.insertBox(Math.min(seg.ax, seg.bx) - half, Math.min(seg.az, seg.bz) - half, Math.max(seg.ax, seg.bx) + half, Math.max(seg.az, seg.bz) + half, seg);
-      if (bridge) bridges.insertBox(Math.min(seg.ax, seg.bx) - half - 3, Math.min(seg.az, seg.bz) - half - 3, Math.max(seg.ax, seg.bx) + half + 3, Math.max(seg.az, seg.bz) + half + 3, seg);
       s0 += len;
     }
   }
 
-  const scratch = [];
+  /**
+   * A bridge's deck (a road or a rail with `b`): flat between its ends, DECK_LIFT over the ground there, humped up
+   * where a drivable road passes under it so that road has CLEARANCE. Written on the road as `deck`, which the
+   * view reads too, so the car and the drawing agree.
+   */
+  function makeDeck(line) {
+    const p = dedupe(line.p);
+    let L = 0;
+    for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+    L = Math.max(L, 0.01);
+    const h0 = groundAt(p[0], p[1]) + DECK_LIFT;
+    const h1 = groundAt(p[p.length - 2], p[p.length - 1]) + DECK_LIFT;
+    let R = 0;
+    let s0 = 0;
+    for (let i = 2; i < p.length; i += 2) {
+      const ax = p[i - 2];
+      const az = p[i - 1];
+      const bx = p[i];
+      const bz = p[i + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      const box = { minX: Math.min(ax, bx), minZ: Math.min(az, bz), maxX: Math.max(ax, bx), maxZ: Math.max(az, bz) };
+      for (const s of roads.query((box.minX + box.maxX) / 2, (box.minZ + box.maxZ) / 2, Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2 + 1, scratch)) {
+        if (s.road === line || s.road.b) continue;
+        const hit = segIntersect(ax, az, bx, bz, s.ax, s.az, s.bx, s.bz);
+        if (!hit) continue;
+        const along = s0 + hit.t * len;
+        if (along < 8 || along > L - 8) continue; // the road meets the bridge at its end: a junction, not an underpass
+        const t = along / L;
+        const flat = h0 + (h1 - h0) * t;
+        const need = groundAt(hit.x, hit.z) + CLEARANCE - flat;
+        if (need > 0) R = Math.max(R, need / Math.max(0.25, Math.sin(Math.PI * t)));
+      }
+      s0 += len;
+    }
+    return { h0, h1, L, R: Math.min(R, 9) };
+  }
+  for (const road of town.roads) {
+    if (!road.b) continue;
+    road.deck = makeDeck(road);
+    const p = road.p;
+    const half = road.w / 2 + 0.6;
+    let s0 = 0;
+    for (let i = 2; i < p.length; i += 2) {
+      const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      const seg = { ax: p[i - 2], az: p[i - 1], bx: p[i], bz: p[i + 1], half, road, s0, len };
+      bridges.insertBox(Math.min(seg.ax, seg.bx) - half - 3, Math.min(seg.az, seg.bz) - half - 3, Math.max(seg.ax, seg.bx) + half + 3, Math.max(seg.az, seg.bz) + half + 3, seg);
+      s0 += len;
+    }
+  }
+  for (const rail of town.rails || []) if (rail.b) rail.deck = makeDeck(rail);
 
   /** The bridge segment under (x, z) within `extra` metres of its edge, with the distance along it, or null. */
   function bridgeAt(x, z, extra = 0) {
@@ -90,18 +102,23 @@ export function buildWorld(town, { terrainScale } = {}) {
       const c = distPointSeg(x, z, s.ax, s.az, s.bx, s.bz);
       if (c.d <= s.half + extra && c.d < bestD) {
         bestD = c.d;
-        best = { seg: s, along: s.s0 + c.t * s.len };
+        best = { seg: s, along: s.s0 + c.t * s.len, dx: (s.bx - s.ax) / (s.len || 1), dz: (s.bz - s.az) / (s.len || 1) };
       }
     }
     return best;
   }
 
-  /** The height of the ground, or of the bridge deck where a bridge crosses. */
-  function heightAt(x, z) {
+  /**
+   * The height under (x, z): the ground, or a bridge's deck. Which bridge is `onDeck`, the road the car drove onto
+   * (`car.deck`); with none the ground. Left out (undefined), any bridge within its width counts, for things that
+   * stand on bridges.
+   */
+  function heightAt(x, z, onDeck) {
+    if (onDeck === null) return groundAt(x, z);
     const br = bridgeAt(x, z);
     if (!br) return groundAt(x, z);
-    const { h0, h1, L } = br.seg.bridge;
-    return h0 + ((h1 - h0) * br.along) / L;
+    if (onDeck !== undefined && br.seg.road !== onDeck) return groundAt(x, z);
+    return deckHeight(br.seg.road.deck, br.along);
   }
 
   /**
@@ -173,7 +190,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     return false;
   }
 
-  // The rails, in 10 m pieces, leaving out the pieces a road crosses.
+  // The rails, in 10 m pieces, leaving out the pieces a road crosses (or passes under: a rail bridge is in the air).
   for (const rail of town.rails || []) {
     const p = dedupe(rail.p);
     for (let i = 2; i < p.length; i += 2) {
@@ -264,10 +281,10 @@ export function buildWorld(town, { terrainScale } = {}) {
     let nx = 0;
     let nz = 0;
     // Deep inside a building or a lake (further than r from every wall): out through the nearest wall first.
-    // On a bridge the water below does not count.
-    const onBridge = bridgeAt(px, pz, 1) !== null;
+    // On or under a bridge the water does not count.
+    const nearBridge = bridgeAt(px, pz, 1) !== null;
     for (const blk of blocks.query(px, pz, 0, scratch)) {
-      if (blk.tag === 'water' && onBridge) continue;
+      if (blk.tag === 'water' && nearBridge) continue;
       if (!pointInRing(px, pz, blk.p)) continue;
       let inHole = false;
       for (const h of blk.i) if (pointInRing(px, pz, h)) inHole = true;

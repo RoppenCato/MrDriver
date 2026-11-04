@@ -30,6 +30,16 @@ into a white volkswagen up 2012?"
 | wrong road colours in places | the road's height was read between the grid's points, the ground mesh is two flat triangles a cell: on a slope they differ by up to 20 cm and the green ground poked through the road | the heights are read on the same triangles the ground is drawn with; the roads sit 0.12 to 0.2 m up, the pavement 2 cm under the road | a thing laid on a mesh is laid on its triangles, not on the data behind them |
 | a white VW Up 2012 | the car was a red box | a small white hatchback in the Up's shape and size (3.54 by 1.64 m, wheelbase 2.42) in code, until the Art Director's model | the hero in Robin's own words beats a stand-in; the real model is still three concepts |
 
-## Round 3, _date_: _…_
+## Round 3, 2026-11-04: the second graphics pass, the bigger Norrköping (two pictures from his phone, Knivsta)
+
+**Robin's notes**: "I cant drive under the bridge. I just drive over it when im supposd to cross under. The roads
+still look messy at places."
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| drives over the bridge instead of under it | the car took the bridge's height whenever it was inside the bridge's footprint, so the lower road lifted it onto the deck (and the first picture shows the car on its nose: the height jumped under it) | the car is on a bridge only when it drives onto it along the bridge's direction, and stays on it until it leaves the footprint; a bridge over a road is raised for 4.6 m of clearance; the deck has sides, an underside and railings, so it is seen from below | a thing with two levels needs a state (which level the car is on), not a lookup by position |
+| the roads still look messy | each kind of road sat at its own height and every street's pavement was 1.6 m wider than the street, so at a junction one road's pavement crossed the other road; the lane dashes ran through the junctions; parked cars stood in them | all drivable roads at one height with every pavement under them; no dashes, parked cars or street trees within 12 m of another road | things that meet at one height must share the height; a junction is nobody's road |
+
+## Round 4, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

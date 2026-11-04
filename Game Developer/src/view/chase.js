@@ -1,6 +1,7 @@
 // The chase camera: behind and above the car, looking a little ahead of it, eased so a turn swings the view
-// rather than snapping it. A phone held upright sits higher and further back to see more of the street. On a hill
-// the camera rides the ground and never sinks into it.
+// rather than snapping it. A phone held upright sits higher and further back to see more of the street. With
+// speed the camera drops lower and the lens widens, so 90 km/h feels like 90 (Robin, 2026-11-04: "make it feel
+// nicer"); in a corner it leans a touch. On a hill the camera rides the ground and never sinks into it.
 import * as THREE from 'three';
 
 export function createChase(camera) {
@@ -8,24 +9,36 @@ export function createChase(camera) {
   const look = new THREE.Vector3();
   const want = new THREE.Vector3();
   let ready = false;
+  let lean = 0;
 
   function update(car, dt, portrait, heightAt = () => 0) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
-    const dist = (portrait ? 11 : 9) + sp * 3;
-    const height = (portrait ? 6.5 : 4.5) + sp * 1.5;
+    const dist = (portrait ? 11 : 9) + sp * 3.5;
+    const height = (portrait ? 6.5 : 4.5) - sp * 1.6;
     const carY = heightAt(car.x, car.z);
     const wx = car.x - fx * dist;
     const wz = car.z - fz * dist;
     want.set(wx, Math.max(carY + height, heightAt(wx, wz) + 2.2), wz);
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
-    const lx = car.x + fx * 6;
-    const lz = car.z + fz * 6;
+    const lx = car.x + fx * (6 + sp * 6);
+    const lz = car.z + fz * (6 + sp * 6);
     want.set(lx, heightAt(lx, lz) + 1.2, lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
+    camera.up.set(0, 1, 0);
     camera.lookAt(look);
+    // A lean into the corner, and a wider lens with speed.
+    const wantLean = -car.steer * sp * 0.06;
+    lean += (wantLean - lean) * (ready ? 1 - Math.exp(-dt * 3) : 1);
+    camera.rotateZ(lean);
+    const wantFov = (portrait ? 68 : 58) + sp * 10;
+    const fov = camera.fov + (wantFov - camera.fov) * (ready ? 1 - Math.exp(-dt * 3) : 1);
+    if (Math.abs(fov - camera.fov) > 0.01) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
     ready = true;
   }
 
@@ -33,7 +46,7 @@ export function createChase(camera) {
     update,
     reset(car, portrait, heightAt) {
       ready = false;
-      update(car, 1, portrait, heightAt);
+      update(car, 0.016, portrait, heightAt);
     },
   };
 }

@@ -23,6 +23,10 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | the grass | 35% of the top speed, 5 m/s² lost a second | pending (Robin asked for it to be felt) | 2026-11-04 |
 | the hills | the relief 1.5 times real; full gravity; with the notch set a 10% climb takes a quarter off, a 10% descent adds 15% | "too mild" before the change (Robin, 2026-11-04, round 2); the new numbers pending | 2026-11-04 |
 | the car | a 2012 VW Up's size: 3.54 by 1.64 m, wheelbase 2.42, a collision circle of 1.1 m | Robin's choice of car, 2026-11-04 | 2026-11-04 |
+| the slide | the tail hangs out up to 20° in a fast corner, pulled back at 4 a second | pending | 2026-11-04 |
+| the steering by touch | a quarter lock near the middle, full lock at 85% of the way to the edge | pending | 2026-11-04 |
+| the camera with speed | 3.5 m further back, 1.6 m lower, the lens 10° wider, a 3.5° lean in a corner at top speed | pending | 2026-11-04 |
+| the bridges | the deck 0.3 m over the ends, 4.6 m of clearance over a road under it, 0.9 m thick, 1 m railings | pending | 2026-11-04 |
 
 ## What worked
 

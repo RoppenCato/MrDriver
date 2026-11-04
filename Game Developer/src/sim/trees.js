@@ -1,7 +1,7 @@
 // Where the trees stand: scattered in the woods and the parks, and along the residential streets, from a stream
 // seeded by the town's id, so the view draws them and the world stops the car at the same places on every device.
 // Pure.
-import { bbox, pointInRing, signedArea, walkLine } from './geom.js';
+import { bbox, pointInRing, signedArea, walkLine, roadIndex } from './geom.js';
 import { mulberry32, hash, unit } from './rand.js';
 
 /** The trees of a town: [{ x, z, s (size 0.75..1.35), rot, kind: 'wood' | 'park' | 'street' }], at most `cap`. */
@@ -27,12 +27,15 @@ export function scatterTrees(town, cap = 4000) {
     }
     if (out.length >= cap) break;
   }
-  // Street trees: on the left side of residential streets (the lamps stand on the right), every 22 m, most of the time.
+  // Street trees: on the left side of residential streets (the lamps stand on the right), every 22 m, most of the
+  // time, never in a junction.
+  const index = roadIndex(town);
   (town.roads || []).forEach((r, ri) => {
     if (r.k !== 'street' || r.b || out.length >= cap) return;
     const off = r.w / 2 + 2.6;
     walkLine(r.p, 22, 9, (x, z, dx, dz, s) => {
       if (out.length >= cap || unit(`t${ri}-${Math.round(s)}`) > 0.6) return;
+      if (index.otherRoadNear(x, z, r, 12)) return;
       const tx = x + dz * off;
       const tz = z - dx * off;
       out.push({ x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10, s: 0.7 + unit(`s${ri}-${Math.round(s)}`) * 0.35, rot: unit(`r${ri}-${Math.round(s)}`) * 6.283, kind: 'street' });

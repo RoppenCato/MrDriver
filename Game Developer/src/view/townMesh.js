@@ -6,11 +6,12 @@
 // thousands of buildings is a dozen draw calls. The look is low-poly: flat faces, one generated window texture, a
 // palette (mine, 2026-11-04, until the Art Director's direction replaces it: PALETTE is the drop-in point).
 import * as THREE from 'three';
-import { ribbon, pointInRing, signedArea, bbox, dedupe, walkLine, distPointSeg } from '../sim/geom.js';
+import { ribbon, pointInRing, signedArea, bbox, dedupe, walkLine, distPointSeg, roadIndex } from '../sim/geom.js';
 import { unit } from '../sim/rand.js';
 import { decodeTerrain, heightAt } from '../sim/terrain.js';
 import { scatterTrees } from '../sim/trees.js';
 import { scatterParked } from '../sim/parked.js';
+import { deckHeight } from '../sim/world.js';
 
 const C = (hex) => new THREE.Color(hex);
 export const PALETTE = {
@@ -47,10 +48,12 @@ export const PALETTE = {
   bus: { sign: C(0x1f5fbf), band: C(0xf6d64a) },
 };
 const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
-// Heights above the ground, so flat things draw in a fixed order and never fight: water under lots under paths
-// under pavements under streets under main roads, the lane lines on top. High enough (12 to 20 cm) that a road
-// laid over the ground's triangles never lets the ground through on a slope (Robin, 2026-11-04, round 2).
-const Y = { water: 0.15, parking: 0.08, plaza: 0.08, rail: 0.1, path: 0.12, service: 0.14, street: 0.17, major: 0.2 };
+// Heights above the ground, so flat things draw in a fixed order and never fight: water under lots under rails
+// under paths under pavements under the roads, the lane lines on top. Every drivable road shares one height and
+// every pavement lies 2 cm under it, so at a junction no road's pavement crosses the other road (Robin, 2026-11-04,
+// round 3: "the roads still look messy"). High enough (12 to 17 cm) that a road laid over the ground's triangles
+// never lets the ground through on a slope.
+const Y = { water: 0.15, parking: 0.08, plaza: 0.08, rail: 0.1, path: 0.12, service: 0.17, street: 0.17, major: 0.17 };
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted on the ground, in this order
 const UP = [0, 1, 0];
 const WINDOW_TILE = 3; // metres of wall per window, sideways and up
@@ -261,34 +264,49 @@ function addPolygon(mb, outer, holes, y, color) {
 }
 
 /**
- * A road of the given width along a line, draped on the ground, `yOff` above it. A bridge (`bridge` true) is flat
- * from end to end instead, 0.3 m over the ground at its ends, the same as the simulation's deck.
+ * A road of the given width along a line, draped on the ground, `yOff` above it. With a `deck` (a bridge's, from
+ * the simulation: `sim\world.js` writes it on the road) the road rides the deck instead, and gets a body 0.9 m
+ * thick with sides and an underside, and railings, so it is a bridge seen from below too.
  */
-function addRibbon(mb, line, width, yOff, color, hAt, bridge = false) {
+function addRibbon(mb, line, width, yOff, color, hAt, deck = null) {
   const p = subdivide(line, 8);
   const { L, R, n } = ribbon(p, width);
-  let deck = null;
-  if (bridge) {
-    const h0 = hAt(p[0], p[1]) + 0.3;
-    const h1 = hAt(p[p.length - 2], p[p.length - 1]) + 0.3;
+  let ys = null;
+  if (deck) {
     const along = [0];
     for (let i = 2; i < p.length; i += 2) along.push(along[along.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
-    const total = Math.max(along[along.length - 1], 0.01);
-    deck = along.map((s) => h0 + ((h1 - h0) * s) / total);
+    ys = along.map((s) => deckHeight(deck, s));
   }
-  const y = (i, x, z) => (deck ? deck[i] : hAt(x, z)) + yOff;
+  const y = (i, x, z) => (ys ? ys[i] : hAt(x, z)) + yOff;
   for (let i = 0; i < n - 1; i++) {
     const a = [L[2 * i], y(i, L[2 * i], L[2 * i + 1]), L[2 * i + 1]];
     const b = [R[2 * i], y(i, R[2 * i], R[2 * i + 1]), R[2 * i + 1]];
     const c = [R[2 * i + 2], y(i + 1, R[2 * i + 2], R[2 * i + 3]), R[2 * i + 3]];
     const d = [L[2 * i + 2], y(i + 1, L[2 * i + 2], L[2 * i + 3]), L[2 * i + 3]];
     mb.quad(a, b, c, d, color);
+    if (deck) {
+      const dx = d[0] - a[0];
+      const dz = d[2] - a[2];
+      const down = (q) => [q[0], q[1] - 0.9, q[2]];
+      const side = scaled(color, 0.8);
+      mb.wall(down(a), down(d), 0.9, [-dz, 0, dx], side);
+      mb.wall(down(b), down(c), 0.9, [dz, 0, -dx], side);
+      mb.tri(down(a), down(b), down(c), [0, -1, 0], side);
+      mb.tri(down(a), down(c), down(d), [0, -1, 0], side);
+      // Railings: a thin wall along each edge, both faces.
+      const rail = PALETTE.pole;
+      mb.wall(a, d, 1.0, [-dz, 0, dx], rail);
+      mb.wall(a, d, 1.0, [dz, 0, -dx], rail);
+      mb.wall(b, c, 1.0, [dz, 0, -dx], rail);
+      mb.wall(b, c, 1.0, [-dz, 0, dx], rail);
+    }
   }
 }
 
-/** Short dashes down the middle of a road, 3 m long every 9 m. */
-function addLaneDashes(mb, line, yOff, color, hAt) {
-  walkLine(line, 9, 4.5, (x, z, dx, dz) => {
+/** Short dashes down the middle of a road, 3 m long every 9 m, none in a junction. */
+function addLaneDashes(mb, road, yOff, color, hAt, index) {
+  walkLine(road.p, 9, 4.5, (x, z, dx, dz) => {
+    if (index.otherRoadNear(x, z, road, 8)) return;
     const hx = dx * 1.5;
     const hz = dz * 1.5;
     const nx = -dz * 0.09;
@@ -741,17 +759,26 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
   }
 
   // The roads: a pavement under each street, the road on it, lane dashes on the wider ones, all draped; the
-  // crossings on top.
+  // crossings on top. A bridge rides its deck (the simulation's, or a plain one when the view runs alone).
   const roads = new MeshBuilder();
+  const index = roadIndex(town);
+  const deckOf = (r) => {
+    if (!r.b) return null;
+    if (r.deck) return r.deck;
+    const p = dedupe(r.p);
+    let L = 0;
+    for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+    return { h0: hAt(p[0], p[1]) + 0.3, h1: hAt(p[p.length - 2], p[p.length - 1]) + 0.3, L: Math.max(L, 0.01), R: 0 };
+  };
   for (const r of town.roads) {
-    const y = Y[r.k] ?? 0.14;
-    const bridge = !!r.b;
-    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.02, PALETTE.pavement, hAt, bridge);
-    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, bridge);
-    if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !bridge) addLaneDashes(roads, r.p, y + 0.01, PALETTE.lane, hAt);
+    const y = Y[r.k] ?? 0.17;
+    const deck = deckOf(r);
+    if (!deck && (r.k === 'street' || r.k === 'major')) addRibbon(roads, r.p, r.w + 3.2, y - 0.02, PALETTE.pavement, hAt);
+    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, deck);
+    if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !deck) addLaneDashes(roads, r, y + 0.01, PALETTE.lane, hAt, index);
     stats.roads++;
   }
-  for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail, hAt, !!r.b);
+  for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail, hAt, deckOf(r));
   stats.spots = addSpots(group, roads, town, hAt);
   if (roads.count) {
     const mesh = new THREE.Mesh(roads.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));

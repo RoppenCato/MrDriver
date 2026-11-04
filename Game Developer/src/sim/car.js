@@ -26,6 +26,9 @@ export const CAR = {
   steerRate: 6, // how fast the wheel turns, full lock per 1/6 s
   bounce: 0.25, // the share of the speed into a wall that comes back
   slide: 0.9, // the share of the speed along a wall that is kept
+  driftGain: 0.55, // how much of a fast turn becomes a slide of the tail
+  grip: 4, // how fast the slide is pulled back, per second
+  driftMax: 0.35, // radians, the most the tail hangs out (20°)
 };
 
 /** A car at rest at the spawn point. */
@@ -39,6 +42,8 @@ export function newCar(spawn = { x: 0, z: 0, heading: 0 }) {
     onRoad: true,
     crash: 0, // 0..1, how hard the last hit was; fades out
     odometer: 0,
+    deck: null, // the bridge road the car is on, or null on the ground (so it drives under bridges, not over)
+    drift: 0, // radians the tail hangs out in a corner
   };
 }
 
@@ -66,6 +71,8 @@ export function normalizeInput(input = {}) {
 export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   const input = normalizeInput(rawInput);
   let { x, z, heading, speed, steer, crash, odometer } = car;
+  let deck = car.deck || null;
+  let drift = car.drift || 0;
 
   // The wheel turns toward the input at a fixed rate, so a tap steers a little and a hold steers fully.
   const dSteer = clamp(input.steer - steer, -P.steerRate * dt, P.steerRate * dt);
@@ -79,7 +86,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   if (world && world.heightAt) {
     const fx0 = Math.sin(heading);
     const fz0 = -Math.cos(heading);
-    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4) - world.heightAt(x - fx0 * 4, z - fz0 * 4);
+    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4, deck) - world.heightAt(x - fx0 * 4, z - fz0 * 4, deck);
     slope = rise / Math.hypot(8, rise);
   }
 
@@ -151,11 +158,18 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   heading += yawRate * dt;
   if (heading > Math.PI) heading -= 2 * Math.PI;
   if (heading < -Math.PI) heading += 2 * Math.PI;
+  // The tail slides a little in a fast corner: the car points further round than it travels, and the grip pulls
+  // the two together again (Robin, 2026-11-04: "make it feel nicer and more interesting").
+  const fast = Math.min(1, Math.abs(speed) / P.maxSpeed);
+  drift += yawRate * dt * P.driftGain * fast * fast;
+  drift = toward(drift, 0, P.grip * dt * Math.abs(drift) + 0.02 * dt);
+  drift = clamp(drift, -P.driftMax, P.driftMax);
 
   const fx = Math.sin(heading);
   const fz = -Math.cos(heading);
-  x += fx * speed * dt;
-  z += fz * speed * dt;
+  const travel = heading - drift * Math.sign(speed || 1);
+  x += Math.sin(travel) * speed * dt;
+  z += -Math.cos(travel) * speed * dt;
   odometer += Math.abs(speed) * dt;
 
   // Walls: pushed out of any building, the speed into the wall mostly lost, the speed along it mostly kept.
@@ -172,12 +186,24 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
         const sz = (vz - into * r.nz) * P.slide - into * r.nz * P.bounce;
         speed = sx * fx + sz * fz;
         crash = Math.max(crash, Math.min(1, -into / 12));
+        drift = 0;
       }
     }
   }
   crash = Math.max(0, crash - dt * 2);
 
-  return { x, z, heading, speed, steer, onRoad, crash, odometer };
+  // Bridges: the car is on one only when it drives onto it along its direction, and stays on it until it leaves
+  // its footprint; crossing under one at an angle keeps it on the ground.
+  if (world && world.bridgeAt) {
+    const br = world.bridgeAt(x, z);
+    if (deck) {
+      if (!br || br.seg.road !== deck) deck = null;
+    } else if (br && Math.abs(fx * br.dx + fz * br.dz) > 0.7) {
+      deck = br.seg.road;
+    }
+  }
+
+  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift };
 }
 
 function clamp(v, lo, hi) {

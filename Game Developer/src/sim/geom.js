@@ -141,6 +141,92 @@ export function lineLength(p) {
   return l;
 }
 
+/** Where the segments a-b and c-d cross: t along a-b (0..1) and u along c-d, or null when they do not. */
+export function segIntersect(ax, az, bx, bz, cx, cz, dx, dz) {
+  const r1x = bx - ax;
+  const r1z = bz - az;
+  const r2x = dx - cx;
+  const r2z = dz - cz;
+  const den = r1x * r2z - r1z * r2x;
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((cx - ax) * r2z - (cz - az) * r2x) / den;
+  const u = ((cx - ax) * r1z - (cz - az) * r1x) / den;
+  if (t < 0 || t > 1 || u < 0 || u > 1) return null;
+  return { t, u, x: ax + r1x * t, z: az + r1z * t };
+}
+
+/** A grid of square cells holding items by their bounding box, so a query looks at a few cells. */
+export class Grid {
+  constructor(cell = 24) {
+    this.cell = cell;
+    this.cells = new Map();
+  }
+  key(cx, cz) {
+    return cx * 100003 + cz;
+  }
+  insertBox(minX, minZ, maxX, maxZ, item) {
+    const c = this.cell;
+    const x0 = Math.floor(minX / c);
+    const x1 = Math.floor(maxX / c);
+    const z0 = Math.floor(minZ / c);
+    const z1 = Math.floor(maxZ / c);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const k = this.key(cx, cz);
+        let list = this.cells.get(k);
+        if (!list) {
+          list = [];
+          this.cells.set(k, list);
+        }
+        list.push(item);
+      }
+    }
+  }
+  /** Every item whose box touches the square of half-size r round (x, z); an item in two cells comes twice. */
+  query(x, z, r, out = []) {
+    out.length = 0;
+    const c = this.cell;
+    const x0 = Math.floor((x - r) / c);
+    const x1 = Math.floor((x + r) / c);
+    const z0 = Math.floor((z - r) / c);
+    const z1 = Math.floor((z + r) / c);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cz = z0; cz <= z1; cz++) {
+        const list = this.cells.get(this.key(cx, cz));
+        if (list) for (const it of list) out.push(it);
+      }
+    }
+    return out;
+  }
+}
+
+/**
+ * The drivable roads' segments in a grid, with `otherRoadNear(x, z, road, r)`: true when a drivable road other
+ * than `road` passes within r metres, which is what a junction is to the things that keep out of one.
+ */
+export function roadIndex(town) {
+  const grid = new Grid(24);
+  for (const road of town.roads || []) {
+    if (!road.d) continue;
+    const p = road.p;
+    for (let i = 2; i < p.length; i += 2) {
+      const seg = { ax: p[i - 2], az: p[i - 1], bx: p[i], bz: p[i + 1], road };
+      grid.insertBox(Math.min(seg.ax, seg.bx), Math.min(seg.az, seg.bz), Math.max(seg.ax, seg.bx), Math.max(seg.az, seg.bz), seg);
+    }
+  }
+  const scratch = [];
+  return {
+    grid,
+    otherRoadNear(x, z, road, r) {
+      for (const s of grid.query(x, z, r, scratch)) {
+        if (s.road === road) continue;
+        if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d <= r) return true;
+      }
+      return false;
+    },
+  };
+}
+
 /** Calls fn(x, z, dx, dz, s) every `spacing` metres along the line, starting `offset` metres in; s is the distance. */
 export function walkLine(line, spacing, offset, fn) {
   const p = dedupe(line);

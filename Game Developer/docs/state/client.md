@@ -23,9 +23,11 @@ number of times"). Mine: the bottom band is 28% of the screen (at least 110 px),
 the right. A tap on GAS steps the notch up (`NOTCHES` = 0, 15, 30, 50, 70, 90 km/h), a tap on BRAKE steps it down,
 one below 0 backs up at 10 km/h; BRAKE held 350 ms stops the car and clears the notch. The rest of the screen is
 steer left and steer right by halves: every steering finger counts for the half it is in now (pointer events on
-`#game`, tracked on the window), so both thumbs steer while the car holds the notch. Keys: arrows or WASD the same
-way (a press is a tap), Space stops. Anything marked `data-ui` is not a touch zone. `read()` gives
-`{ steer, cruise (m/s), stop }` once a frame and lights the pressed zones; `onNotch` tells the HUD.
+`#game`, tracked on the window), so both thumbs steer while the car holds the notch; **how far from the middle**
+the finger is sets how much (a quarter lock near the middle, full lock at 85% of the way to the edge; Robin,
+2026-11-04, "make it feel nicer"). Keys: arrows or WASD the same way (a press is a tap; a key is full lock), Space
+stops. Anything marked `data-ui` is not a touch zone. `read()` gives `{ steer, cruise (m/s), stop }` once a frame
+and lights the pressed zones; `onNotch` tells the HUD.
 
 ## The loop (`src\main.js`)
 
@@ -55,8 +57,10 @@ buildMs, grid cells), `frames()`, `errors`, `load(id)`, `menu()`, `pressed()` (t
 - `carMesh.js`: the stand-in car (boxes), the front wheels steer, all wheels roll, the body shivers on a hit; it
   sits on the ground (`world.heightAt`) and tilts with it (the pitch from 1.6 m ahead and behind, the roll from
   0.9 m to each side).
-- `chase.js`: the camera 9 m behind and 4.5 m up (11 and 6.5 upright), 3 m further at top speed, looking 6 m ahead,
-  eased at 4.5 a second (the look point at 7); never under the ground (at least 2.2 m over it).
+- `chase.js`: the camera 9 m behind and 4.5 m up (11 and 6.5 upright), with speed 3.5 m further back and 1.6 m
+  lower, looking 6 to 12 m ahead, eased at 4.5 a second (the look point at 7); the lens widens 10° at top speed and
+  the camera leans up to 3.5° into a corner; never under the ground (at least 2.2 m over it). It takes the car's
+  height from `world.heightAt(x, z, car.deck)`, so it follows the car under a bridge, not onto it.
 
 ## The build
 

@@ -27,9 +27,16 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
    (9.81 m/s² per unit of slope) whenever the pedals or the cruise drive; only the exact hold at the target skips it.
 6. A bicycle model turns the car: the wheels' angle is `steer × lerp(steerMax 31°, steerMin 9°, speed / maxSpeed)`;
    yaw rate = speed / wheelbase (2.6 m) × tan(angle).
-7. The car moves; then `world.collide` pushes it out of any wall or the town's edge. The speed into the wall is
+7. **The tail slides** in a fast corner (Robin, 2026-11-04: "make it feel nicer"): `drift` (radians the car points
+   past where it travels) grows with the yaw at speed (`driftGain` 0.55 × speed share²) and is pulled back by
+   `grip` (4 a second), never past `driftMax` (20°); the car travels along heading − drift. A hit clears it.
+8. The car moves; then `world.collide` pushes it out of any wall or the town's edge. The speed into the wall is
    turned round by `bounce` (25%); the speed along it is kept at `slide` (90%); `crash` is set from the speed into the
    wall (0..1, 12 m/s is 1) and fades at 2 a second (the view and the sound read it).
+9. **Bridges** (Robin, 2026-11-04, round 3: "I cant drive under the bridge"): `deck` is the bridge road the car is
+   on, or null. The car gets onto a bridge only when it is inside the bridge's width *and* heading along it (within
+   45°), and stays on it until it leaves the width; so crossing under a bridge on the lower road keeps it on the
+   ground, and `world.heightAt(x, z, car.deck)` gives the ground there.
 
 ## The world (`world.js`)
 
@@ -49,10 +56,15 @@ town file (`towns.md`). Everything goes into grids of 24 m cells:
 - `collide(x, z, r)`: if the point is inside a block, out through its nearest wall first; then up to three passes
   pushing out of every wall and tree within `r`; then the town's edge (`bounds`, a square of 2 × radius). Returns
   `{ x, z, hit, nx, nz }` with the push's direction as the hit's normal.
-- `heightAt(x, z)`: the ground from the town's terrain block (`terrain.js`: a grid every 10 m, decimetres as
-  base64 Int16, read on the cell's two triangles as the ground is drawn, the relief stretched `TERRAIN_SCALE` = 1.5
-  times from the lowest point), or a bridge's deck where one crosses (flat between its ends, 0.3 m over the ground
-  there; `bridgeAt`); `groundAt` is the ground alone; 0 everywhere when the town has none.
+- `heightAt(x, z, onDeck)`: the ground from the town's terrain block (`terrain.js`: a grid every 10 m, decimetres
+  as base64 Int16, read on the cell's two triangles as the ground is drawn, the relief stretched `TERRAIN_SCALE` =
+  1.5 times from the lowest point), or the deck of the bridge `onDeck` (the car's `deck`) where it crosses; with
+  `onDeck` left out, any bridge within its width (for things standing on bridges); `groundAt` is the ground alone;
+  0 everywhere when the town has none.
+- **Decks**: every road and rail with `b` gets `deck = { h0, h1, L, R }` written on it (the view reads it too):
+  flat from 0.3 m over the ground at one end to the other, plus a hump `R × sin(π t)` where a drivable road passes
+  under it, sized so that road has 4.6 m of clearance (`deckHeight`). `bridgeAt(x, z, extra)` finds the bridge
+  segment under a point with its direction.
 
 ## Geometry (`geom.js`), randomness (`rand.js`), trees (`trees.js`)
 
