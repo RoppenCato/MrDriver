@@ -63,7 +63,9 @@ addition, not a rewrite.
   flat faces, no textures, a pastel palette; the Art Director's direction replaces it. His references: open question 5.
 - **Drawn or modelled** (mine, 2026-11-04): modelled, low-poly; the town is built from the data in code; the car and
   the props come as small glTF models or as shapes and colours in code, the Art Director's call.
-- **The music**: open question 6. **The sound effects** (mine): an engine that follows the speed, a bump, a tap.
+- **The car** (Robin, 2026-11-04): "a white volkswagen up 2012".
+- **The music**: open question 6. **The sound effects** (Robin, 2026-11-04): "have the SD find some free car driving
+  sounds to use"; mine: an engine that follows the speed, a bump, a tap.
 
 ## The work
 
@@ -83,6 +85,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-11-04: "Also needs some obvious landmarks like trainstation, Ica, Willys etc.": landmarks with signs.
 - 2026-11-04, the first playtest: the pedals tapped (speed notches), heights, walls where you shouldn't drive, a
   harder slowdown on grass (his words in `Game Developer\docs\playtests.md`, round 1).
+- 2026-11-04, round 2: "Hills feel too mild" (the notch now gives way on a climb; the relief drawn and felt 1.5 times,
+  mine), "the roads seem to have some wrong color at places" (fixed), and **the car is a white Volkswagen Up 2012**
+  (Robin): a stand-in in its shape in code now; Walter, AD's three concepts start from it.
+- 2026-11-04: "have the SD find some free car driving sounds to use" (Robin): Gordon, SD's first task; his chat opened.
 
 ## Open questions
 

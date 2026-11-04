@@ -40,8 +40,10 @@ export const PALETTE = {
 };
 const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
 // Heights above the ground, so flat things draw in a fixed order and never fight: water under lots under paths
-// under pavements under streets under main roads, the lane lines on top.
-const Y = { water: 0.15, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.075, street: 0.09, major: 0.105 };
+// under pavements under streets under main roads, the lane lines on top. High enough (12 to 20 cm) that a road
+// laid over the ground's triangles never lets the ground through on a slope (Robin, 2026-11-04, round 2: "wrong
+// color at places").
+const Y = { water: 0.15, parking: 0.08, plaza: 0.08, rail: 0.1, path: 0.12, service: 0.14, street: 0.17, major: 0.2 };
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted on the ground, in this order
 const UP = [0, 1, 0];
 
@@ -473,7 +475,7 @@ function addGround(group, town, terrain) {
   group.add(far);
   if (!terrain) return 0;
 
-  const { x0, z0, step, cols, rows, h } = terrain;
+  const { x0, z0, step, cols, rows, y: hy } = terrain;
   // The paint: one colour per grid point, the ground's unless an area covers it.
   const paint = new Array(cols * rows).fill(PALETTE.ground);
   for (const kind of PAINTED) {
@@ -498,7 +500,7 @@ function addGround(group, town, terrain) {
     }
   }
   const mb = new MeshBuilder();
-  const at = (i, j) => [x0 + i * step, h[j * cols + i] / 10, z0 + j * step];
+  const at = (i, j) => [x0 + i * step, hy[j * cols + i], z0 + j * step];
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
       const color = paint[j * cols + i];
@@ -544,9 +546,9 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
   for (const r of town.roads) {
     const y = Y[r.k] ?? 0.075;
     const bridge = !!r.b;
-    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.012, PALETTE.pavement, hAt, bridge);
+    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.02, PALETTE.pavement, hAt, bridge);
     addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, bridge);
-    if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !bridge) addLaneDashes(roads, r.p, y + 0.006, PALETTE.lane, hAt);
+    if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !bridge) addLaneDashes(roads, r.p, y + 0.01, PALETTE.lane, hAt);
     stats.roads++;
   }
   for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail, hAt, !!r.b);

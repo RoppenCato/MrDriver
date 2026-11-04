@@ -21,7 +21,8 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | the touch zones | the bottom 28% (at least 110 px) for the pedals, the rest to steer | pending | 2026-11-04 |
 | the notches | 0, 15, 30, 50, 70, 90 km/h; one below backs up at 10; BRAKE held 0.35 s stops; a notch down eases off at up to 45% of the brake | pending | 2026-11-04 |
 | the grass | 35% of the top speed, 5 m/s² lost a second | pending (Robin asked for it to be felt) | 2026-11-04 |
-| the hills | 8 m/s² per unit of slope: a 10% slope rolls a resting car to 10 km/h in 10 s | pending | 2026-11-04 |
+| the hills | the relief 1.5 times real; full gravity; with the notch set a 10% climb takes a quarter off, a 10% descent adds 15% | "too mild" before the change (Robin, 2026-11-04, round 2); the new numbers pending | 2026-11-04 |
+| the car | a 2012 VW Up's size: 3.54 by 1.64 m, wheelbase 2.42, a collision circle of 1.1 m | Robin's choice of car, 2026-11-04 | 2026-11-04 |
 
 ## What worked
 

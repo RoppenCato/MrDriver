@@ -73,7 +73,7 @@ describe('the walls', () => {
   });
 
   it('lets the car over the pond on a bridge, on a flat deck above the water', () => {
-    const w = buildWorld(bridgedTown());
+    const w = buildWorld(bridgedTown(), { terrainScale: 1 });
     const { car, peak } = drive(newCar({ x: 186, z: -30, heading: Math.PI / 2 }), { gas: 1 }, 10, w);
     console.log(`  over the bridge: x = ${car.x.toFixed(0)} after 10 s at up to ${(peak * 3.6).toFixed(0)} km/h; the deck at ${w.heightAt(300, -30).toFixed(1)} m, the water bed at ${w.groundAt(300, -30).toFixed(1)} m`);
     expect(car.x).toBeGreaterThan(350);

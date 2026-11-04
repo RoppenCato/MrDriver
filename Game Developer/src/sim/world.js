@@ -50,7 +50,7 @@ class Grid {
 }
 
 /** The world of a town: onRoad, roadAt, heightAt, collide, landmarkNear, and the bounds. */
-export function buildWorld(town) {
+export function buildWorld(town, { terrainScale } = {}) {
   const roads = new Grid();
   const bridges = new Grid();
   const walls = new Grid();
@@ -58,7 +58,7 @@ export function buildWorld(town) {
   const blocks = new Grid();
   const trunks = new Grid();
   const bounds = town.bounds;
-  const terrain = decodeTerrain(town.terrain);
+  const terrain = terrainScale === undefined ? decodeTerrain(town.terrain) : decodeTerrain(town.terrain, terrainScale);
   const groundAt = (x, z) => terrainHeight(terrain, x, z);
 
   for (const road of town.roads) {

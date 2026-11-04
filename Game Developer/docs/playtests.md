@@ -19,6 +19,17 @@ slow down on grass"
 | invisible walls where you shouldn't drive | only buildings and the town's edge stopped the car | walls along rails (open at the crossings), water, fences, hedges and walls from the map; trees stop the car | "where you shouldn't drive" is in the map data: barriers, rails, water |
 | slow down on grass | the car was slower on grass (45% of the top speed) but it did not show | the slowdown is harder (35%, more drag) and the HUD says "off the road"; with the notches the drop in speed is visible | a felt number that does not show is not felt |
 
-## Round 2, _date_: _…_
+## Round 2, 2026-11-04: the tapped pedals, the heights, the walls
+
+**Robin's notes**: "Hills feel too mild. Also the roads seem to have some wrong color at places. Can you make the car
+into a white volkswagen up 2012?"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| hills feel too mild | the cruise held the notch exactly, so a slope never changed the speed; and a town centre's real relief is gentle (36 m over 1.4 km) | the notch gives way on a climb and runs on a descent (a 10% slope takes a 50 to 37 or gives 57); gravity in full; the heights drawn and felt 1.5 times their real size | a hill that does not change the speed is not a hill; a felt number may exaggerate the truth |
+| wrong road colours in places | the road's height was read between the grid's points, the ground mesh is two flat triangles a cell: on a slope they differ by up to 20 cm and the green ground poked through the road | the heights are read on the same triangles the ground is drawn with; the roads sit 0.12 to 0.2 m up, the pavement 2 cm under the road | a thing laid on a mesh is laid on its triangles, not on the data behind them |
+| a white VW Up 2012 | the car was a red box | a small white hatchback in the Up's shape and size (3.54 by 1.64 m, wheelbase 2.42) in code, until the Art Director's model | the hero in Robin's own words beats a stand-in; the real model is still three concepts |
+
+## Round 3, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

@@ -15,10 +15,12 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   as flat polygons.
 - **The water**: a flat polygon (Three's `ShapeUtils.triangulateShape`, with holes) 0.15 m over its lowest shore;
   where the shore rises the paint on the ground carries the colour.
-- **The roads**: ribbons (`geom.ribbon`) of the road's width, cut every 8 m and **draped** on the ground, 0.06 to
-  0.105 m over it by kind (paths lowest, main roads highest), dark asphalt; paths sand. Streets and main roads get a
-  **pavement** 1.6 m wider on each side, light grey, just under the road, and **lane dashes** (3 m every 9 m, pale
-  yellow) when 6 m or wider. Rails as 1.6 m ribbons.
+- **The roads**: ribbons (`geom.ribbon`) of the road's width, cut every 8 m and **draped** on the ground (the
+  heights read on the same triangles the ground is drawn with, so the ground never shows through), 0.12 to 0.2 m
+  over it by kind (paths lowest, main roads highest), dark asphalt; paths sand. Streets and main roads get a
+  **pavement** 1.6 m wider on each side, light grey, 2 cm under the road, and **lane dashes** (3 m every 9 m, pale
+  yellow) when 6 m or wider. A bridge is flat from end to end, 0.3 m over the ground at its ends. Rails as 1.6 m
+  ribbons. The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin: "hills feel too mild").
 - **The buildings**: a wall quad per edge of every ring, facing out (a hole's walls face in), from 1.5 m under the
   lowest corner's ground (so nothing floats on a slope) up to the building's height over it. A small convex
   building (up to 6 corners, under 260 m², under 14 m, no hole) gets a **hipped roof** (every edge up to a peak 1.8
@@ -44,8 +46,12 @@ The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is
 
 ## The car (`carMesh.js`)
 
-Boxes: a red body, a dark cabin, bumpers, headlights and tail lights that glow, four wheels (ten-sided cylinders)
-that roll with the speed and steer at the front. Forward is -Z; `rotation.y = -heading`.
+Robin, 2026-11-04: "a white volkswagen up 2012". A stand-in in its shape and size (3.54 by 1.64 m, 1.49 high,
+wheelbase 2.42): a side profile of the body up to the belt line pulled across the width (`ExtrudeGeometry`), a
+second profile for the upright glasshouse in dark glass, a white roof slab, a black sill and grille, headlights and
+tail lights that glow, mirrors, four wheels (0.3 m, twelve-sided) with lighter hubcaps that roll with the speed and
+steer at the front. Forward is -Z; `rotation.y = -heading`; the body pitches and rolls with the ground. The Art
+Director's three concepts for the car start from Robin's reference.
 
 ## The light and the sky (`scene.js`)
 

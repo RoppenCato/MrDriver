@@ -16,13 +16,15 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
 2. Cruise: the car works its own pedals. Below the target it gives gas; above it brakes gently (at most
    `cruiseBrake`, 45% of the brake, so a notch down eases off); within half a m/s it holds the target exactly (no
    drag then). `stop` is the full brake to a standstill. The target is capped by the road: on grass a notch of 90
-   gives 35% of the top speed.
+   gives 35% of the top speed. **A hill moves the target** (Robin, 2026-11-04: "hills feel too mild"): a climb takes
+   `cruiseUphill` (2.5) times the slope off it (10% up: a 50 holds 37), a descent adds `cruiseDownhill` (1.5) times
+   the slope (10% down: 57).
 3. Gas adds `accel` (8 m/s²); the brake takes `brake` (14 m/s²) while rolling forward, then backs up at
    `reverseAccel` (4) to `maxReverse` (7 m/s). Gas while reversing brakes first.
 4. Drag takes 18% of the speed a second; coasting takes `rolling` (0.5 m/s²) more; off the road `offRoadDrag` (5)
    more and the top speed is `offRoadFactor` (35%) of `maxSpeed` (27 m/s), eased into over a second or so.
-5. A hill: the ground's rise over 8 m round the car (`world.heightAt`) pulls or holds back by `slopeGravity` (8 m/s²
-   per unit of slope); while cruising holds the target it is ignored unless the slope is over 20%.
+5. A hill: the ground's rise over 8 m round the car (`world.heightAt`) pulls or holds back by `slopeGravity`
+   (9.81 m/s² per unit of slope) whenever the pedals or the cruise drive; only the exact hold at the target skips it.
 6. A bicycle model turns the car: the wheels' angle is `steer × lerp(steerMax 31°, steerMin 9°, speed / maxSpeed)`;
    yaw rate = speed / wheelbase (2.6 m) × tan(angle).
 7. The car moves; then `world.collide` pushes it out of any wall or the town's edge. The speed into the wall is
@@ -46,7 +48,9 @@ town file (`towns.md`). Everything goes into grids of 24 m cells:
   pushing out of every wall and tree within `r`; then the town's edge (`bounds`, a square of 2 × radius). Returns
   `{ x, z, hit, nx, nz }` with the push's direction as the hit's normal.
 - `heightAt(x, z)`: the ground from the town's terrain block (`terrain.js`: a grid every 10 m, decimetres as
-  base64 Int16, read between the four nearest points); 0 everywhere when the town has none.
+  base64 Int16, read on the cell's two triangles as the ground is drawn, the relief stretched `TERRAIN_SCALE` = 1.5
+  times from the lowest point), or a bridge's deck where one crosses (flat between its ends, 0.3 m over the ground
+  there; `bridgeAt`); `groundAt` is the ground alone; 0 everywhere when the town has none.
 
 ## Geometry (`geom.js`), randomness (`rand.js`), trees (`trees.js`)
 

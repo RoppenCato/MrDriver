@@ -2,11 +2,12 @@
 // screen or the clock. Heading 0 points north (-z) and grows clockwise seen from above, like a compass bearing.
 // All numbers here are mine until Robin has felt them (docs/lessons.md keeps the felt ones).
 
+// The size is a 2012 Volkswagen Up's (Robin, 2026-11-04: "a white volkswagen up 2012").
 export const CAR = {
-  length: 4.2,
-  width: 1.9,
-  wheelbase: 2.6,
-  radius: 1.25, // the circle the car collides with, in metres
+  length: 3.54,
+  width: 1.64,
+  wheelbase: 2.42,
+  radius: 1.1, // the circle the car collides with, in metres
   maxSpeed: 27, // m/s, about 97 km/h
   maxReverse: 7,
   accel: 8, // m/s² with the gas down
@@ -16,7 +17,9 @@ export const CAR = {
   rolling: 0.5, // m/s² lost when coasting (low, so a hill can roll the car)
   offRoadFactor: 0.35, // the top speed off the road, as a share (Robin, 2026-11-04: "slow down on grass")
   offRoadDrag: 5, // m/s² extra lost off the road
-  slopeGravity: 8, // m/s² down a vertical drop: most of real gravity, so a hill rolls the car and holds it back
+  slopeGravity: 9.81, // m/s² down a vertical drop: real gravity, so a hill rolls the car and holds it back
+  cruiseUphill: 2.5, // a climb of 10% takes a quarter off the notch (Robin, 2026-11-04: "hills feel too mild")
+  cruiseDownhill: 1.5, // a descent of 10% adds 15% to the notch
   cruiseBrake: 0.45, // the most of the brake the cruise uses to come down a notch: gentle, not a stop
   steerMax: 0.55, // the wheels' angle at a standstill, radians (about 31°)
   steerMin: 0.16, // the wheels' angle at top speed
@@ -71,7 +74,17 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   const onRoad = world ? world.onRoad(x, z) : true;
   const maxForward = onRoad ? P.maxSpeed : P.maxSpeed * P.offRoadFactor;
 
-  // Cruise: the pedals are worked by the car itself to reach and hold the set speed.
+  // The hill under the car: the ground's rise over 8 m along its heading, as a slope (0.1 is 10%, up).
+  let slope = 0;
+  if (world && world.heightAt) {
+    const fx0 = Math.sin(heading);
+    const fz0 = -Math.cos(heading);
+    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4) - world.heightAt(x - fx0 * 4, z - fz0 * 4);
+    slope = rise / Math.hypot(8, rise);
+  }
+
+  // Cruise: the pedals are worked by the car itself to reach and hold the set speed. A climb lowers the speed it
+  // holds, a descent raises it, so a hill is felt even with the notch set.
   let { gas, brake } = input;
   let holding = false;
   if (input.stop) {
@@ -79,7 +92,8 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     brake = speed > 0 ? 1 : 0;
     if (speed < 0) speed = Math.min(0, speed + P.brake * dt);
   } else if (input.cruise !== null) {
-    const target = Math.max(-P.maxReverse, Math.min(maxForward, input.cruise));
+    const hill = slope > 0 ? Math.max(0.35, 1 - slope * P.cruiseUphill) : 1 + Math.min(0.6, -slope * P.cruiseDownhill);
+    const target = Math.max(-P.maxReverse, Math.min(maxForward, input.cruise * (input.cruise > 0 ? hill : 1)));
     const gap = target - speed;
     if (target >= 0) {
       if (gap > 0.3) {
@@ -124,14 +138,8 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     if (gas === 0 && brake === 0) speed = toward(speed, 0, P.rolling * dt);
   }
   if (!onRoad) speed = toward(speed, 0, P.offRoadDrag * dt);
-  // A hill: downhill pulls, uphill holds back (half gravity).
-  if (world && world.heightAt) {
-    const fx0 = Math.sin(heading);
-    const fz0 = -Math.cos(heading);
-    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4) - world.heightAt(x - fx0 * 4, z - fz0 * 4);
-    const slope = rise / Math.hypot(8, rise);
-    if (!holding || Math.abs(slope) > 0.2) speed -= P.slopeGravity * slope * dt;
-  }
+  // A hill: downhill pulls, uphill holds back, whether the pedals or the cruise drive.
+  if (!holding) speed -= P.slopeGravity * slope * dt;
   // The top speed is a hard cap; the lower off-road cap is eased into when the road ends under the car.
   if (speed > P.maxSpeed) speed = P.maxSpeed;
   if (speed > maxForward) speed = Math.max(maxForward, speed - (speed - maxForward) * 3 * dt - 2 * dt);

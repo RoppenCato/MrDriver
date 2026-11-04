@@ -26,7 +26,7 @@ models** (`.glb`), or shapes and colours written as a spec the GD builds in code
 | Piece | What | Size on screen | Big work? |
 | --- | --- | --- | --- |
 | The look | three stills of a Knivsta street with the car and the HUD, at the judging size: the palette, the light, the sky, the roof shapes, the trees | full screen | yes: three concepts |
-| The car | the player's car, low-poly, one colour scheme (more later) | about 120 px long on screen | yes: it is the hero |
+| The car | the player's car: **a white 2012 Volkswagen Up** (Robin, 2026-11-04), low-poly; the stand-in in `src\view\carMesh.js` has its size and silhouette | about 120 px long on screen | yes: it is the hero; three concepts of how low-poly an Up can be and still be an Up |
 | The town's palette | the colours and heights of the eight building kinds, roads, paths, grass, parks, woods, water, lots; delivered as a JSON of hex colours the GD drops into `townMesh.js` | the whole town | no (it follows the look) |
 | The UI kit | the touch zones, the speed, the town's name, the menu button, the town cards, the loading line | the HUD and the menu | no |
 | The icon | the app's icon, 512 and 192 | the home screen | no |

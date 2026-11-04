@@ -73,15 +73,25 @@ describe('cruise', () => {
 
 describe('the hill', () => {
   it('reads heights between the grid points', () => {
-    const world = buildWorld(town(true));
+    const world = buildWorld(town(true), { terrainScale: 1 });
     expect(world.heightAt(0, 0)).toBeCloseTo(100, 1);
     expect(world.heightAt(0, -100)).toBeCloseTo(110, 1);
     expect(world.heightAt(37, 55)).toBeCloseTo(94.5, 1);
     expect(buildWorld(town(false)).heightAt(5, 5)).toBe(0);
   });
 
+  it('is felt with the notch set: slower up, faster down', () => {
+    const world = buildWorld(town(true), { terrainScale: 1 });
+    const up = run(newCar({ x: 0, z: 0, heading: 0 }), { cruise: 50 / 3.6 }, 12, world);
+    const down = run(newCar({ x: 0, z: 0, heading: Math.PI }), { cruise: 50 / 3.6 }, 12, world);
+    console.log(`  notch 50 on a 10% slope: ${(up.speed * 3.6).toFixed(0)} km/h climbing, ${(down.speed * 3.6).toFixed(0)} descending`);
+    expect(up.speed * 3.6).toBeLessThan(42);
+    expect(up.speed * 3.6).toBeGreaterThan(30);
+    expect(down.speed * 3.6).toBeGreaterThan(54);
+  });
+
   it('rolls down when coasting, and is slower up than down with the gas', () => {
-    const world = buildWorld(town(true));
+    const world = buildWorld(town(true), { terrainScale: 1 });
     // Facing south (heading π) is downhill; facing north is uphill.
     const down = run(newCar({ x: 0, z: 0, heading: Math.PI }), {}, 10, world);
     const flat = run(newCar({ x: 0, z: 0, heading: Math.PI }), {}, 10, buildWorld(town(false)));
