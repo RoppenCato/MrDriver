@@ -1,0 +1,84 @@
+# MrDriver: the brief
+
+Robin's decisions on the game, each with his name and the date, in his words. The studios read this first every
+session. What is not decided is under "Open questions" or in `Game Developer\docs\idea-bank.md`, never here as if it
+were decided. Started 2026-11-04 from the template at `C:\dev\2D game template`.
+
+## In one line
+
+(Robin, 2026-11-04): "a driving game set in real towns, using OpenStreetMap data." Arcade car physics, free driving
+around town.
+
+## Where it is played
+
+(Robin, 2026-11-04): "playable on phone with easy controls like turning left, turning right by touching left/right
+part of screen, gas/break in bottom." Mine: in the phone's browser, installable, and it also runs on a computer with
+the arrow keys. The device he judges on, the weakest device, where it is published: open questions 3 and 4.
+
+## The towns and the data
+
+- (Robin, 2026-11-04): "Fetch roads and building footprints from OpenStreetMap via the Overpass API
+  (`overpass-api.de` is allowed in my Settings > Capabilities). Process each town into a compact data file bundled
+  with the game."
+- (Robin, 2026-11-04): "A map-select screen with several towns, set up so adding a new town later is easy." A town is
+  one line in `Game Developer\tools\towns.config.mjs` and one command.
+- (Robin, 2026-11-04): "Roughly a town centre (about 1–2 km²) to keep it light." Mine: a square of 1.4 km round the
+  centre, about 2 km².
+- (Robin, 2026-11-04): "Knivsta to start, then Norrköping."
+
+## Alone or with friends
+
+Open question 2. Mine, until then: solo; the simulation is a pure step from the start, so a shared town later is an
+addition, not a rewrite.
+
+## How it plays
+
+- **The view** (mine, 2026-11-04): a chase camera behind and above the car, a little higher when the phone is upright.
+- **The input** (Robin, 2026-11-04): touch the left or right part of the screen to steer, gas and brake at the bottom.
+  Mine: the bottom band is brake on the left, gas on the right; several fingers at once; arrows or WASD on a computer.
+- **The world** (Robin, 2026-11-04): the real street layout; "buildings as extruded blocks from their footprints (if
+  that works)". It works: every building is a block pulled up from its footprint, with its height from the map data
+  or a usual height for its kind.
+- **Getting stronger, and losing** (mine, 2026-11-04): nothing in chapter 1; free driving. Things to do are ideas in
+  the idea bank for chapter 2.
+- **The save** (mine, 2026-11-04): nothing to save in chapter 1; settings will carry a version from their first day.
+- **How the player is guided**: the town's name and the street under the car, nothing more (mine).
+- **Day and night, weather**: open (idea bank).
+
+## The look and the sound
+
+- **The look** (Robin, 2026-11-04): "Stylized low-poly 3D in Three.js." Mine until the Art Director's three stills:
+  flat faces, no textures, a pastel palette; the Art Director's direction replaces it. His references: open question 5.
+- **Drawn or modelled** (mine, 2026-11-04): modelled, low-poly; the town is built from the data in code; the car and
+  the props come as small glTF models or as shapes and colours in code, the Art Director's call.
+- **The music**: open question 6. **The sound effects** (mine): an engine that follows the speed, a bump, a tap.
+
+## The work
+
+- **Chapter 1** (mine, from Robin's words, 2026-11-04): drive around Knivsta and Norrköping on the phone with the
+  touch controls, with the real look and sound of it; `Game Developer\docs\chapters.md`.
+- **What the Game Developer may do alone**: open question 7; until then the default: anything on the chapter's
+  checklist that needs no decision of Robin's; `Game Developer\docs\autonomous.md`.
+- **The studios**: Arthur, GD; Walter, AD; Gordon, SD (named 2026-11-04).
+
+## Decisions since the start
+
+A line each, newest at the bottom: the date, the decision, Robin's words.
+
+- 2026-11-04: the game set up from the template; the answers above are from Robin's first message.
+
+## Open questions
+
+Numbered, so Robin can answer any of them whenever he likes. Each with who asked and when. Answered ones move up into
+their section with the date.
+
+1. The GitHub repo: a link, or no GitHub for this game? (Arthur, GD, 2026-11-04; local git only until then.)
+2. Alone, or with friends? Solo for now, solo with co-op in mind, or friends from the start? (Arthur, GD, 2026-11-04)
+3. Which phone does Robin judge on, and what is the weakest device it must run on? (Arthur, GD, 2026-11-04)
+4. Published on Cloudflare Pages from the first playable build, or the LAN link only until chapter 1 is done?
+   (Arthur, GD, 2026-11-04)
+5. The look: two or three games or pictures Robin loves the look of, and one he does not. (Arthur, GD, 2026-11-04)
+6. The music: a reference track, or three one-minute pieces first; or no music in chapter 1. (Arthur, GD, 2026-11-04)
+7. What the Game Developer may do alone in a long session: the default (anything on the checklist that needs no
+   decision of his), or only fixes and tests? (Arthur, GD, 2026-11-04)
+8. Is "MrDriver" the name, or a working title? (Arthur, GD, 2026-11-04)

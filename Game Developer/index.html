@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- A phone's screen edge to edge, no pinch zoom. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1b1f2a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <link rel="icon" href="/pwa-192x192.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
+    <title>MrDriver</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #1b1f2a;
+        overflow: hidden;
+        overscroll-behavior: none;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        color: #fff;
+      }
+      /* The whole screen is the game: the 3D view under four touch zones (steer left, steer right, brake, gas). */
+      #game {
+        position: fixed;
+        inset: 0;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #view {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #touch {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr minmax(110px, 28%);
+        pointer-events: none;
+      }
+      .zone {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 18px;
+        box-sizing: border-box;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: rgba(255, 255, 255, 0.35);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+        transition: background 0.08s;
+      }
+      .zone.left,
+      .zone.right {
+        align-items: center;
+        font-size: 44px;
+        padding-bottom: 0;
+      }
+      .zone.on {
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .zone.brake {
+        background: rgba(200, 60, 60, 0.1);
+      }
+      .zone.gas {
+        background: rgba(60, 180, 90, 0.1);
+      }
+      .zone.brake.on {
+        background: rgba(200, 60, 60, 0.3);
+      }
+      .zone.gas.on {
+        background: rgba(60, 180, 90, 0.3);
+      }
+      /* The HUD: the menu button, the town, the street, the speed. */
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #hud[hidden] {
+        display: none;
+      }
+      #menuBtn {
+        position: absolute;
+        top: max(10px, env(safe-area-inset-top));
+        left: max(10px, env(safe-area-inset-left));
+        width: 48px;
+        height: 48px;
+        border: 0;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-size: 26px;
+        pointer-events: auto;
+      }
+      #townName {
+        position: absolute;
+        top: max(14px, env(safe-area-inset-top));
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-weight: 700;
+        font-size: 18px;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      }
+      #street {
+        position: absolute;
+        top: calc(max(14px, env(safe-area-inset-top)) + 24px);
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 14px;
+        opacity: 0.85;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      }
+      /* The speed sits in the middle of the pedal band, between BRAKE and GAS, never on the car. */
+      #speed {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: calc(max(110px, 28%) / 2 - 30px);
+        text-align: center;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      }
+      #speed b {
+        font-size: 44px;
+        font-weight: 800;
+      }
+      #speed span {
+        font-size: 14px;
+        margin-left: 6px;
+        opacity: 0.8;
+      }
+      #fps {
+        position: absolute;
+        right: 10px;
+        top: max(14px, env(safe-area-inset-top));
+        font-size: 12px;
+        opacity: 0.7;
+        font-family: monospace;
+      }
+      #fps[hidden] {
+        display: none;
+      }
+      /* The map select screen. */
+      #menu {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        box-sizing: border-box;
+        background: linear-gradient(#2a6fb0, #1b1f2a 70%);
+        overflow-y: auto;
+      }
+      #menu[hidden] {
+        display: none;
+      }
+      #menu h1 {
+        margin: 0 0 4px;
+        font-size: 44px;
+        letter-spacing: 0.02em;
+      }
+      #menu .sub {
+        margin: 0 0 28px;
+        opacity: 0.8;
+      }
+      #towns {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: min(100%, 360px);
+      }
+      .town {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding: 16px 18px;
+        border: 0;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        text-align: left;
+        font: inherit;
+        cursor: pointer;
+      }
+      .town:active {
+        background: rgba(255, 255, 255, 0.22);
+        transform: scale(0.98);
+      }
+      .town .name {
+        font-size: 22px;
+        font-weight: 700;
+      }
+      .town .meta {
+        font-size: 13px;
+        opacity: 0.75;
+      }
+      #status {
+        min-height: 1.4em;
+        margin: 20px 0 0;
+        opacity: 0.9;
+      }
+      .credit {
+        position: absolute;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 11px;
+        opacity: 0.55;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game">
+      <canvas id="view"></canvas>
+      <div id="touch">
+        <div class="zone left">&#9664;</div>
+        <div class="zone right">&#9654;</div>
+        <div class="zone brake">BRAKE</div>
+        <div class="zone gas">GAS</div>
+      </div>
+    </div>
+    <div id="hud" hidden>
+      <button id="menuBtn" data-ui type="button" aria-label="Menu">&#9776;</button>
+      <div id="townName"></div>
+      <div id="street"></div>
+      <div id="speed"><b>0</b><span>km/h</span></div>
+      <div id="fps" hidden></div>
+    </div>
+    <div id="menu">
+      <h1>MrDriver</h1>
+      <p class="sub">Drive around a real town.</p>
+      <div id="towns"></div>
+      <p id="status"></p>
+      <p class="credit">Map data &copy; OpenStreetMap contributors (ODbL)</p>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

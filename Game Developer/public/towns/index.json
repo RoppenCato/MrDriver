@@ -1,0 +1,45 @@
+{
+  "v": 1,
+  "towns": [
+    {
+      "id": "knivsta",
+      "name": "Knivsta",
+      "country": "Sweden",
+      "file": "towns/knivsta.json",
+      "center": [
+        59.7256,
+        17.7876
+      ],
+      "radius": 700,
+      "stats": {
+        "roads": 666,
+        "drivable": 317,
+        "rails": 9,
+        "buildings": 888,
+        "areas": 155
+      },
+      "kb": 196,
+      "fetched": "2026-11-04"
+    },
+    {
+      "id": "norrkoping",
+      "name": "Norrköping",
+      "country": "Sweden",
+      "file": "towns/norrkoping.json",
+      "center": [
+        58.5902,
+        16.1852
+      ],
+      "radius": 700,
+      "stats": {
+        "roads": 1121,
+        "drivable": 688,
+        "rails": 51,
+        "buildings": 751,
+        "areas": 175
+      },
+      "kb": 309,
+      "fetched": "2026-11-04"
+    }
+  ]
+}

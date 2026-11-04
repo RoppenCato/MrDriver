@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+# The raw Overpass answers: big, and refetched with --fresh
+tools/cache/

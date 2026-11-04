@@ -1,0 +1,43 @@
+# The idea bank: undecided ideas and open questions
+
+Robin, 2026-11-04: an ideas section in the docs. Everything not decided lives here, with who raised it and when;
+nothing here is in the brief until Robin decides it, and then it moves there with the date. "Leave till later" from the
+startup questions lands here too. Numbered, so Robin can say "do 4".
+
+## Open questions (need Robin)
+
+The numbered list is in `..\..\MrDriver-brief.md` under "Open questions" (the repo, friends, his devices, the
+publishing, his look references, the music, what may be done alone, the name). Asked 2026-11-04 by Arthur, GD.
+
+## Ideas (anyone's; marked whose)
+
+1. Something to drive for: find a named place, checkpoints with a clock, a best time per town (Arthur, GD,
+   2026-11-04; the heart of chapter 2; cheap once the town data is there, the street names are already in it).
+2. Bridges and tunnels: roads tagged `bridge=yes` raised over the water and the rails, tunnels drawn as dips or left
+   out (Arthur, GD, 2026-11-04; Norrköping's river needs it; half a day).
+3. A handbrake for drifting round corners (Arthur, GD, 2026-11-04; a fifth touch zone or a double tap; a day with the
+   felt numbers).
+4. Traffic: a few cars driving the streets on their own, and people on the footpaths (Arthur, GD, 2026-11-04; the
+   road graph is in the data; a chapter of its own).
+5. Day and night, headlights, weather (Arthur, GD, 2026-11-04; the sun and the fog are already one light and one
+   colour; a few days with the art).
+6. A minimap in a corner, from the same data (Arthur, GD, 2026-11-04; a day).
+7. Trees that stop the car, lamp posts, signs, benches from the map's points (Arthur, GD, 2026-11-04; the points are not
+   fetched yet; a day each).
+8. One-way streets and traffic lights, for the traffic later (Arthur, GD, 2026-11-04; the tags are there).
+9. More towns, and a big city cut into districts you drive between (Arthur, GD, 2026-11-04; one line and one command
+   per town; a district needs a loading seam).
+10. Pick the car's colour, then more cars (Arthur, GD, 2026-11-04; cheap once the AD's car is in).
+11. A photo mode: a still of the car on a street Robin likes, to share (Arthur, GD, 2026-11-04; cheap).
+12. A ghost of the best drive, then friends' ghosts (Arthur, GD, 2026-11-04; needs the checkpoints first, then a server).
+13. The towns fetched live on the phone instead of bundled (Arthur, GD, 2026-11-04; against Robin's data decision;
+    kept here only so it is not raised twice).
+
+## Decided (moved to the brief; kept here as a record)
+
+- 2026-11-04: the towns, the data, the look, the controls, the area per town, the first two towns: Robin's first
+  message, in the brief.
+
+## Turned down (so it is not raised twice)
+
+- _(nothing yet)_

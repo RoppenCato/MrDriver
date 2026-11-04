@@ -1,0 +1,335 @@
+// OpenStreetMap elements (an Overpass answer with `out geom`) into a town file: roads, rails, buildings with a
+// height and a colour, parks and water, the bounds and the spawn. Pure: fetch-town.mjs does the network and the
+// files. The town file's form is docs/state/towns.md; the game reads it with src/sim/world.js and src/view/townMesh.js.
+import { signedArea, dedupe, distPointSeg } from '../src/sim/geom.js';
+import { unit } from '../src/sim/rand.js';
+
+export const TOWN_VERSION = 1;
+
+/** Metres east and south of the centre from a latitude and longitude (a flat earth round one town is fine). */
+export function projector([lat0, lon0]) {
+  const mx = 111320 * Math.cos((lat0 * Math.PI) / 180);
+  const mz = 110574;
+  return {
+    toLocal(lat, lon) {
+      return [round1((lon - lon0) * mx), round1(-(lat - lat0) * mz)];
+    },
+    metresPerDegree: { lon: mx, lat: mz },
+  };
+}
+
+/** The Overpass bounding box [south, west, north, east] of the square of 2 × radius round the centre. */
+export function bboxOf([lat, lon], radius) {
+  const dLat = radius / 110574;
+  const dLon = radius / (111320 * Math.cos((lat * Math.PI) / 180));
+  return [lat - dLat, lon - dLon, lat + dLat, lon + dLon];
+}
+
+/** The Overpass query for a town: everything the game draws, with geometry. */
+export function overpassQuery(cfg) {
+  const [s, w, n, e] = bboxOf(cfg.center, cfg.radius);
+  return `[out:json][timeout:180][bbox:${s},${w},${n},${e}];
+(
+  way[highway];
+  way[building];
+  relation[building][type=multipolygon];
+  way[railway~"^(rail|tram|light_rail)$"];
+  way[natural=water];
+  relation[natural=water][type=multipolygon];
+  way[waterway=riverbank];
+  way[leisure~"^(park|garden|playground|pitch|track|golf_course|dog_park|nature_reserve|stadium)$"];
+  relation[leisure=park][type=multipolygon];
+  way[landuse~"^(grass|meadow|forest|orchard|village_green|recreation_ground|cemetery|allotments|farmland|farmyard)$"];
+  relation[landuse=forest][type=multipolygon];
+  way[natural~"^(wood|scrub|heath|grassland)$"];
+  way[amenity=parking];
+);
+out geom;`;
+}
+
+// The roads: highway value → kind, width in metres, drivable. Paths are drawn but count as off the road.
+const ROADS = {
+  motorway: ['major', 12, true],
+  trunk: ['major', 10, true],
+  primary: ['major', 10, true],
+  secondary: ['major', 9, true],
+  tertiary: ['street', 8, true],
+  motorway_link: ['major', 8, true],
+  trunk_link: ['major', 7, true],
+  primary_link: ['major', 7, true],
+  secondary_link: ['street', 7, true],
+  tertiary_link: ['street', 6, true],
+  residential: ['street', 6, true],
+  unclassified: ['street', 6, true],
+  living_street: ['street', 5, true],
+  service: ['service', 4, true],
+  pedestrian: ['path', 4, false],
+  footway: ['path', 2, false],
+  path: ['path', 1.8, false],
+  cycleway: ['path', 2.4, false],
+  steps: ['path', 1.8, false],
+  track: ['path', 2.5, false],
+  bridleway: ['path', 2, false],
+};
+
+export function classifyRoad(tags) {
+  const r = ROADS[tags.highway];
+  if (!r) return null;
+  if (tags.tunnel && tags.tunnel !== 'no') return null;
+  return { kind: r[0], width: r[1], drivable: r[2] };
+}
+
+// The buildings: a usual height per kind, and a colour group (0..3 homes, 4..5 shops, 6 work, 7 civic).
+const HEIGHTS = {
+  house: 5.5, detached: 5.5, semidetached_house: 5.5, terrace: 6, bungalow: 3.5, residential: 7, apartments: 12, dormitory: 10,
+  commercial: 9, retail: 6, office: 12, hotel: 14, supermarket: 6, kiosk: 3,
+  industrial: 8, warehouse: 8, factory: 9, garage: 3, garages: 3, shed: 2.8, hut: 2.8, carport: 2.8, roof: 3.5, service: 3.5,
+  greenhouse: 3.5, barn: 7, farm_auxiliary: 5, stable: 4, parking: 9, hangar: 10,
+  church: 14, chapel: 8, cathedral: 25, school: 8, kindergarten: 4.5, university: 12, college: 10, hospital: 14, civic: 10,
+  public: 10, government: 12, train_station: 9, transportation: 6, sports_hall: 10, sports_centre: 10, fire_station: 8,
+  museum: 10, library: 9,
+};
+const HOME = new Set(['house', 'detached', 'semidetached_house', 'terrace', 'bungalow', 'residential', 'apartments', 'dormitory']);
+const SHOP = new Set(['commercial', 'retail', 'office', 'hotel', 'supermarket', 'kiosk']);
+const WORK = new Set(['industrial', 'warehouse', 'factory', 'garage', 'garages', 'shed', 'hut', 'carport', 'roof', 'service', 'greenhouse', 'barn', 'farm_auxiliary', 'stable', 'parking', 'hangar']);
+const CIVIC = new Set(['church', 'chapel', 'cathedral', 'school', 'kindergarten', 'university', 'college', 'hospital', 'civic', 'public', 'government', 'train_station', 'transportation', 'sports_hall', 'sports_centre', 'fire_station', 'museum', 'library']);
+
+/** The height (metres) and colour index of a building from its tags; `area` in m² guesses for a plain "yes". */
+export function classifyBuilding(tags, id, area = 100) {
+  const kind = tags.building === 'yes' || !tags.building ? null : tags.building;
+  let h = parseMetres(tags.height);
+  if (h == null) {
+    const levels = parseFloat(tags['building:levels']);
+    if (levels > 0) h = levels * 3.2 + 0.6;
+  }
+  const r = unit(`h${id}`);
+  if (h == null) {
+    let base = kind && HEIGHTS[kind];
+    if (!base) base = area < 60 ? 3 : area < 220 ? 6 : 9;
+    h = base * (0.85 + 0.3 * r);
+  }
+  h = Math.min(90, Math.max(2.5, h));
+  let c;
+  if (kind && HOME.has(kind)) c = Math.floor(unit(`c${id}`) * 4);
+  else if (kind && SHOP.has(kind)) c = 4 + Math.floor(unit(`c${id}`) * 2);
+  else if (kind && WORK.has(kind)) c = 6;
+  else if (kind && CIVIC.has(kind)) c = 7;
+  else c = area < 60 ? 6 : Math.floor(unit(`c${id}`) * 4);
+  return { h: round1(h), c };
+}
+
+function parseMetres(s) {
+  if (s == null) return null;
+  const v = parseFloat(String(s).replace(',', '.'));
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** What flat thing a way or relation is, from its tags, or null. */
+export function classifyArea(tags) {
+  if (tags.natural === 'water' || tags.waterway === 'riverbank' || tags.landuse === 'reservoir' || tags.landuse === 'basin') return 'water';
+  if (['park', 'garden', 'playground', 'dog_park', 'nature_reserve'].includes(tags.leisure)) return 'park';
+  if (['grass', 'meadow', 'village_green', 'recreation_ground', 'cemetery', 'allotments'].includes(tags.landuse)) return 'park';
+  if (tags.landuse === 'forest' || tags.landuse === 'orchard' || ['wood', 'scrub', 'heath'].includes(tags.natural)) return 'wood';
+  if (tags.natural === 'grassland') return 'park';
+  if (['pitch', 'track', 'golf_course', 'stadium'].includes(tags.leisure)) return 'pitch';
+  if (tags.amenity === 'parking' && (!tags.parking || tags.parking === 'surface')) return 'parking';
+  if (tags.landuse === 'farmland' || tags.landuse === 'farmyard') return 'farm';
+  return null;
+}
+
+const RAIL = new Set(['rail', 'tram', 'light_rail']);
+
+/** Chains the member ways of a multipolygon into closed rings, outer and inner, in (lat, lon). */
+export function assembleRings(members) {
+  const byRole = { outer: [], inner: [] };
+  for (const m of members || []) {
+    if (m.type !== 'way' || !m.geometry || m.geometry.length < 2) continue;
+    const role = m.role === 'inner' ? 'inner' : 'outer';
+    byRole[role].push(m.geometry.map((g) => [g.lat, g.lon]));
+  }
+  return { outers: chain(byRole.outer), inners: chain(byRole.inner) };
+}
+
+function chain(segments) {
+  const pool = segments.map((s) => s.slice());
+  const rings = [];
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+  while (pool.length) {
+    const ring = pool.pop();
+    let guard = 0;
+    while (!same(ring[0], ring[ring.length - 1]) && guard++ < 5000) {
+      const end = ring[ring.length - 1];
+      let found = -1;
+      let reverse = false;
+      for (let i = 0; i < pool.length; i++) {
+        if (same(pool[i][0], end)) {
+          found = i;
+          break;
+        }
+        if (same(pool[i][pool[i].length - 1], end)) {
+          found = i;
+          reverse = true;
+          break;
+        }
+      }
+      if (found < 0) break;
+      const next = pool.splice(found, 1)[0];
+      if (reverse) next.reverse();
+      for (let i = 1; i < next.length; i++) ring.push(next[i]);
+    }
+    if (same(ring[0], ring[ring.length - 1]) && ring.length >= 4) rings.push(ring.slice(0, -1));
+  }
+  return rings;
+}
+
+function toFlat(points, proj) {
+  const out = [];
+  for (const [lat, lon] of points) out.push(...proj.toLocal(lat, lon));
+  return dedupe(out);
+}
+
+/** A closed way's points as a ring (the repeated last point dropped), or null if it is not closed. */
+function wayRing(el, pts) {
+  const g = el.geometry;
+  const closed = g.length >= 4 && g[0].lat === g[g.length - 1].lat && g[0].lon === g[g.length - 1].lon;
+  if (!closed) return null;
+  const ring = pts.slice(0, -2);
+  return ring.length >= 6 ? ring : null;
+}
+
+function pointInRingFlat(px, pz, p) {
+  let inside = false;
+  const n = p.length / 2;
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const xi = p[2 * i];
+    const zi = p[2 * i + 1];
+    const xj = p[2 * j];
+    const zj = p[2 * j + 1];
+    if (zi > pz !== zj > pz && px < ((xj - xi) * (pz - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** The elements of an Overpass answer into a town file. */
+export function processOsm(elements, cfg, { fetched = null } = {}) {
+  const proj = projector(cfg.center);
+  const roads = [];
+  const rails = [];
+  const buildings = [];
+  const areas = [];
+
+  const addRelationRings = (el, make) => {
+    const { outers, inners } = assembleRings(el.members);
+    for (const o of outers) {
+      const outer = toFlat(o, proj);
+      if (outer.length < 6) continue;
+      const holes = inners.map((i) => toFlat(i, proj)).filter((i) => i.length >= 6 && pointInRingFlat(i[0], i[1], outer));
+      make(outer, holes);
+    }
+  };
+
+  for (const el of elements) {
+    const tags = el.tags || {};
+    if (el.type === 'way') {
+      if (!el.geometry || el.geometry.length < 2) continue;
+      const pts = toFlat(el.geometry.map((g) => [g.lat, g.lon]), proj);
+      if (pts.length < 4) continue;
+      const ring = wayRing(el, pts);
+      if (tags.highway) {
+        if (tags.area === 'yes' && ring) {
+          areas.push({ k: 'plaza', p: ring });
+          continue;
+        }
+        const r = classifyRoad(tags);
+        if (!r) continue;
+        const road = { k: r.kind, w: r.width, d: r.drivable ? 1 : 0, p: pts };
+        if (tags.name) road.n = tags.name;
+        roads.push(road);
+        continue;
+      }
+      if (RAIL.has(tags.railway)) {
+        rails.push({ k: tags.railway === 'tram' ? 'tram' : 'rail', p: pts });
+        continue;
+      }
+      if (tags.building && tags.building !== 'no' && ring) {
+        buildings.push({ ...classifyBuilding(tags, el.id, Math.abs(signedArea(ring))), p: ring });
+        continue;
+      }
+      const a = classifyArea(tags);
+      if (a && ring) areas.push({ k: a, p: ring });
+    } else if (el.type === 'relation') {
+      if (tags.building && tags.building !== 'no') {
+        addRelationRings(el, (outer, holes) => {
+          const b = { ...classifyBuilding(tags, el.id, Math.abs(signedArea(outer))), p: outer };
+          if (holes.length) b.i = holes;
+          buildings.push(b);
+        });
+      } else {
+        const a = classifyArea(tags);
+        if (a) {
+          addRelationRings(el, (outer, holes) => {
+            const item = { k: a, p: outer };
+            if (holes.length) item.i = holes;
+            areas.push(item);
+          });
+        }
+      }
+    }
+  }
+
+  const half = cfg.radius;
+  const bounds = { minX: -half, maxX: half, minZ: -half, maxZ: half };
+  const spawn = pickSpawn(roads);
+
+  return {
+    v: TOWN_VERSION,
+    id: cfg.id,
+    name: cfg.name,
+    country: cfg.country,
+    center: cfg.center,
+    radius: cfg.radius,
+    bounds,
+    spawn,
+    roads,
+    rails,
+    buildings,
+    areas,
+    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length },
+    source: 'OpenStreetMap via the Overpass API',
+    attribution: '© OpenStreetMap contributors (ODbL)',
+    fetched,
+  };
+}
+
+/** The spawn: on the drivable street whose middle is closest to the centre, heading along it. */
+export function pickSpawn(roads) {
+  let best = null;
+  let bestD = Infinity;
+  for (const r of roads) {
+    if (!r.d || r.k === 'service') continue;
+    const p = r.p;
+    for (let i = 2; i < p.length; i += 2) {
+      const mx = (p[i - 2] + p[i]) / 2;
+      const mz = (p[i - 1] + p[i + 1]) / 2;
+      const d = Math.hypot(mx, mz);
+      if (d < bestD) {
+        bestD = d;
+        const dx = p[i] - p[i - 2];
+        const dz = p[i + 1] - p[i - 1];
+        best = { x: round1(mx), z: round1(mz), heading: round3(Math.atan2(dx, -dz)), road: r.n || null };
+      }
+    }
+  }
+  return best || { x: 0, z: 0, heading: 0, road: null };
+}
+
+function round1(v) {
+  return Math.round(v * 10) / 10 + 0; // + 0 turns a -0 into 0
+}
+
+function round3(v) {
+  return Math.round(v * 1000) / 1000 + 0;
+}
+
+// distPointSeg is re-exported for the tests that check a spawn sits on its road.
+export { distPointSeg };

@@ -1,0 +1,56 @@
+# The towns (`tools\` and `public\towns\`)
+
+Robin, 2026-11-04: roads and building footprints from OpenStreetMap through the Overpass API, each town processed
+into a compact data file bundled with the game; a map select screen with several towns, set up so adding a new town
+later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then Norrköping.
+
+## How a town is made
+
+1. `tools\towns.config.mjs` lists the towns: `{ id, name, country, center: [lat, lon], radius }`. The town is the
+   square of 2 × radius round the centre (700 m → 1.4 km square, about 2 km²). The centres are mine (about the
+   station or the main street).
+2. `npm run town <id>` (`tools\fetch-town.mjs`) sends one Overpass query (`overpassQuery` in `tools\osm.mjs`) for
+   the square: every `highway`, every `building` (ways and multipolygon relations), rails and trams, water, parks and
+   grass and woods and pitches, parking lots. `out geom` gives the coordinates inline. The raw answer is cached in
+   `tools\cache\<id>.osm.json` (not in git); `--fresh` asks again. Overpass is a free shared server: on a 429 or
+   502 to 504 the script waits 15 s, 30 s, … up to 8 min and tries again, six times.
+3. `processOsm` (pure, `tools\osm.mjs`, tested on a fixture) projects every point to metres round the centre
+   (x east, z south: `x = Δlon × 111320 × cos lat`, `z = -Δlat × 110574`), rounded to 0.1 m, and classifies:
+   - **Roads** by `highway`: `major` (motorway to secondary, 9 to 12 m), `street` (tertiary, residential,
+     unclassified, living street, 5 to 8 m), `service` (4 m), `path` (pedestrian, footway, cycleway, steps, track; 1.8
+     to 4 m; drawn but not drivable). Tunnels are dropped. A `highway` with `area=yes` is a `plaza` area.
+   - **Buildings**: the height from `height`, else `building:levels × 3.2 + 0.6`, else a usual height for the
+     building's kind (a house 5.5, apartments 12, a church 14, …) with ±15% from the id; a plain `building=yes` by
+     its footprint's area (under 60 m² a shed). Clamped to 2.5 to 90 m. A colour index 0..7: homes 0..3, shops 4..5,
+     work 6, civic 7. Relations are chained into rings (`assembleRings`), inner rings become holes.
+   - **Areas**: `park`, `wood`, `water`, `pitch`, `parking` (surface only), `plaza`, `farm`.
+   - **Rails**: `rail`, `tram` (Norrköping has trams), `light_rail`.
+   - **The spawn**: the middle of the drivable street (not a service road) closest to the centre, heading along it.
+4. The file is written to `public\towns\<id>.json` and `public\towns\index.json` is rebuilt from the config (in its
+   order) with each town's stats and size. `test\towns.test.js` checks every listed town.
+
+## The file's form (version 1)
+
+```
+{ v: 1, id, name, country, center: [lat, lon], radius,
+  bounds: { minX, maxX, minZ, maxZ },                      the square, metres
+  spawn: { x, z, heading, road },                          heading in radians, road the street's name or null
+  roads:     [{ k, w, d, n?, p }],                         k major|street|service|path, w metres, d 1 drivable, n name
+  rails:     [{ k, p }],                                   k rail|tram
+  buildings: [{ h, c, p, i? }],                            h metres, c colour 0..7, i holes
+  areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
+  stats: { roads, drivable, rails, buildings, areas }, source, attribution, fetched }
+```
+`p` is a flat list `[x0, z0, x1, z1, …]`; a ring does not repeat its first point. The game reads `v` and refuses any
+other version; a change to the form bumps `v` and `tools\osm.mjs` writes the new one (every town is then refetched
+from the cache with `npm run towns`).
+
+## Budgets (mine)
+
+A town file under 1.5 MB on disk (the test allows 2.5), about a quarter of that gzipped; a town under 4 000
+buildings so it builds in under a second on a phone. A bigger town is cut into districts (idea bank 9).
+
+## The towns now
+
+See `public\towns\index.json`; the test prints each town's numbers. Map data © OpenStreetMap contributors (ODbL):
+the credit line is on the map select screen and in every file.

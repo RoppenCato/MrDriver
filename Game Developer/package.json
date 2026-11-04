@@ -1,0 +1,28 @@
+{
+  "name": "mrdriver",
+  "private": true,
+  "version": "0.1.0",
+  "description": "MrDriver: free driving around real towns built from OpenStreetMap, low-poly 3D in Three.js, for the phone's browser.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "town": "node tools/fetch-town.mjs",
+    "towns": "node tools/fetch-town.mjs --all",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.3.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.0"
+  }
+}
