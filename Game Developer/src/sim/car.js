@@ -83,10 +83,11 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
 
   // The hill under the car: the ground's rise over 8 m along its heading, as a slope (0.1 is 10%, up).
   let slope = 0;
-  if (world && world.heightAt) {
+  if (world && (world.riseAt || world.heightAt)) {
     const fx0 = Math.sin(heading);
     const fz0 = -Math.cos(heading);
-    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4, deck) - world.heightAt(x - fx0 * 4, z - fz0 * 4, deck);
+    // On a bridge the rise follows the deck itself, so a curve's edge never reads as a cliff.
+    const rise = world.riseAt ? world.riseAt(x, z, fx0, fz0, deck) : world.heightAt(x + fx0 * 4, z + fz0 * 4, deck) - world.heightAt(x - fx0 * 4, z - fz0 * 4, deck);
     slope = rise / Math.hypot(8, rise);
   }
 

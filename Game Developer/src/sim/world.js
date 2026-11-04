@@ -115,10 +115,27 @@ export function buildWorld(town, { terrainScale } = {}) {
    */
   function heightAt(x, z, onDeck) {
     if (onDeck === null) return groundAt(x, z);
-    const br = bridgeAt(x, z);
+    // A car that says it is on a deck is read generously (2.5 m past the deck's edge): a wheel near the edge of a
+    // curve must not fall to the ground eight metres down.
+    const br = bridgeAt(x, z, onDeck ? 2.5 : 0);
     if (!br) return groundAt(x, z);
     if (onDeck !== undefined && br.seg.road !== onDeck) return groundAt(x, z);
     return deckHeight(br.seg.road.deck, br.along);
+  }
+
+  /**
+   * The ground's rise over 8 m round (x, z) along the heading (fx, fz), in metres: on a deck the deck's own
+   * profile 4 m back and forth along the bridge, else the ground 4 m back and forth (never a bridge's deck).
+   */
+  function riseAt(x, z, fx, fz, onDeck) {
+    if (onDeck) {
+      const br = bridgeAt(x, z, 2.5);
+      if (br && br.seg.road === onDeck) {
+        const forward = fx * br.dx + fz * br.dz >= 0 ? 1 : -1;
+        return deckHeight(onDeck.deck, br.along + 4 * forward) - deckHeight(onDeck.deck, br.along - 4 * forward);
+      }
+    }
+    return groundAt(x + fx * 4, z + fz * 4) - groundAt(x - fx * 4, z - fz * 4);
   }
 
   /**
@@ -415,6 +432,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     roadAt,
     onRoad,
     heightAt,
+    riseAt,
     groundAt,
     bridgeAt,
     collide,

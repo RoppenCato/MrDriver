@@ -127,6 +127,41 @@ describe('the walls', () => {
     expect(c.deck).toBeNull(); // off the far end again
   });
 
+  it('crosses a curved bridge at the cruise without stopping (the deck, not the ground beside it, is the hill)', () => {
+    // A bridge that bends 60° over a street, ten metres up at its middle; the car follows the road.
+    const bend = [0, 0, 60, 0, 110, -20, 150, -60, 170, -110];
+    const t = {
+      id: 'curved',
+      bounds: { minX: -1000, maxX: 1000, minZ: -1000, maxZ: 1000 },
+      roads: [
+        { k: 'major', w: 9, d: 1, b: 1, n: 'Kurvbron', p: bend },
+        { k: 'street', w: 6, d: 1, n: 'Under', p: [110, -300, 110, 300] },
+      ],
+      rails: [],
+      buildings: [],
+      areas: [],
+      terrain: makeTerrain(-1000, -1000, 20, 101, 101, () => 10),
+    };
+    const w = buildWorld(t, { terrainScale: 1 });
+    let c = newCar({ x: -6, z: 0, heading: Math.PI / 2 });
+    let minSpeed = Infinity;
+    let next = 1;
+    for (let i = 0; i < 60 * 20 && next < 5; i++) {
+      // Steer toward the next corner of the road, like a driver would.
+      const tx = bend[2 * next];
+      const tz = bend[2 * next + 1];
+      if (Math.hypot(tx - c.x, tz - c.z) < 10) next++;
+      let want = Math.atan2(tx - c.x, -(tz - c.z)) - c.heading;
+      while (want > Math.PI) want -= 2 * Math.PI;
+      while (want < -Math.PI) want += 2 * Math.PI;
+      c = stepCar(c, { cruise: 50 / 3.6, steer: Math.max(-1, Math.min(1, want * 3)) }, DT, w);
+      if (i > 60 * 4) minSpeed = Math.min(minSpeed, c.speed);
+    }
+    console.log(`  the curved bridge: reached corner ${next} of 4, never under ${(minSpeed * 3.6).toFixed(0)} km/h after the start`);
+    expect(next).toBe(5);
+    expect(minSpeed * 3.6).toBeGreaterThan(20);
+  });
+
   it('has trees in the wood that stop the car', () => {
     expect(world.trees.length).toBeGreaterThan(100);
     let blocked = 0;

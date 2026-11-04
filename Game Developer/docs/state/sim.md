@@ -23,8 +23,10 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
    `reverseAccel` (4) to `maxReverse` (7 m/s). Gas while reversing brakes first.
 4. Drag takes 18% of the speed a second; coasting takes `rolling` (0.5 m/s²) more; off the road `offRoadDrag` (5)
    more and the top speed is `offRoadFactor` (35%) of `maxSpeed` (27 m/s), eased into over a second or so.
-5. A hill: the ground's rise over 8 m round the car (`world.heightAt`) pulls or holds back by `slopeGravity`
-   (9.81 m/s² per unit of slope) whenever the pedals or the cruise drive; only the exact hold at the target skips it.
+5. A hill: the ground's rise over 8 m round the car (`world.riseAt`: on a bridge the deck's own profile 4 m back
+   and forth along it, else the ground 4 m back and forth along the heading, never a deck beside the car) pulls or
+   holds back by `slopeGravity` (9.81 m/s² per unit of slope) whenever the pedals or the cruise drive; only the
+   exact hold at the target skips it.
 6. A bicycle model turns the car: the wheels' angle is `steer × lerp(steerMax 31°, steerMin 9°, speed / maxSpeed)`;
    yaw rate = speed / wheelbase (2.6 m) × tan(angle).
 7. **The tail slides** in a fast corner (Robin, 2026-11-04: "make it feel nicer"): `drift` (radians the car points

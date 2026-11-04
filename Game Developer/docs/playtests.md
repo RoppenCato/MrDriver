@@ -51,6 +51,14 @@ walls on the side?"
 | the bridge looks weird, no walls on the side | thin dark railings and a dark underside | concrete side walls 1.1 m high, a concrete body, piers to the ground every 16 m | a bridge is read by its walls and piers, not by its road |
 | some buildings look cut off or without a roof (his second message of the round) | no roof was missing (every footprint triangulates); but every flat roof sat 0.45 m down behind a parapet, so a shed read as an open box, and the gable ends of the houses wore the window texture's dark glass (a wrong uv) and read as cut off | a parapet (0.3 m) only on a building of 7 m and 150 m² or more, a shed's roof flush with its walls; the gable ends plain | a small building's roof is flush; a wall triangle needs a uv like any wall |
 
-## Round 5, _date_: _…_
+## Round 5, 2026-11-04: round 4's fixes
+
+**Robin's notes**: "The car just stopped when trying to cross the bridge"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| the car stopped on the bridge | the hill under the car was read 4 m ahead and 4 m behind along its heading; on the curved bridge one point fell just outside the deck's footprint, where the ground is 8 m down, so the car read a cliff behind it: the cruise cut the speed to a third and gravity beat the engine | on a deck the rise follows the deck's own profile along the bridge, and a car that is on a deck reads it 2.5 m past its edge; a test drives a curved bridge and Gredelbyleden's real one both ways | a thing read by sampling round a point must sample on the same surface the thing is on |
+
+## Round 6, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._
