@@ -1345,6 +1345,55 @@
       #shop .toast.warn {
         background: rgba(170, 60, 40, 0.95);
       }
+      /* The estate agent's list (step 11). */
+      #houseList .note {
+        font-size: 13px;
+        opacity: 0.7;
+      }
+      #houseList .house {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        grid-template-areas: 'i t p' 'i b b';
+        gap: 4px 10px;
+        align-items: center;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+      #houseList .hi {
+        grid-area: i;
+        font-size: 26px;
+      }
+      #houseList .ht {
+        grid-area: t;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      #houseList .ht small {
+        opacity: 0.7;
+      }
+      #houseList .hp {
+        grid-area: p;
+        font-weight: 800;
+        color: #ffd34d;
+      }
+      #houseList .hb {
+        grid-area: b;
+        display: flex;
+        gap: 8px;
+      }
+      #houseList .hb button {
+        flex: 1;
+        padding: 9px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.12);
+        font-weight: 700;
+      }
+      #houseList .hb button[data-buy] {
+        background: #22a35a;
+      }
       #rescue {
         position: absolute;
         left: 50%;

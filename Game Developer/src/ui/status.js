@@ -51,6 +51,8 @@ export function createStatus(root) {
     pop,
     /** A short message in the middle of the screen's top, gone after a few seconds. */
     toast(text, kind = 'info', ms = 3200) {
+      // Three at most: an older one makes room.
+      while (toasts.children.length >= 3) toasts.firstChild.remove();
       const t = document.createElement('div');
       t.className = `toast ${kind}`;
       t.textContent = text;

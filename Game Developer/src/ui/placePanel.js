@@ -37,7 +37,7 @@ export function createPlacePanel(root, { onAction, onClose } = {}) {
       icon.textContent = info.icon;
       icon.style.background = info.color;
       name.textContent = p.name || info.name;
-      kind.textContent = p.madeUp ? `${info.name} · påhittad plats` : info.name;
+      kind.textContent = p.kindName || (p.madeUp ? `${info.name} · påhittad plats` : info.name);
       api.update(rows);
       el.hidden = false;
     },

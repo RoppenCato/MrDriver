@@ -11,6 +11,9 @@ export const PLACE_KINDS = {
   food: { name: 'Mat', near: 'Mat', color: '#f2a007', icon: '🍔' },
   supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒' },
   pharmacy: { name: 'Apotek', near: 'Apotek', color: '#22c55e', icon: '💊' },
+  // The houses (step 11): for sale, and the player's own.
+  house: { name: 'Till salu', near: 'Hus till salu', color: '#f59e0b', icon: '🏡' },
+  myhouse: { name: 'Ditt hus', near: 'Ditt hus', color: '#22c55e', icon: '🏠' },
   // A job's own spots: a home's door, a race's checkpoint.
   home: { name: 'Adress', near: 'Adress', color: '#a78bfa', icon: '📍' },
   race: { name: 'Kontroll', near: 'Kontroll', color: '#f8fafc', icon: '🏁' },

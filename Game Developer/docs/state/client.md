@@ -72,6 +72,12 @@ and its meshes, and runs the loop.
   swipe between them, fuel, condition, dirt, value, stat bars, "Kör den här". Switching cars works anywhere (mine:
   simpler for a young player than only at home or a garage). Prices come from the rules (`partPrice`,
   `upgradePrice`), so the screen and the rules never disagree.
+- **The houses** (step 11): each house for sale has a ring with a "TILL SALU" board floating over it; stop in it:
+  "Köp huset" (or "Köp lägenheten") with its size, the two garage places it gives, the rent a day and the price. A
+  bought one gets a green ring: "Gör till ditt hem" (the start spot) and "Byt bil" (your cars). The first house
+  bought is home. The estate agent's door ("Hus till salu") lists them all, nearest first, with "Visa vägen" (the GPS)
+  and "Köp". Houses show on the minimap and the map ("Hus till salu" chip). The train (the station's panel) takes
+  the car to the other town's station for 120 kr; the save follows the town.
 - **The start screen** (step 10, `#menu`): the title, a big green "Kör i Norrköping" (the save's town; "Fortsätt
   köra" once a town is loaded), "Dina bilar", "Inställningar", the towns to pick from (free to change here; the train
   costs a ticket on the road), the log button, the map credit.

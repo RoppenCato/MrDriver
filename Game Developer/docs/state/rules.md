@@ -35,7 +35,8 @@ For the screens: `priceOf(state, what)` (fuel to full, a wash, a snack, a repair
 
 ## The numbers (`src\data\economy.js`, mine until Robin has played them)
 
-Start 1 500 kr. The first upgrade in about ten minutes of jobs (assumption 2). Levels: `400 × (l − 1)^1.6` xp, up to
+Start 1 500 kr. The first upgrade in about ten minutes of jobs (assumption 2). A first home (a flat in Norrköping,
+a small house in Knivsta) is 60 000 to 170 000 kr: a few hours of jobs; its rent is 0.4% of its price a day. Levels: `400 × (l − 1)^1.6` xp, up to
 25. Prices and pay are in the file, one table each; balancing is editing them.
 
 ## The save (`src\game\session.js`)

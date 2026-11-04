@@ -126,9 +126,18 @@ the route through them, 1 to 4 km, a par time at 45 km/h; `raceStars`. All seede
 
 The kinds open by level: taxi, groceries and food at 1, medicine and races at 2, car deliveries at 3.
 
+## The houses (`houses.js`, step 11 of the plan)
+
+`housesFor(town, homes)`: up to 14 homes with an address for sale, 140 m apart or more, seeded by the town: first one
+on each featured street (`FEATURED_STREETS`: Östra Promenaden in Norrköping, Robin's brother's street, 2026-11-04),
+never the family's own number there. A block of flats (three floors or more, or over 400 m²) sells one flat of 70 to
+120 m²; a house sells whole. Priced by `housePrice` (size, floors, nearness to the centre): 40 000 to about 170 000 kr
+now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
+
 ## Tests
 
-`test\jobs.test.js` (every kind of job in both towns, the board, the stars, the races), `test\places.test.js`
+`test\houses.test.js` (houses for sale in both towns, spread, priced, Östra Promenaden first and never its number
+37), `test\jobs.test.js` (every kind of job in both towns, the board, the stars, the races), `test\places.test.js`
 (every needed kind in both towns, each spot on a road with room for a car, never two on one
 spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
 found, fast), `test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the

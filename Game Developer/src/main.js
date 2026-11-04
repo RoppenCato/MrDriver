@@ -33,6 +33,8 @@ import { createJobUi } from './ui/jobs.js';
 import { createGhost } from './view/ghost.js';
 import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
+import { housesFor, ownedPlace } from './sim/houses.js';
+import { createHouseList } from './ui/houses.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -159,6 +161,21 @@ doorHandlers.dealer = (p) => {
   openShop('dealer');
 };
 
+// The houses (step 11): the estate agent's list.
+const houseList = createHouseList({
+  onRoute: (h) => {
+    resume();
+    navigateTo({ x: h.sx, z: h.sz, name: h.name });
+  },
+  onBuy: (h) => {
+    buyHouse(h);
+    resume();
+  },
+  onClose: resume,
+});
+doors.add('houses');
+doorHandlers.houses = () => openHouses();
+
 // The menus (step 10): the pause menu behind ☰, the settings.
 const pauseMenu = createPauseMenu({
   resume,
@@ -182,6 +199,8 @@ controls.setTilt(settings.steering === 'tilt');
 session.on((events, s) => {
   status.events(events);
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
+  // A save read in (a backup code, a fresh start): the houses it owns.
+  if (events.some((e) => e.t === 'loaded') && state.town) refreshPlaces();
   status.show(s, session.car);
 });
 
@@ -292,11 +311,12 @@ async function startTown(id, { at = null } = {}) {
   if (driving.test) driving.test = null;
   state.graph = buildRoadGraph(town.roads);
   state.world = buildWorld(town);
-  state.places = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
+  state.basePlaces = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
+  state.places = state.basePlaces;
   // A made-up place gets its sign and its name on the map like a real one (once per loaded town).
   if (!town.madeUpAdded) {
     town.madeUpAdded = true;
-    for (const p of state.places) {
+    for (const p of state.basePlaces) {
       if (!p.madeUp) continue;
       town.landmarks.push({ n: p.name, t: p.kind, x: p.x, z: p.z, b: p.b });
       if (p.b >= 0) Object.assign(town.buildings[p.b], { n: p.name, t: p.kind });
@@ -304,17 +324,16 @@ async function startTown(id, { at = null } = {}) {
     }
   }
   buildMeshes();
-  rings.setPlaces(state.places);
   const free = (x, z) => !state.world.collide(x, z, 2).hit;
   state.homes = homesOf(town, state.graph, free);
   state.races = raceCourses(town, state.graph);
+  state.townHouses = housesFor(town, state.homes);
   jobs.cancel(true);
   state.leftPlace = null;
   state.inPlace = null;
   clearNav();
-  const baked = bakeTownMap(town);
-  minimap.setTown(baked, town.places || town.landmarks);
-  mapScreen.setTown(baked, town.places || town.landmarks);
+  state.baked = bakeTownMap(town);
+  refreshPlaces();
   // The player's home, if it stands in this town; else the town's own start.
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
   const station = at === 'station' ? state.places.find((p) => p.kind === 'station') : null;
@@ -600,6 +619,27 @@ function placeAction(key, p) {
     placePanel.update(rowsFor(p, session.state, doors, placeCtx()));
     return;
   }
+  if (key === 'buyHouse') {
+    if (buyHouse(p)) {
+      const np = state.places.find((x) => x.id === p.id);
+      placePanel.show(np, rowsFor(np, session.state, doors, placeCtx()));
+    }
+    return;
+  }
+  if (key === 'setHome') {
+    session.act({ t: 'setHome', id: p.id });
+    refreshPlaces();
+    const np = state.places.find((x) => x.id === p.id);
+    status.toast('Här startar du nästa gång.', 'level', 2600);
+    placePanel.show(np, rowsFor(np, session.state, doors, placeCtx()));
+    return;
+  }
+  if (key === 'cars') {
+    placePanel.hide();
+    closePlace(p);
+    openShop('cars');
+    return;
+  }
   if (key === 'train') {
     const ctx = placeCtx();
     const r = session.act({ t: 'travel', town: ctx.otherId });
@@ -669,6 +709,41 @@ function rescue() {
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt);
   rescueBtn.hidden = true;
   return true;
+}
+
+/**
+ * The town's places with its houses (step 11): those for sale with a "till salu" ring, the player's own with a green
+ * one; into the rings, the minimap and the map.
+ */
+function refreshPlaces() {
+  const id = state.town.id;
+  const owned = new Map(session.state.houses.filter((h) => h.town === id).map((h) => [h.id, h]));
+  const houses = state.townHouses.map((h) => {
+    if (!owned.has(h.id)) return { ...h, kindName: `${h.flat ? 'Lägenhet' : 'Hus'} till salu · ${h.area} m²` };
+    const isHome = session.state.home === h.id;
+    return { ...ownedPlace(h, owned.get(h.id), isHome), kindName: isHome ? 'Ditt hem' : `Din ${h.flat ? 'lägenhet' : 'villa'}` };
+  });
+  state.places = [...state.basePlaces, ...houses];
+  rings.setPlaces(state.places);
+  const mapPlaces = [...(state.town.places || state.town.landmarks), ...houses.map((h) => ({ n: h.name, t: h.kind, x: h.x, z: h.z }))];
+  minimap.setTown(state.baked, mapPlaces);
+  mapScreen.setTown(state.baked, mapPlaces);
+}
+
+/** Buys a house or a flat for sale (a place of kind 'house'); true when it is the player's now. */
+function buyHouse(h) {
+  const r = session.act({ t: 'buyHouse', house: { id: h.id, town: state.town.id, name: h.name, price: h.price, x: h.sx, z: h.sz, heading: h.heading } });
+  if (r.events.some((e) => e.t === 'refused')) return false;
+  status.toast(`Grattis! ${h.name} är ditt.${session.state.home === h.id ? ' Här startar du nästa gång.' : ''}`, 'level', 4000);
+  refreshPlaces();
+  return true;
+}
+
+function openHouses() {
+  state.running = false;
+  controls.clear();
+  const forSale = state.places.filter((p) => p.kind === 'house');
+  houseList.show(forSale, session.state.money, state.car, session.state.houses.length);
 }
 
 function openMap() {

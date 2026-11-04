@@ -2,6 +2,7 @@
 // snack, a repair, a night at the hotel, the train) with their prices from the rules, and the doors to the bigger
 // screens (the garage's shop, the dealer, the houses, the jobs) when the game has them. The words are Swedish.
 import { priceOf, activeCar } from '../rules/game.js';
+import { houseIncome, HOUSE_SLOTS } from '../data/economy.js';
 import { kr } from '../ui/status.js';
 import { JOB_KINDS } from '../sim/jobs.js';
 
@@ -80,6 +81,16 @@ export function rowsFor(place, state, doors, ctx = {}) {
         else rows.push({ key, icon: row.icon, label: row.label, note: row.note, go: true });
         break;
       }
+      // The houses (step 11).
+      case 'buyHouse':
+        rows.push({ key, icon: '🔑', label: place.flat ? 'Köp lägenheten' : 'Köp huset', note: `${place.area} m² · +${HOUSE_SLOTS} garageplatser · ${kr(houseIncome(place.price))} om dagen`, price: place.price, disabled: state.money < place.price });
+        break;
+      case 'setHome':
+        rows.push(place.home ? { key, icon: '🏠', label: 'Ditt hem', note: 'Här startar du', disabled: true } : { key, icon: '🏠', label: 'Gör till ditt hem', note: 'Starta här nästa gång', go: true });
+        break;
+      case 'cars':
+        rows.push({ key, icon: '🚗', label: 'Byt bil', note: `Dina bilar: ${state.cars.length}`, go: true });
+        break;
       default:
         break;
     }

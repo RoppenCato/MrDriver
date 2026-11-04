@@ -51,6 +51,26 @@ function iconTexture(kind) {
   c.width = 128;
   c.height = 128;
   const g = c.getContext('2d');
+  if (kind === 'house') {
+    // A "till salu" board, as an estate agent puts up in a Swedish garden.
+    g.fillStyle = '#ffffff';
+    g.strokeStyle = '#1f2937';
+    g.lineWidth = 6;
+    g.beginPath();
+    g.roundRect(8, 28, 112, 64, 10);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#d0352b';
+    g.font = 'bold 30px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('TILL', 64, 47);
+    g.fillText('SALU', 64, 75);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    iconCache.set(kind, t);
+    return t;
+  }
   g.fillStyle = 'rgba(0,0,0,0.25)';
   g.beginPath();
   g.arc(64, 68, 54, 0, Math.PI * 2);

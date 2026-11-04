@@ -77,10 +77,11 @@ export function jobXp(km, stars) {
 }
 
 // Houses (step 11): what a home costs, by its size and how near the centre it stands; what it pays a day.
+// A first small house is a goal for a few hours of jobs (about 60 000 kr), a big central one for many (mine).
 export function housePrice(area, distFromCentre, floors = 1) {
   const size = Math.max(60, Math.min(400, area)) * Math.max(1, floors) ** 0.5;
   const central = 1.6 - Math.min(1, distFromCentre / 1200) * 0.7;
-  return Math.round((size * 6500 * central) / 10000) * 10000;
+  return Math.max(40000, Math.round((size * 650 * central) / 5000) * 5000);
 }
 export const HOUSE_SLOTS = 2;
 export const houseIncome = (price) => Math.round(price * 0.004 / 10) * 10; // a day's rent while you are away
