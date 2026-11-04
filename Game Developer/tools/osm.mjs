@@ -1,7 +1,8 @@
 // OpenStreetMap elements (an Overpass answer with `out geom`) into a town file: roads, rails, buildings with a
-// height and a colour, parks and water, the bounds and the spawn. Pure: fetch-town.mjs does the network and the
-// files. The town file's form is docs/state/towns.md; the game reads it with src/sim/world.js and src/view/townMesh.js.
-import { signedArea, dedupe, distPointSeg } from '../src/sim/geom.js';
+// height and a colour, parks and water, the landmarks (the station, the shops, the church …), the bounds and the
+// spawn. Pure: fetch-town.mjs does the network and the files. The town file's form is docs/state/towns.md; the game
+// reads it with src/sim/world.js and src/view/townMesh.js.
+import { signedArea, dedupe, distPointSeg, bbox } from '../src/sim/geom.js';
 import { unit } from '../src/sim/rand.js';
 
 export const TOWN_VERSION = 1;
@@ -43,6 +44,15 @@ export function overpassQuery(cfg) {
   relation[landuse=forest][type=multipolygon];
   way[natural~"^(wood|scrub|heath|grassland)$"];
   way[amenity=parking];
+  node[shop];
+  node[amenity~"^(fuel|pharmacy|hospital|library|townhall|police|fire_station|cinema|theatre|bank|fast_food|post_office|bus_station|place_of_worship|school|university|college|community_centre)$"];
+  node[railway~"^(station|halt)$"];
+  node[public_transport=station];
+  node[tourism~"^(hotel|museum|attraction)$"];
+  node[leisure~"^(sports_centre|stadium|swimming_pool|ice_rink)$"];
+  way[railway=station];
+  way[public_transport=station];
+  way[amenity=fuel];
 );
 out geom;`;
 }
@@ -137,6 +147,62 @@ export function classifyArea(tags) {
   return null;
 }
 
+// The landmarks (Robin, 2026-11-04: "obvious landmarks like trainstation, Ica, Willys etc."): a kind, the priority
+// (lower first when a town has more than the cap), and the sign's word when the map gives no name (Swedish towns,
+// Swedish signs; mine).
+const LANDMARKS = {
+  station: { pr: 0, word: 'Station' },
+  supermarket: { pr: 1, word: null }, // a nameless shop is noise, not a landmark
+  fuel: { pr: 2, word: 'Bensin' },
+  pharmacy: { pr: 3, word: 'Apotek' },
+  hospital: { pr: 3, word: 'Sjukhus' },
+  church: { pr: 4, word: 'Kyrka' },
+  school: { pr: 5, word: null }, // a nameless school building is a shed on the grounds
+  civic: { pr: 5, word: null },
+  hotel: { pr: 6, word: 'Hotell' },
+  food: { pr: 6, word: null },
+  culture: { pr: 6, word: null },
+  sport: { pr: 7, word: null },
+  shop: { pr: 8, word: null },
+};
+export const LANDMARK_CAP = 90;
+
+/** The landmark kind and the sign's text for a thing's tags, or null when it is not one worth a sign. */
+export function landmarkOf(tags) {
+  let t = null;
+  if (tags.railway === 'station' || tags.railway === 'halt' || tags.public_transport === 'station' || tags.building === 'train_station') t = 'station';
+  else if (['supermarket', 'convenience', 'department_store', 'mall'].includes(tags.shop)) t = 'supermarket';
+  else if (tags.shop) t = ['alcohol', 'doityourself', 'hardware', 'furniture', 'sports', 'electronics', 'clothes', 'kiosk', 'bakery'].includes(tags.shop) ? 'shop' : null;
+  else if (tags.amenity === 'fuel') t = 'fuel';
+  else if (tags.amenity === 'pharmacy') t = 'pharmacy';
+  else if (tags.amenity === 'hospital' || tags.building === 'hospital') t = 'hospital';
+  else if (tags.amenity === 'place_of_worship' || ['church', 'chapel', 'cathedral'].includes(tags.building)) t = 'church';
+  else if (['school', 'university', 'college'].includes(tags.amenity) || ['school', 'university', 'college'].includes(tags.building)) t = 'school';
+  else if (['library', 'townhall', 'police', 'fire_station', 'post_office', 'bus_station', 'community_centre', 'bank'].includes(tags.amenity)) t = 'civic';
+  else if (['cinema', 'theatre'].includes(tags.amenity) || ['museum', 'attraction'].includes(tags.tourism)) t = 'culture';
+  else if (tags.amenity === 'fast_food') t = 'food';
+  else if (tags.tourism === 'hotel' || tags.building === 'hotel') t = 'hotel';
+  else if (['sports_centre', 'stadium', 'swimming_pool', 'ice_rink'].includes(tags.leisure) || ['sports_hall', 'sports_centre'].includes(tags.building)) t = 'sport';
+  if (!t) return null;
+  const name = tags.brand || tags.name || tags['name:sv'] || null;
+  const label = name || LANDMARKS[t].word;
+  if (!label) return null;
+  const n = shorten(label);
+  return { t, n, pr: LANDMARKS[t].pr, cut: n !== label };
+}
+
+/** A sign holds about 24 characters: a long name keeps its first words, never ending on "i", "av", "och". */
+function shorten(label) {
+  let s = String(label).trim();
+  if (s.length <= 24) return s;
+  const words = s.split(/\s+/);
+  const kept = [words[0]];
+  for (let i = 1; i < words.length && (kept.join(' ') + ' ' + words[i]).length <= 24; i++) kept.push(words[i]);
+  while (kept.length > 1 && kept[kept.length - 1].replace(/[,.]$/, '').length <= 3) kept.pop();
+  s = kept.join(' ').replace(/[,.]$/, '');
+  return s.length > 24 ? s.slice(0, 23) + '…' : s;
+}
+
 const RAIL = new Set(['rail', 'tram', 'light_rail']);
 
 /** Chains the member ways of a multipolygon into closed rings, outer and inner, in (lat, lon). */
@@ -210,6 +276,17 @@ function pointInRingFlat(px, pz, p) {
   return inside;
 }
 
+function centroid(p) {
+  let x = 0;
+  let z = 0;
+  const n = p.length / 2;
+  for (let i = 0; i < n; i++) {
+    x += p[2 * i];
+    z += p[2 * i + 1];
+  }
+  return [round1(x / n), round1(z / n)];
+}
+
 /** The elements of an Overpass answer into a town file. */
 export function processOsm(elements, cfg, { fetched = null } = {}) {
   const proj = projector(cfg.center);
@@ -217,6 +294,21 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
   const rails = [];
   const buildings = [];
   const areas = [];
+  const marks = []; // { n, t, pr, x, z, b } with b the building's index or -1
+  const points = []; // landmark nodes and non-building landmark ways, placed after the buildings are known
+
+  const addBuilding = (tags, id, outer, holes) => {
+    const b = { ...classifyBuilding(tags, id, Math.abs(signedArea(outer))), p: outer };
+    if (holes && holes.length) b.i = holes;
+    const lm = landmarkOf(tags);
+    if (lm) {
+      b.n = lm.n;
+      b.t = lm.t;
+      const [x, z] = centroid(outer);
+      marks.push({ n: lm.n, t: lm.t, pr: lm.pr, cut: lm.cut, x, z, b: buildings.length });
+    }
+    buildings.push(b);
+  };
 
   const addRelationRings = (el, make) => {
     const { outers, inners } = assembleRings(el.members);
@@ -230,7 +322,13 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
 
   for (const el of elements) {
     const tags = el.tags || {};
-    if (el.type === 'way') {
+    if (el.type === 'node') {
+      const lm = landmarkOf(tags);
+      if (lm && Number.isFinite(el.lat)) {
+        const [x, z] = proj.toLocal(el.lat, el.lon);
+        points.push({ ...lm, x, z });
+      }
+    } else if (el.type === 'way') {
       if (!el.geometry || el.geometry.length < 2) continue;
       const pts = toFlat(el.geometry.map((g) => [g.lat, g.lon]), proj);
       if (pts.length < 4) continue;
@@ -252,18 +350,19 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
         continue;
       }
       if (tags.building && tags.building !== 'no' && ring) {
-        buildings.push({ ...classifyBuilding(tags, el.id, Math.abs(signedArea(ring))), p: ring });
+        addBuilding(tags, el.id, ring, null);
         continue;
       }
       const a = classifyArea(tags);
       if (a && ring) areas.push({ k: a, p: ring });
+      const lm = landmarkOf(tags);
+      if (lm) {
+        const [x, z] = ring ? centroid(ring) : [pts[Math.floor(pts.length / 4) * 2], pts[Math.floor(pts.length / 4) * 2 + 1]];
+        points.push({ ...lm, x, z });
+      }
     } else if (el.type === 'relation') {
       if (tags.building && tags.building !== 'no') {
-        addRelationRings(el, (outer, holes) => {
-          const b = { ...classifyBuilding(tags, el.id, Math.abs(signedArea(outer))), p: outer };
-          if (holes.length) b.i = holes;
-          buildings.push(b);
-        });
+        addRelationRings(el, (outer, holes) => addBuilding(tags, el.id, outer, holes));
       } else {
         const a = classifyArea(tags);
         if (a) {
@@ -276,6 +375,70 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
       }
     }
   }
+
+  // The landmark points: into the building they stand in, if it has no sign yet; else a sign of their own.
+  const boxes = buildings.map((b) => bbox(b.p));
+  for (const pt of points) {
+    let bi = -1;
+    for (let i = 0; i < buildings.length; i++) {
+      const box = boxes[i];
+      if (pt.x < box.minX || pt.x > box.maxX || pt.z < box.minZ || pt.z > box.maxZ) continue;
+      if (pointInRingFlat(pt.x, pt.z, buildings[i].p)) {
+        bi = i;
+        break;
+      }
+    }
+    if (bi >= 0) {
+      const b = buildings[bi];
+      if (b.n) {
+        if (b.n.toLowerCase() === pt.n.toLowerCase() || b.t === pt.t) {
+          // The building already says it; a whole name beats a cut one ("Norrköping C" over "Norrköpings …").
+          const mine = marks.find((m) => m.b === bi);
+          if (mine && mine.cut && !pt.cut) {
+            mine.n = pt.n;
+            mine.cut = false;
+            b.n = pt.n;
+          }
+          continue;
+        }
+        marks.push({ n: pt.n, t: pt.t, pr: pt.pr, cut: pt.cut, x: pt.x, z: pt.z, b: -1 });
+        continue;
+      }
+      b.n = pt.n;
+      b.t = pt.t;
+      const [x, z] = centroid(b.p);
+      marks.push({ n: pt.n, t: pt.t, pr: pt.pr, cut: pt.cut, x, z, b: bi });
+    } else {
+      marks.push({ n: pt.n, t: pt.t, pr: pt.pr, cut: pt.cut, x: pt.x, z: pt.z, b: -1 });
+    }
+  }
+  // The same sign twice within 60 m (a node and an area for one shop) is one sign, and a station is one sign within
+  // 200 m whatever its names (the node, the building and the area are all "the station"); the one on a building wins.
+  marks.sort((a, b) => a.pr - b.pr || (a.b >= 0 ? -1 : 1) - (b.b >= 0 ? -1 : 1));
+  const landmarks = [];
+  for (const m of marks) {
+    const twin = landmarks.find((k) => {
+      const d = Math.hypot(k.x - m.x, k.z - m.z);
+      return (k.n.toLowerCase() === m.n.toLowerCase() && d < 60) || (k.t === 'station' && m.t === 'station' && d < 200);
+    });
+    if (twin) {
+      if (twin.cut && !m.cut) {
+        twin.n = m.n;
+        twin.cut = false;
+        if (twin.b >= 0) buildings[twin.b].n = m.n;
+      }
+      continue;
+    }
+    landmarks.push(m);
+  }
+  const kept = landmarks.slice(0, LANDMARK_CAP).map(({ n, t, x, z, b }) => ({ n, t, x, z, b }));
+  const keptBuildings = new Set(kept.filter((m) => m.b >= 0).map((m) => m.b));
+  buildings.forEach((b, i) => {
+    if (b.n && !keptBuildings.has(i)) {
+      delete b.n;
+      delete b.t;
+    }
+  });
 
   const half = cfg.radius;
   const bounds = { minX: -half, maxX: half, minZ: -half, maxZ: half };
@@ -294,7 +457,8 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     rails,
     buildings,
     areas,
-    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length },
+    landmarks: kept,
+    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, landmarks: kept.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,

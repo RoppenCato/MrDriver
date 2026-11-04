@@ -18,7 +18,9 @@ The towns carry their real names from the map; they are not placeholders.
 | knivsta | Knivsta | real (Robin, 2026-11-04) | 2026-11-04 |
 | norrkoping | Norrköping | real (Robin, 2026-11-04) | 2026-11-04 |
 
-Streets show their real names from the map under the town's name while driving.
+Streets show their real names from the map under the town's name while driving. The landmarks' signs say the
+brand or the name from the map (ICA, Willys, Knivsta …); a landmark the map does not name gets a Swedish word for
+its kind (mine, 2026-11-04): Station, Butik, Bensin, Apotek, Sjukhus, Kyrka, Skola, Hotell.
 
 ## Creatures and things
 

@@ -32,7 +32,65 @@ export const PALETTE = {
   canopy: [0x4f9a48, 0x5fae52, 0x3f8a40, 0x6fb35c].map(C),
   pole: C(0x4a4f58),
   lamp: C(0xfff1c0),
+  post: C(0x3a3f48),
 };
+// The landmarks' signs (Robin, 2026-11-04: "obvious landmarks like trainstation, Ica, Willys etc."): the brand's
+// colours when the name says the brand, else the kind's. Background, text.
+const BRANDS = [
+  ['ica', 0xe2001a, 0xffffff], ['willys', 0xd71920, 0xffffff], ['coop', 0x00a651, 0xffffff], ['lidl', 0x0050aa, 0xffd800],
+  ['hemköp', 0xd1121c, 0xffffff], ['systembolaget', 0x00703c, 0xffffff], ['pressbyrån', 0x007a33, 0xffffff], ['7-eleven', 0x008061, 0xffffff],
+  ['circle k', 0xe31837, 0xffffff], ['okq8', 0x0b3b8c, 0xffffff], ['preem', 0x009b3a, 0xffffff], ['st1', 0xd52b1e, 0xffffff], ['ingo', 0xe30613, 0xffffff],
+  ['apotek hjärtat', 0xd81e2a, 0xffffff], ['apoteket', 0x00843d, 0xffffff], ['kronans', 0x6a1b9a, 0xffffff],
+  ['mcdonald', 0xda291c, 0xffc72c], ['max', 0x1b2a49, 0xffffff], ['burger king', 0xf5821f, 0xffffff], ['subway', 0x028940, 0xffd000],
+  ['espresso house', 0x3a2416, 0xf2e6d0], ['biltema', 0x0a4ea0, 0xffffff], ['jula', 0xe3001b, 0xffffff], ['clas ohlson', 0x1f3f8f, 0xffffff],
+  ['elgiganten', 0x1c6fe8, 0xffffff], ['rusta', 0xf9c80e, 0x1a1a1a], ['dollarstore', 0xffd400, 0x1a1a1a], ['scandic', 0x3f2a56, 0xffffff],
+];
+const SIGN_BY_TYPE = {
+  station: [0x1f3b73, 0xffffff], supermarket: [0xc8102e, 0xffffff], shop: [0x2f4f8f, 0xffffff], fuel: [0xe8731a, 0xffffff],
+  pharmacy: [0x00843d, 0xffffff], hospital: [0xffffff, 0xd32f2f], church: [0x5b4a7a, 0xffffff], school: [0xf2b705, 0x1a1a1a],
+  civic: [0x2f5aa6, 0xffffff], hotel: [0x0f766e, 0xffffff], food: [0xf2a007, 0x1a1a1a], culture: [0x7b3fa0, 0xffffff], sport: [0x2e8b57, 0xffffff],
+};
+const BRAND_ROOF = new Set(['supermarket', 'shop', 'fuel', 'food', 'station']);
+
+/** The sign's colours [background, text] for a landmark's name and kind. */
+export function signColors(name, type) {
+  const n = String(name).toLowerCase();
+  for (const [key, bg, fg] of BRANDS) if (n.includes(key)) return [bg, fg];
+  return SIGN_BY_TYPE[type] || [0x333333, 0xffffff];
+}
+
+const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+
+/** A sign board drawn on a canvas: the name in the text colour on a rounded background. */
+function signTexture(text, bg, fg) {
+  const W = 384;
+  const H = 120;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.beginPath();
+  ctx.roundRect(4, 4, W - 8, H - 8, 22);
+  ctx.fillStyle = hex(bg);
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+  ctx.stroke();
+  ctx.fillStyle = hex(fg);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  let size = 66;
+  ctx.font = `bold ${size}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+  while (ctx.measureText(text).width > W - 44 && size > 26) {
+    size -= 4;
+    ctx.font = `bold ${size}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+  }
+  ctx.fillText(text, W / 2, H / 2 + 3);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
 // Heights above the ground, so flat things draw in a fixed order and never fight: water under grass under lots under
 // paths under pavements under streets under main roads, the lane lines on top.
 const Y = { water: 0.02, park: 0.03, wood: 0.03, pitch: 0.035, farm: 0.03, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.075, street: 0.09, major: 0.105 };
@@ -171,7 +229,8 @@ function isConvex(p) {
 /** The walls and the roof of one building: a hipped roof on a small convex one, a flat roof on the rest. */
 function addBuilding(mb, b, index) {
   const wall = jitter(PALETTE.walls[b.c] || PALETTE.walls[0], 0.07, `w${index}`);
-  const roof = jitter(PALETTE.roofs[b.c] || PALETTE.roofs[0], 0.07, `r${index}`);
+  // A landmark shop or the station wears its sign's colour on the roof, so it is known from afar.
+  const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(PALETTE.roofs[b.c] || PALETTE.roofs[0], 0.07, `r${index}`);
   const h = b.h;
   const rings = [{ p: b.p, hole: false }];
   for (const hole of b.i || []) rings.push({ p: hole, hole: true });
@@ -301,10 +360,52 @@ function addLamps(group, town) {
   return spots.length;
 }
 
+/** A square post from the ground (or a roof) up to a sign. */
+function addPost(mb, x, z, y0, y1, color) {
+  const r = 0.14;
+  const corners = [
+    [x - r, z - r],
+    [x + r, z - r],
+    [x + r, z + r],
+    [x - r, z + r],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const [ax, az] = corners[i];
+    const [bx, bz] = corners[(i + 1) % 4];
+    const want = [bz - az, 0, -(bx - ax)];
+    mb.tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], want, color);
+    mb.tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], want, color);
+  }
+}
+
+/** The landmarks' signs: a board that always faces the camera, over the building or on a post of its own. */
+function addLandmarks(group, town) {
+  const posts = new MeshBuilder();
+  let count = 0;
+  for (const m of town.landmarks || []) {
+    const [bg, fg] = signColors(m.n, m.t);
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(m.n, bg, fg), transparent: true }));
+    const b = m.b >= 0 ? town.buildings[m.b] : null;
+    if (b) {
+      sprite.scale.set(12, 3.75, 1);
+      sprite.position.set(m.x, b.h + 2.6, m.z);
+      addPost(posts, m.x, m.z, b.h, b.h + 1.2, PALETTE.post);
+    } else {
+      sprite.scale.set(9, 2.8, 1);
+      sprite.position.set(m.x, 5.4, m.z);
+      addPost(posts, m.x, m.z, 0, 4.2, PALETTE.post);
+    }
+    group.add(sprite);
+    count++;
+  }
+  if (posts.count) group.add(new THREE.Mesh(posts.build(), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  return count;
+}
+
 /** The whole town as a group; `stats` says what was built. */
 export function buildTownGroup(town, { lite = false } = {}) {
   const group = new THREE.Group();
-  const stats = { buildings: 0, roads: 0, areas: 0, trees: 0, lamps: 0, triangles: 0 };
+  const stats = { buildings: 0, roads: 0, areas: 0, trees: 0, lamps: 0, landmarks: 0, triangles: 0 };
   const b = town.bounds;
 
   // The ground: a plane well past the edge of the data, so the horizon is grass under the fog.
@@ -357,6 +458,7 @@ export function buildTownGroup(town, { lite = false } = {}) {
 
   stats.trees = addTrees(group, town, lite);
   stats.lamps = addLamps(group, town);
+  stats.landmarks = addLandmarks(group, town);
   stats.triangles = areas.count + roads.count + buildings.count;
   group.userData.stats = stats;
   return group;
@@ -366,6 +468,9 @@ export function buildTownGroup(town, { lite = false } = {}) {
 export function disposeGroup(group) {
   group.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
-    if (o.material) o.material.dispose();
+    if (o.material) {
+      if (o.material.map) o.material.map.dispose();
+      o.material.dispose();
+    }
   });
 }

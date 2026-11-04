@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projector, bboxOf, classifyRoad, classifyBuilding, classifyArea, assembleRings, processOsm, overpassQuery, distPointSeg } from '../tools/osm.mjs';
+import { projector, bboxOf, classifyRoad, classifyBuilding, classifyArea, assembleRings, processOsm, overpassQuery, distPointSeg, landmarkOf } from '../tools/osm.mjs';
 
 const cfg = { id: 'test', name: 'Testby', country: 'Sweden', center: [60, 17], radius: 500 };
 
@@ -54,6 +54,17 @@ describe('the classification', () => {
     expect(classifyArea({ amenity: 'parking', parking: 'multi-storey' })).toBeNull();
     expect(classifyArea({ landuse: 'residential' })).toBeNull();
   });
+
+  it('knows the landmarks and what their signs say', () => {
+    expect(landmarkOf({ shop: 'supermarket', brand: 'ICA', name: 'ICA Kvantum Knivsta' })).toEqual({ t: 'supermarket', n: 'ICA', pr: 1, cut: false });
+    expect(landmarkOf({ railway: 'station', name: 'Knivsta' })).toMatchObject({ t: 'station', n: 'Knivsta' });
+    expect(landmarkOf({ railway: 'station' })).toMatchObject({ t: 'station', n: 'Station' });
+    expect(landmarkOf({ amenity: 'fuel' })).toMatchObject({ t: 'fuel', n: 'Bensin' });
+    expect(landmarkOf({ shop: 'convenience' })).toBeNull(); // no name, no sign
+    expect(landmarkOf({ shop: 'hairdresser', name: 'Salong X' })).toBeNull();
+    expect(landmarkOf({ building: 'church', name: 'Knivsta kyrka' })).toMatchObject({ t: 'church' });
+    expect(landmarkOf({ amenity: 'school', name: 'Thunmanskolan i Knivsta kommun, högstadiet' }).n).toBe('Thunmanskolan i Knivsta');
+  });
 });
 
 describe('rings', () => {
@@ -86,6 +97,10 @@ describe('a town from elements', () => {
     { type: 'way', id: 3, tags: { building: 'house', 'building:levels': '2' }, geometry: g([[60.0001, 17.0001], [60.0001, 17.0003], [60.0003, 17.0003], [60.0003, 17.0001], [60.0001, 17.0001]]) },
     { type: 'way', id: 4, tags: { leisure: 'park' }, geometry: g([[60.002, 17.002], [60.002, 17.004], [60.004, 17.004], [60.004, 17.002], [60.002, 17.002]]) },
     { type: 'way', id: 5, tags: { highway: 'service' }, geometry: g([[60, 17]]) },
+    { type: 'node', id: 10, lat: 60.0002, lon: 17.0002, tags: { shop: 'supermarket', brand: 'ICA', name: 'ICA Nära' } },
+    { type: 'node', id: 11, lat: 59.9995, lon: 17.0005, tags: { railway: 'station', name: 'Testby' } },
+    { type: 'node', id: 12, lat: 59.9995, lon: 17.0006, tags: { public_transport: 'station', name: 'Testby' } },
+    { type: 'node', id: 13, lat: 60.003, lon: 17.003, tags: { shop: 'convenience' } },
     {
       type: 'relation',
       id: 6,
@@ -120,6 +135,15 @@ describe('a town from elements', () => {
     expect(big.h).toBe(20);
     expect(big.p).toHaveLength(8);
     expect(big.i).toHaveLength(1);
+  });
+
+  it('finds the landmarks: a shop in its building, a station on its own, the same station once, no nameless shop', () => {
+    expect(town.stats.landmarks).toBe(2);
+    const [station, ica] = town.landmarks;
+    expect(station).toMatchObject({ n: 'Testby', t: 'station', b: -1 });
+    expect(ica).toMatchObject({ n: 'ICA', t: 'supermarket', b: 0 });
+    expect(town.buildings[0]).toMatchObject({ n: 'ICA', t: 'supermarket' });
+    expect(town.buildings[1].n).toBeUndefined();
   });
 
   it('spawns on the street, heading along it', () => {

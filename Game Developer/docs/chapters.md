@@ -15,7 +15,10 @@ several towns ... Knivsta to start, then Norrköping."
 **Game** (what exists is marked "exists")
 - exists: the map select screen with the towns from `public\towns\index.json`
 - exists: Knivsta and Norrköping as data files from OpenStreetMap, and the one-command way to add a town
-- exists: the town drawn low-poly: roads, buildings as blocks, parks, water, trees, rails
+- exists: the town drawn low-poly: roads with pavements and lane dashes, buildings as blocks (small ones with hipped
+  roofs), parks, water, trees, rails, lamp posts, a sky
+- exists: the landmarks (Robin: "obvious landmarks like trainstation, Ica, Willys etc."): signs in the brand's
+  colours over the station, the shops, the church, the school …, and the name under the street as the car passes
 - exists: the car with arcade physics, walls that stop it, slower off the road
 - exists: the touch controls (left, right, brake, gas) and the keys; the HUD with the speed and the street
 - **To build**: the settings (mute, fewer effects) with a version; the frame log on Robin's phone; the install prompt;

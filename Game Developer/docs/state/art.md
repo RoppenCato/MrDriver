@@ -24,6 +24,13 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   (`mulberry32(hash(town.id))`), four greens, random size and turn. They cast shadows and do not stop the car.
 - **The lamp posts**: a 5 m pole and a glowing head every 35 m along streets and main roads, one side, instanced,
   up to 2 500.
+- **The landmarks' signs** (Robin, 2026-11-04): one sprite per landmark (a canvas of 384 by 120 with the name in bold
+  on a rounded board, always facing the camera), 12 by 3.75 m over its building on a short post, or 9 by 2.8 m on a
+  4 m post of its own. The colours are the brand's when the name says the brand (ICA, Willys, Coop, Lidl, Hemköp,
+  Systembolaget, Pressbyrån, Circle K, OKQ8, Preem, St1, Apotek Hjärtat, Apoteket, McDonald's, Max, Scandic, …:
+  `BRANDS` in `townMesh.js`), else the kind's (`SIGN_BY_TYPE`: the station dark blue, supermarkets red, petrol
+  orange, pharmacies green, churches violet, schools yellow …). A landmark shop, petrol station or the station also
+  wears its sign's colour on the roof.
 
 The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is a set of hex colours for it.
 

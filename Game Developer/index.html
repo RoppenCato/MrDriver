@@ -122,6 +122,18 @@
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
       }
       /* The speed sits in the middle of the pedal band, between BRAKE and GAS, never on the car. */
+      /* The landmark the car is passing (the station, a shop), under the street. */
+      #place {
+        position: absolute;
+        top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 700;
+        color: #ffe9a8;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+      }
       #speed {
         position: absolute;
         left: 0;
@@ -238,6 +250,7 @@
       <button id="menuBtn" data-ui type="button" aria-label="Menu">&#9776;</button>
       <div id="townName"></div>
       <div id="street"></div>
+      <div id="place"></div>
       <div id="speed"><b>0</b><span>km/h</span></div>
       <div id="fps" hidden></div>
     </div>

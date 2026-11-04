@@ -56,6 +56,7 @@ for (const id of ids) {
   const s = town.stats;
   console.log(`  ${s.roads} roads (${s.drivable} drivable), ${s.rails} rails, ${s.buildings} buildings, ${s.areas} areas → ${file} (${Math.round(text.length / 1024)} kB)`);
   console.log(`  spawn at (${town.spawn.x}, ${town.spawn.z}) on ${town.spawn.road || 'an unnamed street'}`);
+  console.log(`  ${s.landmarks} landmarks: ${town.landmarks.slice(0, 10).map((m) => `${m.n} (${m.t})`).join(', ')}${s.landmarks > 10 ? ', …' : ''}`);
 }
 
 writeIndex();

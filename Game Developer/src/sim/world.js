@@ -214,5 +214,21 @@ export function buildWorld(town) {
     return { x: px, z: pz, hit, nx, nz };
   }
 
-  return { bounds, roadAt, onRoad, collide, counts: { roadCells: roads.cells.size, wallCells: walls.cells.size } };
+  const landmarks = town.landmarks || [];
+
+  /** The nearest landmark within r metres of (x, z), or null: the HUD names it as the car passes. */
+  function landmarkNear(x, z, r = 45) {
+    let best = null;
+    let bestD = r;
+    for (const m of landmarks) {
+      const d = Math.hypot(m.x - x, m.z - z);
+      if (d < bestD) {
+        bestD = d;
+        best = m;
+      }
+    }
+    return best;
+  }
+
+  return { bounds, roadAt, onRoad, collide, landmarkNear, counts: { roadCells: roads.cells.size, wallCells: walls.cells.size } };
 }

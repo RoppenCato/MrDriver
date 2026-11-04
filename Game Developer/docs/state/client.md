@@ -10,7 +10,8 @@ and its meshes, and runs the loop.
   (the name, the country, the km², the counts), a status line ("Loading Knivsta…", an error), the OpenStreetMap
   credit. A tap on a card starts the town. The menu button in the HUD pauses the game and shows it again.
 - **Driving** (`#game`, `#hud`): the canvas, the touch zones (`#touch`), the menu button, the town's name, the street
-  under the car (or "off the road"; read every 10 frames), the speed in km/h, the frame log when `?fps=1`.
+  under the car (or "off the road"; read every 10 frames), the landmark within 45 m in pale yellow under it (the
+  station, ICA …), the speed in km/h in the middle of the pedal band, the frame log when `?fps=1`.
 
 ## The controls (`src\ui\controls.js`)
 

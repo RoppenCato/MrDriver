@@ -25,6 +25,14 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
      work 6, civic 7. Relations are chained into rings (`assembleRings`), inner rings become holes.
    - **Areas**: `park`, `wood`, `water`, `pitch`, `parking` (surface only), `plaza`, `farm`.
    - **Rails**: `rail`, `tram` (Norrköping has trams), `light_rail`.
+   - **Landmarks** (Robin, 2026-11-04: "obvious landmarks like trainstation, Ica, Willys etc."): from the tags of
+     buildings and of points (`node[shop]`, the amenities, stations, hotels, museums, sports halls) and of station
+     and petrol-station areas. `landmarkOf(tags)` gives the kind (`station`, `supermarket`, `shop`, `fuel`,
+     `pharmacy`, `hospital`, `church`, `school`, `civic`, `hotel`, `food`, `culture`, `sport`) and the sign's text:
+     the brand, else the name, else a Swedish word for the kind (Station, Butik, Bensin, Apotek, Sjukhus, Kyrka,
+     Skola, Hotell); a nameless shop of another kind gets no sign. A point inside a building gives that building
+     the sign (`n`, `t` on the building) unless it has one; the same name within 60 m is one sign; sorted by kind
+     (the station first, then supermarkets, petrol, pharmacies …) and capped at 90 a town.
    - **The spawn**: the middle of the drivable street (not a service road) closest to the centre, heading along it.
 4. The file is written to `public\towns\<id>.json` and `public\towns\index.json` is rebuilt from the config (in its
    order) with each town's stats and size. `test\towns.test.js` checks every listed town.
@@ -37,9 +45,10 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
   spawn: { x, z, heading, road },                          heading in radians, road the street's name or null
   roads:     [{ k, w, d, n?, p }],                         k major|street|service|path, w metres, d 1 drivable, n name
   rails:     [{ k, p }],                                   k rail|tram
-  buildings: [{ h, c, p, i? }],                            h metres, c colour 0..7, i holes
+  buildings: [{ h, c, p, i?, n?, t? }],                    h metres, c colour 0..7, i holes, n/t a landmark's sign and kind
   areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
-  stats: { roads, drivable, rails, buildings, areas }, source, attribution, fetched }
+  landmarks: [{ n, t, x, z, b }],                          the sign's text, the kind, where, b the building's index or -1
+  stats: { roads, drivable, rails, buildings, areas, landmarks }, source, attribution, fetched }
 ```
 `p` is a flat list `[x0, z0, x1, z1, …]`; a ring does not repeat its first point. The game reads `v` and refuses any
 other version; a change to the form bumps `v` and `tools\osm.mjs` writes the new one (every town is then refetched

@@ -21,7 +21,9 @@ Legend: `[ ]` open, `[x]` done. Who: GD, AD, SD. A stand-in holds a place until 
 
 3. `[x] Built` `[ ] Checked` · GD · **The town on the screen** (Robin: low-poly 3D, buildings as blocks from their footprints)
    - `[x]` the ground, the areas, the roads as ribbons, the buildings as blocks, the trees, one mesh per kind
-   - `[x]` the sun with a shadow map that follows the car, fog, the sky
+   - `[x]` the sun with a shadow map that follows the car, fog, the sky dome
+   - `[x]` a first graphics pass (Robin, 2026-11-04, "nicer graphics"): hipped roofs, pavements, lane dashes, lamps
+   - `[x]` the landmarks with signs (Robin, 2026-11-04: the station, ICA, Willys …) and the name in the HUD
    - `[ ]` bridges raised over water and rails (today every road is flat; see the idea bank)
    - needs: AD wave 1 (the look); the palette in code until then
 

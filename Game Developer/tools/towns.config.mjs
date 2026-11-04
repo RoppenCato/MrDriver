@@ -6,5 +6,6 @@
 
 export const TOWNS = [
   { id: 'knivsta', name: 'Knivsta', country: 'Sweden', center: [59.7256, 17.7876], radius: 700 },
-  { id: 'norrkoping', name: 'Norrköping', country: 'Sweden', center: [58.5902, 16.1852], radius: 700 },
+  // Norrköping's centre sits a little north of the old town so the station (Norrköping C) is inside the square.
+  { id: 'norrkoping', name: 'Norrköping', country: 'Sweden', center: [58.5918, 16.1850], radius: 700 },
 ];

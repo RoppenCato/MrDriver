@@ -25,6 +25,10 @@ the arrow keys. The device he judges on, the weakest device, where it is publish
 - (Robin, 2026-11-04): "Roughly a town centre (about 1–2 km²) to keep it light." Mine: a square of 1.4 km round the
   centre, about 2 km².
 - (Robin, 2026-11-04): "Knivsta to start, then Norrköping."
+- (Robin, 2026-11-04): "Also needs some obvious landmarks like trainstation, Ica, Willys etc." Mine: the landmarks
+  come from the map data too (the station, supermarkets, petrol stations, pharmacies, churches, schools, hotels,
+  the town hall and such, up to 90 a town), each with a sign over its building in the brand's colours, the shop's
+  roof in that colour, and its name under the street while the car passes.
 
 ## Alone or with friends
 
@@ -66,6 +70,9 @@ addition, not a rewrite.
 A line each, newest at the bottom: the date, the decision, Robin's words.
 
 - 2026-11-04: the game set up from the template; the answers above are from Robin's first message.
+- 2026-11-04: "Can you make some nicer graphics once you got it working?": a first graphics pass by the Game
+  Developer the same evening (mine); the Art Director's three stills decide the look.
+- 2026-11-04: "Also needs some obvious landmarks like trainstation, Ica, Willys etc.": landmarks with signs.
 
 ## Open questions
 
