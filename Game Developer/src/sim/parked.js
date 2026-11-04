@@ -1,13 +1,28 @@
 // Where the parked cars stand: along the right edge of residential streets, now and then, from a stream seeded
 // by the street, so the view draws them and the world stops the car at the same places on every device. None
-// near the spawn, so the player's car starts clear, and none in a junction. Pure.
+// near the spawn, so the player's car starts clear, and none in a junction. Each is a car of the line-up (step 4 of
+// the plan), the everyday ones far more often than the rare ones. Pure.
 import { walkLine, roadIndex } from './geom.js';
 import { unit } from './rand.js';
 
 export const PARKED = { length: 3.6, width: 1.6 };
+// The models parked cars are drawn from, with how often each turns up.
+export const PARKED_MODELS = [
+  ['up', 3], ['golf', 3], ['v70', 3], ['v240', 2], ['xc90', 2], ['polestar2', 1], ['saab900', 1], ['transporter', 1],
+];
+const WEIGHT = PARKED_MODELS.reduce((t, [, w]) => t + w, 0);
 
-/** The parked cars of a town: [{ x, z, heading, c (colour 0..7) }], at most `cap`. */
-export function scatterParked(town, cap = 1500) {
+export function parkedModel(key) {
+  let r = unit(key) * WEIGHT;
+  for (const [id, w] of PARKED_MODELS) {
+    r -= w;
+    if (r < 0) return id;
+  }
+  return PARKED_MODELS[0][0];
+}
+
+/** The parked cars of a town: [{ x, z, heading, c (colour 0..7), m (model id) }], at most `cap`. */
+export function scatterParked(town, cap = 1200) {
   const out = [];
   const spawn = town.spawn || { x: 0, z: 0 };
   const index = roadIndex(town);
@@ -17,12 +32,12 @@ export function scatterParked(town, cap = 1500) {
     walkLine(r.p, 14, 7, (x, z, dx, dz, s) => {
       if (out.length >= cap) return;
       const key = `${ri}-${Math.round(s)}`;
-      if (unit(`p${key}`) > 0.4) return;
+      if (unit(`p${key}`) > 0.32) return;
       const px = x - dz * off;
       const pz = z + dx * off;
       if (Math.hypot(px - spawn.x, pz - spawn.z) < 20) return;
       if (index.otherRoadNear(x, z, r, 12)) return; // a junction is nobody's parking
-      out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8) });
+      out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8), m: parkedModel(`m${key}`) });
     });
   });
   return out;

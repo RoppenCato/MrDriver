@@ -3,6 +3,7 @@
 // map always covers what is on screen. The quality level (`quality.js`) sets the pixel ratio, the shadows and the draw
 // distance, live; antialias only at creation.
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createSky } from './sky.js';
 
 export function createScene(canvas, { quality, look }) {
@@ -10,6 +11,11 @@ export function createScene(canvas, { quality, look }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
+
+  // The cars' reflections: a soft room, made once.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xe3edf4);
@@ -76,6 +82,7 @@ export function createScene(canvas, { quality, look }) {
 
   return {
     renderer,
+    envMap,
     scene,
     camera,
     sun,
@@ -102,8 +109,9 @@ export function createScene(canvas, { quality, look }) {
       renderer.toneMappingExposure = 1.05 + light.night * 0.25;
       return light;
     },
-    render() {
-      renderer.render(scene, camera);
+    render(other = null) {
+      if (other) renderer.render(other.scene, other.camera);
+      else renderer.render(scene, camera);
     },
     followLight(x, z) {
       sun.position.set(x + lightDir.x * 260, lightDir.y * 260, z + lightDir.z * 260);

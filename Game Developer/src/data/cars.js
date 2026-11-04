@@ -1,0 +1,120 @@
+// The line-up (step 4 of the plan): ten cars across the classes, with what the shop sells them for, the level that
+// opens them, how they drive and how they are shaped. Pure data and pure functions: the rules read the prices, the
+// simulation reads `physicsOf`, the view reads `shape`. Real makes and models while the game is private (Robin,
+// 2026-11-04, assumption 4 of the plan). The numbers are mine until Robin has felt them.
+//
+// shape (metres; the car's nose toward -z): L length, W width, H height, wb wheelbase, wr wheel radius, sill the
+// body's bottom, belt the window line, hood the hood's height at the windscreen, nose the front's top edge, tail the
+// rear's top edge; along the car from the rear (0) to the front (1): rg the rear glass's foot, rr and rf the roof's
+// rear and front ends, wb0 the windscreen's foot; style: hatch | wagon | sedan | fastback | van | suv | sports;
+// p the cross-section's squareness (2 round, 8 boxy).
+
+export const CAR_CLASSES = {
+  small: { name: 'Småbil', engine: 'small' },
+  hatch: { name: 'Halvkombi', engine: 'small' },
+  hot: { name: 'Het halvkombi', engine: 'sporty' },
+  estate: { name: 'Kombi', engine: 'big' },
+  classic: { name: 'Klassiker', engine: 'big' },
+  van: { name: 'Skåpbil', engine: 'big' },
+  suv: { name: 'SUV', engine: 'big' },
+  electric: { name: 'Elbil', engine: 'electric' },
+  sports: { name: 'Sportbil', engine: 'sporty' },
+  super: { name: 'Superbil', engine: 'sporty' },
+};
+
+export const CARS = [
+  {
+    id: 'up', name: 'Volkswagen up!', year: 2012, cls: 'small', price: 0, level: 1, paint: 0xf2f3f0,
+    stats: { top: 115, accel: 7.5, brake: 14, grip: 1.0, steer: 1.05, mass: 0.9 },
+    shape: { L: 3.54, W: 1.64, H: 1.49, wb: 2.42, wr: 0.3, sill: 0.24, belt: 0.98, hood: 0.92, nose: 0.66, tail: 0.86, rg: 0.04, rr: 0.16, rf: 0.6, wb0: 0.76, style: 'hatch', p: 3.4 },
+  },
+  {
+    id: 'v240', name: 'Volvo 240 GL Kombi', year: 1988, cls: 'classic', price: 38000, level: 1, paint: 0x8a1f1f,
+    stats: { top: 145, accel: 6.8, brake: 12, grip: 0.92, steer: 0.9, mass: 1.2 },
+    shape: { L: 4.79, W: 1.71, H: 1.46, wb: 2.64, wr: 0.31, sill: 0.25, belt: 0.92, hood: 0.86, nose: 0.74, tail: 0.86, rg: 0.02, rr: 0.05, rf: 0.6, wb0: 0.69, style: 'wagon', p: 7 },
+  },
+  {
+    id: 'saab900', name: 'Saab 900 Turbo', year: 1987, cls: 'classic', price: 85000, level: 3, paint: 0x1f2f4a,
+    stats: { top: 170, accel: 9, brake: 13, grip: 1.0, steer: 0.95, mass: 1.1 },
+    shape: { L: 4.69, W: 1.69, H: 1.42, wb: 2.52, wr: 0.31, sill: 0.25, belt: 0.92, hood: 0.88, nose: 0.68, tail: 0.88, rg: 0.06, rr: 0.26, rf: 0.6, wb0: 0.72, style: 'hatch', p: 4.5 },
+  },
+  {
+    id: 'transporter', name: 'Volkswagen Transporter', year: 2021, cls: 'van', price: 120000, level: 4, paint: 0xe9e9e4,
+    stats: { top: 145, accel: 6.2, brake: 12, grip: 0.9, steer: 0.85, mass: 1.6 },
+    shape: { L: 4.9, W: 1.9, H: 1.97, wb: 3.0, wr: 0.33, sill: 0.3, belt: 1.15, hood: 1.08, nose: 0.8, tail: 1.1, rg: 0.01, rr: 0.02, rf: 0.8, wb0: 0.86, style: 'van', p: 6 },
+  },
+  {
+    id: 'golf', name: 'Volkswagen Golf GTI', year: 2020, cls: 'hot', price: 185000, level: 5, paint: 0xc8102e,
+    stats: { top: 175, accel: 11.5, brake: 16, grip: 1.15, steer: 1.05, mass: 1.0 },
+    shape: { L: 4.28, W: 1.79, H: 1.44, wb: 2.63, wr: 0.33, sill: 0.22, belt: 0.95, hood: 0.92, nose: 0.68, tail: 0.88, rg: 0.05, rr: 0.18, rf: 0.6, wb0: 0.74, style: 'hatch', p: 3.6 },
+  },
+  {
+    id: 'v70', name: 'Volvo V70', year: 2015, cls: 'estate', price: 150000, level: 6, paint: 0x5a6470,
+    stats: { top: 170, accel: 8.6, brake: 14, grip: 1.0, steer: 0.95, mass: 1.25 },
+    shape: { L: 4.82, W: 1.86, H: 1.55, wb: 2.82, wr: 0.33, sill: 0.25, belt: 1.0, hood: 0.95, nose: 0.72, tail: 0.95, rg: 0.03, rr: 0.08, rf: 0.6, wb0: 0.71, style: 'wagon', p: 3.4 },
+  },
+  {
+    id: 'xc90', name: 'Volvo XC90', year: 2022, cls: 'suv', price: 520000, level: 9, paint: 0x2b2f36,
+    stats: { top: 175, accel: 9.5, brake: 14, grip: 1.0, steer: 0.88, mass: 1.5 },
+    shape: { L: 4.95, W: 1.96, H: 1.77, wb: 2.98, wr: 0.38, sill: 0.34, belt: 1.15, hood: 1.1, nose: 0.86, tail: 1.08, rg: 0.04, rr: 0.09, rf: 0.6, wb0: 0.72, style: 'suv', p: 3.6 },
+  },
+  {
+    id: 'polestar2', name: 'Polestar 2', year: 2023, cls: 'electric', price: 450000, level: 10, paint: 0xd9d9d6,
+    stats: { top: 190, accel: 14, brake: 16, grip: 1.1, steer: 1.0, mass: 1.3 },
+    shape: { L: 4.61, W: 1.86, H: 1.48, wb: 2.74, wr: 0.34, sill: 0.25, belt: 0.98, hood: 0.92, nose: 0.7, tail: 0.95, rg: 0.12, rr: 0.3, rf: 0.6, wb0: 0.73, style: 'fastback', p: 3.2 },
+  },
+  {
+    id: 'p911', name: 'Porsche 911', year: 2021, cls: 'sports', price: 1200000, level: 14, paint: 0xf2b705,
+    stats: { top: 250, accel: 17, brake: 19, grip: 1.3, steer: 1.1, mass: 1.0 },
+    shape: { L: 4.52, W: 1.85, H: 1.3, wb: 2.45, wr: 0.34, sill: 0.18, belt: 0.86, hood: 0.78, nose: 0.6, tail: 0.84, rg: 0.12, rr: 0.36, rf: 0.6, wb0: 0.7, style: 'sports', p: 2.8 },
+  },
+  {
+    id: 'jesko', name: 'Koenigsegg Jesko', year: 2022, cls: 'super', price: 3000000, level: 20, paint: 0xe8e8e8,
+    stats: { top: 300, accel: 22, brake: 22, grip: 1.45, steer: 1.1, mass: 0.95 },
+    shape: { L: 4.61, W: 2.03, H: 1.21, wb: 2.7, wr: 0.36, sill: 0.15, belt: 0.82, hood: 0.72, nose: 0.5, tail: 0.92, rg: 0.22, rr: 0.38, rf: 0.6, wb0: 0.66, style: 'sports', p: 2.6 },
+  },
+];
+
+export const CAR_BY_ID = Object.fromEntries(CARS.map((c) => [c.id, c]));
+
+// The parts the garage fits (step 9): what shows on the car. Rims by design, spoilers, and the rest.
+export const RIMS = ['steel', 'five', 'mesh', 'turbine', 'split', 'aero'];
+export const SPOILERS = ['none', 'lip', 'wing', 'gt'];
+
+/** A car's look as bought: its own paint, the first rims, nothing fitted. */
+export function defaultLook(model) {
+  return { paint: model.paint, finish: 'gloss', rim: model.cls === 'classic' ? 'turbine' : model.cls === 'small' || model.cls === 'van' ? 'steel' : 'five', rimColor: 0xc9ccd1, spoiler: 'none', lower: 0, tint: 0, stripes: null, roofbox: false, plate: 'MRD 001' };
+}
+
+// The engine, tyres, brakes and weight in levels 0..3, each a step on the car's own numbers (step 9).
+export const PERF_STEP = { engine: { top: 0.06, accel: 0.12 }, tyres: { grip: 0.08, steer: 0.03 }, brakes: { brake: 0.12 }, weight: { accel: 0.05, mass: -0.05 } };
+
+/**
+ * The simulation's numbers for a car with its upgrades: top speed (m/s), pull, brake, wheelbase, collision radius,
+ * how far the wheels turn, how much the tail slides and how fast the grip catches it. `base` is the simulation's own
+ * defaults (`CAR` in sim/car.js), passed in so this file needs nothing from the simulation.
+ */
+export function physicsOf(model, perf = {}, base = {}) {
+  const s = { ...model.stats };
+  for (const [part, level] of Object.entries(perf)) {
+    const step = PERF_STEP[part];
+    if (!step || !level) continue;
+    for (const [k, v] of Object.entries(step)) s[k] = s[k] * (1 + v * level);
+  }
+  const sh = model.shape;
+  return {
+    ...base,
+    length: sh.L,
+    width: sh.W,
+    wheelbase: sh.wb,
+    radius: Math.max(1.0, Math.min(1.35, (sh.W + sh.L * 0.25) / 2.6)),
+    maxSpeed: s.top / 3.6,
+    accel: s.accel,
+    brake: s.brake,
+    steerMax: (base.steerMax ?? 0.55) * s.steer,
+    steerMin: (base.steerMin ?? 0.16) * s.steer,
+    grip: (base.grip ?? 4) * s.grip,
+    driftGain: (base.driftGain ?? 0.55) / s.grip,
+    mass: s.mass,
+  };
+}

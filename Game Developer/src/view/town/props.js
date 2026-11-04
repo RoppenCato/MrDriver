@@ -10,6 +10,8 @@ import { scatterTrees } from '../../sim/trees.js';
 import { scatterParked } from '../../sim/parked.js';
 import { MeshBuilder, instanced } from './kit.js';
 import { glowTexture, blobTexture, dayUniforms } from './materials.js';
+import { lowCarGeometry, lowCarMaterial } from '../car/low.js';
+import { CAR_BY_ID } from '../../data/cars.js';
 
 const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'culture']);
 
@@ -51,7 +53,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx) {
     }
   }
   for (const c of scatterParked(town)) {
-    tiles.spot('parked', c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
+    tiles.spot(`parked:${c.m}`, c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
     counts.parked++;
   }
   // Flower beds in the parks: a ring of blooms on dark soil; and benches with a bin along the parks' paths.
@@ -215,6 +217,7 @@ export function propKit(look, lite) {
     glow: new THREE.PointsMaterial({ map: glowTexture(), size: 7, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }),
     blob: { geom: new THREE.PlaneGeometry(4.2, 4.2).rotateX(-Math.PI / 2).translate(0, 0.08, 0), mat: new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x000000, opacity: 1 }) },
     parked: { geom: parked.build(), mat: lambert({ vertexColors: true }) },
+    carMat: lowCarMaterial(),
     signal: { geom: signal.build(), mat: vc },
     bus: { geom: shelter.build(), mat: vc },
     bench: { geom: bench.build(), mat: vc },
@@ -296,8 +299,11 @@ export function propMeshes(spots, kit) {
     pts.name = 'glow';
     out.push(pts);
   }
-  const parked = get('parked');
-  if (parked.length) out.push(named('parked', instanced(kit.parked.geom, kit.parked.mat, parked, (sp) => kit.cars[sp[5]], kit.shadows)));
+  for (const [kind, list] of spots) {
+    if (!kind.startsWith('parked:') || !list.length) continue;
+    const model = CAR_BY_ID[kind.slice(7)];
+    out.push(named('parked', instanced(lowCarGeometry(model), kit.carMat, list, (sp) => kit.cars[sp[5]], kit.shadows)));
+  }
   for (const k of ['signal', 'bus', 'bench', 'bin', 'flag', 'balcony']) {
     const list = get(k);
     if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, k === 'balcony' && kit.shadows)));

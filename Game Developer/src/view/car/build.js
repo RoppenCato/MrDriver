@@ -1,0 +1,300 @@
+// A car as a model you can look at (step 4 of the plan, Robin, 2026-11-04: "make a massive graphical update to cars
+// so its not just a block"): a rounded body lofted along the car with the wheel arches cut in, a glasshouse with its
+// pillars and roof, bumpers, a grille, lights, mirrors, door lines, number plates, wheels with tyres and rims; and the
+// parts the garage fits (rims, a spoiler, lowering, tint, stripes, a roof box). Paint in three finishes reflects the
+// sky; dirt dulls it; hard hits leave scuffs. The model's nose points to -z.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { sideLines, taper, wheelPlaces, loft, bodySections, lineAt, zOf } from './shape.js';
+import { makeWheel, isShared } from './wheels.js';
+import { plateTexture } from './plate.js';
+import { defaultLook } from '../../data/cars.js';
+
+const PAINT = 0;
+const GLASS = 1;
+const TRIM = 2;
+const FINISH = { gloss: { roughness: 0.26, metalness: 0.05 }, metallic: { roughness: 0.3, metalness: 0.65 }, matte: { roughness: 0.78, metalness: 0.0 } };
+const DIRT = new THREE.Color(0x7a6a52);
+
+/** A loft's quads and caps into one indexed geometry, a group per material by `classify(vertices)` (per quad, so
+ * the edge between paint and glass runs straight along the loft's lines). */
+function toGeometry(lo, classify) {
+  const groups = [[], [], []];
+  for (const [a, b, c, d] of lo.quads) groups[classify([a, b, c, d])].push(a, d, c, a, c, b);
+  for (const [a, b, c] of lo.caps) groups[classify([a, b, c])].push(a, b, c);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(lo.pos, 3));
+  const index = [];
+  let start = 0;
+  groups.forEach((list, m) => {
+    for (const v of list) index.push(v);
+    if (list.length) g.addGroup(start, list.length, m);
+    start += list.length;
+  });
+  g.setIndex(index);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** The body and the glasshouse of a shape, as geometries with paint, glass and trim groups. */
+export function shellGeometries(sh, { M = 22, sections = 34, arches = true, pillars = true } = {}) {
+  const lines = sideLines(sh);
+  const { zf, zr, ra } = wheelPlaces(sh);
+  const hw = (u) => (sh.W / 2) * taper(u, sh);
+  const bend = arches
+    ? (x, y, z, nx, ny) => {
+        for (const zw of [zf, zr]) {
+          const dz = z - zw;
+          if (Math.abs(dz) < ra && ny < 0.45) {
+            const yArc = sh.wr + Math.sqrt(ra * ra - dz * dz) * 0.92;
+            if (y < yArc) return yArc;
+          }
+        }
+        return y;
+      }
+    : null;
+  const body = loft(
+    bodySections(sh, sections, arches),
+    (u) => ({ yb: lineAt(lines.bottom, u), yt: lineAt(lines.top, u), hwB: hw(u) * 0.93, hwT: hw(u) * 0.965 }),
+    { L: sh.L, M, p: sh.p, bend },
+  );
+  const avg = (lo, vs, stride, k) => vs.reduce((t, v) => t + lo[v * stride + k], 0) / vs.length;
+  const bodyGeom = toGeometry(body, (vs) => {
+    const ny = avg(body.par, vs, 2, 1);
+    const y = avg(body.pos, vs, 3, 1);
+    if (ny < -0.62 || y < sh.sill + 0.07) return TRIM;
+    return PAINT;
+  });
+
+  // The glasshouse: from the rear glass's foot to the windscreen's, narrower at the top (the tumblehome).
+  const topShare = sh.style === 'van' ? 0.9 : sh.style === 'suv' || sh.style === 'wagon' ? 0.84 : 0.79;
+  const gus = [];
+  const gn = pillars ? Math.max(8, Math.round(sections * 0.6)) : 4;
+  for (let i = 0; i <= gn; i++) gus.push(sh.rg + ((sh.wb0 - sh.rg) * i) / gn);
+  const uB = sh.style === 'van' ? sh.rf - 0.08 : (sh.rr + sh.rf) / 2 + 0.02;
+  for (const u of pillars ? [sh.rr, sh.rf, uB - 0.014, uB + 0.014] : [sh.rr, sh.rf]) gus.push(u);
+  gus.sort((a, b) => a - b);
+  const g2 = [];
+  for (const u of gus) if (!g2.length || u - g2[g2.length - 1] > 0.003) g2.push(u);
+  const glass = loft(
+    g2,
+    (u) => {
+      const yb = lineAt(lines.top, u) - 0.05;
+      return { yb, yt: Math.max(yb + 0.06, lineAt(lines.glass, u)), hwB: hw(u) * 0.95, hwT: hw(u) * topShare };
+    },
+    { L: sh.L, M, p: sh.p },
+  );
+  const hatchLike = sh.style === 'hatch' || sh.style === 'sedan' || sh.style === 'fastback' || sh.style === 'sports';
+  const glassGeom = toGeometry(glass, (vs) => {
+    const ny = avg(glass.par, vs, 2, 1);
+    const nx = Math.abs(avg(glass.par, vs, 2, 0));
+    const u = vs.reduce((t, v) => t + g2[glass.sec[v]], 0) / vs.length;
+    if (ny > 0.7) {
+      // On top: the windscreen and the rear window are glass, the roof between them paint, with a frame round each.
+      if (u > sh.rf + 0.012 && u < sh.wb0 - 0.006) return GLASS;
+      if (u < sh.rr - 0.012 && u > sh.rg + 0.008) return GLASS;
+      return PAINT;
+    }
+    if (ny < -0.6) return PAINT; // the hidden foot
+    if (nx > 0.5) {
+      if (u > sh.rf + 0.004) return PAINT; // the A pillar
+      if (Math.abs(u - uB) < 0.012) return PAINT; // the B pillar
+      if (hatchLike && u < sh.rr - 0.004) return PAINT; // the C pillar
+      if (!hatchLike && u < sh.rg + 0.03) return PAINT; // the D pillar
+      return GLASS;
+    }
+    return GLASS;
+  });
+  return { bodyGeom, glassGeom, lines, hw, uB };
+}
+
+function rounded(w, h, d, r = 0.04, seg = 2) {
+  return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
+}
+
+/**
+ * The car model. `look` is the car's look (paint, finish, rims, parts; `defaultLook` fills what is missing); `env` an
+ * environment map for the paint's reflections. Returns the group and what moves it.
+ */
+export function createCarModel(model, lookIn = {}, { env = null } = {}) {
+  const sh = model.shape;
+  const look = { ...defaultLook(model), ...lookIn };
+  const group = new THREE.Group();
+  const body = new THREE.Group(); // the body sits on the wheels and is lowered by the garage
+  group.add(body);
+  group.name = model.id;
+
+  const fin = FINISH[look.finish] || FINISH.gloss;
+  const paintColor = new THREE.Color(look.paint);
+  const mats = {
+    paint: new THREE.MeshStandardMaterial({ color: paintColor.clone(), roughness: fin.roughness, metalness: fin.metalness, envMap: env, envMapIntensity: 0.9 }),
+    glass: new THREE.MeshStandardMaterial({ color: new THREE.Color(0x1b2633).multiplyScalar(1 - look.tint * 0.28), roughness: 0.08, metalness: 0.2, envMap: env, envMapIntensity: 1.3 }),
+    trim: new THREE.MeshLambertMaterial({ color: 0x16181b }),
+    seam: new THREE.MeshLambertMaterial({ color: 0x3a3e44 }),
+    chrome: new THREE.MeshStandardMaterial({ color: 0xd2d6db, roughness: 0.22, metalness: 0.9, envMap: env }),
+    lightF: new THREE.MeshStandardMaterial({ color: 0xfff8ea, emissive: 0xfff2c4, emissiveIntensity: 0.4, roughness: 0.1, envMap: env }),
+    lightR: new THREE.MeshStandardMaterial({ color: 0xa8231b, emissive: 0xff2a18, emissiveIntensity: 0.35, roughness: 0.2 }),
+    rim: new THREE.MeshStandardMaterial({ color: look.rimColor, roughness: 0.28, metalness: 0.85, envMap: env }),
+    tyre: new THREE.MeshLambertMaterial({ color: 0x1c1d20 }),
+    stripe: new THREE.MeshStandardMaterial({ color: look.stripes ?? 0xffffff, roughness: fin.roughness, metalness: fin.metalness, envMap: env, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    scuff: new THREE.MeshLambertMaterial({ color: 0x3a3a3a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  };
+  const add = (geom, mat, x = 0, y = 0, z = 0, parent = body) => {
+    const m = new THREE.Mesh(geom, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  const { bodyGeom, glassGeom, lines, hw, uB } = shellGeometries(sh);
+  add(bodyGeom, [mats.paint, mats.glass, mats.trim]);
+  add(glassGeom, [mats.paint, mats.glass, mats.trim]);
+
+  const L2 = sh.L / 2;
+  const front = -L2;
+  // Bumpers, front and rear, in black plastic; a sports car's front lip in its paint.
+  const bw = sh.W * (sh.style === 'van' ? 0.95 : 0.86);
+  add(rounded(bw * taper(0.98, sh), 0.2, 0.26, 0.07, 3), sh.style === 'sports' ? mats.paint : mats.trim, 0, sh.sill + 0.1, front + 0.1);
+  add(rounded(bw * taper(0.02, sh), 0.2, 0.24, 0.07, 3), mats.trim, 0, sh.sill + 0.11, L2 - 0.09);
+  // The grille (none on an electric car or a mid-engined one), the lights.
+  const noseMid = (lineAt(lines.top, 0.99) + sh.sill) / 2;
+  if (model.cls !== 'electric' && model.cls !== 'super') add(rounded(sh.W * 0.42, (sh.nose - sh.sill) * 0.3, 0.1, 0.03), mats.trim, 0, noseMid + 0.04, front + 0.06);
+  const hf = hw(0.985);
+  const lampY = sh.nose - (sh.style === 'van' ? 0.16 : sh.style === 'sports' ? 0.07 : 0.11);
+  const lampW = sh.style === 'sports' ? 0.3 : sh.style === 'van' ? 0.26 : 0.32;
+  const lampH = sh.style === 'sports' ? 0.08 : model.cls === 'classic' ? 0.16 : 0.12;
+  for (const s of [-1, 1]) add(rounded(lampW, lampH, 0.12, 0.035), mats.lightF, s * hf * 0.6, lampY, front + 0.025);
+  const hr = hw(0.015);
+  const tall = sh.style === 'wagon' || sh.style === 'van' || sh.style === 'suv';
+  for (const s of [-1, 1]) {
+    if (tall) add(rounded(0.11, 0.36, 0.08, 0.03), mats.lightR, s * hr * 0.86, sh.tail + 0.02, L2 - 0.01);
+    else add(rounded(0.34, 0.11, 0.08, 0.03), mats.lightR, s * hr * 0.6, sh.tail - 0.1, L2 - 0.01);
+  }
+  if (model.cls === 'electric' || model.cls === 'sports' || model.cls === 'super') add(rounded(hr * 1.5, 0.05, 0.06, 0.02), mats.lightR, 0, sh.tail - 0.1, L2 - 0.02);
+  // Mirrors at the windscreen's foot; door lines; an exhaust; roof rails on the estates and the SUV.
+  const um = sh.wb0 - 0.035;
+  for (const s of [-1, 1]) add(rounded(0.18, 0.11, 0.13, 0.035), mats.paint, s * (hw(um) + 0.09), lineAt(lines.top, um) + 0.09, zOf(um, sh.L));
+  for (const u of [uB, sh.wb0 - 0.02]) {
+    const yTop = lineAt(lines.top, u) - 0.03;
+    const yBot = sh.sill + 0.1;
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.008, yTop - yBot, 0.012), mats.seam, s * (hw(u) * 0.97 + 0.004), (yTop + yBot) / 2, zOf(u, sh.L));
+  }
+  if (model.cls !== 'electric') add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8).rotateX(Math.PI / 2), mats.chrome, hr * 0.55, sh.sill + 0.08, L2 + 0.0);
+  if (sh.style === 'wagon' || sh.style === 'suv') {
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.05, (sh.rf - sh.rr) * sh.L * 0.95), mats.trim, s * hw(0.4) * 0.72, sh.H + 0.03, zOf((sh.rr + sh.rf) / 2, sh.L));
+  }
+  // The number plates.
+  const tex = plateTexture(look.plate);
+  const plateMat = new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf2f2ee });
+  const plateGeom = new THREE.PlaneGeometry(0.52, 0.115);
+  add(plateGeom, plateMat, 0, sh.sill + 0.25, front - 0.035).rotation.y = Math.PI;
+  add(plateGeom, plateMat, 0, sh.sill + 0.36, L2 + 0.025);
+
+  // The parts the garage fits: a spoiler, a roof box, stripes.
+  const roofMount = tall || sh.style === 'hatch';
+  const mountU = roofMount ? sh.rr : 0.035;
+  const mountY = roofMount ? sh.H : lineAt(lines.top, 0.035);
+  const mz = zOf(mountU, sh.L) + (roofMount ? 0.05 : 0);
+  if (look.spoiler === 'lip') add(rounded(sh.W * 0.7, 0.05, 0.22, 0.02), mats.paint, 0, mountY + 0.02, mz);
+  if (look.spoiler === 'wing' || look.spoiler === 'gt') {
+    const big = look.spoiler === 'gt';
+    const h = big ? 0.36 : 0.22;
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, h, 0.1), mats.trim, s * sh.W * 0.28, mountY + h / 2, mz);
+    add(rounded(sh.W * (big ? 0.96 : 0.82), 0.045, big ? 0.42 : 0.3, 0.02), big ? mats.trim : mats.paint, 0, mountY + h, mz + 0.03);
+    if (big) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.18, 0.44), mats.trim, s * sh.W * 0.48, mountY + h + 0.02, mz + 0.03);
+  }
+  if (look.roofbox) add(rounded(sh.W * 0.5, 0.32, (sh.rf - sh.rr) * sh.L * 0.85, 0.12, 3), mats.trim, 0, sh.H + 0.24, zOf((sh.rr + sh.rf) / 2, sh.L));
+  if (look.stripes !== null && look.stripes !== undefined) {
+    const strip = (us, yAt, x0, x1) => {
+      const pos = [];
+      for (let i = 0; i < us.length - 1; i++) {
+        const za = zOf(us[i], sh.L);
+        const zb = zOf(us[i + 1], sh.L);
+        const ya = yAt(us[i]) + 0.012;
+        const yb = yAt(us[i + 1]) + 0.012;
+        pos.push(x0, ya, za, x1, ya, za, x1, yb, zb, x0, ya, za, x1, yb, zb, x0, yb, zb);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.computeVertexNormals();
+      return g;
+    };
+    const span = (a, b, n = 10) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
+    for (const [x0, x1] of [[0.08, 0.22], [-0.22, -0.08]]) {
+      add(strip(span(sh.wb0 + 0.01, 0.985), (u) => lineAt(lines.top, u), x0, x1), mats.stripe).material.side = THREE.DoubleSide;
+      add(strip(span(sh.rr + 0.01, sh.rf - 0.01, 4), () => sh.H, x0, x1), mats.stripe).material.side = THREE.DoubleSide;
+      if (sh.rg > 0.04) add(strip(span(0.02, sh.rg - 0.01, 4), (u) => lineAt(lines.top, u), x0, x1), mats.stripe).material.side = THREE.DoubleSide;
+    }
+  }
+  // Scuffs on the sides, shown as the car wears (`setCondition`).
+  const scuffs = [];
+  for (let k = 0; k < 8; k++) {
+    const s = k % 2 ? 1 : -1;
+    const u = 0.12 + ((k * 0.37) % 0.76);
+    const y = sh.sill + 0.12 + ((k * 0.13) % 0.3);
+    const m = add(new THREE.PlaneGeometry(0.28, 0.1 + (k % 3) * 0.04), mats.scuff, s * (hw(u) * 0.955 + 0.006), y, zOf(u, sh.L));
+    m.rotation.y = s > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.rotation.z = (k - 4) * 0.12;
+    m.visible = false;
+    m.castShadow = false;
+    scuffs.push(m);
+  }
+
+  // The wheels, on pivots so the front ones steer; their own group, not lowered with the body.
+  const { zf, zr, track } = wheelPlaces(sh);
+  const tw = Math.max(0.18, Math.min(0.3, sh.W * 0.12));
+  const pivots = [];
+  const wheels = [];
+  for (const [s, z] of [[-1, zf], [1, zf], [-1, zr], [1, zr]]) {
+    const pivot = new THREE.Group();
+    pivot.position.set(s * (track + 0.02 - tw / 2 + 0.04), sh.wr, z);
+    const wheel = makeWheel({ r: sh.wr, w: tw, design: look.rim, materials: mats, left: s < 0 });
+    pivot.add(wheel);
+    group.add(pivot);
+    pivots.push(pivot);
+    wheels.push(wheel);
+  }
+  body.position.y = -look.lower * 0.03;
+
+  let spin = 0;
+  const api = {
+    group,
+    model,
+    look,
+    materials: mats,
+    /** The night's light: the lamps brighter, the reflections dimmer. */
+    setNight(night) {
+      mats.lightF.emissiveIntensity = 0.4 + night * 3;
+      mats.lightR.emissiveIntensity = 0.35 + night * 1.8;
+      for (const k of ['paint', 'glass', 'chrome', 'rim']) mats[k].envMapIntensity = (k === 'glass' ? 1.3 : 0.9) * (1 - night * 0.75);
+    },
+    /** Dirt (0..1) dulls and browns the paint. */
+    setDirt(d) {
+      mats.paint.color.copy(paintColor).lerp(DIRT, d * 0.45);
+      mats.paint.roughness = fin.roughness + d * (0.85 - fin.roughness) * 0.8;
+      mats.glass.roughness = 0.08 + d * 0.4;
+    },
+    /** The condition (1 new .. 0 battered) shows as scuffs on the sides. */
+    setCondition(c) {
+      const shown = Math.round((1 - c) * 9);
+      scuffs.forEach((m, i) => (m.visible = i < shown));
+    },
+    /** Spins the wheels and steers the front ones. */
+    roll(speed, steer, dt) {
+      pivots[0].rotation.y = -steer * 0.45;
+      pivots[1].rotation.y = -steer * 0.45;
+      spin -= (speed * dt) / sh.wr;
+      for (const w of wheels) w.rotation.x = spin;
+    },
+    dispose() {
+      group.traverse((o) => {
+        if (o.isMesh && o.geometry && !isShared(o.geometry)) o.geometry.dispose();
+      });
+      for (const m of Object.values(mats)) m.dispose();
+      plateMat.dispose();
+    },
+  };
+  return api;
+}

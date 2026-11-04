@@ -6,7 +6,8 @@ import { createScene } from './view/scene.js';
 import { buildTownGroup, disposeGroup, updateTiles, setTownNight } from './view/town/index.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
-import { createCarMesh } from './view/carMesh.js';
+import { createPlayerCar } from './view/playerCar.js';
+import { CAR_BY_ID, physicsOf, defaultLook } from './data/cars.js';
 import { createChase } from './view/chase.js';
 import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -40,8 +41,18 @@ const hud = createHud(document.getElementById('hud'), { onMenu: openMenu });
 const menu = createMenu(document.getElementById('menu'), { onPick: startTown, onLog: () => logPanel.show() });
 const logPanel = createLogPanel(document.body, { report });
 const chase = createChase(view.camera);
-const carMesh = createCarMesh();
+const carMesh = createPlayerCar(view.envMap);
 view.scene.add(carMesh.group);
+// The car being driven: its catalog entry, its look, and the simulation's numbers for it with its upgrades.
+const driving = { entry: CAR_BY_ID.up, look: defaultLook(CAR_BY_ID.up), perf: {}, P: null };
+function setDriving(entry, look = defaultLook(entry), perf = {}) {
+  driving.entry = entry;
+  driving.look = look;
+  driving.perf = perf;
+  driving.P = physicsOf(entry, perf, CAR);
+  carMesh.setCar(entry, look);
+}
+setDriving(CAR_BY_ID.up);
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
@@ -138,7 +149,7 @@ function stepDown() {
 }
 
 function step(input) {
-  state.car = stepCar(state.car, input, DT, state.world);
+  state.car = stepCar(state.car, input, DT, state.world, driving.P);
 }
 
 /** The time of day: one game hour every two real minutes; the sky, the light, the windows and lamps, the headlights. */
@@ -232,6 +243,8 @@ window.dev = {
     return level;
   },
   load: startTown,
+  /** Drives another car of the line-up (an id), with a look. */
+  drive: (id, look) => setDriving(CAR_BY_ID[id], { ...defaultLook(CAR_BY_ID[id]), ...(look || {}) }),
   /** Reads or sets the hour of the day (0..24). */
   hour: (h) => {
     if (h !== undefined) {
@@ -265,4 +278,5 @@ window.dev = {
   },
 };
 
-boot();
+if (q.get('page') === 'cars') import('./pages/carsPage.js').then((m) => m.startCarsPage(view));
+else boot();

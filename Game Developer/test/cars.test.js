@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { CARS, CAR_BY_ID, physicsOf, defaultLook, RIMS, SPOILERS } from '../src/data/cars.js';
+import { CAR, newCar, stepCar } from '../src/sim/car.js';
+import { shellGeometries } from '../src/view/car/build.js';
+import { lowCarGeometry } from '../src/view/car/low.js';
+import { parkedModel, PARKED_MODELS } from '../src/sim/parked.js';
+
+// Step 4 of the plan: the line-up, how each car drives, and that every car can be built.
+describe('the line-up', () => {
+  it('has ten cars with their own ids, and the white Up is free at level 1', () => {
+    expect(CARS).toHaveLength(10);
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(10);
+    expect(CAR_BY_ID.up).toMatchObject({ price: 0, level: 1, paint: 0xf2f3f0 });
+  });
+
+  it('has shapes that hold together', () => {
+    for (const c of CARS) {
+      const s = c.shape;
+      expect(s.rg, c.id).toBeLessThan(s.rr);
+      expect(s.rr, c.id).toBeLessThan(s.rf);
+      expect(s.rf, c.id).toBeLessThan(s.wb0);
+      expect(s.wb0, c.id).toBeLessThan(1);
+      expect(s.sill, c.id).toBeLessThan(s.belt);
+      expect(s.belt, c.id).toBeLessThan(s.H);
+      expect(s.wb, c.id).toBeLessThan(s.L);
+      expect(s.wr * 2, c.id).toBeLessThan(s.belt);
+    }
+  });
+
+  it('drives each car differently: the sports cars faster, the van slower', () => {
+    const top = (id) => {
+      const P = physicsOf(CAR_BY_ID[id], {}, CAR);
+      let car = newCar();
+      for (let i = 0; i < 60 * 40; i++) car = stepCar(car, { gas: 1 }, 1 / 60, null, P);
+      return car.speed * 3.6;
+    };
+    const t = Object.fromEntries(['up', 'transporter', 'golf', 'p911', 'jesko'].map((id) => [id, top(id)]));
+    console.log(`  top speeds after 40 s of gas: ${Object.entries(t).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ')} km/h`);
+    expect(t.up).toBeCloseTo(115, -1);
+    expect(t.transporter).toBeLessThan(t.golf);
+    expect(t.golf).toBeLessThan(t.p911);
+    expect(t.p911).toBeLessThan(t.jesko);
+  });
+
+  it('makes a car better with upgrades, step by step', () => {
+    const base = physicsOf(CAR_BY_ID.up, {}, CAR);
+    const tuned = physicsOf(CAR_BY_ID.up, { engine: 3, tyres: 2, brakes: 1 }, CAR);
+    expect(tuned.maxSpeed).toBeGreaterThan(base.maxSpeed);
+    expect(tuned.accel).toBeGreaterThan(base.accel);
+    expect(tuned.grip).toBeGreaterThan(base.grip);
+    expect(tuned.brake).toBeGreaterThan(base.brake);
+  });
+
+  it('has a look for every car, with parts the shop sells', () => {
+    for (const c of CARS) {
+      const l = defaultLook(c);
+      expect(RIMS).toContain(l.rim);
+      expect(SPOILERS).toContain(l.spoiler);
+      expect(l.plate).toMatch(/^[A-Z]{3} \d{3}$/);
+    }
+  });
+});
+
+describe('the car builder', () => {
+  it('builds every car, the shell whole and finite', () => {
+    for (const c of CARS) {
+      const { bodyGeom, glassGeom } = shellGeometries(c.shape);
+      for (const g of [bodyGeom, glassGeom]) {
+        const p = g.attributes.position.array;
+        expect(p.length, c.id).toBeGreaterThan(300);
+        for (let i = 0; i < p.length; i++) expect(Number.isFinite(p[i]), `${c.id} position ${i}`).toBe(true);
+        expect(g.groups.length, c.id).toBeGreaterThan(1); // paint and glass at least
+      }
+      // The car stands on its wheels: nothing far below the ground, the roof at its height.
+      bodyGeom.computeBoundingBox();
+      glassGeom.computeBoundingBox();
+      expect(bodyGeom.boundingBox.min.y, c.id).toBeGreaterThan(0.1);
+      expect(glassGeom.boundingBox.max.y, c.id).toBeCloseTo(c.shape.H, 1);
+      expect(bodyGeom.boundingBox.max.z - bodyGeom.boundingBox.min.z, c.id).toBeCloseTo(c.shape.L, 1);
+    }
+  });
+
+  it('builds the light models for the many cars, under 400 triangles each', () => {
+    const counts = CARS.map((c) => [c.id, lowCarGeometry(c).attributes.position.count / 3]);
+    console.log(`  low models: ${counts.map(([k, n]) => `${k} ${n}`).join(', ')} triangles`);
+    for (const [id, n] of counts) {
+      expect(n, id).toBeGreaterThan(100);
+      expect(n, id).toBeLessThan(400);
+    }
+  });
+
+  it('parks the everyday cars far more often than the rare ones', () => {
+    const tally = {};
+    for (let i = 0; i < 2000; i++) {
+      const m = parkedModel(`k${i}`);
+      tally[m] = (tally[m] || 0) + 1;
+    }
+    for (const [id] of PARKED_MODELS) expect(tally[id], id).toBeGreaterThan(0);
+    expect(tally.up).toBeGreaterThan(tally.transporter);
+  });
+});

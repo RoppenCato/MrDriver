@@ -7,15 +7,15 @@ import { QUALITY } from '../src/view/quality.js';
 
 // Step 2 of the plan: the budgets. Each town is built here in Node at each quality level, as the phone would, and
 // the numbers printed; a change that makes a town much heavier fails. The budgets are mine (2026-11-04), set with
-// room over what the towns weigh today (step 3: Norrköping 1.28M triangles at Hög, 0.97M at Låg; about a quarter of
-// them in view), and tightened as the look grows.
+// room over what the towns weigh today (step 4: Norrköping about 1.45M triangles at Hög with the parked cars of the
+// line-up; about a quarter of them in view), and tightened as the look grows.
 const DIR = join(import.meta.dirname, '..', 'public', 'towns');
 const BUDGET = {
   // the most triangles in any one tile, and the most meshes in any one tile
   tileTriangles: 70000,
   tileMeshes: 40,
   // the whole town's triangles at each level
-  town: { high: 1500000, medium: 1400000, low: 1200000 },
+  town: { high: 1700000, medium: 1600000, low: 1400000 },
   // a town file on disk, and the page's script
   fileKB: 1500,
   scriptKB: 900,
