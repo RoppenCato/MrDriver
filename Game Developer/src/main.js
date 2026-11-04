@@ -154,6 +154,15 @@ window.dev = {
     view.render();
     return { ...state.car };
   },
+  /** Puts the car down at rest at (x, z) facing `heading`, for a test or a picture. */
+  place(x, z, heading = 0) {
+    if (!state.car) throw new Error('no town loaded');
+    state.car = { ...state.car, x, z, heading, speed: 0, steer: 0 };
+    chase.reset(state.car, view.portrait());
+    update(0);
+    view.render();
+    return { ...state.car };
+  },
 };
 
 boot();

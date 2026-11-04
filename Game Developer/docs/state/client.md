@@ -35,8 +35,9 @@ steps n times and draws once; for the pane, lesson 41).
 
 ## `window.dev`
 
-`car()`, `town()`, `stats()` (buildings, roads, areas, trees, triangles, buildMs, grid cells), `frames()`, `errors`,
-`load(id)`, `menu()`, `pressed()`, `step(n, { steer, gas, brake })`, `flags`, `CAR`.
+`car()`, `town()`, `stats()` (buildings, roads, areas, trees, lamps, triangles, buildMs, grid cells), `frames()`,
+`errors`, `load(id)`, `menu()`, `pressed()`, `step(n, { steer, gas, brake })`, `place(x, z, heading)` (the car put
+down at rest, for a test or a picture), `flags`, `CAR`.
 
 ## The view (`src\view\`)
 

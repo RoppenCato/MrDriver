@@ -1,37 +1,43 @@
-# The art in the game (`src\view\townMesh.js`, `src\view\carMesh.js`, `public\pwa-*.png`)
+# The art in the game (`src\view\`, `public\pwa-*.png`)
 
-Nothing from the Art Director yet; everything here is a stand-in, mine (2026-11-04), until wave 1 lands
-(`..\art-demands.md`).
+Nothing from the Art Director yet; everything here is a stand-in, mine (2026-11-04, a first graphics pass the same
+evening at Robin's "can you make some nicer graphics"), until wave 1 lands (`..\art-demands.md`).
 
-## How the town is drawn
+## How the town is drawn (`townMesh.js`)
 
 Low-poly: every face flat (the geometry is not indexed, so each triangle has its own normal), vertex colours, no
-textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loads:
+textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loads (Knivsta in about 25 ms):
 
 - **The ground**: a plane 1.6 km past the town's square, grass green, receives shadows.
 - **The areas**: parks, woods, pitches, farms, water, parking lots, plazas as flat polygons (Three's
   `ShapeUtils.triangulateShape`, with holes), each at its own height (water 0.02 m … lots 0.045 m) so none fights.
-- **The roads**: ribbons (`geom.ribbon`) of the road's width at 0.06 to 0.09 m by kind (paths lowest, main roads
-  highest), roads dark grey-blue, paths sand. Rails as 1.6 m ribbons, brown.
-- **The buildings**: a wall quad per edge of every ring, facing out (a hole's walls face in), and the roof as the
-  footprint at the height. Walls and roofs by the colour index (0..3 homes: cream, sand, peach, terracotta; 4..5
-  shops: pale blue, grey-blue; 6 work: grey-brown; 7 civic: light grey), each ±7% from its index so a street is not
-  one colour. The building mesh casts and receives shadows.
-- **The trees**: two instanced meshes (a trunk, a six-sided cone) scattered in woods (one per 140 m²) and parks
-  (one per 700 m²), up to 400 per area and 3 500 per town, from a seeded stream (`mulberry32(hash(town.id))`), four
-  greens, random size and turn. They cast shadows and do not stop the car.
+- **The roads**: ribbons (`geom.ribbon`) of the road's width at 0.06 to 0.105 m by kind (paths lowest, main roads
+  highest), dark asphalt; paths sand. Streets and main roads get a **pavement** 1.6 m wider on each side, light grey,
+  just under the road, and **lane dashes** (3 m every 9 m, pale yellow) when 6 m or wider. Rails as 1.6 m ribbons.
+- **The buildings**: a wall quad per edge of every ring, facing out (a hole's walls face in). A small convex building
+  (up to 6 corners, under 260 m², under 14 m, no hole) gets a **hipped roof** (every edge up to a peak 1.8 to 4 m over
+  the middle); the rest a flat roof at the height. Walls and roofs by the colour index: 0..3 homes (cream, pale
+  yellow, falu red, white; red tile roofs, a dark roof on the red house), 4..5 shops (pale blue, sand), 6 work (grey),
+  7 civic (light), each ±7% from its index so a street is not one colour. The mesh casts and receives shadows.
+- **The trees**: trunks plus pointed canopies (six-sided cones) in the woods (one per 140 m²) and round ones
+  (icosahedra) in the parks (one per 600 m²), up to 3 500 a town, instanced, from a seeded stream
+  (`mulberry32(hash(town.id))`), four greens, random size and turn. They cast shadows and do not stop the car.
+- **The lamp posts**: a 5 m pole and a glowing head every 35 m along streets and main roads, one side, instanced,
+  up to 2 500.
 
 The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is a set of hex colours for it.
 
-## The car
+## The car (`carMesh.js`)
 
 Boxes: a red body, a dark cabin, bumpers, headlights and tail lights that glow, four wheels (ten-sided cylinders)
 that roll with the speed and steer at the front. Forward is -Z; `rotation.y = -heading`.
 
-## The light
+## The light and the sky (`scene.js`)
 
-A hemisphere light (sky blue over grass green) and a warm sun from the north-west, high; one 2048 shadow map, 260 m
-wide, moved with the car. Fog the colour of the sky from 220 m. `?lite=1` turns the shadows off.
+A sky dome (a sphere round the camera, pale at the horizon and blue overhead, not fogged), fog the horizon's colour
+from 200 to 820 m, a hemisphere light (sky blue over grass green) and a warm sun from the north-west, fairly low, with
+one 2048 soft shadow map 260 m wide moved with the car. ACES filmic tone mapping at exposure 1.05. `?lite=1` turns
+the shadows and antialias off and the pixel ratio to 1.
 
 ## The icon
 

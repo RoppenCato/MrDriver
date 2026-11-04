@@ -1,35 +1,41 @@
-// A town file (docs/state/towns.md) into meshes: the ground, the parks and water, the roads, the rails, the
-// buildings as blocks pulled up from their footprints, and the trees. Everything of a kind is one mesh with vertex
-// colours, so a town of thousands of buildings is a handful of draw calls. The look is low-poly: flat faces, no
-// textures, a pastel palette (mine until the Art Director's direction replaces it).
+// A town file (docs/state/towns.md) into meshes: the ground, the parks and water, the roads with pavements and
+// lane lines, the rails, the buildings as blocks pulled up from their footprints (small houses get a hipped roof),
+// the trees and the lamp posts. Everything of a kind is one mesh with vertex colours, so a town of thousands of
+// buildings is a handful of draw calls. The look is low-poly: flat faces, no textures, a palette (mine, 2026-11-04,
+// until the Art Director's direction replaces it: PALETTE is the drop-in point).
 import * as THREE from 'three';
-import { ribbon, pointInRing, signedArea, bbox } from '../sim/geom.js';
+import { ribbon, pointInRing, signedArea, bbox, dedupe } from '../sim/geom.js';
 import { mulberry32, hash, unit } from '../sim/rand.js';
 
 const C = (hex) => new THREE.Color(hex);
 export const PALETTE = {
-  ground: C(0x9fc86a),
+  ground: C(0x9ecb6f),
   area: {
-    park: C(0x86bf5e),
-    wood: C(0x5fa052),
-    pitch: C(0x7fc46e),
-    water: C(0x5fb3e6),
-    parking: C(0x8b8f99),
-    plaza: C(0xd9cfb8),
-    farm: C(0xd6c27a),
+    park: C(0x8cc462),
+    wood: C(0x62a358),
+    pitch: C(0x86c66c),
+    water: C(0x62b4e8),
+    parking: C(0x9a9ea6),
+    plaza: C(0xdccfb6),
+    farm: C(0xd8c67e),
   },
-  road: C(0x4b505c),
-  path: C(0xcbbf9f),
+  road: C(0x474c57),
+  pavement: C(0xbcb8ae),
+  lane: C(0xf2e7b8),
+  path: C(0xcdbf9b),
   rail: C(0x7a6a5a),
-  // Walls and roofs by the building's colour index (tools/osm.mjs picks it from the building's kind).
-  walls: [0xf2e6d0, 0xf6d6b0, 0xe8b89a, 0xd98c73, 0xcfe0ee, 0xb7cfd9, 0xb9b5ad, 0xe0e0e0].map(C),
-  roofs: [0xc9705b, 0xc9705b, 0xb85f4d, 0xa8503f, 0x7f98ad, 0x6f8899, 0x857f78, 0x9a9a9a].map(C),
+  // Walls and roofs by the building's colour index (tools/osm.mjs picks it from the building's kind):
+  // 0..3 homes (cream, pale yellow, falu red, white), 4..5 shops (pale blue, sand), 6 work (grey), 7 civic (light).
+  walls: [0xf4ead4, 0xf3dc9c, 0x9e3a2d, 0xeef0ec, 0xcfe0ee, 0xe5d3b3, 0xb0aca5, 0xe6e6e2].map(C),
+  roofs: [0xa5473a, 0xa5473a, 0x4c4f55, 0x8c4a3f, 0x7f8ea0, 0x8a7f72, 0x6f6b66, 0x8f8f8f].map(C),
   trunk: C(0x7a5a3a),
   canopy: [0x4f9a48, 0x5fae52, 0x3f8a40, 0x6fb35c].map(C),
+  pole: C(0x4a4f58),
+  lamp: C(0xfff1c0),
 };
 // Heights above the ground, so flat things draw in a fixed order and never fight: water under grass under lots under
-// paths under streets under main roads.
-const Y = { water: 0.02, park: 0.03, wood: 0.03, pitch: 0.035, farm: 0.03, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.07, street: 0.08, major: 0.09 };
+// paths under pavements under streets under main roads, the lane lines on top.
+const Y = { water: 0.02, park: 0.03, wood: 0.03, pitch: 0.035, farm: 0.03, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.075, street: 0.09, major: 0.105 };
 const UP = [0, 1, 0];
 
 /** Collects triangles with a colour each into one flat-shaded geometry. */
@@ -56,6 +62,11 @@ class MeshBuilder {
     }
     this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     for (let i = 0; i < 3; i++) this.col.push(color.r, color.g, color.b);
+  }
+  /** A flat quad a, b, c, d (in order round it) facing up. */
+  quad(a, b, c, d, color) {
+    this.tri(a, b, c, UP, color);
+    this.tri(a, c, d, UP, color);
   }
   get count() {
     return this.pos.length / 9;
@@ -96,13 +107,40 @@ function addPolygon(mb, outer, holes, y, color) {
 function addRibbon(mb, line, width, y, color) {
   const { L, R, n } = ribbon(line, width);
   for (let i = 0; i < n - 1; i++) {
-    const a = [L[2 * i], y, L[2 * i + 1]];
-    const b = [R[2 * i], y, R[2 * i + 1]];
-    const c = [R[2 * i + 2], y, R[2 * i + 3]];
-    const d = [L[2 * i + 2], y, L[2 * i + 3]];
-    mb.tri(a, b, c, UP, color);
-    mb.tri(a, c, d, UP, color);
+    mb.quad([L[2 * i], y, L[2 * i + 1]], [R[2 * i], y, R[2 * i + 1]], [R[2 * i + 2], y, R[2 * i + 3]], [L[2 * i + 2], y, L[2 * i + 3]], color);
   }
+}
+
+/** Calls fn(x, z, dx, dz) every `spacing` metres along the line, starting `offset` metres in. */
+function walkLine(line, spacing, offset, fn) {
+  const p = dedupe(line);
+  let next = offset;
+  let travelled = 0;
+  for (let i = 2; i < p.length; i += 2) {
+    const ax = p[i - 2];
+    const az = p[i - 1];
+    const len = Math.hypot(p[i] - ax, p[i + 1] - az);
+    if (len < 1e-6) continue;
+    const dx = (p[i] - ax) / len;
+    const dz = (p[i + 1] - az) / len;
+    while (next <= travelled + len) {
+      const s = next - travelled;
+      fn(ax + dx * s, az + dz * s, dx, dz);
+      next += spacing;
+    }
+    travelled += len;
+  }
+}
+
+/** Short dashes down the middle of a road, 3 m long every 9 m. */
+function addLaneDashes(mb, line, y, color) {
+  walkLine(line, 9, 4.5, (x, z, dx, dz) => {
+    const hx = dx * 1.5;
+    const hz = dz * 1.5;
+    const nx = -dz * 0.09;
+    const nz = dx * 0.09;
+    mb.quad([x - hx + nx, y, z - hz + nz], [x - hx - nx, y, z - hz - nz], [x + hx - nx, y, z + hz - nz], [x + hx + nx, y, z + hz + nz], color);
+  });
 }
 
 function jitter(color, amount, key) {
@@ -110,7 +148,27 @@ function jitter(color, amount, key) {
   return new THREE.Color(color.r * f, color.g * f, color.b * f);
 }
 
-/** The walls and the roof of one building. */
+/** True when the ring turns the same way at every corner. */
+function isConvex(p) {
+  const n = p.length / 2;
+  let sign = 0;
+  for (let i = 0; i < n; i++) {
+    const ax = p[2 * i];
+    const az = p[2 * i + 1];
+    const bx = p[(2 * i + 2) % (2 * n)];
+    const bz = p[(2 * i + 3) % (2 * n)];
+    const cx = p[(2 * i + 4) % (2 * n)];
+    const cz = p[(2 * i + 5) % (2 * n)];
+    const cross = (bx - ax) * (cz - bz) - (bz - az) * (cx - bx);
+    if (Math.abs(cross) < 1e-6) continue;
+    const s = cross > 0 ? 1 : -1;
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return true;
+}
+
+/** The walls and the roof of one building: a hipped roof on a small convex one, a flat roof on the rest. */
 function addBuilding(mb, b, index) {
   const wall = jitter(PALETTE.walls[b.c] || PALETTE.walls[0], 0.07, `w${index}`);
   const roof = jitter(PALETTE.roofs[b.c] || PALETTE.roofs[0], 0.07, `r${index}`);
@@ -132,41 +190,48 @@ function addBuilding(mb, b, index) {
       mb.tri([ax, 0, az], [bx, h, bz], [ax, h, az], want, wall);
     }
   }
-  addPolygon(mb, b.p, b.i, h, roof);
+  const n = b.p.length / 2;
+  const area = Math.abs(signedArea(b.p));
+  if (!b.i && n <= 6 && area < 260 && h < 14 && isConvex(b.p)) {
+    // A hipped roof: every edge up to one peak over the middle.
+    let cx = 0;
+    let cz = 0;
+    for (let i = 0; i < n; i++) {
+      cx += b.p[2 * i];
+      cz += b.p[2 * i + 1];
+    }
+    cx /= n;
+    cz /= n;
+    const rise = Math.min(4, Math.max(1.8, 0.28 * Math.sqrt(area)));
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      mb.tri([b.p[2 * i], h, b.p[2 * i + 1]], [b.p[2 * j], h, b.p[2 * j + 1]], [cx, h + rise, cz], UP, roof);
+    }
+  } else {
+    addPolygon(mb, b.p, b.i, h, roof);
+  }
 }
 
-/** Trees scattered in the woods and parks, two instanced meshes (trunks, canopies), seeded by the town's id. */
-function addTrees(group, town, lite) {
-  const rand = mulberry32(hash(town.id));
-  const spots = [];
-  for (const a of town.areas) {
-    if (a.k !== 'wood' && a.k !== 'park') continue;
-    const box = bbox(a.p);
-    const area = Math.abs(signedArea(a.p));
-    const want = Math.min(400, Math.round(area * (a.k === 'wood' ? 1 / 140 : 1 / 700)));
-    let placed = 0;
-    let tries = want * 8;
-    while (placed < want && tries-- > 0) {
-      const x = box.minX + rand() * (box.maxX - box.minX);
-      const z = box.minZ + rand() * (box.maxZ - box.minZ);
-      if (!pointInRing(x, z, a.p)) continue;
-      let inHole = false;
-      for (const h of a.i || []) if (pointInRing(x, z, h)) inHole = true;
-      if (inHole) continue;
-      spots.push([x, z, 0.75 + rand() * 0.6, rand() * 6.283]);
-      placed++;
-    }
-    if (spots.length > 3500) break;
+/** Points inside a polygon (not in its holes), from a seeded stream: for trees. */
+function scatter(a, want, rand, out) {
+  const box = bbox(a.p);
+  let placed = 0;
+  let tries = want * 8;
+  while (placed < want && tries-- > 0) {
+    const x = box.minX + rand() * (box.maxX - box.minX);
+    const z = box.minZ + rand() * (box.maxZ - box.minZ);
+    if (!pointInRing(x, z, a.p)) continue;
+    let inHole = false;
+    for (const h of a.i || []) if (pointInRing(x, z, h)) inHole = true;
+    if (inHole) continue;
+    out.push([x, z, 0.75 + rand() * 0.6, rand() * 6.283]);
+    placed++;
   }
-  if (!spots.length) return 0;
-  const trunkG = new THREE.CylinderGeometry(0.16, 0.24, 1.4, 5).toNonIndexed();
-  trunkG.translate(0, 0.7, 0);
-  trunkG.computeVertexNormals();
-  const canopyG = new THREE.ConeGeometry(1.7, 4.2, 6).toNonIndexed();
-  canopyG.translate(0, 3.3, 0);
-  canopyG.computeVertexNormals();
-  const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: PALETTE.trunk }), spots.length);
-  const canopies = new THREE.InstancedMesh(canopyG, new THREE.MeshLambertMaterial({ color: 0xffffff }), spots.length);
+}
+
+/** An instanced mesh of `geom` at the spots [x, z, scale, turn], one colour per spot from `colors`. */
+function instances(geom, material, spots, colors, shadow) {
+  const mesh = new THREE.InstancedMesh(geom, material, spots.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
@@ -177,19 +242,69 @@ function addTrees(group, town, lite) {
     q.setFromAxisAngle(axisY, rot);
     s.set(sc, sc, sc);
     m.compose(p, q, s);
-    trunks.setMatrixAt(i, m);
-    canopies.setMatrixAt(i, m);
-    canopies.setColorAt(i, PALETTE.canopy[i % PALETTE.canopy.length]);
+    mesh.setMatrixAt(i, m);
+    if (colors) mesh.setColorAt(i, colors[i % colors.length]);
   });
-  canopies.castShadow = !lite;
-  group.add(trunks, canopies);
+  mesh.castShadow = shadow;
+  return mesh;
+}
+
+/** Trees in the woods (pointed) and the parks (round), seeded by the town's id. */
+function addTrees(group, town, lite) {
+  const rand = mulberry32(hash(town.id));
+  const pointed = [];
+  const round = [];
+  for (const a of town.areas) {
+    if (a.k === 'wood') scatter(a, Math.min(400, Math.round(Math.abs(signedArea(a.p)) / 140)), rand, pointed);
+    else if (a.k === 'park') scatter(a, Math.min(120, Math.round(Math.abs(signedArea(a.p)) / 600)), rand, round);
+    if (pointed.length + round.length > 3500) break;
+  }
+  const all = pointed.concat(round);
+  if (!all.length) return 0;
+  const trunkG = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 5).toNonIndexed();
+  trunkG.translate(0, 0.8, 0);
+  trunkG.computeVertexNormals();
+  group.add(instances(trunkG, new THREE.MeshLambertMaterial({ color: PALETTE.trunk }), all, null, false));
+  if (pointed.length) {
+    const coneG = new THREE.ConeGeometry(1.7, 4.4, 6).toNonIndexed();
+    coneG.translate(0, 3.4, 0);
+    coneG.computeVertexNormals();
+    group.add(instances(coneG, new THREE.MeshLambertMaterial({ color: 0xffffff }), pointed, PALETTE.canopy, !lite));
+  }
+  if (round.length) {
+    const ballG = new THREE.IcosahedronGeometry(2.0, 0).toNonIndexed();
+    ballG.translate(0, 3.2, 0);
+    ballG.computeVertexNormals();
+    group.add(instances(ballG, new THREE.MeshLambertMaterial({ color: 0xffffff }), round, PALETTE.canopy, !lite));
+  }
+  return all.length;
+}
+
+/** Lamp posts along the streets, every 35 m on one side. */
+function addLamps(group, town) {
+  const spots = [];
+  for (const r of town.roads) {
+    if (r.k !== 'street' && r.k !== 'major') continue;
+    const off = r.w / 2 + 1.2;
+    walkLine(r.p, 35, 12, (x, z, dx, dz) => {
+      if (spots.length < 2500) spots.push([x - dz * off, z + dx * off, 1, 0]);
+    });
+  }
+  if (!spots.length) return 0;
+  const poleG = new THREE.CylinderGeometry(0.07, 0.1, 5, 5).toNonIndexed();
+  poleG.translate(0, 2.5, 0);
+  poleG.computeVertexNormals();
+  group.add(instances(poleG, new THREE.MeshLambertMaterial({ color: PALETTE.pole }), spots, null, false));
+  const headG = new THREE.BoxGeometry(0.55, 0.22, 0.32);
+  headG.translate(0, 5.05, 0);
+  group.add(instances(headG, new THREE.MeshLambertMaterial({ color: PALETTE.lamp, emissive: PALETTE.lamp, emissiveIntensity: 0.5 }), spots, null, false));
   return spots.length;
 }
 
 /** The whole town as a group; `stats` says what was built. */
 export function buildTownGroup(town, { lite = false } = {}) {
   const group = new THREE.Group();
-  const stats = { buildings: 0, roads: 0, areas: 0, trees: 0, triangles: 0 };
+  const stats = { buildings: 0, roads: 0, areas: 0, trees: 0, lamps: 0, triangles: 0 };
   const b = town.bounds;
 
   // The ground: a plane well past the edge of the data, so the horizon is grass under the fog.
@@ -212,9 +327,13 @@ export function buildTownGroup(town, { lite = false } = {}) {
     group.add(mesh);
   }
 
+  // The roads: a pavement under each street, the road on it, lane dashes on the wider ones.
   const roads = new MeshBuilder();
   for (const r of town.roads) {
-    addRibbon(roads, r.p, r.w, Y[r.k] ?? 0.07, r.k === 'path' ? PALETTE.path : PALETTE.road);
+    const y = Y[r.k] ?? 0.075;
+    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.012, PALETTE.pavement);
+    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road);
+    if ((r.k === 'street' || r.k === 'major') && r.w >= 6) addLaneDashes(roads, r.p, y + 0.006, PALETTE.lane);
     stats.roads++;
   }
   for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail);
@@ -237,6 +356,7 @@ export function buildTownGroup(town, { lite = false } = {}) {
   }
 
   stats.trees = addTrees(group, town, lite);
+  stats.lamps = addLamps(group, town);
   stats.triangles = areas.count + roads.count + buildings.count;
   group.userData.stats = stats;
   return group;
