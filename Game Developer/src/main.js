@@ -1,38 +1,48 @@
 // MrDriver: the page's boot. The map select screen, then a town: its world (src/sim) stepped at 60 Hz from the
 // controls, its meshes (src/view) drawn each frame. Query flags: ?town=<id> skips the menu, ?mute=1 keeps the sound
-// off (there is none yet), ?lite=1 turns shadows off, ?fps=1 shows the frame log, ?drive=1 stops the clock so a
-// test steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
+// off, ?lite=1 or ?q=low|medium|high sets the quality, ?fps=1 shows the frame log, ?drive=1 stops the clock so a test
+// steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
 import { createScene } from './view/scene.js';
-import { buildTownGroup, disposeGroup } from './view/townMesh.js';
+import { buildTownGroup, disposeGroup, updateTiles } from './view/town/index.js';
+import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createCarMesh } from './view/carMesh.js';
 import { createChase } from './view/chase.js';
 import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
+import { createLogPanel } from './ui/logPanel.js';
 import { loadIndex, loadTown } from './towns.js';
+import { loadSettings, saveSettings } from './game/settings.js';
 import { buildWorld } from './sim/world.js';
 import { newCar, stepCar, CAR } from './sim/car.js';
 
 const q = new URLSearchParams(location.search);
-const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town') };
+const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q') };
 const DT = 1 / 60;
 
 const errors = [];
-window.addEventListener('error', (e) => errors.push(String(e.message)));
-window.addEventListener('unhandledrejection', (e) => errors.push(String(e.reason)));
+window.addEventListener('error', (e) => errors.push(`${new Date().toISOString().slice(11, 19)} ${e.message}`));
+window.addEventListener('unhandledrejection', (e) => errors.push(`${new Date().toISOString().slice(11, 19)} ${e.reason}`));
+
+const settings = loadSettings();
+// The level: a flag wins, then the setting, then what auto mode found last time, then high.
+const forced = flags.lite ? 'low' : QUALITY[flags.q] ? flags.q : settings.quality !== 'auto' ? settings.quality : null;
+let level = forced || settings.detected || 'high';
+const auto = createAutoQuality();
 
 const gameEl = document.getElementById('game');
-const view = createScene(document.getElementById('view'), { lite: flags.lite });
+const view = createScene(document.getElementById('view'), { quality: QUALITY[level] });
 const controls = createControls(gameEl);
 const hud = createHud(document.getElementById('hud'), { onMenu: openMenu });
-const menu = createMenu(document.getElementById('menu'), { onPick: startTown });
+const menu = createMenu(document.getElementById('menu'), { onPick: startTown, onLog: () => logPanel.show() });
+const logPanel = createLogPanel(document.body, { report });
 const chase = createChase(view.camera);
 const carMesh = createCarMesh();
 view.scene.add(carMesh.group);
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, running: false, acc: 0, last: 0 };
+const state = { index: null, town: null, world: null, car: null, group: null, tiles: [], running: false, acc: 0, last: 0, shown: 0 };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
@@ -43,37 +53,45 @@ async function boot() {
     menu.setTowns(state.index.towns);
     if (flags.town) await startTown(flags.town);
   } catch (err) {
-    menu.say(`Could not load the towns: ${err.message}`);
+    menu.say(`Kunde inte ladda städerna: ${err.message}`);
     errors.push(String(err));
   }
   if (!flags.drive) requestAnimationFrame(frame);
 }
 
-async function startTown(id) {
-  const entry = state.index && state.index.towns.find((t) => t.id === id);
-  menu.say(`Loading ${entry ? entry.name : id}…`);
-  let town;
-  try {
-    town = await loadTown(id);
-  } catch (err) {
-    menu.say(`Could not load ${id}: ${err.message}`);
-    errors.push(String(err));
-    return;
-  }
+/** Builds (or rebuilds, after a quality change) the town's meshes. */
+function buildMeshes() {
   if (state.group) {
     view.scene.remove(state.group);
     disposeGroup(state.group);
   }
   const t0 = performance.now();
-  state.world = buildWorld(town);
-  // The meshes take the world's heights (the ground, and the bridges' decks) so the car and the road agree.
-  state.group = buildTownGroup(town, { lite: flags.lite, heightAt: state.world.groundAt });
+  const built = buildTownGroup(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt });
+  state.group = built.group;
+  state.tiles = built.tiles;
   view.scene.add(state.group);
-  state.car = newCar(town.spawn);
+  state.buildMs = Math.round(performance.now() - t0);
+}
+
+async function startTown(id) {
+  const entry = state.index && state.index.towns.find((t) => t.id === id);
+  menu.say(`Laddar ${entry ? entry.name : id}…`);
+  let town;
+  try {
+    town = await loadTown(id);
+  } catch (err) {
+    menu.say(`Kunde inte ladda ${id}: ${err.message}`);
+    errors.push(String(err));
+    return;
+  }
   state.town = town;
+  state.world = buildWorld(town);
+  buildMeshes();
+  state.car = newCar(town.spawn);
   chase.reset(state.car, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
+  state.shown = updateTiles(state.tiles, state.car.x, state.car.z, view.drawDistance());
   hud.setTown(town.name);
   menu.say('');
   menu.hide();
@@ -81,10 +99,10 @@ async function startTown(id) {
   controls.clear();
   controls.setVisible(true);
   hud.showNotch(0);
-  hud.hint('Tap GAS to go faster, BRAKE to slow down, hold BRAKE to stop. Touch the left or right side to steer.');
+  hud.hint('Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   state.running = true;
   state.acc = 0;
-  state.buildMs = Math.round(performance.now() - t0);
+  auto.reset();
   view.render();
 }
 
@@ -95,6 +113,18 @@ function openMenu() {
   menu.show();
 }
 
+/** Steps the quality down one level (auto mode), keeps it for next time, and rebuilds the props' density. */
+function stepDown() {
+  const next = lower(level);
+  if (next === level) return;
+  level = next;
+  view.setQuality(QUALITY[level]);
+  settings.detected = level;
+  saveSettings(settings);
+  if (state.town) buildMeshes();
+  errors.push(`kvalitet sänkt till ${QUALITY[level].name}`);
+}
+
 function step(input) {
   state.car = stepCar(state.car, input, DT, state.world);
 }
@@ -103,6 +133,7 @@ function update(dt) {
   carMesh.update(state.car, dt, heightAt);
   chase.update(state.car, dt, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
+  state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(state.car, state.world, frames(), controls.notch());
 }
 
@@ -114,6 +145,7 @@ function frame(now) {
   frameLog.times[frameLog.at] = dt * 1000;
   frameLog.at = (frameLog.at + 1) % frameLog.times.length;
   frameLog.n = Math.min(frameLog.n + 1, frameLog.times.length);
+  if (!forced && auto.frame(dt * 1000) === 'down') stepDown();
   const input = controls.read();
   state.acc += dt;
   let steps = 0;
@@ -140,6 +172,24 @@ function frames() {
   return { fps: Math.round(1000 / avg), avgMs: Math.round(avg * 10) / 10, worstMs: Math.round(worst * 10) / 10 };
 }
 
+/** The text of the log panel: what Robin can copy and send. */
+function report() {
+  const f = frames();
+  const info = view.renderer.info.render;
+  const s = state.group ? state.group.userData.stats : null;
+  const lines = [
+    `MrDriver ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+    `Skärm: ${innerWidth} × ${innerHeight}, pixeltäthet ${devicePixelRatio}`,
+    `Kvalitet: ${QUALITY[level].name}${forced ? ' (vald)' : ' (automatisk)'}`,
+    f ? `Bilder/s: ${f.fps} (medel ${f.avgMs} ms, sämsta ${f.worstMs} ms)` : 'Bilder/s: ingen körning än',
+    `Ritat: ${info.calls} anrop, ${info.triangles} trianglar`,
+    s ? `Stad: ${state.town.name}, ${s.tiles} rutor (${state.shown} synliga), ${s.meshes} delar, ${s.triangles} trianglar, byggd på ${state.buildMs} ms` : 'Stad: ingen laddad',
+    `Fel: ${errors.length ? '' : 'inga'}`,
+    ...errors.slice(-20).map((e) => `  ${e}`),
+  ];
+  return lines.join('\n');
+}
+
 // The page's handle for the browser pane and for a curious player: step the game, read the car, load a town.
 window.dev = {
   flags,
@@ -148,8 +198,17 @@ window.dev = {
   car: () => state.car,
   town: () => state.town,
   world: () => state.world,
-  stats: () => (state.group ? { ...state.group.userData.stats, buildMs: state.buildMs, ...state.world.counts } : null),
+  stats: () => (state.group ? { ...state.group.userData.stats, shown: state.shown, buildMs: state.buildMs, level, ...state.world.counts } : null),
   frames,
+  report,
+  quality: (l) => {
+    if (l && QUALITY[l]) {
+      level = l;
+      view.setQuality(QUALITY[l]);
+      if (state.town) buildMeshes();
+    }
+    return level;
+  },
   load: startTown,
   menu: openMenu,
   pressed: () => controls.pressed(),

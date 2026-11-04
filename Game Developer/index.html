@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="sv">
   <head>
     <meta charset="utf-8" />
     <!-- A phone's screen edge to edge, no pinch zoom. -->
@@ -267,6 +267,65 @@
         font-size: 13px;
         opacity: 0.75;
       }
+      .linkbtn {
+        margin-top: 18px;
+        border: 0;
+        background: rgba(255, 255, 255, 0.12);
+        color: #fff;
+        font: inherit;
+        font-size: 14px;
+        padding: 10px 16px;
+        border-radius: 12px;
+      }
+      #logPanel {
+        position: fixed;
+        inset: 0;
+        background: rgba(10, 14, 22, 0.75);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 20;
+      }
+      #logPanel[hidden] {
+        display: none;
+      }
+      #logPanel .sheet {
+        width: min(100%, 420px);
+        max-height: 90vh;
+        overflow: auto;
+        background: #1f2533;
+        border-radius: 16px;
+        padding: 16px;
+        box-sizing: border-box;
+      }
+      #logPanel h2 {
+        margin: 0 0 10px;
+        font-size: 18px;
+      }
+      #logPanel .body {
+        white-space: pre-wrap;
+        font-size: 12px;
+        line-height: 1.45;
+        margin: 0 0 12px;
+      }
+      #logPanel .row {
+        display: flex;
+        gap: 10px;
+      }
+      #logPanel button {
+        flex: 1;
+        border: 0;
+        border-radius: 12px;
+        padding: 12px;
+        font: inherit;
+        font-weight: 700;
+        background: #3b82f6;
+        color: #fff;
+      }
+      #logPanel button.close {
+        background: rgba(255, 255, 255, 0.14);
+      }
       #status {
         min-height: 1.4em;
         margin: 20px 0 0;
@@ -290,8 +349,8 @@
       <div id="touch">
         <div class="zone left">&#9664;</div>
         <div class="zone right">&#9654;</div>
-        <div class="zone brake"><span>BRAKE<small>tap: slower · hold: stop</small></span></div>
-        <div class="zone gas"><span>GAS<small>tap: faster</small></span></div>
+        <div class="zone brake"><span>BROMS<small>tryck: saktare · håll: stanna</small></span></div>
+        <div class="zone gas"><span>GAS<small>tryck: fortare</small></span></div>
       </div>
     </div>
     <div id="hud" hidden>
@@ -305,10 +364,11 @@
     </div>
     <div id="menu">
       <h1>MrDriver</h1>
-      <p class="sub">Drive around a real town.</p>
+      <p class="sub">Kör runt i en riktig stad.</p>
       <div id="towns"></div>
       <p id="status"></p>
-      <p class="credit">Map data &copy; OpenStreetMap contributors (ODbL) &middot; Heights: Terrain Tiles (AWS Open Data)</p>
+      <button id="logBtn" type="button" data-ui class="linkbtn">Logg och prestanda</button>
+      <p class="credit">Kartdata &copy; OpenStreetMap contributors (ODbL) &middot; Höjder: Terrain Tiles (AWS Open Data)</p>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

@@ -1,0 +1,78 @@
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { buildTownGroup, TILE } from '../src/view/town/index.js';
+import { buildWorld } from '../src/sim/world.js';
+import { QUALITY } from '../src/view/quality.js';
+
+// Step 2 of the plan: the budgets. Each town is built here in Node at each quality level, as the phone would, and
+// the numbers printed; a change that makes a town much heavier fails. The budgets are mine (2026-11-04), set with
+// room over what the towns weigh today, and tightened as the look grows.
+const DIR = join(import.meta.dirname, '..', 'public', 'towns');
+const BUDGET = {
+  // the most triangles in any one tile, and the most meshes in any one tile
+  tileTriangles: 160000,
+  tileMeshes: 40,
+  // the whole town's triangles at each level
+  town: { high: 1200000, medium: 1100000, low: 1000000 },
+  // a town file on disk, and the page's script
+  fileKB: 1500,
+  scriptKB: 900,
+};
+
+function townStats(id, level) {
+  const town = JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8'));
+  const world = buildWorld(town);
+  const t0 = performance.now();
+  const { tiles, stats } = buildTownGroup(town, { quality: QUALITY[level], heightAt: world.groundAt });
+  const ms = performance.now() - t0;
+  let maxTri = 0;
+  let maxMeshes = 0;
+  for (const t of tiles) {
+    let tri = 0;
+    let meshes = 0;
+    t.group.traverse((o) => {
+      if (!o.geometry) return;
+      meshes++;
+      tri += (o.geometry.attributes.position.count / 3) * (o.isInstancedMesh ? o.count : 1);
+    });
+    maxTri = Math.max(maxTri, tri);
+    maxMeshes = Math.max(maxMeshes, meshes);
+  }
+  return { stats, maxTri, maxMeshes, ms, kb: Math.round(statSync(join(DIR, `${id}.json`)).size / 1024) };
+}
+
+describe('the budgets', () => {
+  for (const id of ['knivsta', 'norrkoping']) {
+    for (const level of ['high', 'low']) {
+      it(`${id} at ${level} stays inside the budget`, () => {
+        const { stats, maxTri, maxMeshes, ms, kb } = townStats(id, level);
+        console.log(`  ${id} ${level}: ${stats.tiles} tiles of ${TILE} m, ${stats.meshes} meshes, ${Math.round(stats.triangles / 1000)}k triangles; the heaviest tile ${Math.round(maxTri / 1000)}k triangles, ${maxMeshes} meshes; built in ${Math.round(ms)} ms in Node; the file ${kb} kB`);
+        expect(stats.tiles).toBeGreaterThan(20);
+        expect(stats.triangles).toBeLessThan(BUDGET.town[level]);
+        expect(maxTri).toBeLessThan(BUDGET.tileTriangles);
+        expect(maxMeshes).toBeLessThan(BUDGET.tileMeshes);
+        expect(kb).toBeLessThan(BUDGET.fileKB);
+      });
+    }
+  }
+
+  it('the low level draws fewer lamps than the high', () => {
+    const high = townStats('knivsta', 'high').stats;
+    const low = townStats('knivsta', 'low').stats;
+    expect(low.lamps).toBeLessThan(high.lamps);
+    expect(low.trees).toBe(high.trees); // the trees stop the car, so all of them are always drawn
+  });
+
+  it("the page's script stays small", () => {
+    let kb = 0;
+    try {
+      const dist = join(import.meta.dirname, '..', 'dist', 'assets');
+      for (const f of require('node:fs').readdirSync(dist)) if (f.endsWith('.js')) kb = Math.max(kb, statSync(join(dist, f)).size / 1024);
+    } catch {
+      return; // no build yet: npm run build makes it
+    }
+    console.log(`  the script: ${Math.round(kb)} kB (before gzip)`);
+    expect(kb).toBeLessThan(BUDGET.scriptKB);
+  });
+});

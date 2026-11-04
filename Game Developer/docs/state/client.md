@@ -48,6 +48,25 @@ buildMs, grid cells), `frames()`, `errors`, `load(id)`, `menu()`, `pressed()` (t
 (read or set the notch), `step(n, input)` (with no input the controls' own: the notch and the steering fingers),
 `place(x, z, heading)` (the car put down at rest, for a test or a picture), `flags`, `CAR`.
 
+## Quality, the logs (step 2 of the plan)
+
+`src\view\quality.js`: three levels. **Hög**: shadows 2048, pixel ratio up to 2, antialias, draw distance 760 m, every
+prop. **Mellan**: shadows 1024, pixel ratio 1.5, 560 m, 70% of the visual props. **Låg**: no shadows, pixel ratio 1,
+no antialias, 400 m, 45%. The props the car collides with (trees, parked cars) are always all drawn. The level: a flag
+(`?q=`, `?lite=1`) wins, then the setting, then what auto mode found last time (`settings.detected`), then Hög. Auto
+mode (`createAutoQuality`) watches the median of 90 frames after a town loads and steps down one level when it is over
+24 ms, rebuilding the town's props at the new density, and remembers the level. `scene.setQuality` applies pixel
+ratio, shadows, shadow size, fog (from 30% of the distance to the distance), the camera's far plane and the sky's size
+live; antialias only at creation.
+
+The settings (`src\game\settings.js`): `localStorage` key `mrdriver.settings`, version 1 with a migration table;
+defaults when missing or broken: quality, detected, volumes, steering, sensitivity, fuel and wear.
+
+**Logg och prestanda** (`src\ui\logPanel.js`), from the start screen: the screen size, the quality and whether it was
+chosen or automatic, frames per second (average and worst of 240), what the GPU drew last frame (calls, triangles),
+the town's tiles (shown of all), meshes, triangles, build time, and the last 20 errors with their time; "Kopiera"
+copies the text.
+
 ## The view (`src\view\`)
 
 - `scene.js`: the renderer (pixel ratio capped at 2), the sky colour and fog from 220 to 760 m, a hemisphere light,

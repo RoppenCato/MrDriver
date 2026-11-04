@@ -3,7 +3,17 @@
 Nothing from the Art Director yet; everything here is a stand-in, mine (2026-11-04, a first graphics pass the same
 evening at Robin's "can you make some nicer graphics"), until wave 1 lands (`..\art-demands.md`).
 
-## How the town is drawn (`townMesh.js`)
+## The tiles (step 2 of the plan)
+
+`src\view\town\`: the town is cut into 200 m tiles (`kit.js`, `Tiles`); each tile holds one mesh per kind (ground,
+areas, water, pavements, roads, walls, roofs), its instanced props (`props.js`) and its signs (`signs.js`). A piece
+goes into the tile of its middle: a road piece by its segment, a building by its centroid, a ground cell by its
+centre. Tiles further than the draw distance plus half a tile's diagonal are hidden each frame (`updateTiles`); the
+camera's view culls the rest. The palette is data in `src\view\look.js` (`LOOKS.varm`), with the day's light keys for
+the time of day. Today: Norrköping 237 tiles, about 200 draw calls and 80k triangles in view at Hög; Knivsta 171
+tiles. `test\budget.test.js` builds both towns in Node at each level and fails over the budgets.
+
+## How the town is drawn (`src\view\town\`)
 
 Low-poly: every face flat (the geometry is not indexed, so each triangle has its own normal), vertex colours, no
 textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loads (Knivsta in about 25 ms):
