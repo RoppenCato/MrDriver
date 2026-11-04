@@ -140,3 +140,24 @@ export function lineLength(p) {
   for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
   return l;
 }
+
+/** Calls fn(x, z, dx, dz, s) every `spacing` metres along the line, starting `offset` metres in; s is the distance. */
+export function walkLine(line, spacing, offset, fn) {
+  const p = dedupe(line);
+  let next = offset;
+  let travelled = 0;
+  for (let i = 2; i < p.length; i += 2) {
+    const ax = p[i - 2];
+    const az = p[i - 1];
+    const len = Math.hypot(p[i] - ax, p[i + 1] - az);
+    if (len < 1e-6) continue;
+    const dx = (p[i] - ax) / len;
+    const dz = (p[i + 1] - az) / len;
+    while (next <= travelled + len) {
+      const s = next - travelled;
+      fn(ax + dx * s, az + dz * s, dx, dz, next);
+      next += spacing;
+    }
+    travelled += len;
+  }
+}

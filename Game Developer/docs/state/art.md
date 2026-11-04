@@ -21,19 +21,35 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   **pavement** 1.6 m wider on each side, light grey, 2 cm under the road, and **lane dashes** (3 m every 9 m, pale
   yellow) when 6 m or wider. A bridge is flat from end to end, 0.3 m over the ground at its ends. Rails as 1.6 m
   ribbons. The relief is drawn 1.5 times its real size (`sim\terrain.js`, Robin: "hills feel too mild").
-- **The buildings**: a wall quad per edge of every ring, facing out (a hole's walls face in), from 1.5 m under the
-  lowest corner's ground (so nothing floats on a slope) up to the building's height over it. A small convex
-  building (up to 6 corners, under 260 m², under 14 m, no hole) gets a **hipped roof** (every edge up to a peak 1.8
-  to 4 m over the middle); the rest a flat roof. Walls and roofs by the colour index: 0..3 homes (cream, pale
-  yellow, falu red, white; red tile roofs, a dark roof on the red house), 4..5 shops (pale blue, sand), 6 work (grey),
-  7 civic (light), each ±7% from its index so a street is not one colour. The mesh casts and receives shadows.
+- **The buildings** (the second pass, Robin, 2026-11-04: "very blocky and plain"): a wall per edge of every ring,
+  facing out (a hole's walls face in), from 1.5 m under the lowest corner's ground (so nothing floats on a slope) up
+  to the building's height over it, in two parts: a 1.2 m foot that darkens to 70% at the ground, then the wall.
+  Every wall wears the one **window texture** (a 128 px canvas: a dark window with a frame, a mullion and a glint on
+  white, repeated every 3 m along and up from the base, multiplied by the wall's colour), so a 6 m house shows two
+  rows of windows and an office block many. The roof by the footprint: a rectangle under 400 m² and 14 m gets a
+  **gable** (the ridge along the longer side, 0.35 of the shorter side high, the end walls rising to it, a brick
+  **chimney** a third along the ridge); another small convex footprint a **hip**; the rest a flat roof behind a
+  **parapet** 0.45 m high (its inner face drawn too, so the far edge is no hole). Walls and roofs by the colour
+  index: 0..3 homes (cream, pale yellow, falu red, white; red tile roofs, a dark roof on the red house), 4..5 shops
+  (pale blue, sand), 6 work (grey), 7 civic (light), each ±7% from its index so a street is not one colour. Walls
+  and roofs are two meshes (the walls carry the texture); both cast and receive shadows.
 - **The fences, hedges and walls** (the map's barriers): thin boxes along the line (a fence 0.25 m wide and 1.2 m
   high, grey; a hedge 0.8 m and 1.5 m, green; a wall 1.4 m, grey), in the buildings' mesh.
 - **The trees**: trunks plus pointed canopies (six-sided cones) in the woods and round ones (icosahedra) in the
-  parks, where `sim\trees.js` put them (the same places the car bumps into), up to 3 500 a town, instanced, four
-  greens, random size and turn. They cast shadows.
+  parks and **along the residential streets** (the left side, every 22 m, six times in ten), where `sim\trees.js`
+  put them (the same places the car bumps into), up to 4 000 a town, instanced, four greens, random size and turn.
+  They cast shadows.
 - **The lamp posts**: a 5 m pole and a glowing head every 35 m along streets and main roads, one side, instanced,
   up to 2 500.
+- **The parked cars**: one small hatchback shape (a body, a dark cabin, a black sill) instanced in eight colours at
+  the right edge of residential streets, every 14 m four times in ten, where `sim\parked.js` put them (the car bumps
+  into them), none within 20 m of the spawn, up to 1 500.
+- **The street's small things** (the map's points): **zebra crossings** (0.44 m stripes a metre apart across the
+  road, 2.4 m long, on the nearest road), **traffic lights** (a pole with a dark head and red, amber and green
+  lights, on the right side) and **bus stops** (a pole with a blue sign and a yellow band, on the pavement),
+  instanced.
+- **The ground's patchwork**: every cell of plain grass ±7% from the green, a painted cell ±4%, so the ground is
+  not one flat colour.
 - **The landmarks' signs** (Robin, 2026-11-04): one sprite per landmark (a canvas of 384 by 120 with the name in bold
   on a rounded board, always facing the camera), 12 by 3.75 m over its building on a short post, or 9 by 2.8 m on a
   4 m post of its own. The colours are the brand's when the name says the brand (ICA, Willys, Coop, Lidl, Hemköp,

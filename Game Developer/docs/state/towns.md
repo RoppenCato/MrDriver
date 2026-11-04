@@ -8,7 +8,8 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
 
 1. `tools\towns.config.mjs` lists the towns: `{ id, name, country, center: [lat, lon], radius }`. The town is the
    square of 2 × radius round the centre (700 m → 1.4 km square, about 2 km²). The centres are mine (about the
-   station or the main street).
+   station or the main street). Norrköping is 1 100 m (a 2.2 km square, about 5 km²: Robin, 2026-11-04, "There needs
+   to be more of the Norrköping map", so his brother's part of town, Östra Promenaden and Lindövägen, is in).
 2. `npm run town <id>` (`tools\fetch-town.mjs`) sends one Overpass query (`overpassQuery` in `tools\osm.mjs`) for
    the square: every `highway`, every `building` (ways and multipolygon relations), rails and trams, water, parks and
    grass and woods and pitches, parking lots. `out geom` gives the coordinates inline. The raw answer is cached in
@@ -35,6 +36,8 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
      (the station first, then supermarkets, petrol, pharmacies …) and capped at 90 a town.
    - **Barriers**: `barrier=fence|hedge|wall|retaining_wall|city_wall` ways as `{ k: fence|hedge|wall, p }`: drawn
      thin, and walls for the car.
+   - **Spots**: the map's points `highway=crossing|traffic_signals|bus_stop` as `{ k: crossing|signal|bus, x, z }`,
+     up to 600; the view lays them on the nearest road.
    - **The spawn**: the middle of the drivable street (not a service road) closest to the centre, heading along it.
 4. **The heights** (Robin, 2026-11-04: "height difference"): OpenStreetMap has none, so `tools\terrain.mjs` asks the
    Terrain Tiles dataset (AWS Open Data, Mapzen's terrarium PNG tiles at zoom 15, about 2.4 m a pixel from 25 to
@@ -56,6 +59,7 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
   buildings: [{ h, c, p, i?, n?, t? }],                    h metres, c colour 0..7, i holes, n/t a landmark's sign and kind
   areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
   barriers:  [{ k, p }],                                   k fence|hedge|wall, open lines
+  spots:     [{ k, x, z }],                                k crossing|signal|bus
   landmarks: [{ n, t, x, z, b }],                          the sign's text, the kind, where, b the building's index or -1
   terrain:   { x0, z0, step, cols, rows, h, min, max, source },   h base64 of Int16 decimetres, row by row from (x0, z0)
   stats: { roads, drivable, rails, buildings, areas, barriers, landmarks }, source, attribution, fetched }

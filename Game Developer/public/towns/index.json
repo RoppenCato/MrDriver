@@ -18,9 +18,10 @@
         "buildings": 888,
         "areas": 154,
         "barriers": 17,
+        "spots": 101,
         "landmarks": 31
       },
-      "kb": 293,
+      "kb": 297,
       "fetched": "2026-11-04"
     },
     {
@@ -29,20 +30,21 @@
       "country": "Sweden",
       "file": "towns/norrkoping.json",
       "center": [
-        58.5918,
-        16.185
+        58.5912,
+        16.192
       ],
-      "radius": 700,
+      "radius": 1100,
       "stats": {
-        "roads": 1084,
-        "drivable": 687,
-        "rails": 70,
-        "buildings": 715,
-        "areas": 195,
-        "barriers": 31,
+        "roads": 1990,
+        "drivable": 1200,
+        "rails": 167,
+        "buildings": 1225,
+        "areas": 401,
+        "barriers": 36,
+        "spots": 386,
         "landmarks": 90
       },
-      "kb": 404,
+      "kb": 761,
       "fetched": "2026-11-04"
     }
   ]

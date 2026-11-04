@@ -32,11 +32,23 @@ several towns ... Knivsta to start, then Norrköping."
 touch controls at a steady frame rate, with the real look and sound of it and no placeholder in sight; Robin smiles
 once.
 
-## Chapter 2: Something to do
+## Chapter 2: Missions and money
 
-Things to drive for: find a place, checkpoints with a clock, a best time per town. Planned when chapter 1 closes.
+(Robin, 2026-11-04, for his brother in Norrköping, who loves driving and cars): "doing different driving missions,
+earning money". Fares and deliveries between the real landmarks with a clock, money earned per mission, a wallet
+that is saved (version 1 with a migration ready), a best per town. Planned when chapter 1 closes.
 
-## Chapter 3 and on: headlines
+## Chapter 3: Cars
+
+(Robin, 2026-11-04): "buying cars/customizing cars". A garage: more cars to buy with the money, colours and wheels
+to choose; each car its own felt numbers.
+
+## Chapter 4: Houses
+
+(Robin, 2026-11-04): "Maybe buy houses at different places so you can start from your houses." Real houses of the
+town for sale; a bought house is a spawn to pick on the map select screen.
+
+## Chapter 5 and on: headlines
 
 - More towns, and the bigger ones cut into districts.
 - Day and night, weather, seasons.

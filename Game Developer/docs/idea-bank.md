@@ -38,10 +38,34 @@ publishing, his look references, the music, what may be done alone, the name). A
 16. The hills felt harder: an engine note that climbs with the slope, a speed drop on a steep street (Arthur, GD,
     2026-11-04; the sound comes with Gordon, SD's engine).
 
+Games on these maps, for Robin's brother in Norrköping (Robin asked 2026-11-04: "what are some possibilities of
+games we could do with maps like this? ... Doesnt have to be a driving game"; Arthur, GD's answers, none decided):
+
+17. **Norrköping taxi**: fares at real landmarks ("to ICA Nära, quick"), a clock, a best per day; the landmarks and
+    the streets are there (a week on the current game).
+18. **Where am I?**: the game drops him somewhere in Norrköping, he names the street or the landmark from the view,
+    the nearer the guess the more points; a GeoGuessr of his own town (days).
+19. **The tram**: Norrköping's trams on their real rails (in the data), stops and a timetable, a second vehicle
+    (a week: the rails as a track, the car's physics on them).
+20. **A gift route**: a drive past the places that matter to the two of them, with a line of Robin's words at each,
+    photos later; the game as a card (days, once the taxi's missions exist).
+21. **Ghost races**: the same route, Robin's best drive as a ghost car for his brother to beat; friends by link
+    (the server question first).
+22. **Over the town**: a small plane or a drone over the 3D town, rings to fly through; the heights and the
+    buildings are there (days).
+23. **Out in the real town**: the phone's own position puts him on the map as he walks Norrköping, things to find
+    at real spots, like Pokémon Go without the Pokémon; a different game (outside, GPS, cannot be tested from this
+    PC; weeks, and his brother must walk).
+24. **Defend the station**: waves come along the real streets, towers on the corners; the road graph is there
+    (a week; a very different game on the same data).
+
 ## Decided (moved to the brief; kept here as a record)
 
 - 2026-11-04: the towns, the data, the look, the controls, the area per town, the first two towns: Robin's first
   message, in the brief.
+- 2026-11-04: of the games on these maps (17 to 24), Robin chose the driving game for his brother: "different driving
+  missions, earning money and buying cars/customizing cars. Maybe buy houses at different places so you can start
+  from your houses." Chapters 2 to 4. The taxi (17) is the first mission kind; the others stay ideas.
 
 ## Turned down (so it is not raised twice)
 

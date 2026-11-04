@@ -1,14 +1,16 @@
 // A town file (docs/state/towns.md) into meshes: the ground with its heights, the parks and water painted on it,
-// the roads with pavements and lane lines draped over it, the rails, the buildings as blocks pulled up from their
-// footprints (small houses get a hipped roof), the fences and hedges, the trees, the lamp posts and the landmarks'
-// signs. Everything of a kind is one mesh with vertex colours, so a town of thousands of buildings is a handful of
-// draw calls. The look is low-poly: flat faces, no textures, a palette (mine, 2026-11-04, until the Art Director's
-// direction replaces it: PALETTE is the drop-in point).
+// the roads with pavements, lane lines and zebra crossings draped over it, the rails, the buildings as blocks
+// pulled up from their footprints with windows, gabled or hipped roofs on the houses and parapets on the rest,
+// the fences and hedges, the trees, the lamp posts, the traffic lights and bus stops, the parked cars, and the
+// landmarks' signs. Everything of a kind is one mesh (or one instanced mesh) with vertex colours, so a town of
+// thousands of buildings is a dozen draw calls. The look is low-poly: flat faces, one generated window texture, a
+// palette (mine, 2026-11-04, until the Art Director's direction replaces it: PALETTE is the drop-in point).
 import * as THREE from 'three';
-import { ribbon, pointInRing, signedArea, bbox, dedupe } from '../sim/geom.js';
+import { ribbon, pointInRing, signedArea, bbox, dedupe, walkLine, distPointSeg } from '../sim/geom.js';
 import { unit } from '../sim/rand.js';
 import { decodeTerrain, heightAt } from '../sim/terrain.js';
 import { scatterTrees } from '../sim/trees.js';
+import { scatterParked } from '../sim/parked.js';
 
 const C = (hex) => new THREE.Color(hex);
 export const PALETTE = {
@@ -25,27 +27,33 @@ export const PALETTE = {
   road: C(0x474c57),
   pavement: C(0xbcb8ae),
   lane: C(0xf2e7b8),
+  zebra: C(0xe9e6dc),
   path: C(0xcdbf9b),
   rail: C(0x7a6a5a),
   // Walls and roofs by the building's colour index (tools/osm.mjs picks it from the building's kind):
   // 0..3 homes (cream, pale yellow, falu red, white), 4..5 shops (pale blue, sand), 6 work (grey), 7 civic (light).
   walls: [0xf4ead4, 0xf3dc9c, 0x9e3a2d, 0xeef0ec, 0xcfe0ee, 0xe5d3b3, 0xb0aca5, 0xe6e6e2].map(C),
   roofs: [0xa5473a, 0xa5473a, 0x4c4f55, 0x8c4a3f, 0x7f8ea0, 0x8a7f72, 0x6f6b66, 0x8f8f8f].map(C),
+  chimney: C(0x8a4a3a),
   trunk: C(0x7a5a3a),
   canopy: [0x4f9a48, 0x5fae52, 0x3f8a40, 0x6fb35c].map(C),
   pole: C(0x4a4f58),
   lamp: C(0xfff1c0),
   post: C(0x3a3f48),
   barrier: { fence: C(0x9a9289), wall: C(0x8f8a84), hedge: C(0x4f8f3f) },
+  cars: [0xf2f3f0, 0x2b2f36, 0x8d9299, 0x1f4e9c, 0xb8322a, 0xd9d2b4, 0x3a6b3a, 0x6b4a8a].map(C),
+  carGlass: C(0x20262e),
+  signal: { head: C(0x2a2d31), red: C(0xff3b30), amber: C(0xffb300), green: C(0x33d17a) },
+  bus: { sign: C(0x1f5fbf), band: C(0xf6d64a) },
 };
 const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
 // Heights above the ground, so flat things draw in a fixed order and never fight: water under lots under paths
 // under pavements under streets under main roads, the lane lines on top. High enough (12 to 20 cm) that a road
-// laid over the ground's triangles never lets the ground through on a slope (Robin, 2026-11-04, round 2: "wrong
-// color at places").
+// laid over the ground's triangles never lets the ground through on a slope (Robin, 2026-11-04, round 2).
 const Y = { water: 0.15, parking: 0.08, plaza: 0.08, rail: 0.1, path: 0.12, service: 0.14, street: 0.17, major: 0.2 };
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted on the ground, in this order
 const UP = [0, 1, 0];
+const WINDOW_TILE = 3; // metres of wall per window, sideways and up
 
 // The landmarks' signs (Robin, 2026-11-04: "obvious landmarks like trainstation, Ica, Willys etc."): the brand's
 // colours when the name says the brand, else the kind's. Background, text.
@@ -105,14 +113,49 @@ function signTexture(text, bg, fg) {
   return tex;
 }
 
-/** Collects triangles with a colour each into one flat-shaded geometry. */
+/**
+ * The one window texture every wall wears: a tile of WINDOW_TILE metres with a dark window in it, white round it,
+ * multiplied by the wall's colour. Repeated along the wall and up it (Robin, 2026-11-04: "very blocky and plain").
+ */
+let windowTex = null;
+function windowTexture() {
+  if (windowTex) return windowTex;
+  const S = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = S;
+  canvas.height = S;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = '#d8dbde'; // the frame
+  ctx.fillRect(34, 24, 60, 72);
+  ctx.fillStyle = '#2a3644'; // the glass
+  ctx.fillRect(38, 28, 52, 64);
+  ctx.fillStyle = '#c3c8cd'; // a mullion and a transom
+  ctx.fillRect(62, 28, 4, 64);
+  ctx.fillRect(38, 56, 52, 3);
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; // a glint
+  ctx.fillRect(40, 30, 20, 24);
+  windowTex = new THREE.CanvasTexture(canvas);
+  windowTex.wrapS = THREE.RepeatWrapping;
+  windowTex.wrapT = THREE.RepeatWrapping;
+  windowTex.colorSpace = THREE.SRGBColorSpace;
+  windowTex.anisotropy = 8;
+  return windowTex;
+}
+
+/** Collects triangles with a colour per vertex (and a uv per vertex when asked) into one flat-shaded geometry. */
 class MeshBuilder {
-  constructor() {
+  constructor(withUV = false) {
     this.pos = [];
     this.col = [];
+    this.uv = withUV ? [] : null;
   }
-  /** A triangle a, b, c that should face the way `want` points; the order is flipped if it does not. */
-  tri(a, b, c, want, color) {
+  /**
+   * A triangle a, b, c that should face the way `want` points; the order is flipped if it does not. `color` is one
+   * colour or [ca, cb, cc]; `uvs` is [ua, ub, uc] when the builder has uvs.
+   */
+  tri(a, b, c, want, color, uvs = null) {
     const ux = b[0] - a[0];
     const uy = b[1] - a[1];
     const uz = b[2] - a[2];
@@ -122,13 +165,21 @@ class MeshBuilder {
     const nx = uy * vz - uz * vy;
     const ny = uz * vx - ux * vz;
     const nz = ux * vy - uy * vx;
+    let cols = Array.isArray(color) ? color : [color, color, color];
+    let uv = uvs;
     if (nx * want[0] + ny * want[1] + nz * want[2] < 0) {
       const t = b;
       b = c;
       c = t;
+      cols = [cols[0], cols[2], cols[1]];
+      if (uv) uv = [uv[0], uv[2], uv[1]];
     }
     this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    for (let i = 0; i < 3; i++) this.col.push(color.r, color.g, color.b);
+    for (const k of cols) this.col.push(k.r, k.g, k.b);
+    if (this.uv) {
+      if (uv) this.uv.push(uv[0][0], uv[0][1], uv[1][0], uv[1][1], uv[2][0], uv[2][1]);
+      else this.uv.push(0.5, 0.5, 0.5, 0.5, 0.5, 0.5);
+    }
   }
   /** A quad a, b, c, d (in order round it) facing up. */
   quad(a, b, c, d, color) {
@@ -140,6 +191,24 @@ class MeshBuilder {
     this.tri(a, b, [b[0], b[1] + height, b[2]], want, color);
     this.tri(a, [b[0], b[1] + height, b[2]], [a[0], a[1] + height, a[2]], want, color);
   }
+  /** A box with its bottom at y0, centred on (cx, cz), turned by `rot` round the centre. */
+  box(cx, y0, cz, w, h, d, color, rot = 0) {
+    const cs = Math.cos(rot);
+    const sn = Math.sin(rot);
+    const P = (lx, ly, lz) => [cx + lx * cs + lz * sn, y0 + ly, cz - lx * sn + lz * cs];
+    const hw = w / 2;
+    const hd = d / 2;
+    const c = [P(-hw, 0, -hd), P(hw, 0, -hd), P(hw, 0, hd), P(-hw, 0, hd), P(-hw, h, -hd), P(hw, h, -hd), P(hw, h, hd), P(-hw, h, hd)];
+    const face = (i, j, k, l, want) => {
+      this.tri(c[i], c[j], c[k], want, color);
+      this.tri(c[i], c[k], c[l], want, color);
+    };
+    face(4, 5, 6, 7, UP);
+    face(0, 1, 5, 4, [-sn, 0, -cs]);
+    face(1, 2, 6, 5, [cs, 0, -sn]);
+    face(2, 3, 7, 6, [sn, 0, cs]);
+    face(3, 0, 4, 7, [-cs, 0, sn]);
+  }
   get count() {
     return this.pos.length / 9;
   }
@@ -147,6 +216,7 @@ class MeshBuilder {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.computeVertexNormals();
     return g;
   }
@@ -216,27 +286,6 @@ function addRibbon(mb, line, width, yOff, color, hAt, bridge = false) {
   }
 }
 
-/** Calls fn(x, z, dx, dz) every `spacing` metres along the line, starting `offset` metres in. */
-function walkLine(line, spacing, offset, fn) {
-  const p = dedupe(line);
-  let next = offset;
-  let travelled = 0;
-  for (let i = 2; i < p.length; i += 2) {
-    const ax = p[i - 2];
-    const az = p[i - 1];
-    const len = Math.hypot(p[i] - ax, p[i + 1] - az);
-    if (len < 1e-6) continue;
-    const dx = (p[i] - ax) / len;
-    const dz = (p[i + 1] - az) / len;
-    while (next <= travelled + len) {
-      const s = next - travelled;
-      fn(ax + dx * s, az + dz * s, dx, dz);
-      next += spacing;
-    }
-    travelled += len;
-  }
-}
-
 /** Short dashes down the middle of a road, 3 m long every 9 m. */
 function addLaneDashes(mb, line, yOff, color, hAt) {
   walkLine(line, 9, 4.5, (x, z, dx, dz) => {
@@ -273,6 +322,10 @@ function jitter(color, amount, key) {
   return new THREE.Color(color.r * f, color.g * f, color.b * f);
 }
 
+function scaled(color, f) {
+  return new THREE.Color(color.r * f, color.g * f, color.b * f);
+}
+
 /** True when the ring turns the same way at every corner. */
 function isConvex(p) {
   const n = p.length / 2;
@@ -300,52 +353,110 @@ function baseOf(p, hAt) {
   return Number.isFinite(base) ? base - 0.1 : 0;
 }
 
-/** The walls and the roof of one building: a hipped roof on a small convex one, a flat roof on the rest. */
-function addBuilding(mb, b, index, hAt) {
-  const wall = jitter(PALETTE.walls[b.c] || PALETTE.walls[0], 0.07, `w${index}`);
+/**
+ * The walls and the roof of one building. The walls wear the window texture (uv: metres / WINDOW_TILE along and
+ * up from the base) and darken toward the ground. The roof: a gable with a chimney on a rectangular house, a hip
+ * on another small convex one, a flat roof behind a parapet on the rest. Returns the roof's edge height.
+ */
+function addBuilding(walls, roofs, b, index, hAt) {
+  const wallColor = jitter(PALETTE.walls[b.c] || PALETTE.walls[0], 0.07, `w${index}`);
+  const darkWall = scaled(wallColor, 0.7);
   // A landmark shop or the station wears its sign's colour on the roof, so it is known from afar.
   const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(PALETTE.roofs[b.c] || PALETTE.roofs[0], 0.07, `r${index}`);
   const base = baseOf(b.p, hAt);
   const floor = base - 1.5; // the walls go down into the slope so no building floats
   const top = base + b.h;
+  const n = b.p.length / 2;
+  const area = Math.abs(signedArea(b.p));
+  const convex = !b.i && n <= 6 && isConvex(b.p);
+  const kind = convex && n === 4 && area < 400 && b.h < 14 ? 'gable' : convex && area < 260 && b.h < 14 ? 'hip' : 'flat';
+  const wallTop = kind === 'flat' ? top + 0.45 : top; // a parapet round a flat roof
+
   const rings = [{ p: b.p, hole: false }];
   for (const hole of b.i || []) rings.push({ p: hole, hole: true });
+  const outward = (p, i, sign) => {
+    const j = (i + 1) % (p.length / 2);
+    return [sign * (p[2 * j + 1] - p[2 * i + 1]), 0, -sign * (p[2 * j] - p[2 * i])];
+  };
   for (const { p, hole } of rings) {
-    const n = p.length / 2;
-    if (n < 3) continue;
+    const m = p.length / 2;
+    if (m < 3) continue;
     const sign = (signedArea(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
-    for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
+    for (let i = 0; i < m; i++) {
+      const j = (i + 1) % m;
       const ax = p[2 * i];
       const az = p[2 * i + 1];
       const bx = p[2 * j];
       const bz = p[2 * j + 1];
-      const want = [sign * (bz - az), 0, -sign * (bx - ax)];
-      mb.tri([ax, floor, az], [bx, floor, bz], [bx, top, bz], want, wall);
-      mb.tri([ax, floor, az], [bx, top, bz], [ax, top, az], want, wall);
+      const len = Math.hypot(bx - ax, bz - az);
+      const want = outward(p, i, sign);
+      const u0 = 0;
+      const u1 = len / WINDOW_TILE;
+      const v = (y) => (y - base) / WINDOW_TILE;
+      // The dark band at the foot, up to 1.2 m over the base, then the wall to its top.
+      const band = Math.min(base + 1.2, wallTop);
+      walls.tri([ax, floor, az], [bx, floor, bz], [bx, band, bz], want, [darkWall, darkWall, wallColor], [[u0, v(floor)], [u1, v(floor)], [u1, v(band)]]);
+      walls.tri([ax, floor, az], [bx, band, bz], [ax, band, az], want, [darkWall, wallColor, wallColor], [[u0, v(floor)], [u1, v(band)], [u0, v(band)]]);
+      if (wallTop > band) {
+        walls.tri([ax, band, az], [bx, band, bz], [bx, wallTop, bz], want, wallColor, [[u0, v(band)], [u1, v(band)], [u1, v(wallTop)]]);
+        walls.tri([ax, band, az], [bx, wallTop, bz], [ax, wallTop, az], want, wallColor, [[u0, v(band)], [u1, v(wallTop)], [u0, v(wallTop)]]);
+      }
+      if (kind === 'flat') {
+        // The parapet's inner face, so the roof's far edge is not a hole.
+        const inward = [-want[0], 0, -want[2]];
+        roofs.tri([ax, top, az], [bx, top, bz], [bx, wallTop, bz], inward, scaled(wallColor, 0.85));
+        roofs.tri([ax, top, az], [bx, wallTop, bz], [ax, wallTop, az], inward, scaled(wallColor, 0.85));
+      }
     }
   }
-  const n = b.p.length / 2;
-  const area = Math.abs(signedArea(b.p));
-  if (!b.i && n <= 6 && area < 260 && b.h < 14 && isConvex(b.p)) {
-    // A hipped roof: every edge up to one peak over the middle.
+
+  const p = b.p;
+  const sign = signedArea(p) > 0 ? 1 : -1;
+  if (kind === 'gable') {
+    // The ridge runs along the longer side; the two end walls rise to it as gables.
+    const e0 = Math.hypot(p[2] - p[0], p[3] - p[1]);
+    const e1 = Math.hypot(p[4] - p[2], p[5] - p[3]);
+    const rise = Math.min(4.5, Math.max(1.6, 0.35 * Math.min(e0, e1)));
+    const pt = (i) => [p[2 * i], top, p[2 * i + 1]];
+    const mid = (i, j) => [(p[2 * i] + p[2 * j]) / 2, top + rise, (p[2 * i + 1] + p[2 * j + 1]) / 2];
+    let M;
+    let N;
+    if (e0 >= e1) {
+      M = mid(3, 0);
+      N = mid(1, 2);
+      roofs.quad(pt(0), pt(1), N, M, roof);
+      roofs.quad(pt(2), pt(3), M, N, roof);
+      walls.tri(pt(1), pt(2), N, outward(p, 1, sign), wallColor);
+      walls.tri(pt(3), pt(0), M, outward(p, 3, sign), wallColor);
+    } else {
+      M = mid(0, 1);
+      N = mid(2, 3);
+      roofs.quad(pt(1), pt(2), N, M, roof);
+      roofs.quad(pt(3), pt(0), M, N, roof);
+      walls.tri(pt(0), pt(1), M, outward(p, 0, sign), wallColor);
+      walls.tri(pt(2), pt(3), N, outward(p, 2, sign), wallColor);
+    }
+    const cx = M[0] + (N[0] - M[0]) * 0.3;
+    const cz = M[2] + (N[2] - M[2]) * 0.3;
+    roofs.box(cx, top + rise * 0.45, cz, 0.55, rise * 0.55 + 0.7, 0.55, PALETTE.chimney, Math.atan2(N[0] - M[0], -(N[2] - M[2])));
+  } else if (kind === 'hip') {
     let cx = 0;
     let cz = 0;
     for (let i = 0; i < n; i++) {
-      cx += b.p[2 * i];
-      cz += b.p[2 * i + 1];
+      cx += p[2 * i];
+      cz += p[2 * i + 1];
     }
     cx /= n;
     cz /= n;
     const rise = Math.min(4, Math.max(1.8, 0.28 * Math.sqrt(area)));
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      mb.tri([b.p[2 * i], top, b.p[2 * i + 1]], [b.p[2 * j], top, b.p[2 * j + 1]], [cx, top + rise, cz], UP, roof);
+      roofs.tri([p[2 * i], top, p[2 * i + 1]], [p[2 * j], top, p[2 * j + 1]], [cx, top + rise, cz], UP, roof);
     }
   } else {
-    addPolygon(mb, b.p, b.i, top, roof);
+    addPolygon(roofs, b.p, b.i, top, roof);
   }
-  return top;
+  return wallTop;
 }
 
 /** An instanced mesh of `geom` at the spots [x, y, z, scale, turn], one colour per spot from `colors`. */
@@ -368,7 +479,7 @@ function instances(geom, material, spots, colors, shadow) {
   return mesh;
 }
 
-/** Trees in the woods (pointed) and the parks (round), where the simulation put them. */
+/** Trees: pointed in the woods, round in the parks and along the streets, where the simulation put them. */
 function addTrees(group, town, hAt, lite) {
   const trees = scatterTrees(town);
   const pointed = [];
@@ -418,22 +529,108 @@ function addLamps(group, town, hAt) {
   return spots.length;
 }
 
+/** The parked cars: one small hatchback shape, instanced, in eight colours, where the simulation put them. */
+function addParked(group, town, hAt, lite) {
+  const cars = scatterParked(town);
+  if (!cars.length) return 0;
+  const mb = new MeshBuilder();
+  const white = C(0xffffff); // tinted by the instance's colour
+  mb.box(0, 0.3, 0, 1.6, 0.55, 3.6, white);
+  mb.box(0, 0.85, 0.15, 1.42, 0.5, 1.9, PALETTE.carGlass);
+  mb.box(0, 0.05, 0, 1.5, 0.27, 3.3, C(0x15171a));
+  const mesh = instances(
+    mb.build(),
+    new THREE.MeshLambertMaterial({ vertexColors: true }),
+    cars.map((c) => [c.x, hAt(c.x, c.z), c.z, 1, -c.heading]),
+    cars.map((c) => PALETTE.cars[c.c]),
+    !lite,
+  );
+  group.add(mesh);
+  return cars.length;
+}
+
+/** The nearest drivable road to a point within maxD metres, with its direction there, or null. */
+function nearestRoad(roads, boxes, x, z, maxD) {
+  let best = null;
+  let bestD = maxD;
+  roads.forEach((r, ri) => {
+    if (!r.d) return;
+    const box = boxes[ri];
+    if (x < box.minX - maxD || x > box.maxX + maxD || z < box.minZ - maxD || z > box.maxZ + maxD) return;
+    const p = r.p;
+    for (let i = 2; i < p.length; i += 2) {
+      const c = distPointSeg(x, z, p[i - 2], p[i - 1], p[i], p[i + 1]);
+      if (c.d < bestD) {
+        const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) || 1;
+        bestD = c.d;
+        best = { road: r, dx: (p[i] - p[i - 2]) / len, dz: (p[i + 1] - p[i - 1]) / len, cx: c.cx, cz: c.cz };
+      }
+    }
+  });
+  return best;
+}
+
+/** Zebra crossings on the roads, traffic lights and bus stops beside them, at the map's points. */
+function addSpots(group, roadsMb, town, hAt) {
+  const spots = town.spots || [];
+  if (!spots.length) return 0;
+  const boxes = town.roads.map((r) => bbox(r.p));
+  const signals = [];
+  const buses = [];
+  let count = 0;
+  for (const s of spots) {
+    const near = nearestRoad(town.roads, boxes, s.x, s.z, 12);
+    if (!near) continue;
+    const { road, dx, dz, cx, cz } = near;
+    const nx = -dz;
+    const nz = dx;
+    const y = (Y[road.k] ?? 0.14) + 0.012;
+    if (s.k === 'crossing') {
+      const stripes = Math.max(3, Math.floor(road.w / 1.0));
+      for (let k = 0; k < stripes; k++) {
+        const off = -road.w / 2 + 0.5 + k * 1.0;
+        const mx = cx + nx * off;
+        const mz = cz + nz * off;
+        const pt = (ax, az) => [ax, hAt(ax, az) + y, az];
+        roadsMb.quad(pt(mx - dx * 1.2 + nx * 0.22, mz - dz * 1.2 + nz * 0.22), pt(mx - dx * 1.2 - nx * 0.22, mz - dz * 1.2 - nz * 0.22), pt(mx + dx * 1.2 - nx * 0.22, mz + dz * 1.2 - nz * 0.22), pt(mx + dx * 1.2 + nx * 0.22, mz + dz * 1.2 + nz * 0.22), PALETTE.zebra);
+      }
+      count++;
+    } else if (s.k === 'signal') {
+      const off = road.w / 2 + 0.7;
+      const px = cx + nx * off;
+      const pz = cz + nz * off;
+      signals.push([px, hAt(px, pz), pz, 1, Math.atan2(dx, -dz)]);
+      count++;
+    } else if (s.k === 'bus') {
+      const off = road.w / 2 + 1.7;
+      const px = cx + nx * off;
+      const pz = cz + nz * off;
+      buses.push([px, hAt(px, pz), pz, 1, Math.atan2(dx, -dz)]);
+      count++;
+    }
+  }
+  if (signals.length) {
+    const mb = new MeshBuilder();
+    mb.box(0, -0.2, 0, 0.14, 3.9, 0.14, PALETTE.pole);
+    mb.box(0, 3.0, 0, 0.3, 0.95, 0.3, PALETTE.signal.head);
+    mb.box(0, 3.65, 0.16, 0.18, 0.18, 0.06, PALETTE.signal.red);
+    mb.box(0, 3.39, 0.16, 0.18, 0.18, 0.06, PALETTE.signal.amber);
+    mb.box(0, 3.13, 0.16, 0.18, 0.18, 0.06, PALETTE.signal.green);
+    group.add(instances(mb.build(), new THREE.MeshLambertMaterial({ vertexColors: true }), signals, null, false));
+  }
+  if (buses.length) {
+    const mb = new MeshBuilder();
+    mb.box(0, -0.2, 0, 0.1, 3.0, 0.1, PALETTE.pole);
+    mb.box(0, 2.25, 0, 0.6, 0.6, 0.06, PALETTE.bus.sign);
+    mb.box(0, 2.45, 0.02, 0.6, 0.14, 0.06, PALETTE.bus.band);
+    group.add(instances(mb.build(), new THREE.MeshLambertMaterial({ vertexColors: true }), buses, null, false));
+  }
+  return count;
+}
+
 /** A square post from y0 up to y1. */
 function addPost(mb, x, z, y0, y1, color) {
-  const r = 0.14;
-  const corners = [
-    [x - r, z - r],
-    [x + r, z - r],
-    [x + r, z + r],
-    [x - r, z + r],
-  ];
-  for (let i = 0; i < 4; i++) {
-    const [ax, az] = corners[i];
-    const [bx, bz] = corners[(i + 1) % 4];
-    const want = [bz - az, 0, -(bx - ax)];
-    mb.tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], want, color);
-    mb.tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], want, color);
-  }
+  mb.box(x, y0, z, 0.28, y1 - y0, 0.28, color);
 }
 
 /** The landmarks' signs: a board that always faces the camera, over the building or on a post of its own. */
@@ -447,7 +644,7 @@ function addLandmarks(group, town, tops, hAt) {
       const top = tops[m.b];
       sprite.scale.set(12, 3.75, 1);
       sprite.position.set(m.x, top + 2.6, m.z);
-      addPost(posts, m.x, m.z, top, top + 1.2, PALETTE.post);
+      addPost(posts, m.x, m.z, top - 0.5, top + 1.2, PALETTE.post);
     } else {
       const y = hAt(m.x, m.z);
       sprite.scale.set(9, 2.8, 1);
@@ -463,7 +660,8 @@ function addLandmarks(group, town, tops, hAt) {
 
 /**
  * The ground: the height grid as a mesh, each cell two flat triangles, painted with the areas (parks, woods,
- * pitches, lots, water) at the grid's resolution; a wide flat plane under it for the far distance.
+ * pitches, lots, water) at the grid's resolution and a little patchwork in the plain grass; a wide flat plane
+ * under it for the far distance.
  */
 function addGround(group, town, terrain) {
   const b = town.bounds;
@@ -477,7 +675,7 @@ function addGround(group, town, terrain) {
 
   const { x0, z0, step, cols, rows, y: hy } = terrain;
   // The paint: one colour per grid point, the ground's unless an area covers it.
-  const paint = new Array(cols * rows).fill(PALETTE.ground);
+  const paint = new Array(cols * rows).fill(null);
   for (const kind of PAINTED) {
     const color = PALETTE.area[kind];
     for (const a of town.areas) {
@@ -503,7 +701,8 @@ function addGround(group, town, terrain) {
   const at = (i, j) => [x0 + i * step, hy[j * cols + i], z0 + j * step];
   for (let j = 0; j < rows - 1; j++) {
     for (let i = 0; i < cols - 1; i++) {
-      const color = paint[j * cols + i];
+      const painted = paint[j * cols + i];
+      const color = painted ? jitter(painted, 0.04, `a${i},${j}`) : jitter(PALETTE.ground, 0.07, `g${i},${j}`);
       mb.tri(at(i, j), at(i + 1, j), at(i, j + 1), UP, color);
       mb.tri(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), UP, color);
     }
@@ -517,7 +716,7 @@ function addGround(group, town, terrain) {
 /** The whole town as a group; `stats` says what was built. */
 export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = null } = {}) {
   const group = new THREE.Group();
-  const stats = { buildings: 0, roads: 0, areas: 0, barriers: 0, trees: 0, lamps: 0, landmarks: 0, triangles: 0 };
+  const stats = { buildings: 0, roads: 0, areas: 0, barriers: 0, trees: 0, lamps: 0, parked: 0, spots: 0, landmarks: 0, triangles: 0 };
   const terrain = decodeTerrain(town.terrain);
   // The ground's height; the world's own function when given (it knows the bridges), else the terrain's.
   const hAt = hAtOverride || ((x, z) => heightAt(terrain, x, z));
@@ -541,10 +740,11 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
     group.add(mesh);
   }
 
-  // The roads: a pavement under each street, the road on it, lane dashes on the wider ones, all draped.
+  // The roads: a pavement under each street, the road on it, lane dashes on the wider ones, all draped; the
+  // crossings on top.
   const roads = new MeshBuilder();
   for (const r of town.roads) {
-    const y = Y[r.k] ?? 0.075;
+    const y = Y[r.k] ?? 0.14;
     const bridge = !!r.b;
     if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.02, PALETTE.pavement, hAt, bridge);
     addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, bridge);
@@ -552,24 +752,32 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
     stats.roads++;
   }
   for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail, hAt, !!r.b);
+  stats.spots = addSpots(group, roads, town, hAt);
   if (roads.count) {
     const mesh = new THREE.Mesh(roads.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.receiveShadow = true;
     group.add(mesh);
   }
 
-  const buildings = new MeshBuilder();
+  const walls = new MeshBuilder(true);
+  const roofs = new MeshBuilder();
   const tops = [];
   town.buildings.forEach((bd, i) => {
-    tops[i] = addBuilding(buildings, bd, i, hAt);
+    tops[i] = addBuilding(walls, roofs, bd, i, hAt);
     stats.buildings++;
   });
   for (const bar of town.barriers || []) {
-    addBarrier(buildings, bar, hAt);
+    addBarrier(roofs, bar, hAt);
     stats.barriers++;
   }
-  if (buildings.count) {
-    const mesh = new THREE.Mesh(buildings.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  if (walls.count) {
+    const mesh = new THREE.Mesh(walls.build(), new THREE.MeshLambertMaterial({ vertexColors: true, map: windowTexture() }));
+    mesh.castShadow = !lite;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  if (roofs.count) {
+    const mesh = new THREE.Mesh(roofs.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.castShadow = !lite;
     mesh.receiveShadow = true;
     group.add(mesh);
@@ -577,8 +785,9 @@ export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = nul
 
   stats.trees = addTrees(group, town, hAt, lite);
   stats.lamps = addLamps(group, town, hAt);
+  stats.parked = addParked(group, town, hAt, lite);
   stats.landmarks = addLandmarks(group, town, tops, hAt);
-  stats.triangles += areas.count + roads.count + buildings.count;
+  stats.triangles += areas.count + roads.count + walls.count + roofs.count;
   group.userData.stats = stats;
   return group;
 }
@@ -588,7 +797,7 @@ export function disposeGroup(group) {
   group.traverse((o) => {
     if (o.geometry) o.geometry.dispose();
     if (o.material) {
-      if (o.material.map) o.material.map.dispose();
+      if (o.material.map && o.material.map !== windowTex) o.material.map.dispose();
       o.material.dispose();
     }
   });

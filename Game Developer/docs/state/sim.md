@@ -43,7 +43,9 @@ town file (`towns.md`). Everything goes into grids of 24 m cells:
   the same way (the lake is a solid); the rails in 10 m pieces except within 9 m of a drivable road (the crossings);
   the fences, hedges and walls in 8 m pieces except within 4 m of a road (the gates). Rails and barriers are *open*
   walls: they push the car away whichever side it comes from. **Blocks**: every building and lake with its ring, for
-  the deep-inside case. **Trees** (`trees.js`, the same seeded scatter the view draws): circles of 0.6 to 0.75 m.
+  the deep-inside case. **Trees** (`trees.js`, the same seeded scatter the view draws, in the woods, the parks and
+  along the residential streets): circles of 0.6 to 0.75 m. **Parked cars** (`parked.js`, the right edge of
+  residential streets, none within 20 m of the spawn): two circles of 0.85 m, front and back.
 - `collide(x, z, r)`: if the point is inside a block, out through its nearest wall first; then up to three passes
   pushing out of every wall and tree within `r`; then the town's edge (`bounds`, a square of 2 × radius). Returns
   `{ x, z, hit, nx, nz }` with the push's direction as the hit's normal.

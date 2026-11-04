@@ -23,7 +23,9 @@ the arrow keys. The device he judges on, the weakest device, where it is publish
 - (Robin, 2026-11-04): "A map-select screen with several towns, set up so adding a new town later is easy." A town is
   one line in `Game Developer\tools\towns.config.mjs` and one command.
 - (Robin, 2026-11-04): "Roughly a town centre (about 1–2 km²) to keep it light." Mine: a square of 1.4 km round the
-  centre, about 2 km².
+  centre, about 2 km². Norrköping is the exception (Robin, 2026-11-04: "There needs to be more of the Norrköping map
+  btw. He lives between lindövägen and Norrköpings Tidningar kind of", on Östra Promenaden): a 2.2 km square, about
+  5 km², from the station to Lindövägen. His brother's street is the first house of chapter 4.
 - (Robin, 2026-11-04): "Knivsta to start, then Norrköping."
 - (Robin, 2026-11-04): "Also needs some obvious landmarks like trainstation, Ica, Willys etc." Mine: the landmarks
   come from the map data too (the station, supermarkets, petrol stations, pharmacies, churches, schools, hotels,
@@ -51,8 +53,11 @@ addition, not a rewrite.
 - **The world** (Robin, 2026-11-04): the real street layout; "buildings as extruded blocks from their footprints (if
   that works)". It works: every building is a block pulled up from its footprint, with its height from the map data
   or a usual height for its kind.
-- **Getting stronger, and losing** (mine, 2026-11-04): nothing in chapter 1; free driving. Things to do are ideas in
-  the idea bank for chapter 2.
+- **Getting stronger, and losing** (Robin, 2026-11-04, for his brother in Norrköping who "lovea driving and cars"):
+  "doing different driving missions, earning money and buying cars/customizing cars. Maybe buy houses at different
+  places so you can start from your houses." Chapter 1 is free driving; the missions and the money are chapter 2,
+  the cars chapter 3, the houses chapter 4 (`Game Developer\docs\chapters.md`). No losing: a mission failed is money
+  not earned (mine).
 - **The save** (mine, 2026-11-04): nothing to save in chapter 1; settings will carry a version from their first day.
 - **How the player is guided**: the town's name and the street under the car, nothing more (mine).
 - **Day and night, weather**: open (idea bank).
@@ -88,7 +93,12 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-11-04, round 2: "Hills feel too mild" (the notch now gives way on a climb; the relief drawn and felt 1.5 times,
   mine), "the roads seem to have some wrong color at places" (fixed), and **the car is a white Volkswagen Up 2012**
   (Robin): a stand-in in its shape in code now; Walter, AD's three concepts start from it.
-- 2026-11-04: "have the SD find some free car driving sounds to use" (Robin): Gordon, SD's first task; his chat opened.
+- 2026-11-04: "have the SD find some free car driving sounds to use" (Robin): Gordon, SD's first task; his chat waits
+  for a message typed on the PC.
+- 2026-11-04: the game is for Robin's brother in Norrköping, who loves driving and cars: missions, money, cars to buy
+  and customize, houses to buy and start from (Robin's words above). "How can you improve the graphics? Right now its
+  very blocky and plain": a second graphics pass by the Game Developer (mine): windows, gabled roofs, chimneys,
+  parapets, parked cars, street trees, crossings, traffic lights, bus stops, a patchwork ground.
 
 ## Open questions
 

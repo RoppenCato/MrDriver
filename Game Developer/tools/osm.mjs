@@ -54,6 +54,7 @@ export function overpassQuery(cfg) {
   way[public_transport=station];
   way[amenity=fuel];
   way[barrier~"^(fence|wall|hedge|retaining_wall|city_wall)$"];
+  node[highway~"^(crossing|traffic_signals|bus_stop)$"];
 );
 out geom;`;
 }
@@ -207,6 +208,8 @@ function shorten(label) {
 const RAIL = new Set(['rail', 'tram', 'light_rail']);
 // The barriers the car cannot cross: the map's value → the kind drawn (fence, hedge, wall).
 const BARRIERS = { fence: 'fence', hedge: 'hedge', wall: 'wall', retaining_wall: 'wall', city_wall: 'wall' };
+// The street's small things, from the map's points: the value → the kind drawn.
+const SPOTS = { crossing: 'crossing', traffic_signals: 'signal', bus_stop: 'bus' };
 
 /** Chains the member ways of a multipolygon into closed rings, outer and inner, in (lat, lon). */
 export function assembleRings(members) {
@@ -298,6 +301,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
   const buildings = [];
   const areas = [];
   const barriers = []; // the fences, hedges and walls: drawn thin, and walls for the car
+  const spots = []; // the street's small things: zebra crossings, traffic lights, bus stops
   const marks = []; // { n, t, pr, x, z, b } with b the building's index or -1
   const points = []; // landmark nodes and non-building landmark ways, placed after the buildings are known
 
@@ -327,11 +331,11 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
   for (const el of elements) {
     const tags = el.tags || {};
     if (el.type === 'node') {
+      if (!Number.isFinite(el.lat)) continue;
+      const [x, z] = proj.toLocal(el.lat, el.lon);
+      if (SPOTS[tags.highway]) spots.push({ k: SPOTS[tags.highway], x, z });
       const lm = landmarkOf(tags);
-      if (lm && Number.isFinite(el.lat)) {
-        const [x, z] = proj.toLocal(el.lat, el.lon);
-        points.push({ ...lm, x, z });
-      }
+      if (lm) points.push({ ...lm, x, z });
     } else if (el.type === 'way') {
       if (!el.geometry || el.geometry.length < 2) continue;
       const pts = toFlat(el.geometry.map((g) => [g.lat, g.lon]), proj);
@@ -469,8 +473,9 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     buildings,
     areas,
     barriers,
+    spots: spots.slice(0, 600),
     landmarks: kept,
-    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, barriers: barriers.length, landmarks: kept.length },
+    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,

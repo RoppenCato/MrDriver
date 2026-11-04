@@ -102,6 +102,8 @@ describe('a town from elements', () => {
     { type: 'node', id: 12, lat: 59.9995, lon: 17.0006, tags: { public_transport: 'station', name: 'Testby' } },
     { type: 'node', id: 13, lat: 60.003, lon: 17.003, tags: { shop: 'convenience' } },
     { type: 'way', id: 14, tags: { barrier: 'hedge' }, geometry: g([[60.005, 17.005], [60.005, 17.006]]) },
+    { type: 'node', id: 15, lat: 60.0005, lon: 17, tags: { highway: 'crossing', crossing: 'marked' } },
+    { type: 'node', id: 16, lat: 60.0008, lon: 17, tags: { highway: 'bus_stop', name: 'Torget' } },
     {
       type: 'relation',
       id: 6,
@@ -136,6 +138,13 @@ describe('a town from elements', () => {
     expect(big.h).toBe(20);
     expect(big.p).toHaveLength(8);
     expect(big.i).toHaveLength(1);
+  });
+
+  it('keeps the crossings and bus stops as spots', () => {
+    expect(town.spots).toHaveLength(2);
+    expect(town.spots[0]).toMatchObject({ k: 'crossing' });
+    expect(town.spots[1]).toMatchObject({ k: 'bus' });
+    expect(town.stats.spots).toBe(2);
   });
 
   it('keeps the fences and hedges as barriers', () => {

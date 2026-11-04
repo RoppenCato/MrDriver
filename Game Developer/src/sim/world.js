@@ -5,6 +5,7 @@
 import { distPointSeg, pointInRing, signedArea, bbox, dedupe } from './geom.js';
 import { decodeTerrain, heightAt as terrainHeight } from './terrain.js';
 import { scatterTrees } from './trees.js';
+import { scatterParked } from './parked.js';
 
 const CELL = 24;
 
@@ -215,6 +216,17 @@ export function buildWorld(town, { terrainScale } = {}) {
 
   const trees = scatterTrees(town);
   for (const t of trees) trunks.insertBox(t.x - 1, t.z - 1, t.x + 1, t.z + 1, { x: t.x, z: t.z, r: 0.35 + 0.3 * t.s });
+  // A parked car is two circles, front and back, in the same grid as the trunks.
+  const parked = scatterParked(town);
+  for (const c of parked) {
+    const fx = Math.sin(c.heading);
+    const fz = -Math.cos(c.heading);
+    for (const d of [-0.9, 0.9]) {
+      const x = c.x + fx * d;
+      const z = c.z + fz * d;
+      trunks.insertBox(x - 1, z - 1, x + 1, z + 1, { x, z, r: 0.85 });
+    }
+  }
 
   /** The road under (x, z), or null. The nearest one wins when two overlap. */
   function roadAt(x, z) {
@@ -382,6 +394,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     bounds,
     terrain,
     trees,
+    parked,
     roadAt,
     onRoad,
     heightAt,
@@ -389,6 +402,6 @@ export function buildWorld(town, { terrainScale } = {}) {
     bridgeAt,
     collide,
     landmarkNear,
-    counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, bridges: town.roads.filter((r) => r.b).length },
+    counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, parked: parked.length, bridges: town.roads.filter((r) => r.b).length },
   };
 }
