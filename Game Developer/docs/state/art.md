@@ -13,6 +13,36 @@ camera's view culls the rest. The palette is data in `src\view\look.js` (`LOOKS.
 the time of day. Today: Norrköping 237 tiles, about 200 draw calls and 80k triangles in view at Hög; Knivsta 171
 tiles. `test\budget.test.js` builds both towns in Node at each level and fails over the budgets.
 
+## The look of step 3 (Robin, 2026-11-04: "It needs some roundness and ambience")
+
+- **The day** (`src\view\sky.js`, `look.js`): a sky dome (a shader: the horizon to the zenith, the sun's disk and
+  glow, stars at night), 26 soft cloud sprites drifting east round the camera, and the time of day: one game hour
+  every two real minutes, starting at 15:30 (`?hour=` sets it). The look's `day` keys give the sun's colour and
+  strength, the sky light, the horizon and zenith, and how much it is night; hours between are blended. The sun
+  moves east to west, 52° high at most; at night a pale blue moon light takes its place. The fog and the background
+  are the horizon's colour.
+- **Night**: a window here and there lights up warm (the wall shader picks by the building and the window's cell),
+  the lamp heads brighten and glow (points with a soft texture, additive), the car's headlights throw a spot light
+  ahead, its lamps brighten.
+- **Walls** (`materials.js`): a mask texture (frame, glass, a glint) read by the wall shader, which paints white
+  frames (`look.trim`) and dark glass over the wall's own colour; the windows run on round the corners; the foot
+  (1 m) is plain and darkens toward the ground.
+- **Roofs**: overhang the walls by 0.45 m (gables along their ridge and eaves, hips all round), drawn two-sided;
+  chimneys; a light coping on parapets.
+- **Swedish character**: white corner boards on the falu red houses and the small cream and yellow ones; a front door
+  with a white frame and a step on the wall facing the nearest road; on shops (landmark shops, and pale blue or sand
+  buildings near a road) a glass shop front with a frame and a striped awning in one of six colours; balconies with a
+  dark railing on the two longest walls of apartment blocks, every 6 m, up to five floors, 30 at most a building.
+- **Rounder props**: leafy trees of three soft blobs (smooth shading), birches (white trunk, tall crown), pines
+  (three cones); bushes in threes beyond the pavements of residential streets; flower beds of 14 blooms on soil in
+  the bigger parks; a light kerb along the roads' edges (not across junctions).
+- **Street things**: benches with a bin along park paths and at landmarks, bus shelters (glass, roof, bench, the blue
+  sign) at the bus stops, flagpoles with the Swedish flag at the station, civic buildings, hotels, churches, schools.
+- **Water** ripples and glints (its shader moves with the clock). **Shade**: a soft dark band on the ground along
+  each building's outer walls (1.8 m, 32% at the wall), and on the low level a soft blob under each tree.
+- `tools\dev\count-triangles.mjs` counts a town's triangles by kind (Norrköping at Hög: 1.28M in all, about a
+  quarter in view).
+
 ## How the town is drawn (`src\view\town\`)
 
 Low-poly: every face flat (the geometry is not indexed, so each triangle has its own normal), vertex colours, no

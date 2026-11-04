@@ -224,6 +224,18 @@ export function roadIndex(town) {
       }
       return false;
     },
+    /** The nearest drivable road within r metres: { d, cx, cz, dx, dz, road }, or null. */
+    nearest(x, z, r) {
+      let best = null;
+      for (const s of grid.query(x, z, r, scratch)) {
+        const c = distPointSeg(x, z, s.ax, s.az, s.bx, s.bz);
+        if (c.d <= r && (!best || c.d < best.d)) {
+          const len = Math.hypot(s.bx - s.ax, s.bz - s.az) || 1;
+          best = { d: c.d, cx: c.cx, cz: c.cz, dx: (s.bx - s.ax) / len, dz: (s.bz - s.az) / len, road: s.road };
+        }
+      }
+      return best;
+    },
   };
 }
 

@@ -3,7 +3,8 @@
 // off, ?lite=1 or ?q=low|medium|high sets the quality, ?fps=1 shows the frame log, ?drive=1 stops the clock so a test
 // steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
 import { createScene } from './view/scene.js';
-import { buildTownGroup, disposeGroup, updateTiles } from './view/town/index.js';
+import { buildTownGroup, disposeGroup, updateTiles, setTownNight } from './view/town/index.js';
+import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createCarMesh } from './view/carMesh.js';
 import { createChase } from './view/chase.js';
@@ -17,7 +18,7 @@ import { buildWorld } from './sim/world.js';
 import { newCar, stepCar, CAR } from './sim/car.js';
 
 const q = new URLSearchParams(location.search);
-const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q') };
+const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
 const DT = 1 / 60;
 
 const errors = [];
@@ -31,7 +32,9 @@ let level = forced || settings.detected || 'high';
 const auto = createAutoQuality();
 
 const gameEl = document.getElementById('game');
-const view = createScene(document.getElementById('view'), { quality: QUALITY[level] });
+// The look: the default, or a studio's look.json from public/looks/ (`?look=<name>`), loaded before the scene.
+let look = getLook('varm');
+const view = createScene(document.getElementById('view'), { quality: QUALITY[level], look });
 const controls = createControls(gameEl);
 const hud = createHud(document.getElementById('hud'), { onMenu: openMenu });
 const menu = createMenu(document.getElementById('menu'), { onPick: startTown, onLog: () => logPanel.show() });
@@ -42,12 +45,20 @@ view.scene.add(carMesh.group);
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
 
-const state = { index: null, town: null, world: null, car: null, group: null, tiles: [], running: false, acc: 0, last: 0, shown: 0 };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0 };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
 
 async function boot() {
+  if (flags.look && /^[a-z0-9-]+$/.test(flags.look)) {
+    try {
+      const res = await fetch(new URL(`looks/${flags.look}.json`, document.baseURI));
+      if (res.ok) look = getLook('varm', await res.json());
+    } catch (err) {
+      errors.push(`looken ${flags.look}: ${err.message}`);
+    }
+  }
   try {
     state.index = await loadIndex();
     menu.setTowns(state.index.towns);
@@ -66,8 +77,9 @@ function buildMeshes() {
     disposeGroup(state.group);
   }
   const t0 = performance.now();
-  const built = buildTownGroup(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt });
+  const built = buildTownGroup(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt, look });
   state.group = built.group;
+  state.kit = built.kit;
   state.tiles = built.tiles;
   view.scene.add(state.group);
   state.buildMs = Math.round(performance.now() - t0);
@@ -129,7 +141,17 @@ function step(input) {
   state.car = stepCar(state.car, input, DT, state.world);
 }
 
+/** The time of day: one game hour every two real minutes; the sky, the light, the windows and lamps, the headlights. */
+function updateDay(dt) {
+  state.hour = (state.hour + dt / 120) % 24;
+  state.time += dt;
+  const light = view.setDay(state.hour, dt);
+  setTownNight(state.kit, light.night, state.time);
+  carMesh.setNight(light.night);
+}
+
 function update(dt) {
+  updateDay(dt);
   carMesh.update(state.car, dt, heightAt);
   chase.update(state.car, dt, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
@@ -210,6 +232,15 @@ window.dev = {
     return level;
   },
   load: startTown,
+  /** Reads or sets the hour of the day (0..24). */
+  hour: (h) => {
+    if (h !== undefined) {
+      state.hour = h;
+      updateDay(0);
+      view.render();
+    }
+    return state.hour;
+  },
   menu: openMenu,
   pressed: () => controls.pressed(),
   notch: (n) => (n === undefined ? controls.notch() : controls.setNotch(n)),

@@ -106,10 +106,22 @@ export function createCarMesh() {
     if (o.isMesh) o.castShadow = true;
   });
 
+  // Headlights at night: one spot light ahead of the car (no shadow, cheap), and the lamps glowing brighter.
+  const beam = new THREE.SpotLight(0xfff1cf, 0, 55, 0.55, 0.6, 1.2);
+  beam.position.set(0, 0.8, -LENGTH / 2);
+  beam.target.position.set(0, 0, -LENGTH / 2 - 14);
+  group.add(beam, beam.target);
+
   let spin = 0;
   return {
     group,
     /** Moves the car to its place; `heightAt(x, z)` gives the ground so it sits and tilts on hills. */
+    /** The night's light: the beams on and the lamps brighter. */
+    setNight(night) {
+      beam.intensity = night * 60;
+      lamp.emissiveIntensity = 0.55 + night * 2.5;
+      tail.emissiveIntensity = 0.45 + night * 1.5;
+    },
     update(car, dt, heightAt = () => 0) {
       const fx = Math.sin(car.heading);
       const fz = -Math.cos(car.heading);

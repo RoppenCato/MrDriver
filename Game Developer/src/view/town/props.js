@@ -1,18 +1,26 @@
-// The town's many small things as instances, per tile: trees (where the simulation put them, so the car bumps into
-// the same ones), lamp posts, parked cars, traffic lights, bus stops. `density` (0..1, from the quality level) thins
-// the purely visual ones; the ones the car collides with are always all drawn.
+// The town's many small things as instances, per tile (step 3 of the plan: "roundness and ambience"): trees with
+// smooth round crowns in several kinds (pine, birch, a leafy one), bushes, flower beds, lamp posts that glow at night,
+// parked cars, traffic lights, bus shelters, benches and bins, flagpoles with the Swedish flag, balconies. The trees
+// and parked cars stand where the simulation put them (the car bumps into the same ones). `density` (0..1, from the
+// quality level) thins the purely visual ones.
 import * as THREE from 'three';
-import { walkLine } from '../../sim/geom.js';
-import { unit } from '../../sim/rand.js';
+import { walkLine, pointInRing, bbox, signedArea } from '../../sim/geom.js';
+import { unit, mulberry32, hash } from '../../sim/rand.js';
 import { scatterTrees } from '../../sim/trees.js';
 import { scatterParked } from '../../sim/parked.js';
 import { MeshBuilder, instanced } from './kit.js';
+import { glowTexture, blobTexture, dayUniforms } from './materials.js';
 
-/** The spots of trees, lamps and parked cars into the tiles. */
-export function addPropSpots(tiles, town, hAt, density = 1) {
-  const counts = { trees: 0, lamps: 0, parked: 0 };
+const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'culture']);
+
+/** The spots of every prop into the tiles. */
+export function addPropSpots(tiles, town, hAt, density, roadIdx) {
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0 };
   for (const t of scatterTrees(town)) {
-    tiles.spot(t.kind === 'wood' ? 'treePointed' : 'treeRound', t.x, t.z, [t.x, hAt(t.x, t.z) - 0.15, t.z, t.s, t.rot]);
+    const y = hAt(t.x, t.z) - 0.15;
+    const r = unit(`tk${t.x},${t.z}`);
+    const kind = t.kind === 'wood' ? (r < 0.6 ? 'pine' : 'birch') : r < 0.55 ? 'leafy' : r < 0.85 ? 'birch' : 'pine';
+    tiles.spot(kind, t.x, t.z, [t.x, y, t.z, t.s, t.rot]);
     counts.trees++;
   }
   for (const r of town.roads) {
@@ -25,72 +33,283 @@ export function addPropSpots(tiles, town, hAt, density = 1) {
       tiles.spot('lamp', lx, lz, [lx, hAt(lx, lz), lz, 1, 0]);
       counts.lamps++;
     });
+    // Bushes in small groups beyond the pavement of residential streets, on the lamps' side, between the lamps.
+    if (r.k === 'street') {
+      const boff = r.w / 2 + 2.9;
+      walkLine(r.p, 11, 6, (x, z, dx, dz, s) => {
+        if (unit(`bush${x | 0},${z | 0}`) > 0.45 * density) return;
+        if (roadIdx.otherRoadNear(x, z, r, 10)) return;
+        const bx = x - dz * boff;
+        const bz = z + dx * boff;
+        for (let k = 0; k < 3; k++) {
+          const ox = dx * (k - 1) * 0.9;
+          const oz = dz * (k - 1) * 0.9;
+          tiles.spot('bush', bx + ox, bz + oz, [bx + ox, hAt(bx + ox, bz + oz) - 0.1, bz + oz, 0.7 + unit(`bs${s},${k}`) * 0.5, s + k]);
+          counts.bushes++;
+        }
+      });
+    }
   }
   for (const c of scatterParked(town)) {
     tiles.spot('parked', c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
     counts.parked++;
   }
+  // Flower beds in the parks: a ring of blooms on dark soil; and benches with a bin along the parks' paths.
+  const rand = mulberry32(hash(`${town.id}-flowers`));
+  for (const a of town.areas) {
+    if (a.k !== 'park') continue;
+    const area = Math.abs(signedArea(a.p));
+    if (area < 600) continue;
+    const box = bbox(a.p);
+    const beds = Math.min(3, Math.floor(area / 2500) + 1);
+    for (let k = 0; k < beds; k++) {
+      for (let tries = 0; tries < 12; tries++) {
+        const x = box.minX + rand() * (box.maxX - box.minX);
+        const z = box.minZ + rand() * (box.maxZ - box.minZ);
+        if (!pointInRing(x, z, a.p)) continue;
+        const y = hAt(x, z);
+        tiles.spot('soil', x, z, [x, y + 0.02, z, 1, 0]);
+        for (let f = 0; f < 14; f++) {
+          const ang = (f / 14) * Math.PI * 2;
+          const rr = 0.6 + (f % 2) * 0.7;
+          tiles.spot('flower', x, z, [x + Math.cos(ang) * rr, y + 0.05, z + Math.sin(ang) * rr, 0.8 + rand() * 0.4, 0, Math.floor(rand() * 4)]);
+        }
+        counts.flowers++;
+        break;
+      }
+    }
+  }
+  for (const r of town.roads) {
+    if (r.k !== 'path') continue;
+    walkLine(r.p, 45, 20, (x, z, dx, dz, s) => {
+      if (unit(`bench${x | 0},${z | 0}`) > 0.55 * density) return;
+      const off = r.w / 2 + 0.9;
+      const bx = x + dz * off;
+      const bz = z - dx * off;
+      const rot = Math.atan2(dx, -dz);
+      tiles.spot('bench', bx, bz, [bx, hAt(bx, bz), bz, 1, -rot]);
+      tiles.spot('bin', bx + dx * 1.6, bz + dz * 1.6, [bx + dx * 1.6, hAt(bx + dx * 1.6, bz + dz * 1.6), bz + dz * 1.6, 1, 0]);
+      counts.benches++;
+    });
+  }
+  // Benches by the landmarks, and a flagpole with the Swedish flag at the civic ones, the station, the hotels.
+  for (const m of town.landmarks || []) {
+    const near = roadIdx.nearest(m.x, m.z, 40);
+    if (!near) continue;
+    const side = Math.sign((m.x - near.cx) * -near.dz + (m.z - near.cz) * near.dx) || 1;
+    const nx = -near.dz * side;
+    const nz = near.dx * side;
+    const off = near.road.w / 2 + 2.2;
+    const px = near.cx + nx * off;
+    const pz = near.cz + nz * off;
+    const rot = -Math.atan2(near.dz, near.dx);
+    if (density > 0.4) {
+      tiles.spot('bench', px + near.dx * 3, pz + near.dz * 3, [px + near.dx * 3, hAt(px, pz), pz + near.dz * 3, 1, rot + Math.PI / 2 * 0 + (side > 0 ? Math.PI : 0)]);
+      tiles.spot('bin', px - near.dx * 1, pz - near.dz * 1, [px - near.dx, hAt(px, pz), pz - near.dz, 1, 0]);
+      counts.benches++;
+    }
+    if (FLAG_TYPES.has(m.t)) {
+      const fx = px - near.dx * 5 + nx * 1.5;
+      const fz = pz - near.dz * 5 + nz * 1.5;
+      tiles.spot('flag', fx, fz, [fx, hAt(fx, fz), fz, 1, rot]);
+      counts.flags++;
+    }
+  }
   return counts;
+}
+
+function smooth(geom, y = 0, sx = 1, sy = 1, sz = 1) {
+  const g = geom.clone();
+  g.scale(sx, sy, sz);
+  g.translate(0, y, 0);
+  g.computeVertexNormals();
+  return g;
+}
+
+function flat(geom, y = 0) {
+  const g = geom.toNonIndexed();
+  g.translate(0, y, 0);
+  g.computeVertexNormals();
+  return g;
 }
 
 /** The shared geometries and materials of the props, made once per town. */
 export function propKit(look, lite) {
-  const g = (geom, y) => {
-    const ng = geom.toNonIndexed();
-    ng.translate(0, y, 0);
-    ng.computeVertexNormals();
-    return ng;
-  };
+  const C = (h) => new THREE.Color(h);
+  const lambert = (opts) => new THREE.MeshLambertMaterial(opts);
+  const vc = lambert({ vertexColors: true });
+  // A leafy tree: three soft blobs; a birch: a white trunk and a tall oval crown; a pine: three stacked cones.
+  // The main blob round (detail 1), the two small ones plain (detail 0); on the low level all plain.
+  const main = lite ? 0 : 1;
+  const blobs = [smooth(new THREE.IcosahedronGeometry(1.7, main), 3.4), smooth(new THREE.IcosahedronGeometry(1.25, 0), 3.0), smooth(new THREE.IcosahedronGeometry(1.1, 0), 4.3)];
+  blobs[1].translate(0.9, 0, 0.3);
+  blobs[2].translate(-0.5, 0, -0.5);
+  const leafyGeom = mergeIndexed(blobs);
+  const pineGeom = mergeIndexed([
+    smooth(new THREE.ConeGeometry(1.8, 2.4, 8), 2.4),
+    smooth(new THREE.ConeGeometry(1.4, 2.2, 8), 3.6),
+    smooth(new THREE.ConeGeometry(0.95, 2.0, 8), 4.8),
+  ]);
+  const birchCrown = smooth(new THREE.IcosahedronGeometry(1.25, main), 4.0, 1, 1.45, 1);
   const parked = new MeshBuilder();
-  const white = new THREE.Color(0xffffff);
+  const white = C(0xffffff);
   parked.box(0, 0.3, 0, 1.6, 0.55, 3.6, white);
   parked.box(0, 0.85, 0.15, 1.42, 0.5, 1.9, look.carGlass);
-  parked.box(0, 0.05, 0, 1.5, 0.27, 3.3, new THREE.Color(0x15171a));
+  parked.box(0, 0.05, 0, 1.5, 0.27, 3.3, C(0x15171a));
   const signal = new MeshBuilder();
   signal.box(0, -0.2, 0, 0.14, 3.9, 0.14, look.pole);
   signal.box(0, 3.0, 0, 0.3, 0.95, 0.3, look.signal.head);
   signal.box(0, 3.65, 0.16, 0.18, 0.18, 0.06, look.signal.red);
   signal.box(0, 3.39, 0.16, 0.18, 0.18, 0.06, look.signal.amber);
   signal.box(0, 3.13, 0.16, 0.18, 0.18, 0.06, look.signal.green);
-  const bus = new MeshBuilder();
-  bus.box(0, -0.2, 0, 0.1, 3.0, 0.1, look.pole);
-  bus.box(0, 2.25, 0, 0.6, 0.6, 0.06, look.bus.sign);
-  bus.box(0, 2.45, 0.02, 0.6, 0.14, 0.06, look.bus.band);
-  const vc = new THREE.MeshLambertMaterial({ vertexColors: true });
+  // A bus shelter: a glass back, a roof, a bench, the blue sign on its pole.
+  const shelter = new MeshBuilder();
+  shelter.box(0, 0, 0.75, 3.2, 2.3, 0.08, C(0x9fb8c8));
+  shelter.box(-1.6, 0, 0, 0.08, 2.3, 1.6, C(0x9fb8c8));
+  shelter.box(1.6, 0, 0, 0.08, 2.3, 1.6, C(0x9fb8c8));
+  shelter.box(0, 2.3, 0.1, 3.5, 0.12, 1.8, C(0x3b4250));
+  shelter.box(0, 0.45, 0.45, 2.4, 0.08, 0.45, C(0x7a5a3a));
+  shelter.box(2.2, -0.2, -0.5, 0.1, 3.0, 0.1, look.pole);
+  shelter.box(2.2, 2.25, -0.5, 0.6, 0.6, 0.06, look.bus.sign);
+  shelter.box(2.2, 2.45, -0.48, 0.6, 0.14, 0.06, look.bus.band);
+  const bench = new MeshBuilder();
+  const wood = C(0x8a5a35);
+  const iron = C(0x2f3238);
+  bench.box(0, 0, 0, 1.7, 0.42, 0.4, iron);
+  bench.box(0, 0.42, 0, 1.8, 0.07, 0.45, wood);
+  bench.box(0, 0.5, 0.22, 1.8, 0.4, 0.06, wood);
+  const bin = new MeshBuilder();
+  bin.box(0, 0, 0, 0.45, 0.85, 0.45, C(0x2e5e3e));
+  bin.box(0, 0.85, 0, 0.5, 0.06, 0.5, iron);
+  // A flagpole with the Swedish flag: blue with a yellow cross.
+  const flag = new MeshBuilder();
+  const blue = C(0x006aa7);
+  const yellow = C(0xfecc00);
+  flag.box(0, 0, 0, 0.12, 9, 0.12, C(0xf2f2f2));
+  const F = (x0, x1, y0, y1, col) => {
+    flag.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], col, [0, 0, 1]);
+    flag.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], col, [0, 0, -1]);
+  };
+  F(0.06, 2.46, 7.0, 8.5, blue);
+  F(0.66, 0.96, 7.0, 8.5, yellow);
+  F(0.06, 2.46, 7.6, 7.9, yellow);
+  // A balcony: a slab and a railing on three sides.
+  const balcony = new MeshBuilder();
+  const rail = C(0x59616b); // a dark railing reads as a balcony, a light one as a box
+  // A slab and its railing as one box: the railing's front face, the slab's light top, 10 triangles.
+  balcony.box(0, 0, 0.05, 2.6, 1.05, 1.0, rail, 0, C(0xcdc9bf));
+
   return {
     shadows: !lite,
-    trunk: { geom: g(new THREE.CylinderGeometry(0.16, 0.24, 1.6, 5), 0.8), mat: new THREE.MeshLambertMaterial({ color: look.trunk }) },
-    cone: { geom: g(new THREE.ConeGeometry(1.7, 4.4, 6), 3.4), mat: new THREE.MeshLambertMaterial({ color: 0xffffff }) },
-    ball: { geom: g(new THREE.IcosahedronGeometry(2.0, 0), 3.2), mat: new THREE.MeshLambertMaterial({ color: 0xffffff }) },
-    pole: { geom: g(new THREE.CylinderGeometry(0.07, 0.1, 5, 5), 2.5), mat: new THREE.MeshLambertMaterial({ color: look.pole }) },
-    head: { geom: new THREE.BoxGeometry(0.55, 0.22, 0.32).translate(0, 5.05, 0), mat: new THREE.MeshLambertMaterial({ color: look.lamp, emissive: look.lamp, emissiveIntensity: 0.5 }) },
-    parked: { geom: parked.build(), mat: new THREE.MeshLambertMaterial({ vertexColors: true }) },
+    lite,
+    trunk: { geom: flat(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6), 1.1), mat: lambert({ color: look.trunk }) },
+    birchTrunk: { geom: flat(new THREE.CylinderGeometry(0.12, 0.18, 3.4, 6), 1.7), mat: lambert({ color: look.birch }) },
+    leafy: { geom: leafyGeom, mat: lambert({ color: 0xffffff }) },
+    pine: { geom: pineGeom, mat: lambert({ color: 0xffffff }) },
+    birchCrown: { geom: birchCrown, mat: lambert({ color: 0xffffff }) },
+    bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
+    soil: { geom: flat(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), 0.05), mat: lambert({ color: 0x5a4030 }) },
+    flower: { geom: smooth(new THREE.IcosahedronGeometry(0.22, 0), 0.15), mat: lambert({ color: 0xffffff }) },
+    pole: { geom: flat(new THREE.CylinderGeometry(0.07, 0.1, 5, 6), 2.5), mat: lambert({ color: look.pole }) },
+    head: { geom: new THREE.BoxGeometry(0.55, 0.22, 0.32).translate(0, 5.05, 0), mat: lambert({ color: look.lamp, emissive: look.lamp, emissiveIntensity: 0.3 }) },
+    glow: new THREE.PointsMaterial({ map: glowTexture(), size: 7, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }),
+    blob: { geom: new THREE.PlaneGeometry(4.2, 4.2).rotateX(-Math.PI / 2).translate(0, 0.08, 0), mat: new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, color: 0x000000, opacity: 1 }) },
+    parked: { geom: parked.build(), mat: lambert({ vertexColors: true }) },
     signal: { geom: signal.build(), mat: vc },
-    bus: { geom: bus.build(), mat: vc },
+    bus: { geom: shelter.build(), mat: vc },
+    bench: { geom: bench.build(), mat: vc },
+    bin: { geom: bin.build(), mat: vc },
+    flag: { geom: flag.build(), mat: lambert({ vertexColors: true, side: THREE.DoubleSide }) },
+    balcony: { geom: balcony.build(), mat: vc },
     canopy: look.canopy,
+    bushColors: look.bush,
+    flowers: look.flowers,
     cars: look.cars,
   };
 }
 
-/** The instanced meshes of one tile's spots. */
-export function propMeshes(spots, kit) {
-  const out = [];
-  const pointed = spots.get('treePointed') || [];
-  const round = spots.get('treeRound') || [];
-  const trees = pointed.concat(round);
-  if (trees.length) out.push(instanced(kit.trunk.geom, kit.trunk.mat, trees, null, false));
-  if (pointed.length) out.push(instanced(kit.cone.geom, kit.cone.mat, pointed, kit.canopy, kit.shadows));
-  if (round.length) out.push(instanced(kit.ball.geom, kit.ball.mat, round, kit.canopy, kit.shadows));
-  const lamps = spots.get('lamp') || [];
-  if (lamps.length) {
-    out.push(instanced(kit.pole.geom, kit.pole.mat, lamps));
-    out.push(instanced(kit.head.geom, kit.head.mat, lamps));
+/** Indexed geometries (positions and normals) merged into one, keeping their smooth normals. */
+function mergeIndexed(geoms) {
+  let count = 0;
+  for (const g of geoms) count += (g.index ? g.index.count : g.attributes.position.count);
+  const pos = new Float32Array(count * 3);
+  const nor = new Float32Array(count * 3);
+  let o = 0;
+  for (const g of geoms) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    pos.set(ng.attributes.position.array, o * 3);
+    nor.set(ng.attributes.normal.array, o * 3);
+    o += ng.attributes.position.count;
   }
-  const parked = spots.get('parked') || [];
-  if (parked.length) out.push(instanced(kit.parked.geom, kit.parked.mat, parked, (sp) => kit.cars[sp[5]], kit.shadows));
-  const signals = spots.get('signal') || [];
-  if (signals.length) out.push(instanced(kit.signal.geom, kit.signal.mat, signals));
-  const buses = spots.get('bus') || [];
-  if (buses.length) out.push(instanced(kit.bus.geom, kit.bus.mat, buses));
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.computeBoundingSphere();
   return out;
 }
+
+function named(name, mesh) {
+  mesh.name = name;
+  return mesh;
+}
+
+/** The instanced meshes of one tile's spots (and the lamps' glow as points). */
+export function propMeshes(spots, kit) {
+  const out = [];
+  const get = (k) => spots.get(k) || [];
+  const leafy = get('leafy');
+  const pine = get('pine');
+  const birch = get('birch');
+  const woody = leafy.concat(pine);
+  const canopy = (sp) => kit.canopy[Math.floor(unit(`c${sp[0] | 0},${sp[2] | 0}`) * kit.canopy.length)];
+  if (woody.length) out.push(named('trunk', instanced(kit.trunk.geom, kit.trunk.mat, woody)));
+  if (leafy.length) out.push(named('leafy', instanced(kit.leafy.geom, kit.leafy.mat, leafy, canopy, kit.shadows)));
+  if (pine.length) out.push(named('pine', instanced(kit.pine.geom, kit.pine.mat, pine, (sp) => kit.canopy[2].clone().lerp(kit.canopy[0], unit(`p${sp[0] | 0}`)), kit.shadows)));
+  if (birch.length) {
+    out.push(named('birchTrunk', instanced(kit.birchTrunk.geom, kit.birchTrunk.mat, birch)));
+    out.push(named('birchCrown', instanced(kit.birchCrown.geom, kit.birchCrown.mat, birch, (sp) => kit.canopy[4].clone().lerp(kit.canopy[1], unit(`b${sp[2] | 0}`)), kit.shadows)));
+  }
+  if (kit.lite) {
+    const trees = woody.concat(birch);
+    if (trees.length) out.push(named('blob', instanced(kit.blob.geom, kit.blob.mat, trees)));
+  }
+  const bushes = get('bush');
+  if (bushes.length) out.push(named('bush', instanced(kit.bush.geom, kit.bush.mat, bushes, (sp) => kit.bushColors[Math.floor(unit(`bu${sp[0]},${sp[2]}`) * kit.bushColors.length)])));
+  const soil = get('soil');
+  if (soil.length) out.push(named('soil', instanced(kit.soil.geom, kit.soil.mat, soil)));
+  const flowers = get('flower');
+  if (flowers.length) out.push(named('flower', instanced(kit.flower.geom, kit.flower.mat, flowers, (sp) => kit.flowers[sp[5]])));
+  const lamps = get('lamp');
+  if (lamps.length) {
+    out.push(named('pole', instanced(kit.pole.geom, kit.pole.mat, lamps)));
+    out.push(named('head', instanced(kit.head.geom, kit.head.mat, lamps)));
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(lamps.length * 3);
+    lamps.forEach((l, i) => {
+      pos[i * 3] = l[0];
+      pos[i * 3 + 1] = l[1] + 4.9;
+      pos[i * 3 + 2] = l[2];
+    });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.computeBoundingSphere();
+    const pts = new THREE.Points(g, kit.glow);
+    pts.name = 'glow';
+    out.push(pts);
+  }
+  const parked = get('parked');
+  if (parked.length) out.push(named('parked', instanced(kit.parked.geom, kit.parked.mat, parked, (sp) => kit.cars[sp[5]], kit.shadows)));
+  for (const k of ['signal', 'bus', 'bench', 'bin', 'flag', 'balcony']) {
+    const list = get(k);
+    if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, k === 'balcony' && kit.shadows)));
+  }
+  return out;
+}
+
+/** The night's touch on the props: the lamps' heads and their glow. */
+export function setPropsNight(kit, night) {
+  kit.head.mat.emissiveIntensity = 0.3 + night * 2.2;
+  kit.glow.opacity = Math.min(1, night * 1.2);
+  kit.glow.visible = night > 0.05;
+}
+
+export { dayUniforms };

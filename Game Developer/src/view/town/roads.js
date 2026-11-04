@@ -33,7 +33,7 @@ function addRibbon(tiles, kind, line, width, yOff, color, hAt, deck = null) {
 }
 
 /** A drivable road as strips side by side, the bends filled with fans; on a bridge, its walls, body and piers. */
-function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look) {
+function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look, index) {
   const p = subdivide(road.p, 8);
   const n = p.length / 2;
   if (n < 2) return;
@@ -98,6 +98,11 @@ function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look) {
     if (pave) {
       strip(half, outer, yPave, look.pavement, paveMb);
       strip(-outer, -half, yPave, look.pavement, paveMb);
+      // A light kerb along the road's edges, but not across a junction.
+      if (!index.otherRoadNear(mx, mz, road, half + 7)) {
+        strip(half, half + 0.24, yRoad + 0.006, look.kerb, roadMb);
+        strip(-half - 0.24, -half, yRoad + 0.006, look.kerb, roadMb);
+      }
     }
     if (deck) addBridgePiece(roadMb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look);
   }
@@ -201,7 +206,7 @@ export function addRoads(tiles, town, hAt, look, index) {
     const deck = r.b ? r.deck || plainDeck(r, hAt) : null;
     const pave = !deck && (r.k === 'street' || r.k === 'major');
     if (r.k === 'path' && !deck) addRibbon(tiles, 'roads', r.p, r.w, y, look.path, hAt);
-    else addRoadStrips(tiles, r, hAt, deck, y, pave, look);
+    else addRoadStrips(tiles, r, hAt, deck, y, pave, look, index);
     if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !deck) addLaneDashes(tiles, r, y + 0.01, look.lane, hAt, index);
     n++;
   }

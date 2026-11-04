@@ -17,9 +17,10 @@ export function jitter(color, amount, key) {
 
 /** Collects triangles with a colour per vertex (and a uv and a seed per vertex when asked) into one geometry. */
 export class MeshBuilder {
-  constructor({ uv = false, seed = false } = {}) {
+  constructor({ uv = false, seed = false, alpha = false } = {}) {
     this.pos = [];
     this.col = [];
+    this.alpha = alpha; // colours carry an alpha (a plain object { r, g, b, a })
     this.uv = uv ? [] : null;
     this.seed = seed ? [] : null;
     this.currentSeed = 0;
@@ -48,7 +49,10 @@ export class MeshBuilder {
       if (uv) uv = [uv[0], uv[2], uv[1]];
     }
     this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
-    for (const k of cols) this.col.push(k.r, k.g, k.b);
+    for (const k of cols) {
+      this.col.push(k.r, k.g, k.b);
+      if (this.alpha) this.col.push(k.a ?? 1);
+    }
     if (this.uv) {
       if (uv) this.uv.push(uv[0][0], uv[0][1], uv[1][0], uv[1][1], uv[2][0], uv[2][1]);
       else this.uv.push(-1, -1, -1, -1, -1, -1); // no uv: a shader reads this as "no texture here"
@@ -89,7 +93,7 @@ export class MeshBuilder {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, this.alpha ? 4 : 3));
     if (this.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     if (this.seed) g.setAttribute('seed', new THREE.Float32BufferAttribute(this.seed, 1));
     g.computeVertexNormals();

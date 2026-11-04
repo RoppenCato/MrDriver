@@ -1,14 +1,19 @@
-// The buildings into the tiles: walls (with the window texture and a darker foot), roofs (gable with chimney on a
-// rectangular house, hip on another small one, flat behind a parapet on the big ones), and the fences, hedges and
-// walls of the map. A landmark shop or the station wears its sign's colour on the roof.
+// The buildings into the tiles (step 3 of the plan: "roundness and ambience"): walls with windows in white frames (a
+// mask the wall material reads; lit here and there at night), a darker foot; roofs that overhang the walls (a gable
+// with a chimney on a rectangular house, a hip on another small one, flat behind a parapet on the big ones); white
+// corner boards on the wooden houses; a front door on the side facing the street; shop fronts with big windows and a
+// striped awning on shops; balconies on apartment blocks; soft shade on the ground round each building. A landmark
+// shop or the station wears its sign's colour on the roof. Also the fences, hedges and walls of the map.
 import * as THREE from 'three';
-import { signedArea } from '../../sim/geom.js';
+import { signedArea, ribbon } from '../../sim/geom.js';
+import { unit } from '../../sim/rand.js';
 import { UP, scaled, jitter, addPolygon, subdivide } from './kit.js';
-import { ribbon } from '../../sim/geom.js';
 import { signColors, BRAND_ROOF } from './signs.js';
 
 export const WINDOW_TILE = 3; // metres of wall per window, sideways and up
 const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
+const SHOP_TYPES = new Set(['shop', 'supermarket', 'food', 'pharmacy', 'dealer', 'garage', 'carwash', 'fuel', 'hotel', 'culture']);
+const EAVE = 0.45; // how far a roof overhangs its walls
 
 /** True when the ring turns the same way at every corner. */
 export function isConvex(p) {
@@ -58,10 +63,36 @@ export function roofKind(b) {
   return 'flat';
 }
 
-/** One building's walls and roof into the builders `walls` (with uv and seed) and `roofs`. Returns the wall top. */
-export function addBuilding(walls, roofs, b, index, hAt, look) {
+/** The edge of a ring whose middle is nearest a drivable road: { i, mx, mz, nx, nz (outward), len, d }, or null. */
+function streetEdge(p, sign, index, maxD = 30) {
+  const n = p.length / 2;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ax = p[2 * i];
+    const az = p[2 * i + 1];
+    const bx = p[2 * j];
+    const bz = p[2 * j + 1];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 2.5) continue;
+    const mx = (ax + bx) / 2;
+    const mz = (az + bz) / 2;
+    const near = index.nearest(mx, mz, maxD);
+    if (!near) continue;
+    const nx = (sign * (bz - az)) / len;
+    const nz = (-sign * (bx - ax)) / len;
+    // The edge must face the road, not turn its back on it.
+    if ((near.cx - mx) * nx + (near.cz - mz) * nz < 0) continue;
+    if (!best || near.d < best.d) best = { i, ax, az, bx, bz, mx, mz, nx, nz, len, d: near.d };
+  }
+  return best;
+}
+
+/** One building's walls, roof and details into the builders. Returns the wall top. */
+export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
+  const { walls, roofs, ao, spot } = B;
   const wallColor = jitter(look.walls[b.c] || look.walls[0], 0.07, `w${index}`);
-  const darkWall = scaled(wallColor, 0.7);
+  const darkWall = scaled(wallColor, 0.72);
   const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(look.roofs[b.c] || look.roofs[0], 0.07, `r${index}`);
   const base = baseOf(b.p, hAt);
   const floor = base - 1.5;
@@ -82,6 +113,7 @@ export function addBuilding(walls, roofs, b, index, hAt, look) {
     const m = p.length / 2;
     if (m < 3) continue;
     const sign = (signedArea(p) > 0 ? 1 : -1) * (hole ? -1 : 1);
+    let u = 0; // the windows run on round the corners: each wall starts where the last ended
     for (let i = 0; i < m; i++) {
       const j = (i + 1) % m;
       const ax = p[2 * i];
@@ -90,19 +122,37 @@ export function addBuilding(walls, roofs, b, index, hAt, look) {
       const bz = p[2 * j + 1];
       const len = Math.hypot(bx - ax, bz - az);
       const want = outward(p, i, sign);
-      const u1 = len / WINDOW_TILE;
+      const u0 = Math.round(u) + 0.0; // a whole window at each wall's start
+      const u1 = u0 + len / WINDOW_TILE;
+      u = u1;
       const v = (y) => (y - base) / WINDOW_TILE;
-      const band = Math.min(base + 1.2, wallTop);
-      walls.tri([ax, floor, az], [bx, floor, bz], [bx, band, bz], want, [darkWall, darkWall, wallColor], [[0, v(floor)], [u1, v(floor)], [u1, v(band)]]);
-      walls.tri([ax, floor, az], [bx, band, bz], [ax, band, az], want, [darkWall, wallColor, wallColor], [[0, v(floor)], [u1, v(band)], [0, v(band)]]);
+      const band = Math.min(base + 1.0, wallTop);
+      // The foot: no windows (uv in the mask's plain corner), darker toward the ground.
+      const plain = [[-0.98, -0.98], [-0.98, -0.98], [-0.98, -0.98]];
+      walls.tri([ax, floor, az], [bx, floor, bz], [bx, band, bz], want, [darkWall, darkWall, wallColor], plain);
+      walls.tri([ax, floor, az], [bx, band, bz], [ax, band, az], want, [darkWall, wallColor, wallColor], plain);
       if (wallTop > band) {
-        walls.tri([ax, band, az], [bx, band, bz], [bx, wallTop, bz], want, wallColor, [[0, v(band)], [u1, v(band)], [u1, v(wallTop)]]);
-        walls.tri([ax, band, az], [bx, wallTop, bz], [ax, wallTop, az], want, wallColor, [[0, v(band)], [u1, v(wallTop)], [0, v(wallTop)]]);
+        walls.tri([ax, band, az], [bx, band, bz], [bx, wallTop, bz], want, wallColor, [[u0, v(band)], [u1, v(band)], [u1, v(wallTop)]]);
+        walls.tri([ax, band, az], [bx, wallTop, bz], [ax, wallTop, az], want, wallColor, [[u0, v(band)], [u1, v(wallTop)], [u0, v(wallTop)]]);
       }
       if (parapet > 0) {
         const inward = [-want[0], 0, -want[2]];
         roofs.tri([ax, top, az], [bx, top, bz], [bx, wallTop, bz], inward, scaled(wallColor, 0.85));
         roofs.tri([ax, top, az], [bx, wallTop, bz], [ax, wallTop, az], inward, scaled(wallColor, 0.85));
+        // A light coping along the parapet's top.
+        roofs.box((ax + bx) / 2, wallTop, (az + bz) / 2, len + 0.3, 0.12, 0.42, look.trim, Math.atan2(bz - az, bx - ax) * -1);
+      }
+      // Soft shade on the ground along the outer walls: 1.8 m wide, from 35% dark at the wall to nothing.
+      if (!hole && ao) {
+        const s = 1.8;
+        const nl = Math.hypot(want[0], want[2]) || 1;
+        const ox = (want[0] / nl) * s;
+        const oz = (want[2] / nl) * s;
+        const g = (x, z) => [x, hAt(x, z) + 0.06, z];
+        const dark = { r: 0, g: 0, b: 0, a: 0.32 };
+        const clear = { r: 0, g: 0, b: 0, a: 0 };
+        ao.tri(g(ax, az), g(bx, bz), g(bx + ox, bz + oz), UP, [dark, dark, clear]);
+        ao.tri(g(ax, az), g(bx + ox, bz + oz), g(ax + ox, az + oz), UP, [dark, clear, clear]);
       }
     }
   }
@@ -110,51 +160,147 @@ export function addBuilding(walls, roofs, b, index, hAt, look) {
   const p = b.p;
   const sign = signedArea(p) > 0 ? 1 : -1;
   const n = p.length / 2;
+  const [cx0, cz0] = centroid(p);
   if (kind === 'gable') {
     const e0 = Math.hypot(p[2] - p[0], p[3] - p[1]);
     const e1 = Math.hypot(p[4] - p[2], p[5] - p[3]);
     const rise = Math.min(4.5, Math.max(1.6, 0.35 * Math.min(e0, e1)));
-    const pt = (i) => [p[2 * i], top, p[2 * i + 1]];
-    const mid = (i, j) => [(p[2 * i] + p[2 * j]) / 2, top + rise, (p[2 * i + 1] + p[2 * j + 1]) / 2];
-    let M;
-    let N;
-    if (e0 >= e1) {
-      M = mid(3, 0);
-      N = mid(1, 2);
-      roofs.quad(pt(0), pt(1), N, M, roof);
-      roofs.quad(pt(2), pt(3), M, N, roof);
-      walls.tri(pt(1), pt(2), N, outward(p, 1, sign), wallColor);
-      walls.tri(pt(3), pt(0), M, outward(p, 3, sign), wallColor);
-    } else {
-      M = mid(0, 1);
-      N = mid(2, 3);
-      roofs.quad(pt(1), pt(2), N, M, roof);
-      roofs.quad(pt(3), pt(0), M, N, roof);
-      walls.tri(pt(0), pt(1), M, outward(p, 0, sign), wallColor);
-      walls.tri(pt(2), pt(3), N, outward(p, 2, sign), wallColor);
-    }
-    const cx = M[0] + (N[0] - M[0]) * 0.3;
-    const cz = M[2] + (N[2] - M[2]) * 0.3;
-    roofs.box(cx, top + rise * 0.45, cz, 0.55, rise * 0.55 + 0.7, 0.55, look.chimney, Math.atan2(N[0] - M[0], -(N[2] - M[2])));
+    // The corners in order so that 0-1 and 2-3 are the long sides (the eaves) and the ridge runs along them.
+    const order = e0 >= e1 ? [0, 1, 2, 3] : [1, 2, 3, 0];
+    const C = order.map((i) => [p[2 * i], p[2 * i + 1]]);
+    const ridgeA = [(C[3][0] + C[0][0]) / 2, (C[3][1] + C[0][1]) / 2];
+    const ridgeB = [(C[1][0] + C[2][0]) / 2, (C[1][1] + C[2][1]) / 2];
+    const rl = Math.hypot(ridgeB[0] - ridgeA[0], ridgeB[1] - ridgeA[1]) || 1;
+    const rx = (ridgeB[0] - ridgeA[0]) / rl;
+    const rz = (ridgeB[1] - ridgeA[1]) / rl;
+    // Each corner pushed out from the ridge (the eave) and along it (the gable's overhang).
+    const out = (c, along) => {
+      const fromRidge = [c[0] - (along < 0 ? ridgeA[0] : ridgeB[0]), c[1] - (along < 0 ? ridgeA[1] : ridgeB[1])];
+      const fl = Math.hypot(fromRidge[0], fromRidge[1]) || 1;
+      const eaveDrop = EAVE * (rise / (fl || 1)); // the roof plane carries on down past the wall
+      return [c[0] + (fromRidge[0] / fl) * EAVE + rx * along * EAVE * 0.8, top - Math.min(0.6, eaveDrop), c[1] + (fromRidge[1] / fl) * EAVE + rz * along * EAVE * 0.8];
+    };
+    const E = [out(C[0], -1), out(C[1], 1), out(C[2], 1), out(C[3], -1)];
+    const RA = [ridgeA[0] - rx * EAVE * 0.8, top + rise, ridgeA[1] - rz * EAVE * 0.8];
+    const RB = [ridgeB[0] + rx * EAVE * 0.8, top + rise, ridgeB[1] + rz * EAVE * 0.8];
+    roofs.quad(E[0], E[1], RB, RA, roof);
+    roofs.quad(E[2], E[3], RA, RB, roof);
+    // The gable ends: wall triangles up to the ridge, plain (no windows).
+    const plain = [[-0.98, -0.98], [-0.98, -0.98], [-0.98, -0.98]];
+    const g0 = [C[3][0], top, C[3][1]];
+    const g1 = [C[0][0], top, C[0][1]];
+    const g2 = [C[1][0], top, C[1][1]];
+    const g3 = [C[2][0], top, C[2][1]];
+    walls.tri(g0, g1, [ridgeA[0], top + rise, ridgeA[1]], [-rx, 0, -rz], wallColor, plain);
+    walls.tri(g2, g3, [ridgeB[0], top + rise, ridgeB[1]], [rx, 0, rz], wallColor, plain);
+    // A chimney a third along the ridge.
+    const chx = ridgeA[0] + (ridgeB[0] - ridgeA[0]) * 0.3;
+    const chz = ridgeA[1] + (ridgeB[1] - ridgeA[1]) * 0.3;
+    roofs.box(chx, top + rise * 0.45, chz, 0.55, rise * 0.55 + 0.7, 0.55, look.chimney, -Math.atan2(rz, rx));
   } else if (kind === 'hip') {
-    const [cx, cz] = centroid(p);
     const rise = Math.min(4, Math.max(1.8, 0.28 * Math.sqrt(area)));
+    const E = [];
     for (let i = 0; i < n; i++) {
-      const j = (i + 1) % n;
-      roofs.tri([p[2 * i], top, p[2 * i + 1]], [p[2 * j], top, p[2 * j + 1]], [cx, top + rise, cz], UP, roof);
+      const dx = p[2 * i] - cx0;
+      const dz = p[2 * i + 1] - cz0;
+      const l = Math.hypot(dx, dz) || 1;
+      E.push([p[2 * i] + (dx / l) * EAVE, top - 0.25, p[2 * i + 1] + (dz / l) * EAVE]);
     }
+    for (let i = 0; i < n; i++) roofs.tri(E[i], E[(i + 1) % n], [cx0, top + rise, cz0], UP, roof);
   } else {
     addPolygon(roofs, b.p, b.i, top, roof);
+  }
+
+  // White corner boards on the wooden houses (falu red, and the small cream and yellow ones).
+  const wooden = b.h < 10 && (b.c === 2 || ((b.c === 0 || b.c === 1) && area < 250));
+  if (wooden) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const k = (i + n - 1) % n;
+      const ex = p[2 * j] - p[2 * k];
+      const ez = p[2 * j + 1] - p[2 * k + 1];
+      roofs.box(p[2 * i], base, p[2 * i + 1], 0.24, b.h + 0.02, 0.24, look.trim, -Math.atan2(ez, ex));
+    }
+  }
+
+  // The front door, on the wall facing the street; a shop front instead on a shop.
+  const edge = roadIdx ? streetEdge(p, sign, roadIdx) : null;
+  if (edge) {
+    const rot = -Math.atan2(edge.bz - edge.az, edge.bx - edge.ax);
+    const isShop = (b.t && SHOP_TYPES.has(b.t)) || ((b.c === 4 || b.c === 5) && b.h >= 5 && edge.d < 18);
+    const gy = Math.max(base + 0.1, hAt(edge.mx, edge.mz));
+    if (isShop && edge.len >= 6) {
+      const w = Math.min(edge.len - 1.5, 24);
+      const fx = edge.mx + edge.nx * 0.12;
+      const fz = edge.mz + edge.nz * 0.12;
+      roofs.box(fx, gy + 0.25, fz, w + 0.3, 2.85, 0.2, scaled(look.trim, 0.95), rot); // the frame
+      roofs.box(fx + edge.nx * 0.06, gy + 0.4, fz + edge.nz * 0.06, w, 2.55, 0.12, new THREE.Color(0x24384f), rot); // the glass
+      // The awning: a sloped striped roof over the front, 1.6 m deep.
+      const awn = look.awnings[Math.floor(unit(`awn${index}`) * look.awnings.length)];
+      const stripes = Math.max(2, Math.round(w / 1.2));
+      const tx = (edge.bx - edge.ax) / edge.len;
+      const tz = (edge.bz - edge.az) / edge.len;
+      for (let s = 0; s < stripes; s++) {
+        const a0 = -w / 2 + (w * s) / stripes;
+        const a1 = -w / 2 + (w * (s + 1)) / stripes;
+        const col = s % 2 ? look.trim : awn;
+        const P = (along, outD, y) => [edge.mx + tx * along + edge.nx * outD, y, edge.mz + tz * along + edge.nz * outD];
+        roofs.quad(P(a0, 0.1, gy + 3.35), P(a1, 0.1, gy + 3.35), P(a1, 1.7, gy + 2.85), P(a0, 1.7, gy + 2.85), col);
+      }
+    } else if (b.h >= 3 && edge.len >= 3) {
+      const fx = edge.mx + edge.nx * 0.08;
+      const fz = edge.mz + edge.nz * 0.08;
+      roofs.box(fx, gy, fz, 1.35, 2.35, 0.14, look.trim, rot); // the door's frame
+      const doorColor = b.c === 2 ? new THREE.Color(0x2f4a6b) : b.c === 3 ? new THREE.Color(0x6b2f2f) : new THREE.Color(0x4a3a2a);
+      roofs.box(fx + edge.nx * 0.04, gy + 0.05, fz + edge.nz * 0.04, 1.05, 2.15, 0.12, doorColor, rot);
+      roofs.box(edge.mx + edge.nx * 0.45, gy - 0.12, edge.mz + edge.nz * 0.45, 1.8, 0.2, 0.9, look.concrete, rot); // the step
+    }
+  }
+
+  // Balconies on apartment blocks: the two longest walls, every 6 m, from the second floor up, 30 at most.
+  if (opts.balconies && kind === 'flat' && b.h >= 9 && area >= 180 && b.c < 4 && !b.t) {
+    const floors = Math.min(5, Math.floor(b.h / 3) - 1);
+    const lens = [];
+    for (let i = 0; i < n; i++) lens.push([Math.hypot(p[2 * ((i + 1) % n)] - p[2 * i], p[2 * ((i + 1) % n) + 1] - p[2 * i + 1]), i]);
+    const longest = new Set(lens.sort((a, b2) => b2[0] - a[0]).slice(0, 2).map((e) => e[1]));
+    let placed = 0;
+    for (let i = 0; i < n; i++) {
+      if (!longest.has(i)) continue;
+      const j = (i + 1) % n;
+      const ax = p[2 * i];
+      const az = p[2 * i + 1];
+      const bx = p[2 * j];
+      const bz = p[2 * j + 1];
+      const len = Math.hypot(bx - ax, bz - az);
+      if (len < 12) continue;
+      const nx = (sign * (bz - az)) / len;
+      const nz = (-sign * (bx - ax)) / len;
+      const rot = -Math.atan2(bz - az, bx - ax);
+      const count = Math.floor((len - 3) / 6);
+      for (let k = 0; k < count; k++) {
+        if (unit(`bal${index},${i},${k}`) > opts.balconies) continue;
+        const t = (3 + 1.5 + k * 6) / len;
+        const x = ax + (bx - ax) * t + nx * 0.5;
+        const z = az + (bz - az) * t + nz * 0.5;
+        for (let f = 1; f <= floors && placed < 30; f++, placed++) spot('balcony', x, z, [x, base + f * WINDOW_TILE + 0.05, z, 1, rot]);
+      }
+    }
   }
   return wallTop;
 }
 
 /** Every building into the tile of its centroid. Returns the wall tops, by building. */
-export function addBuildings(tiles, town, hAt, look) {
+export function addBuildings(tiles, town, hAt, look, roadIdx, opts = {}) {
   const tops = [];
   town.buildings.forEach((b, i) => {
     const [cx, cz] = centroid(b.p);
-    tops[i] = addBuilding(tiles.mb('walls', cx, cz, { uv: true, seed: true }), tiles.mb('roofs', cx, cz), b, i, hAt, look);
+    const B = {
+      walls: tiles.mb('walls', cx, cz, { uv: true, seed: true }),
+      roofs: tiles.mb('roofs', cx, cz),
+      ao: opts.ao ? tiles.mb('ao', cx, cz, { alpha: true }) : null,
+      spot: (kind, x, z, item) => tiles.spot(kind, cx, cz, item),
+    };
+    tops[i] = addBuilding(B, b, i, hAt, look, roadIdx, opts);
   });
   return tops;
 }
