@@ -1,5 +1,6 @@
-// The HUD while driving: the menu button, the town's name, the street under the car, the speed in km/h.
-// The words on it are listed in docs/names.md.
+// The HUD while driving: the menu button, the town's name, the street under the car, the landmark passed, the
+// speed in km/h with the notch set by the pedals, and a hint on the first drive. The words are in docs/names.md.
+import { NOTCHES } from './controls.js';
 
 export function createHud(root, { onMenu }) {
   const menuBtn = root.querySelector('#menuBtn');
@@ -7,11 +8,31 @@ export function createHud(root, { onMenu }) {
   const streetEl = root.querySelector('#street');
   const placeEl = root.querySelector('#place');
   const speedEl = root.querySelector('#speed b');
+  const notchEl = root.querySelector('#notch');
   const fpsEl = root.querySelector('#fps');
+  const hintEl = root.querySelector('#hint');
   menuBtn.addEventListener('click', onMenu);
   let lastStreet = null;
   let lastPlace = null;
+  let lastNotch = null;
   let tick = 0;
+  let hintTimer = null;
+
+  // One pip per notch; the first lights for "R" when backing up.
+  notchEl.textContent = '';
+  const pips = NOTCHES.map(() => {
+    const el = document.createElement('i');
+    notchEl.appendChild(el);
+    return el;
+  });
+
+  function showNotch(notch) {
+    if (notch === lastNotch) return;
+    lastNotch = notch;
+    pips.forEach((el, i) => {
+      el.className = notch < 0 ? (i === 0 ? 'rev' : '') : i <= notch && i > 0 ? 'on' : '';
+    });
+  }
 
   return {
     show: () => (root.hidden = false),
@@ -22,8 +43,17 @@ export function createHud(root, { onMenu }) {
     showFps(v) {
       fpsEl.hidden = !v;
     },
-    update(car, world, frames) {
+    showNotch,
+    /** A line of help that fades after a few seconds. */
+    hint(text, ms = 6000) {
+      hintEl.textContent = text;
+      hintEl.classList.add('on');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hintEl.classList.remove('on'), ms);
+    },
+    update(car, world, frames, notch) {
       speedEl.textContent = String(Math.round(Math.abs(car.speed) * 3.6));
+      if (notch !== undefined) showNotch(notch);
       if (tick++ % 10 === 0) {
         const road = world.roadAt(car.x, car.z);
         const street = road && road.n ? road.n : car.onRoad ? '' : 'off the road';

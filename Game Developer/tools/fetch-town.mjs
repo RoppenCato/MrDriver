@@ -11,6 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOWNS } from './towns.config.mjs';
 import { overpassQuery, processOsm } from './osm.mjs';
+import { fetchTerrain } from './terrain.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'tools', 'cache');
@@ -50,6 +51,9 @@ for (const id of ids) {
     console.log(`  ${raw.elements.length} elements, cached in ${cacheFile}`);
   }
   const town = processOsm(raw.elements, cfg, { fetched });
+  // The ground's heights come from a second source (tools/terrain.mjs); its tiles are cached too.
+  town.terrain = await fetchTerrain(cfg, join(CACHE, 'tiles'));
+  console.log(`  ground from ${town.terrain.min} to ${town.terrain.max} m above the sea (${town.terrain.tiles} tiles, a point every ${town.terrain.step} m)`);
   const text = JSON.stringify(town);
   const file = join(OUT, `${id}.json`);
   writeFileSync(file, text);

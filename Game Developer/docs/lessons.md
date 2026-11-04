@@ -19,6 +19,9 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | the camera | 9 m behind and 4.5 m up sideways, 11 m and 6.5 m upright, 3 m further at top speed; eases at 4.5/s | pending | 2026-11-04 |
 | a wall | a quarter of the speed into it bounces back; 90% of the speed along it is kept | pending | 2026-11-04 |
 | the touch zones | the bottom 28% (at least 110 px) for the pedals, the rest to steer | pending | 2026-11-04 |
+| the notches | 0, 15, 30, 50, 70, 90 km/h; one below backs up at 10; BRAKE held 0.35 s stops; a notch down eases off at up to 45% of the brake | pending | 2026-11-04 |
+| the grass | 35% of the top speed, 5 m/s² lost a second | pending (Robin asked for it to be felt) | 2026-11-04 |
+| the hills | 8 m/s² per unit of slope: a 10% slope rolls a resting car to 10 km/h in 10 s | pending | 2026-11-04 |
 
 ## What worked
 

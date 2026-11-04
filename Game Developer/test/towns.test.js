@@ -51,12 +51,20 @@ describe('the towns', () => {
       expect(r.hit, 'the spawn is clear of walls').toBe(false);
       const marks = town.landmarks || [];
       expect(marks.length, 'a town has landmarks (the station, the shops)').toBeGreaterThan(0);
+      expect(town.terrain, 'a town has its heights').toBeTruthy();
+      expect(town.terrain.min).toBeGreaterThan(-50);
+      expect(town.terrain.max).toBeLessThan(600);
+      expect(town.terrain.max - town.terrain.min).toBeGreaterThan(1);
+      expect(town.terrain.cols * town.terrain.rows).toBeGreaterThan(1000);
+      const spawnH = world.heightAt(town.spawn.x, town.spawn.z);
+      expect(Number.isFinite(spawnH)).toBe(true);
       for (const m of marks) {
         expect(m.n.length).toBeGreaterThan(0);
         if (m.b >= 0) expect(town.buildings[m.b].n).toBe(m.n);
       }
       console.log(`  ${town.name}: ${town.stats.roads} roads (${town.stats.drivable} drivable), ${town.stats.buildings} buildings, ${town.stats.areas} areas, ${town.stats.rails} rails, ${numbers} coordinates, ${kb} kB, fetched ${town.fetched}; spawn on ${town.spawn.road}`);
       console.log(`    ${marks.length} landmarks: ${marks.slice(0, 12).map((m) => `${m.n} (${m.t})`).join(', ')}${marks.length > 12 ? ', …' : ''}`);
+      console.log(`    ground ${town.terrain.min} to ${town.terrain.max} m, the spawn at ${spawnH.toFixed(1)} m; ${(town.barriers || []).length} barriers, ${world.trees.length} trees`);
       expect(kb).toBeLessThan(2500);
     });
   }

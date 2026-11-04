@@ -36,8 +36,17 @@ Legend: `[ ]` open, `[x]` done. Who: GD, AD, SD. A stand-in holds a place until 
 
 5. `[x] Built` `[ ] Checked` · GD · **The controls and the HUD** (Robin: left/right to steer, gas and brake at the bottom)
    - `[x]` four touch zones, several fingers at once, the keys for a computer
+   - `[x]` re-opened after round 1 (Robin: "You cant gas and steer at the same time"): the pedals tapped, speed
+     notches the car holds, BRAKE held to stop, both thumbs steer; the pips and the hint in the HUD
    - `[x]` the speed, the town, the street under the car, the menu button
    - needs: AD (the look of the zones and the HUD, in the UI kit)
+
+5b. `[x] Built` `[ ] Checked` · GD · **The ground and the walls** (Robin, round 1: heights, invisible walls, slower on grass)
+   - `[x]` the heights from Terrain Tiles in every town file; the ground, the roads, the buildings, the car and the
+     camera follow them; downhill rolls
+   - `[x]` walls along the rails (open at the crossings), the water, the fences, hedges and walls; the trees stop the car
+   - `[x]` on grass 35% of the top speed and a fast loss of speed
+   - needs: nothing
 
 6. `[x] Built` `[ ] Checked` · GD · **The map select screen** (Robin: several towns, easy to add one)
    - `[x]` the cards from the index; "Loading …"; the OpenStreetMap credit

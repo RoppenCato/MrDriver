@@ -9,18 +9,23 @@ and its meshes, and runs the loop.
 - **The map select screen** (`#menu`, `src\ui\menu.js`): the title, one card per town from `public\towns\index.json`
   (the name, the country, the km², the counts), a status line ("Loading Knivsta…", an error), the OpenStreetMap
   credit. A tap on a card starts the town. The menu button in the HUD pauses the game and shows it again.
-- **Driving** (`#game`, `#hud`): the canvas, the touch zones (`#touch`), the menu button, the town's name, the street
-  under the car (or "off the road"; read every 10 frames), the landmark within 45 m in pale yellow under it (the
-  station, ICA …), the speed in km/h in the middle of the pedal band, the frame log when `?fps=1`.
+- **Driving** (`#game`, `#hud`): the canvas, the touch zones (`#touch`, with "tap: faster", "tap: slower · hold:
+  stop" under the pedals' names), the menu button, the town's name, the street under the car (or "off the road";
+  read every 10 frames), the landmark within 45 m in pale yellow under it (the station, ICA …), the speed in km/h in
+  the middle of the pedal band with a pip per notch under it (the first pip red when backing up), a hint that
+  fades after 6 s on every town start, the frame log when `?fps=1`.
 
 ## The controls (`src\ui\controls.js`)
 
-Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom. Mine: the bottom band is
-28% of the screen (at least 110 px), brake on the left half and gas on the right; the rest is steer left and steer
-right by halves. Every active pointer counts for the zone it is in now (pointer events on `#game`, tracked on the
-window, so several fingers work and a finger that slides changes zone). Keys: arrows or WASD, Space brakes. Anything
-marked `data-ui` (the menu button, the cards) is not a touch zone. `read()` gives `{ steer, gas, brake }` once a frame
-and lights the pressed zones.
+Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive
+the same day, the pedals are **tapped** ("You cant gas and steer at the same time ... just tap the break or gas a
+number of times"). Mine: the bottom band is 28% of the screen (at least 110 px), BRAKE on the left half and GAS on
+the right. A tap on GAS steps the notch up (`NOTCHES` = 0, 15, 30, 50, 70, 90 km/h), a tap on BRAKE steps it down,
+one below 0 backs up at 10 km/h; BRAKE held 350 ms stops the car and clears the notch. The rest of the screen is
+steer left and steer right by halves: every steering finger counts for the half it is in now (pointer events on
+`#game`, tracked on the window), so both thumbs steer while the car holds the notch. Keys: arrows or WASD the same
+way (a press is a tap), Space stops. Anything marked `data-ui` is not a touch zone. `read()` gives
+`{ steer, cruise (m/s), stop }` once a frame and lights the pressed zones; `onNotch` tells the HUD.
 
 ## The loop (`src\main.js`)
 
@@ -36,9 +41,10 @@ steps n times and draws once; for the pane, lesson 41).
 
 ## `window.dev`
 
-`car()`, `town()`, `stats()` (buildings, roads, areas, trees, lamps, triangles, buildMs, grid cells), `frames()`,
-`errors`, `load(id)`, `menu()`, `pressed()`, `step(n, { steer, gas, brake })`, `place(x, z, heading)` (the car put
-down at rest, for a test or a picture), `flags`, `CAR`.
+`car()`, `town()`, `world()`, `stats()` (buildings, roads, areas, barriers, trees, lamps, landmarks, triangles,
+buildMs, grid cells), `frames()`, `errors`, `load(id)`, `menu()`, `pressed()` (the zones, the notch), `notch(n)`
+(read or set the notch), `step(n, input)` (with no input the controls' own: the notch and the steering fingers),
+`place(x, z, heading)` (the car put down at rest, for a test or a picture), `flags`, `CAR`.
 
 ## The view (`src\view\`)
 
@@ -46,9 +52,11 @@ down at rest, for a test or a picture), `flags`, `CAR`.
   the sun (a directional light with a 2048 shadow map over 260 m that follows the car), the camera (fov 68 upright,
   58 sideways).
 - `townMesh.js`: the town as meshes (`art.md`).
-- `carMesh.js`: the stand-in car (boxes), the front wheels steer, all wheels roll, the body shivers on a hit.
+- `carMesh.js`: the stand-in car (boxes), the front wheels steer, all wheels roll, the body shivers on a hit; it
+  sits on the ground (`world.heightAt`) and tilts with it (the pitch from 1.6 m ahead and behind, the roll from
+  0.9 m to each side).
 - `chase.js`: the camera 9 m behind and 4.5 m up (11 and 6.5 upright), 3 m further at top speed, looking 6 m ahead,
-  eased at 4.5 a second (the look point at 7).
+  eased at 4.5 a second (the look point at 7); never under the ground (at least 2.2 m over it).
 
 ## The build
 

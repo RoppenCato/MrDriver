@@ -36,13 +36,15 @@ shadows off, `?fps=1` shows the frame log, `?drive=1` stops the clock for a scri
 index.html            the page: the 3D view, the four touch zones, the HUD, the map select screen
 src\main.js           the boot: the menu, loading a town, the 60 Hz loop, window.dev
 src\towns.js          loads the index and a town file
-src\sim\              pure: car.js (the arcade physics), world.js (roads, walls, lots as grids), geom.js, rand.js
+src\sim\              pure: car.js (the arcade physics, the cruise notches), world.js (roads, walls, trees, heights as grids), terrain.js, trees.js, geom.js, rand.js
 src\view\             Three.js: scene.js (lights, fog, shadows), townMesh.js (the town as meshes), carMesh.js, chase.js
 src\ui\               controls.js (touch zones and keys), hud.js, menu.js
-tools\towns.config.mjs  the towns; tools\fetch-town.mjs the fetch; tools\osm.mjs the processing (pure, tested)
+tools\towns.config.mjs  the towns; tools\fetch-town.mjs the fetch; tools\osm.mjs the processing (pure, tested); tools\terrain.mjs the heights
 public\towns\         the town files and the index; public\pwa-*.png the icons
 test\                 Vitest: car, geom, osm, towns, purity
 docs\                 the plan, the state of each system, the demands, the lessons, the playtest book
 ```
 
-Map data © OpenStreetMap contributors, ODbL; the game shows this line on the map select screen.
+Map data © OpenStreetMap contributors, ODbL. The ground's heights come from the Terrain Tiles dataset on AWS Open Data
+(Mapzen's terrarium tiles; `tools\terrain.mjs`), fetched with the town and cached in `tools\cache\tiles\`. The game
+shows both credits on the map select screen.

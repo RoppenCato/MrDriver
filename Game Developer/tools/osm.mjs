@@ -53,6 +53,7 @@ export function overpassQuery(cfg) {
   way[railway=station];
   way[public_transport=station];
   way[amenity=fuel];
+  way[barrier~"^(fence|wall|hedge|retaining_wall|city_wall)$"];
 );
 out geom;`;
 }
@@ -204,6 +205,8 @@ function shorten(label) {
 }
 
 const RAIL = new Set(['rail', 'tram', 'light_rail']);
+// The barriers the car cannot cross: the map's value → the kind drawn (fence, hedge, wall).
+const BARRIERS = { fence: 'fence', hedge: 'hedge', wall: 'wall', retaining_wall: 'wall', city_wall: 'wall' };
 
 /** Chains the member ways of a multipolygon into closed rings, outer and inner, in (lat, lon). */
 export function assembleRings(members) {
@@ -294,6 +297,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
   const rails = [];
   const buildings = [];
   const areas = [];
+  const barriers = []; // the fences, hedges and walls: drawn thin, and walls for the car
   const marks = []; // { n, t, pr, x, z, b } with b the building's index or -1
   const points = []; // landmark nodes and non-building landmark ways, placed after the buildings are known
 
@@ -342,11 +346,18 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
         if (!r) continue;
         const road = { k: r.kind, w: r.width, d: r.drivable ? 1 : 0, p: pts };
         if (tags.name) road.n = tags.name;
+        if (tags.bridge && tags.bridge !== 'no') road.b = 1; // a bridge: flat between its ends, over the water
         roads.push(road);
         continue;
       }
       if (RAIL.has(tags.railway)) {
-        rails.push({ k: tags.railway === 'tram' ? 'tram' : 'rail', p: pts });
+        const rail = { k: tags.railway === 'tram' ? 'tram' : 'rail', p: pts };
+        if (tags.bridge && tags.bridge !== 'no') rail.b = 1;
+        rails.push(rail);
+        continue;
+      }
+      if (BARRIERS[tags.barrier] && !tags.building) {
+        barriers.push({ k: BARRIERS[tags.barrier], p: pts });
         continue;
       }
       if (tags.building && tags.building !== 'no' && ring) {
@@ -457,8 +468,9 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     rails,
     buildings,
     areas,
+    barriers,
     landmarks: kept,
-    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, landmarks: kept.length },
+    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, rails: rails.length, buildings: buildings.length, areas: areas.length, barriers: barriers.length, landmarks: kept.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,

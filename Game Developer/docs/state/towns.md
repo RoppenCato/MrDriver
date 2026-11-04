@@ -33,8 +33,16 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
      Skola, Hotell); a nameless shop of another kind gets no sign. A point inside a building gives that building
      the sign (`n`, `t` on the building) unless it has one; the same name within 60 m is one sign; sorted by kind
      (the station first, then supermarkets, petrol, pharmacies …) and capped at 90 a town.
+   - **Barriers**: `barrier=fence|hedge|wall|retaining_wall|city_wall` ways as `{ k: fence|hedge|wall, p }`: drawn
+     thin, and walls for the car.
    - **The spawn**: the middle of the drivable street (not a service road) closest to the centre, heading along it.
-4. The file is written to `public\towns\<id>.json` and `public\towns\index.json` is rebuilt from the config (in its
+4. **The heights** (Robin, 2026-11-04: "height difference"): OpenStreetMap has none, so `tools\terrain.mjs` asks the
+   Terrain Tiles dataset (AWS Open Data, Mapzen's terrarium PNG tiles at zoom 15, about 2.4 m a pixel from 25 to
+   30 m sources over Sweden; free, no key; `pngjs` decodes them) for the tiles under the town's square plus a 240 m
+   margin, caches them in `tools\cache\tiles\`, and samples a grid every 10 m (189 by 189 for a 700 m radius) into
+   decimetres as little-endian Int16 in base64: about 95 kB in the file. `src\sim\terrain.js` reads between the
+   points. The credit line on the map select screen names the source.
+5. The file is written to `public\towns\<id>.json` and `public\towns\index.json` is rebuilt from the config (in its
    order) with each town's stats and size. `test\towns.test.js` checks every listed town.
 
 ## The file's form (version 1)
@@ -47,8 +55,10 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
   rails:     [{ k, p }],                                   k rail|tram
   buildings: [{ h, c, p, i?, n?, t? }],                    h metres, c colour 0..7, i holes, n/t a landmark's sign and kind
   areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
+  barriers:  [{ k, p }],                                   k fence|hedge|wall, open lines
   landmarks: [{ n, t, x, z, b }],                          the sign's text, the kind, where, b the building's index or -1
-  stats: { roads, drivable, rails, buildings, areas, landmarks }, source, attribution, fetched }
+  terrain:   { x0, z0, step, cols, rows, h, min, max, source },   h base64 of Int16 decimetres, row by row from (x0, z0)
+  stats: { roads, drivable, rails, buildings, areas, barriers, landmarks }, source, attribution, fetched }
 ```
 `p` is a flat list `[x0, z0, x1, z1, …]`; a ring does not repeat its first point. The game reads `v` and refuses any
 other version; a change to the form bumps `v` and `tools\osm.mjs` writes the new one (every town is then refetched

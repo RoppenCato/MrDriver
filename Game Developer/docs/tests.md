@@ -23,9 +23,12 @@ earlier games made, so the pane and Robin's device are part of the check.
 | Test or check | Command | Covers |
 | --- | --- | --- |
 | `test\car.test.js` | `npm test` | top speed, 0 to 50 km/h, brake and reverse, coasting to a stop, steering both ways, tighter at low speed, slower off the road, a parking lot counts as road, a wall stops the car, pushed out of a building, the town's edge, no NaN |
+| `test\cruise.test.js` | `npm test` | a notch reached and held within a km/h, a notch down eases off (not a stop), the brake held stops and the reverse notch backs up, 90 cannot be held on the grass; heights read between the grid points, a car rolls down a hill and climbs slower than it descends |
+| `test\walls.test.js` | `npm test` | the car crosses the rails on the street and is stopped by them off it, a fence stops it, the water keeps it out (and pushes it ashore from the middle), the trees push it out |
+| `test\terrain.test.js` | `npm test` | a height block round-trips through base64, reads between points, the edge beyond the grid, flat without a block, refuses a wrong size |
 | `test\geom.test.js` | `npm test` | distance to a segment, inside a ring, the area's sign, repeated points, a ribbon's width, mitres and hairpins, a line's length |
 | `test\osm.test.js` | `npm test` | the projection and the bounding box, roads and buildings and areas classified, rings chained from pieces, a town from a fixture with a relation and a hole, the spawn on its street |
-| `test\towns.test.js` | `npm test` | every town in the index: version 1, enough roads and buildings, every number finite, heights and colours in range, the spawn on a road and clear of walls, the file under 2.5 MB; prints each town's numbers |
+| `test\towns.test.js` | `npm test` | every town in the index: version 1, enough roads and buildings, every number finite, heights and colours in range, the spawn on a road and clear of walls, landmarks present and tied to their buildings, the ground's heights present and sane, the file under 2.5 MB; prints each town's numbers |
 | `test\purity.test.js` | `npm test` | `src\sim` imports only itself and never touches Three.js, the screen, the clock, the network or `Math.random` |
 | the build | `npm run build` | everything parsed and bundled; the chunk size |
 

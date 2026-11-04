@@ -1,11 +1,14 @@
-// A town file (docs/state/towns.md) into meshes: the ground, the parks and water, the roads with pavements and
-// lane lines, the rails, the buildings as blocks pulled up from their footprints (small houses get a hipped roof),
-// the trees and the lamp posts. Everything of a kind is one mesh with vertex colours, so a town of thousands of
-// buildings is a handful of draw calls. The look is low-poly: flat faces, no textures, a palette (mine, 2026-11-04,
-// until the Art Director's direction replaces it: PALETTE is the drop-in point).
+// A town file (docs/state/towns.md) into meshes: the ground with its heights, the parks and water painted on it,
+// the roads with pavements and lane lines draped over it, the rails, the buildings as blocks pulled up from their
+// footprints (small houses get a hipped roof), the fences and hedges, the trees, the lamp posts and the landmarks'
+// signs. Everything of a kind is one mesh with vertex colours, so a town of thousands of buildings is a handful of
+// draw calls. The look is low-poly: flat faces, no textures, a palette (mine, 2026-11-04, until the Art Director's
+// direction replaces it: PALETTE is the drop-in point).
 import * as THREE from 'three';
 import { ribbon, pointInRing, signedArea, bbox, dedupe } from '../sim/geom.js';
-import { mulberry32, hash, unit } from '../sim/rand.js';
+import { unit } from '../sim/rand.js';
+import { decodeTerrain, heightAt } from '../sim/terrain.js';
+import { scatterTrees } from '../sim/trees.js';
 
 const C = (hex) => new THREE.Color(hex);
 export const PALETTE = {
@@ -33,7 +36,15 @@ export const PALETTE = {
   pole: C(0x4a4f58),
   lamp: C(0xfff1c0),
   post: C(0x3a3f48),
+  barrier: { fence: C(0x9a9289), wall: C(0x8f8a84), hedge: C(0x4f8f3f) },
 };
+const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
+// Heights above the ground, so flat things draw in a fixed order and never fight: water under lots under paths
+// under pavements under streets under main roads, the lane lines on top.
+const Y = { water: 0.15, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.075, street: 0.09, major: 0.105 };
+const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted on the ground, in this order
+const UP = [0, 1, 0];
+
 // The landmarks' signs (Robin, 2026-11-04: "obvious landmarks like trainstation, Ica, Willys etc."): the brand's
 // colours when the name says the brand, else the kind's. Background, text.
 const BRANDS = [
@@ -91,10 +102,6 @@ function signTexture(text, bg, fg) {
   tex.anisotropy = 4;
   return tex;
 }
-// Heights above the ground, so flat things draw in a fixed order and never fight: water under grass under lots under
-// paths under pavements under streets under main roads, the lane lines on top.
-const Y = { water: 0.02, park: 0.03, wood: 0.03, pitch: 0.035, farm: 0.03, parking: 0.045, plaza: 0.045, rail: 0.055, path: 0.06, service: 0.075, street: 0.09, major: 0.105 };
-const UP = [0, 1, 0];
 
 /** Collects triangles with a colour each into one flat-shaded geometry. */
 class MeshBuilder {
@@ -121,10 +128,15 @@ class MeshBuilder {
     this.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     for (let i = 0; i < 3; i++) this.col.push(color.r, color.g, color.b);
   }
-  /** A flat quad a, b, c, d (in order round it) facing up. */
+  /** A quad a, b, c, d (in order round it) facing up. */
   quad(a, b, c, d, color) {
     this.tri(a, b, c, UP, color);
     this.tri(a, c, d, UP, color);
+  }
+  /** A wall from the ground line a-b up by `height`, facing `want`. */
+  wall(a, b, height, want, color) {
+    this.tri(a, b, [b[0], b[1] + height, b[2]], want, color);
+    this.tri(a, [b[0], b[1] + height, b[2]], [a[0], a[1] + height, a[2]], want, color);
   }
   get count() {
     return this.pos.length / 9;
@@ -141,6 +153,21 @@ class MeshBuilder {
 function toV2(p) {
   const out = [];
   for (let i = 0; i < p.length; i += 2) out.push(new THREE.Vector2(p[i], p[i + 1]));
+  return out;
+}
+
+/** Extra points along a line so no piece is longer than maxLen: a road then follows the ground. */
+function subdivide(line, maxLen) {
+  const p = dedupe(line);
+  const out = [p[0], p[1]];
+  for (let i = 2; i < p.length; i += 2) {
+    const ax = p[i - 2];
+    const az = p[i - 1];
+    const bx = p[i];
+    const bz = p[i + 1];
+    const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / maxLen));
+    for (let k = 1; k <= n; k++) out.push(ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n);
+  }
   return out;
 }
 
@@ -161,11 +188,29 @@ function addPolygon(mb, outer, holes, y, color) {
   return faces.length;
 }
 
-/** A road of the given width along a line, at height y. */
-function addRibbon(mb, line, width, y, color) {
-  const { L, R, n } = ribbon(line, width);
+/**
+ * A road of the given width along a line, draped on the ground, `yOff` above it. A bridge (`bridge` true) is flat
+ * from end to end instead, 0.3 m over the ground at its ends, the same as the simulation's deck.
+ */
+function addRibbon(mb, line, width, yOff, color, hAt, bridge = false) {
+  const p = subdivide(line, 8);
+  const { L, R, n } = ribbon(p, width);
+  let deck = null;
+  if (bridge) {
+    const h0 = hAt(p[0], p[1]) + 0.3;
+    const h1 = hAt(p[p.length - 2], p[p.length - 1]) + 0.3;
+    const along = [0];
+    for (let i = 2; i < p.length; i += 2) along.push(along[along.length - 1] + Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]));
+    const total = Math.max(along[along.length - 1], 0.01);
+    deck = along.map((s) => h0 + ((h1 - h0) * s) / total);
+  }
+  const y = (i, x, z) => (deck ? deck[i] : hAt(x, z)) + yOff;
   for (let i = 0; i < n - 1; i++) {
-    mb.quad([L[2 * i], y, L[2 * i + 1]], [R[2 * i], y, R[2 * i + 1]], [R[2 * i + 2], y, R[2 * i + 3]], [L[2 * i + 2], y, L[2 * i + 3]], color);
+    const a = [L[2 * i], y(i, L[2 * i], L[2 * i + 1]), L[2 * i + 1]];
+    const b = [R[2 * i], y(i, R[2 * i], R[2 * i + 1]), R[2 * i + 1]];
+    const c = [R[2 * i + 2], y(i + 1, R[2 * i + 2], R[2 * i + 3]), R[2 * i + 3]];
+    const d = [L[2 * i + 2], y(i + 1, L[2 * i + 2], L[2 * i + 3]), L[2 * i + 3]];
+    mb.quad(a, b, c, d, color);
   }
 }
 
@@ -191,14 +236,34 @@ function walkLine(line, spacing, offset, fn) {
 }
 
 /** Short dashes down the middle of a road, 3 m long every 9 m. */
-function addLaneDashes(mb, line, y, color) {
+function addLaneDashes(mb, line, yOff, color, hAt) {
   walkLine(line, 9, 4.5, (x, z, dx, dz) => {
     const hx = dx * 1.5;
     const hz = dz * 1.5;
     const nx = -dz * 0.09;
     const nz = dx * 0.09;
-    mb.quad([x - hx + nx, y, z - hz + nz], [x - hx - nx, y, z - hz - nz], [x + hx - nx, y, z + hz - nz], [x + hx + nx, y, z + hz + nz], color);
+    const pt = (px, pz) => [px, hAt(px, pz) + yOff, pz];
+    mb.quad(pt(x - hx + nx, z - hz + nz), pt(x - hx - nx, z - hz - nz), pt(x + hx - nx, z + hz - nz), pt(x + hx + nx, z + hz + nz), color);
   });
+}
+
+/** A fence, hedge or wall along a line: a thin box with two faces and a top. */
+function addBarrier(mb, bar, hAt) {
+  const color = PALETTE.barrier[bar.k] || PALETTE.barrier.fence;
+  const height = BARRIER_HEIGHT[bar.k] || 1.2;
+  const { L, R, n } = ribbon(subdivide(bar.p, 8), bar.k === 'hedge' ? 0.8 : 0.25);
+  for (let i = 0; i < n - 1; i++) {
+    const l0 = [L[2 * i], hAt(L[2 * i], L[2 * i + 1]) - 0.2, L[2 * i + 1]];
+    const l1 = [L[2 * i + 2], hAt(L[2 * i + 2], L[2 * i + 3]) - 0.2, L[2 * i + 3]];
+    const r0 = [R[2 * i], hAt(R[2 * i], R[2 * i + 1]) - 0.2, R[2 * i + 1]];
+    const r1 = [R[2 * i + 2], hAt(R[2 * i + 2], R[2 * i + 3]) - 0.2, R[2 * i + 3]];
+    const dx = l1[0] - l0[0];
+    const dz = l1[2] - l0[2];
+    mb.wall(l0, l1, height + 0.2, [dz, 0, -dx], color);
+    mb.wall(r0, r1, height + 0.2, [-dz, 0, dx], color);
+    const top = (p) => [p[0], p[1] + height + 0.2, p[2]];
+    mb.quad(top(l0), top(r0), top(r1), top(l1), color);
+  }
 }
 
 function jitter(color, amount, key) {
@@ -226,12 +291,21 @@ function isConvex(p) {
   return true;
 }
 
+/** The lowest ground under a ring's corners: a building stands on it, dug into the slope behind. */
+function baseOf(p, hAt) {
+  let base = Infinity;
+  for (let i = 0; i < p.length; i += 2) base = Math.min(base, hAt(p[i], p[i + 1]));
+  return Number.isFinite(base) ? base - 0.1 : 0;
+}
+
 /** The walls and the roof of one building: a hipped roof on a small convex one, a flat roof on the rest. */
-function addBuilding(mb, b, index) {
+function addBuilding(mb, b, index, hAt) {
   const wall = jitter(PALETTE.walls[b.c] || PALETTE.walls[0], 0.07, `w${index}`);
   // A landmark shop or the station wears its sign's colour on the roof, so it is known from afar.
   const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(PALETTE.roofs[b.c] || PALETTE.roofs[0], 0.07, `r${index}`);
-  const h = b.h;
+  const base = baseOf(b.p, hAt);
+  const floor = base - 1.5; // the walls go down into the slope so no building floats
+  const top = base + b.h;
   const rings = [{ p: b.p, hole: false }];
   for (const hole of b.i || []) rings.push({ p: hole, hole: true });
   for (const { p, hole } of rings) {
@@ -245,13 +319,13 @@ function addBuilding(mb, b, index) {
       const bx = p[2 * j];
       const bz = p[2 * j + 1];
       const want = [sign * (bz - az), 0, -sign * (bx - ax)];
-      mb.tri([ax, 0, az], [bx, 0, bz], [bx, h, bz], want, wall);
-      mb.tri([ax, 0, az], [bx, h, bz], [ax, h, az], want, wall);
+      mb.tri([ax, floor, az], [bx, floor, bz], [bx, top, bz], want, wall);
+      mb.tri([ax, floor, az], [bx, top, bz], [ax, top, az], want, wall);
     }
   }
   const n = b.p.length / 2;
   const area = Math.abs(signedArea(b.p));
-  if (!b.i && n <= 6 && area < 260 && h < 14 && isConvex(b.p)) {
+  if (!b.i && n <= 6 && area < 260 && b.h < 14 && isConvex(b.p)) {
     // A hipped roof: every edge up to one peak over the middle.
     let cx = 0;
     let cz = 0;
@@ -264,31 +338,15 @@ function addBuilding(mb, b, index) {
     const rise = Math.min(4, Math.max(1.8, 0.28 * Math.sqrt(area)));
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
-      mb.tri([b.p[2 * i], h, b.p[2 * i + 1]], [b.p[2 * j], h, b.p[2 * j + 1]], [cx, h + rise, cz], UP, roof);
+      mb.tri([b.p[2 * i], top, b.p[2 * i + 1]], [b.p[2 * j], top, b.p[2 * j + 1]], [cx, top + rise, cz], UP, roof);
     }
   } else {
-    addPolygon(mb, b.p, b.i, h, roof);
+    addPolygon(mb, b.p, b.i, top, roof);
   }
+  return top;
 }
 
-/** Points inside a polygon (not in its holes), from a seeded stream: for trees. */
-function scatter(a, want, rand, out) {
-  const box = bbox(a.p);
-  let placed = 0;
-  let tries = want * 8;
-  while (placed < want && tries-- > 0) {
-    const x = box.minX + rand() * (box.maxX - box.minX);
-    const z = box.minZ + rand() * (box.maxZ - box.minZ);
-    if (!pointInRing(x, z, a.p)) continue;
-    let inHole = false;
-    for (const h of a.i || []) if (pointInRing(x, z, h)) inHole = true;
-    if (inHole) continue;
-    out.push([x, z, 0.75 + rand() * 0.6, rand() * 6.283]);
-    placed++;
-  }
-}
-
-/** An instanced mesh of `geom` at the spots [x, z, scale, turn], one colour per spot from `colors`. */
+/** An instanced mesh of `geom` at the spots [x, y, z, scale, turn], one colour per spot from `colors`. */
 function instances(geom, material, spots, colors, shadow) {
   const mesh = new THREE.InstancedMesh(geom, material, spots.length);
   const m = new THREE.Matrix4();
@@ -296,8 +354,8 @@ function instances(geom, material, spots, colors, shadow) {
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   const axisY = new THREE.Vector3(0, 1, 0);
-  spots.forEach(([x, z, sc, rot], i) => {
-    p.set(x, 0, z);
+  spots.forEach(([x, y, z, sc, rot], i) => {
+    p.set(x, y, z);
     q.setFromAxisAngle(axisY, rot);
     s.set(sc, sc, sc);
     m.compose(p, q, s);
@@ -308,16 +366,12 @@ function instances(geom, material, spots, colors, shadow) {
   return mesh;
 }
 
-/** Trees in the woods (pointed) and the parks (round), seeded by the town's id. */
-function addTrees(group, town, lite) {
-  const rand = mulberry32(hash(town.id));
+/** Trees in the woods (pointed) and the parks (round), where the simulation put them. */
+function addTrees(group, town, hAt, lite) {
+  const trees = scatterTrees(town);
   const pointed = [];
   const round = [];
-  for (const a of town.areas) {
-    if (a.k === 'wood') scatter(a, Math.min(400, Math.round(Math.abs(signedArea(a.p)) / 140)), rand, pointed);
-    else if (a.k === 'park') scatter(a, Math.min(120, Math.round(Math.abs(signedArea(a.p)) / 600)), rand, round);
-    if (pointed.length + round.length > 3500) break;
-  }
+  for (const t of trees) (t.kind === 'wood' ? pointed : round).push([t.x, hAt(t.x, t.z) - 0.15, t.z, t.s, t.rot]);
   const all = pointed.concat(round);
   if (!all.length) return 0;
   const trunkG = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 5).toNonIndexed();
@@ -340,13 +394,15 @@ function addTrees(group, town, lite) {
 }
 
 /** Lamp posts along the streets, every 35 m on one side. */
-function addLamps(group, town) {
+function addLamps(group, town, hAt) {
   const spots = [];
   for (const r of town.roads) {
     if (r.k !== 'street' && r.k !== 'major') continue;
     const off = r.w / 2 + 1.2;
     walkLine(r.p, 35, 12, (x, z, dx, dz) => {
-      if (spots.length < 2500) spots.push([x - dz * off, z + dx * off, 1, 0]);
+      const lx = x - dz * off;
+      const lz = z + dx * off;
+      if (spots.length < 2500) spots.push([lx, hAt(lx, lz), lz, 1, 0]);
     });
   }
   if (!spots.length) return 0;
@@ -360,7 +416,7 @@ function addLamps(group, town) {
   return spots.length;
 }
 
-/** A square post from the ground (or a roof) up to a sign. */
+/** A square post from y0 up to y1. */
 function addPost(mb, x, z, y0, y1, color) {
   const r = 0.14;
   const corners = [
@@ -379,21 +435,22 @@ function addPost(mb, x, z, y0, y1, color) {
 }
 
 /** The landmarks' signs: a board that always faces the camera, over the building or on a post of its own. */
-function addLandmarks(group, town) {
+function addLandmarks(group, town, tops, hAt) {
   const posts = new MeshBuilder();
   let count = 0;
   for (const m of town.landmarks || []) {
     const [bg, fg] = signColors(m.n, m.t);
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: signTexture(m.n, bg, fg), transparent: true }));
-    const b = m.b >= 0 ? town.buildings[m.b] : null;
-    if (b) {
+    if (m.b >= 0 && tops[m.b] !== undefined) {
+      const top = tops[m.b];
       sprite.scale.set(12, 3.75, 1);
-      sprite.position.set(m.x, b.h + 2.6, m.z);
-      addPost(posts, m.x, m.z, b.h, b.h + 1.2, PALETTE.post);
+      sprite.position.set(m.x, top + 2.6, m.z);
+      addPost(posts, m.x, m.z, top, top + 1.2, PALETTE.post);
     } else {
+      const y = hAt(m.x, m.z);
       sprite.scale.set(9, 2.8, 1);
-      sprite.position.set(m.x, 5.4, m.z);
-      addPost(posts, m.x, m.z, 0, 4.2, PALETTE.post);
+      sprite.position.set(m.x, y + 5.4, m.z);
+      addPost(posts, m.x, m.z, y - 0.2, y + 4.2, PALETTE.post);
     }
     group.add(sprite);
     count++;
@@ -402,25 +459,79 @@ function addLandmarks(group, town) {
   return count;
 }
 
-/** The whole town as a group; `stats` says what was built. */
-export function buildTownGroup(town, { lite = false } = {}) {
-  const group = new THREE.Group();
-  const stats = { buildings: 0, roads: 0, areas: 0, trees: 0, lamps: 0, landmarks: 0, triangles: 0 };
+/**
+ * The ground: the height grid as a mesh, each cell two flat triangles, painted with the areas (parks, woods,
+ * pitches, lots, water) at the grid's resolution; a wide flat plane under it for the far distance.
+ */
+function addGround(group, town, terrain) {
   const b = town.bounds;
+  const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: PALETTE.ground }));
+  far.rotation.x = -Math.PI / 2;
+  far.position.set((b.minX + b.maxX) / 2, terrain ? terrain.min - 0.6 : 0, (b.minZ + b.maxZ) / 2);
+  far.receiveShadow = true;
+  group.add(far);
+  if (!terrain) return 0;
 
-  // The ground: a plane well past the edge of the data, so the horizon is grass under the fog.
-  const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 1600;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: PALETTE.ground }));
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.set((b.minX + b.maxX) / 2, 0, (b.minZ + b.maxZ) / 2);
-  ground.receiveShadow = true;
-  group.add(ground);
+  const { x0, z0, step, cols, rows, h } = terrain;
+  // The paint: one colour per grid point, the ground's unless an area covers it.
+  const paint = new Array(cols * rows).fill(PALETTE.ground);
+  for (const kind of PAINTED) {
+    const color = PALETTE.area[kind];
+    for (const a of town.areas) {
+      if (a.k !== kind) continue;
+      const box = bbox(a.p);
+      const i0 = Math.max(0, Math.floor((box.minX - x0) / step));
+      const i1 = Math.min(cols - 1, Math.ceil((box.maxX - x0) / step));
+      const j0 = Math.max(0, Math.floor((box.minZ - z0) / step));
+      const j1 = Math.min(rows - 1, Math.ceil((box.maxZ - z0) / step));
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const x = x0 + i * step;
+          const z = z0 + j * step;
+          if (!pointInRing(x, z, a.p)) continue;
+          let inHole = false;
+          for (const hole of a.i || []) if (pointInRing(x, z, hole)) inHole = true;
+          if (!inHole) paint[j * cols + i] = color;
+        }
+      }
+    }
+  }
+  const mb = new MeshBuilder();
+  const at = (i, j) => [x0 + i * step, h[j * cols + i] / 10, z0 + j * step];
+  for (let j = 0; j < rows - 1; j++) {
+    for (let i = 0; i < cols - 1; i++) {
+      const color = paint[j * cols + i];
+      mb.tri(at(i, j), at(i + 1, j), at(i, j + 1), UP, color);
+      mb.tri(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), UP, color);
+    }
+  }
+  const mesh = new THREE.Mesh(mb.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
+  mesh.receiveShadow = true;
+  group.add(mesh);
+  return mb.count;
+}
 
+/** The whole town as a group; `stats` says what was built. */
+export function buildTownGroup(town, { lite = false, heightAt: hAtOverride = null } = {}) {
+  const group = new THREE.Group();
+  const stats = { buildings: 0, roads: 0, areas: 0, barriers: 0, trees: 0, lamps: 0, landmarks: 0, triangles: 0 };
+  const terrain = decodeTerrain(town.terrain);
+  // The ground's height; the world's own function when given (it knows the bridges), else the terrain's.
+  const hAt = hAtOverride || ((x, z) => heightAt(terrain, x, z));
+
+  stats.triangles += addGround(group, town, terrain);
+
+  // Water lies flat at its lowest shore; the other areas are paint on the ground (or flat polygons on a flat town).
   const areas = new MeshBuilder();
   for (const a of town.areas) {
     const color = PALETTE.area[a.k];
     if (!color) continue;
-    if (addPolygon(areas, a.p, a.i, Y[a.k] ?? 0.03, color)) stats.areas++;
+    if (a.k === 'water') {
+      if (addPolygon(areas, a.p, a.i, baseOf(a.p, hAt) + Y.water, color)) stats.areas++;
+    } else if (!terrain) {
+      if (addPolygon(areas, a.p, a.i, 0.03, color)) stats.areas++;
+    } else stats.areas++;
   }
   if (areas.count) {
     const mesh = new THREE.Mesh(areas.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
@@ -428,16 +539,17 @@ export function buildTownGroup(town, { lite = false } = {}) {
     group.add(mesh);
   }
 
-  // The roads: a pavement under each street, the road on it, lane dashes on the wider ones.
+  // The roads: a pavement under each street, the road on it, lane dashes on the wider ones, all draped.
   const roads = new MeshBuilder();
   for (const r of town.roads) {
     const y = Y[r.k] ?? 0.075;
-    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.012, PALETTE.pavement);
-    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road);
-    if ((r.k === 'street' || r.k === 'major') && r.w >= 6) addLaneDashes(roads, r.p, y + 0.006, PALETTE.lane);
+    const bridge = !!r.b;
+    if (r.k === 'street' || r.k === 'major') addRibbon(roads, r.p, r.w + 3.2, y - 0.012, PALETTE.pavement, hAt, bridge);
+    addRibbon(roads, r.p, r.w, y, r.k === 'path' ? PALETTE.path : PALETTE.road, hAt, bridge);
+    if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !bridge) addLaneDashes(roads, r.p, y + 0.006, PALETTE.lane, hAt);
     stats.roads++;
   }
-  for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail);
+  for (const r of town.rails || []) addRibbon(roads, r.p, 1.6, Y.rail, PALETTE.rail, hAt, !!r.b);
   if (roads.count) {
     const mesh = new THREE.Mesh(roads.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.receiveShadow = true;
@@ -445,10 +557,15 @@ export function buildTownGroup(town, { lite = false } = {}) {
   }
 
   const buildings = new MeshBuilder();
+  const tops = [];
   town.buildings.forEach((bd, i) => {
-    addBuilding(buildings, bd, i);
+    tops[i] = addBuilding(buildings, bd, i, hAt);
     stats.buildings++;
   });
+  for (const bar of town.barriers || []) {
+    addBarrier(buildings, bar, hAt);
+    stats.barriers++;
+  }
   if (buildings.count) {
     const mesh = new THREE.Mesh(buildings.build(), new THREE.MeshLambertMaterial({ vertexColors: true }));
     mesh.castShadow = !lite;
@@ -456,10 +573,10 @@ export function buildTownGroup(town, { lite = false } = {}) {
     group.add(mesh);
   }
 
-  stats.trees = addTrees(group, town, lite);
-  stats.lamps = addLamps(group, town);
-  stats.landmarks = addLandmarks(group, town);
-  stats.triangles = areas.count + roads.count + buildings.count;
+  stats.trees = addTrees(group, town, hAt, lite);
+  stats.lamps = addLamps(group, town, hAt);
+  stats.landmarks = addLandmarks(group, town, tops, hAt);
+  stats.triangles += areas.count + roads.count + buildings.count;
   group.userData.stats = stats;
   return group;
 }

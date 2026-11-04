@@ -1,5 +1,6 @@
 // The chase camera: behind and above the car, looking a little ahead of it, eased so a turn swings the view
-// rather than snapping it. A phone held upright sits higher and further back to see more of the street.
+// rather than snapping it. A phone held upright sits higher and further back to see more of the street. On a hill
+// the camera rides the ground and never sinks into it.
 import * as THREE from 'three';
 
 export function createChase(camera) {
@@ -8,15 +9,20 @@ export function createChase(camera) {
   const want = new THREE.Vector3();
   let ready = false;
 
-  function update(car, dt, portrait) {
+  function update(car, dt, portrait, heightAt = () => 0) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
     const dist = (portrait ? 11 : 9) + sp * 3;
     const height = (portrait ? 6.5 : 4.5) + sp * 1.5;
-    want.set(car.x - fx * dist, height, car.z - fz * dist);
+    const carY = heightAt(car.x, car.z);
+    const wx = car.x - fx * dist;
+    const wz = car.z - fz * dist;
+    want.set(wx, Math.max(carY + height, heightAt(wx, wz) + 2.2), wz);
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
-    want.set(car.x + fx * 6, 1.2, car.z + fz * 6);
+    const lx = car.x + fx * 6;
+    const lz = car.z + fz * 6;
+    want.set(lx, heightAt(lx, lz) + 1.2, lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
     camera.lookAt(look);
@@ -25,9 +31,9 @@ export function createChase(camera) {
 
   return {
     update,
-    reset(car, portrait) {
+    reset(car, portrait, heightAt) {
       ready = false;
-      update(car, 1, portrait);
+      update(car, 1, portrait, heightAt);
     },
   };
 }

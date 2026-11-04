@@ -39,7 +39,15 @@ addition, not a rewrite.
 
 - **The view** (mine, 2026-11-04): a chase camera behind and above the car, a little higher when the phone is upright.
 - **The input** (Robin, 2026-11-04): touch the left or right part of the screen to steer, gas and brake at the bottom.
-  Mine: the bottom band is brake on the left, gas on the right; several fingers at once; arrows or WASD on a computer.
+  After his first drive (Robin, 2026-11-04: "You cant gas and steer at the same time. I think maybe you should just
+  tap the break or gas a number of times to increase/decrease speed?"): the pedals are tapped. A tap on GAS steps
+  the speed up a notch (0, 15, 30, 50, 70, 90 km/h; mine until felt), a tap on BRAKE steps it down, below 0 backs
+  up, holding BRAKE stops; the car holds the notch by itself, so both thumbs steer. Arrows or WASD and Space on a
+  computer.
+- **The ground** (Robin, 2026-11-04: "is it possible to get height difference and some invisble walls at places you
+  shouldnt drive? Maybe slow down on grass"): the towns have their real heights (from the Terrain Tiles dataset; mine:
+  the source), downhill rolls and uphill holds back; walls along the rails (open at the crossings), the water, the
+  fences, hedges and walls of the map, and the trees; on grass the top speed is 35% and the car loses speed fast.
 - **The world** (Robin, 2026-11-04): the real street layout; "buildings as extruded blocks from their footprints (if
   that works)". It works: every building is a block pulled up from its footprint, with its height from the map data
   or a usual height for its kind.
@@ -73,6 +81,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-11-04: "Can you make some nicer graphics once you got it working?": a first graphics pass by the Game
   Developer the same evening (mine); the Art Director's three stills decide the look.
 - 2026-11-04: "Also needs some obvious landmarks like trainstation, Ica, Willys etc.": landmarks with signs.
+- 2026-11-04, the first playtest: the pedals tapped (speed notches), heights, walls where you shouldn't drive, a
+  harder slowdown on grass (his words in `Game Developer\docs\playtests.md`, round 1).
 
 ## Open questions
 

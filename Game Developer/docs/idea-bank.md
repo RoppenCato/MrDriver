@@ -32,6 +32,11 @@ publishing, his look references, the music, what may be done alone, the name). A
 12. A ghost of the best drive, then friends' ghosts (Arthur, GD, 2026-11-04; needs the checkpoints first, then a server).
 13. The towns fetched live on the phone instead of bundled (Arthur, GD, 2026-11-04; against Robin's data decision;
     kept here only so it is not raised twice).
+14. Tilt steering: lean the phone to steer, the pedals as they are (Arthur, GD, 2026-11-04, after round 1; Android
+    Chrome gives the tilt without asking, iOS asks once; a setting, an afternoon).
+15. A drift: a quick double tap on BRAKE in a turn (Arthur, GD, 2026-11-04; the felt numbers first).
+16. The hills felt harder: an engine note that climbs with the slope, a speed drop on a steep street (Arthur, GD,
+    2026-11-04; the sound comes with Gordon, SD's engine).
 
 ## Decided (moved to the brief; kept here as a record)
 

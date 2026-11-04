@@ -13,9 +13,11 @@ export const CAR = {
   brake: 14, // m/s² with the brake down while rolling forward
   reverseAccel: 4,
   drag: 0.18, // a share of the speed lost each second (gas alone would reach 44 m/s; the top speed caps it first)
-  rolling: 1.4, // m/s² lost when coasting
-  offRoadFactor: 0.45, // the top speed off the road, as a share
-  offRoadDrag: 3.5, // m/s² extra lost off the road
+  rolling: 0.5, // m/s² lost when coasting (low, so a hill can roll the car)
+  offRoadFactor: 0.35, // the top speed off the road, as a share (Robin, 2026-11-04: "slow down on grass")
+  offRoadDrag: 5, // m/s² extra lost off the road
+  slopeGravity: 8, // m/s² down a vertical drop: most of real gravity, so a hill rolls the car and holds it back
+  cruiseBrake: 0.45, // the most of the brake the cruise uses to come down a notch: gentle, not a stop
   steerMax: 0.55, // the wheels' angle at a standstill, radians (about 31°)
   steerMin: 0.16, // the wheels' angle at top speed
   steerRate: 6, // how fast the wheel turns, full lock per 1/6 s
@@ -37,17 +39,25 @@ export function newCar(spawn = { x: 0, z: 0, heading: 0 }) {
   };
 }
 
-/** The input the car reads: steer -1..1 (left..right), gas 0..1, brake 0..1. */
+/**
+ * The input the car reads: steer -1..1 (left..right); then either the pedals held (gas 0..1, brake 0..1) or a
+ * cruise speed in m/s to hold (`cruise`, negative to back up; Robin, 2026-11-04: taps set the speed so both thumbs
+ * can steer) with `stop` true while the brake is held down.
+ */
 export function normalizeInput(input = {}) {
-  return {
+  const out = {
     steer: clamp(Number(input.steer) || 0, -1, 1),
     gas: clamp(Number(input.gas) || 0, 0, 1),
     brake: clamp(Number(input.brake) || 0, 0, 1),
+    cruise: null,
+    stop: !!input.stop,
   };
+  if (input.cruise !== undefined && input.cruise !== null && Number.isFinite(Number(input.cruise))) out.cruise = Number(input.cruise);
+  return out;
 }
 
 /**
- * One step of dt seconds. `world` may be null (open ground); otherwise it gives onRoad(x, z) and
+ * One step of dt seconds. `world` may be null (open ground); otherwise it gives onRoad(x, z), heightAt(x, z) and
  * collide(x, z, radius) → { x, z, hit, nx, nz }.
  */
 export function stepCar(car, rawInput, dt, world = null, P = CAR) {
@@ -61,17 +71,67 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   const onRoad = world ? world.onRoad(x, z) : true;
   const maxForward = onRoad ? P.maxSpeed : P.maxSpeed * P.offRoadFactor;
 
-  // Gas and brake. The brake stops the car, then backs it up slowly.
-  if (input.gas > 0 && speed >= 0) speed += P.accel * input.gas * dt;
-  else if (input.gas > 0 && speed < 0) speed = Math.min(0, speed + P.brake * input.gas * dt);
-  if (input.brake > 0) {
-    if (speed > 0) speed = Math.max(0, speed - P.brake * input.brake * dt);
-    else speed -= P.reverseAccel * input.brake * dt;
+  // Cruise: the pedals are worked by the car itself to reach and hold the set speed.
+  let { gas, brake } = input;
+  let holding = false;
+  if (input.stop) {
+    gas = 0;
+    brake = speed > 0 ? 1 : 0;
+    if (speed < 0) speed = Math.min(0, speed + P.brake * dt);
+  } else if (input.cruise !== null) {
+    const target = Math.max(-P.maxReverse, Math.min(maxForward, input.cruise));
+    const gap = target - speed;
+    if (target >= 0) {
+      if (gap > 0.3) {
+        gas = speed >= 0 ? 1 : 0;
+        brake = speed < 0 ? 1 : 0; // backing up: the brake brings it to a stop, then the gas takes over
+        if (speed < 0) {
+          brake = 0;
+          gas = 1; // gas while reversing brakes first (below)
+        }
+      } else if (gap < -0.5) {
+        gas = 0;
+        brake = clamp(-gap / 16, 0.12, P.cruiseBrake);
+      } else {
+        gas = 0;
+        brake = 0;
+        holding = true;
+      }
+    } else if (gap < -0.3) {
+      gas = 0;
+      brake = 1; // the brake backs the car up to the target
+    } else if (gap > 0.3) {
+      gas = 1; // too fast in reverse: the gas slows it
+      brake = 0;
+    } else {
+      gas = 0;
+      brake = 0;
+      holding = true;
+    }
+    if (holding) speed = toward(speed, target, 3 * dt);
   }
-  // Coasting: drag with the speed, and a rolling loss that brings the car to a stop.
-  speed -= speed * P.drag * dt;
-  if (input.gas === 0 && input.brake === 0) speed = toward(speed, 0, P.rolling * dt);
+
+  // Gas and brake. The brake stops the car, then backs it up slowly.
+  if (gas > 0 && speed >= 0) speed += P.accel * gas * dt;
+  else if (gas > 0 && speed < 0) speed = Math.min(0, speed + P.brake * gas * dt);
+  if (brake > 0) {
+    if (speed > 0) speed = Math.max(0, speed - P.brake * brake * dt);
+    else speed -= P.reverseAccel * brake * dt;
+  }
+  // Coasting: drag with the speed, and a rolling loss that brings the car to a stop (not while cruising holds it).
+  if (!holding) {
+    speed -= speed * P.drag * dt;
+    if (gas === 0 && brake === 0) speed = toward(speed, 0, P.rolling * dt);
+  }
   if (!onRoad) speed = toward(speed, 0, P.offRoadDrag * dt);
+  // A hill: downhill pulls, uphill holds back (half gravity).
+  if (world && world.heightAt) {
+    const fx0 = Math.sin(heading);
+    const fz0 = -Math.cos(heading);
+    const rise = world.heightAt(x + fx0 * 4, z + fz0 * 4) - world.heightAt(x - fx0 * 4, z - fz0 * 4);
+    const slope = rise / Math.hypot(8, rise);
+    if (!holding || Math.abs(slope) > 0.2) speed -= P.slopeGravity * slope * dt;
+  }
   // The top speed is a hard cap; the lower off-road cap is eased into when the road ends under the car.
   if (speed > P.maxSpeed) speed = P.maxSpeed;
   if (speed > maxForward) speed = Math.max(maxForward, speed - (speed - maxForward) * 3 * dt - 2 * dt);

@@ -1,5 +1,6 @@
 // The car as boxes: a body, a cabin, four wheels that spin and steer, lights. A stand-in until the Art Director's
-// car lands (docs/art-demands.md, wave 1). The group's forward is -z; heading turns it with rotation.y = -heading.
+// car lands (docs/art-demands.md, wave 1). The group's forward is -z; heading turns it with rotation.y = -heading;
+// the body tilts with the ground under it.
 import * as THREE from 'three';
 
 export function createCarMesh() {
@@ -54,15 +55,27 @@ export function createCarMesh() {
   let spin = 0;
   return {
     group,
-    update(car, dt) {
-      group.position.set(car.x, 0, car.z);
-      group.rotation.y = -car.heading;
+    /** Moves the car to its place; `heightAt(x, z)` gives the ground so it sits and tilts on hills. */
+    update(car, dt, heightAt = () => 0) {
+      const fx = Math.sin(car.heading);
+      const fz = -Math.cos(car.heading);
+      const rx = Math.cos(car.heading);
+      const rz = Math.sin(car.heading);
+      const y = heightAt(car.x, car.z);
+      const ahead = heightAt(car.x + fx * 1.6, car.z + fz * 1.6);
+      const behind = heightAt(car.x - fx * 1.6, car.z - fz * 1.6);
+      const right = heightAt(car.x + rx * 0.9, car.z + rz * 0.9);
+      const left = heightAt(car.x - rx * 0.9, car.z - rz * 0.9);
+      group.position.set(car.x, y, car.z);
+      const pitch = Math.atan2(ahead - behind, 3.2);
+      const roll = Math.atan2(right - left, 1.8);
+      group.rotation.set(pitch, -car.heading, roll, 'YXZ');
       // The front wheels point the way the car steers; every wheel rolls with the speed.
       pivots[0].rotation.y = -car.steer * 0.45;
       pivots[1].rotation.y = -car.steer * 0.45;
       spin -= (car.speed * dt) / 0.36;
       for (const w of wheels) w.rotation.x = spin;
-      // A hit tilts the body for a moment.
+      // A hit shivers the body for a moment.
       body.rotation.z = car.crash * 0.08 * Math.sin(spin * 7);
     },
   };

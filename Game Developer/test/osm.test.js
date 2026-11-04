@@ -101,6 +101,7 @@ describe('a town from elements', () => {
     { type: 'node', id: 11, lat: 59.9995, lon: 17.0005, tags: { railway: 'station', name: 'Testby' } },
     { type: 'node', id: 12, lat: 59.9995, lon: 17.0006, tags: { public_transport: 'station', name: 'Testby' } },
     { type: 'node', id: 13, lat: 60.003, lon: 17.003, tags: { shop: 'convenience' } },
+    { type: 'way', id: 14, tags: { barrier: 'hedge' }, geometry: g([[60.005, 17.005], [60.005, 17.006]]) },
     {
       type: 'relation',
       id: 6,
@@ -135,6 +136,13 @@ describe('a town from elements', () => {
     expect(big.h).toBe(20);
     expect(big.p).toHaveLength(8);
     expect(big.i).toHaveLength(1);
+  });
+
+  it('keeps the fences and hedges as barriers', () => {
+    expect(town.barriers).toHaveLength(1);
+    expect(town.barriers[0]).toMatchObject({ k: 'hedge' });
+    expect(town.barriers[0].p).toHaveLength(4);
+    expect(town.stats.barriers).toBe(1);
   });
 
   it('finds the landmarks: a shop in its building, a station on its own, the same station once, no nameless shop', () => {

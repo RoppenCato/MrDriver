@@ -30,9 +30,11 @@ const chase = createChase(view.camera);
 const carMesh = createCarMesh();
 view.scene.add(carMesh.group);
 hud.showFps(flags.fps);
+controls.onNotch((n) => hud.showNotch(n));
 
 const state = { index: null, town: null, world: null, car: null, group: null, running: false, acc: 0, last: 0 };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
+const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z) : 0);
 
 async function boot() {
   try {
@@ -62,20 +64,23 @@ async function startTown(id) {
     disposeGroup(state.group);
   }
   const t0 = performance.now();
-  state.group = buildTownGroup(town, { lite: flags.lite });
-  view.scene.add(state.group);
   state.world = buildWorld(town);
+  // The meshes take the world's heights (the ground, and the bridges' decks) so the car and the road agree.
+  state.group = buildTownGroup(town, { lite: flags.lite, heightAt: state.world.groundAt });
+  view.scene.add(state.group);
   state.car = newCar(town.spawn);
   state.town = town;
-  chase.reset(state.car, view.portrait());
+  chase.reset(state.car, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
-  carMesh.update(state.car, 0);
+  carMesh.update(state.car, 0, heightAt);
   hud.setTown(town.name);
   menu.say('');
   menu.hide();
   hud.show();
   controls.clear();
   controls.setVisible(true);
+  hud.showNotch(0);
+  hud.hint('Tap GAS to go faster, BRAKE to slow down, hold BRAKE to stop. Touch the left or right side to steer.');
   state.running = true;
   state.acc = 0;
   state.buildMs = Math.round(performance.now() - t0);
@@ -94,10 +99,10 @@ function step(input) {
 }
 
 function update(dt) {
-  carMesh.update(state.car, dt);
-  chase.update(state.car, dt, view.portrait());
+  carMesh.update(state.car, dt, heightAt);
+  chase.update(state.car, dt, view.portrait(), heightAt);
   view.followLight(state.car.x, state.car.z);
-  hud.update(state.car, state.world, frames());
+  hud.update(state.car, state.world, frames(), controls.notch());
 }
 
 function frame(now) {
@@ -141,15 +146,18 @@ window.dev = {
   CAR,
   car: () => state.car,
   town: () => state.town,
+  world: () => state.world,
   stats: () => (state.group ? { ...state.group.userData.stats, buildMs: state.buildMs, ...state.world.counts } : null),
   frames,
   load: startTown,
   menu: openMenu,
   pressed: () => controls.pressed(),
-  /** n steps of 1/60 s with the given input, then one frame drawn. */
-  step(n = 1, input = {}) {
+  notch: (n) => (n === undefined ? controls.notch() : controls.setNotch(n)),
+  /** n steps of 1/60 s with the given input (or the controls' own when none), then one frame drawn. */
+  step(n = 1, input) {
     if (!state.car) throw new Error('no town loaded');
-    for (let i = 0; i < n; i++) step(input);
+    const inp = input === undefined ? controls.read() : input;
+    for (let i = 0; i < n; i++) step(inp);
     update(n * DT);
     view.render();
     return { ...state.car };
@@ -158,7 +166,8 @@ window.dev = {
   place(x, z, heading = 0) {
     if (!state.car) throw new Error('no town loaded');
     state.car = { ...state.car, x, z, heading, speed: 0, steer: 0 };
-    chase.reset(state.car, view.portrait());
+    controls.setNotch(0);
+    chase.reset(state.car, view.portrait(), heightAt);
     update(0);
     view.render();
     return { ...state.car };

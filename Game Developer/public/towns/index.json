@@ -16,10 +16,11 @@
         "drivable": 317,
         "rails": 9,
         "buildings": 888,
-        "areas": 155,
+        "areas": 154,
+        "barriers": 17,
         "landmarks": 31
       },
-      "kb": 198,
+      "kb": 293,
       "fetched": "2026-11-04"
     },
     {
@@ -38,9 +39,10 @@
         "rails": 70,
         "buildings": 715,
         "areas": 195,
+        "barriers": 31,
         "landmarks": 90
       },
-      "kb": 309,
+      "kb": 404,
       "fetched": "2026-11-04"
     }
   ]
