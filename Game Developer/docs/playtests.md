@@ -48,7 +48,8 @@ walls on the side?"
 | Note | Found | Done | Rule |
 | --- | --- | --- | --- |
 | the road still not cleaned up | the pavement was a wider ribbon under the road; at a bend its mitred corner points reached up to 2.5 times the width out, sampled the ground far away, and folded over the road in wedges (the roundabout worst, a ring of tight bends) | the roads are three strips side by side (pavement, road, pavement) that never overlap, each segment a plain quad, the corners filled with round fans; the mitre is gone | a wider ribbon under a narrower one on a slope always shows; strips side by side cannot |
-| the bridge looks weird, no walls on the side | thin dark railings and a dark underside | concrete side walls 1.1 m high, a concrete body, piers to the ground every 18 m | a bridge is read by its walls and piers, not by its road |
+| the bridge looks weird, no walls on the side | thin dark railings and a dark underside | concrete side walls 1.1 m high, a concrete body, piers to the ground every 16 m | a bridge is read by its walls and piers, not by its road |
+| some buildings look cut off or without a roof (his second message of the round) | no roof was missing (every footprint triangulates); but every flat roof sat 0.45 m down behind a parapet, so a shed read as an open box, and the gable ends of the houses wore the window texture's dark glass (a wrong uv) and read as cut off | a parapet (0.3 m) only on a building of 7 m and 150 m² or more, a shed's roof flush with its walls; the gable ends plain | a small building's roof is flush; a wall triangle needs a uv like any wall |
 
 ## Round 5, _date_: _…_
 

@@ -36,8 +36,10 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   white, repeated every 3 m along and up from the base, multiplied by the wall's colour), so a 6 m house shows two
   rows of windows and an office block many. The roof by the footprint: a rectangle under 400 m² and 14 m gets a
   **gable** (the ridge along the longer side, 0.35 of the shorter side high, the end walls rising to it, a brick
-  **chimney** a third along the ridge); another small convex footprint a **hip**; the rest a flat roof behind a
-  **parapet** 0.45 m high (its inner face drawn too, so the far edge is no hole). Walls and roofs by the colour
+  **chimney** a third along the ridge; the gable ends plain, without windows); another small convex footprint a
+  **hip**; the rest a flat roof, behind a **parapet** 0.3 m high (its inner face drawn too, so the far edge is no
+  hole) when the building is 7 m and 150 m² or more, flush with the walls on a shed or a garage (Robin, round 4: a
+  sunken roof read as "without roof"). Walls and roofs by the colour
   index: 0..3 homes (cream, pale yellow, falu red, white; red tile roofs, a dark roof on the red house), 4..5 shops
   (pale blue, sand), 6 work (grey), 7 civic (light), each ±7% from its index so a street is not one colour. Walls
   and roofs are two meshes (the walls carry the texture); both cast and receive shadows.
