@@ -40,6 +40,7 @@ import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
 import { createFx } from './view/fx.js';
+import { drive as driveRoute, newDriver } from './sim/autopilot.js';
 import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 
@@ -773,7 +774,7 @@ function closePlace(p) {
 /** The car lifted onto the nearest road, facing along it the way it was facing, at rest. */
 function rescue() {
   const car = state.car;
-  const s = snapToRoad(state.graph, car.x, car.z, 400);
+  const s = snapToRoad(state.graph, car.x, car.z, 400, { mainOnly: true }) || snapToRoad(state.graph, car.x, car.z, 400);
   if (!s) return false;
   const e = state.graph.edges[s.e];
   const j = s.i * 2;
@@ -1064,6 +1065,53 @@ window.dev = {
     return j;
   },
   race: (i = 0) => jobs.startRace(state.races[i]),
+  /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
+  places: () => state.places,
+  placeIn: () => state.inPlace,
+  goTo(kind, i = 0) {
+    const p = state.places.filter((pl) => pl.kind === kind)[i];
+    if (!p) return null;
+    window.dev.place(p.sx, p.sz, p.heading);
+    return p;
+  },
+  /**
+   * A test driver for the GPS: follows the route for up to `seconds` of game time at `kmh`, slowing for corners,
+   * the screen drawn once at the end. Returns where it got: arrived, metres left, hits, times off the route.
+   */
+  autopilot(seconds = 30, kmh = 40) {
+    if (!nav.route && !jobs.active) return { error: 'no route' };
+    let hits = 0;
+    let rerouted = 0;
+    let lastRoute = nav.route;
+    let d = newDriver();
+    const n = Math.round(seconds / DT);
+    for (let k = 0; k < n; k++) {
+      const r = nav.route;
+      // No line for now (a passenger getting in): stand still and let the time pass.
+      if (!r) {
+        if (!jobs.active || !state.running) break;
+        step({ steer: 0, cruise: 0, stop: true });
+        if (k % 6 === 5) update(DT * 6);
+        continue;
+      }
+      if (r !== lastRoute) {
+        rerouted++;
+        lastRoute = r;
+        d = newDriver();
+      }
+      if (!r.cum) routeProgress(r, state.car.x, state.car.z);
+      // Wedged for good: the button a player would press.
+      if (state.stuckFor > 4) rescue();
+      const out = driveRoute(d, state.car, r, nav.turns, DT, kmh);
+      const before = state.car.crash;
+      step(out.input);
+      if (state.car.crash > before + 0.12) hits++;
+      if (k % 6 === 5) update(DT * 6);
+    }
+    update(0);
+    view.render();
+    return { arrived: !nav.route || nav.arrivedAt !== null, left: nav.route ? Math.round(nav.left) : 0, hits, rerouted, car: { x: Math.round(state.car.x), z: Math.round(state.car.z) } };
+  },
   /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
   places: () => state.places,
   placeIn: () => state.inPlace,

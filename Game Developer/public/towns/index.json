@@ -12,12 +12,13 @@
       ],
       "radius": 700,
       "stats": {
+        "clearedCorners": 96,
         "roads": 666,
         "drivable": 317,
         "oneway": 39,
         "rails": 9,
         "buildings": 888,
-        "addresses": 584,
+        "addresses": 583,
         "areas": 154,
         "barriers": 17,
         "spots": 101,
@@ -38,6 +39,7 @@
       ],
       "radius": 1100,
       "stats": {
+        "clearedCorners": 488,
         "roads": 1990,
         "drivable": 1200,
         "oneway": 317,

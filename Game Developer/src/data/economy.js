@@ -57,14 +57,16 @@ export const PART_PRICES = {
 export const PERF_PRICES = { engine: [0, 6000, 14000, 28000], tyres: [0, 3000, 7000, 13000], brakes: [0, 2500, 6000, 11000], weight: [0, 5000, 12000, 24000] };
 export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's level needs
 
-// The jobs (step 8): what each kind pays, before the level and the stars.
+// The jobs (step 8): what each kind pays, before the level and the stars. Raised by half after the bot's first runs
+// (step 16, mine): it earned 3 000 to 5 000 kr an hour of play, a player about twice that; now the first car (the
+// Volvo 240) is about two hours of jobs away and a first home a few hours.
 export const JOB_PAY = {
-  taxi: { base: 140, perKm: 320 },
-  delivery: { base: 160, perKm: 280 },
-  food: { base: 120, perKm: 360 },
-  pharmacy: { base: 180, perKm: 300 },
-  race: { base: 300, perKm: 650 },
-  cardelivery: { base: 450, perKm: 420 },
+  taxi: { base: 210, perKm: 480 },
+  delivery: { base: 240, perKm: 420 },
+  food: { base: 180, perKm: 540 },
+  pharmacy: { base: 270, perKm: 450 },
+  race: { base: 450, perKm: 980 },
+  cardelivery: { base: 680, perKm: 630 },
 };
 export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
 export const levelFactor = (level) => 1 + 0.08 * (level - 1);

@@ -218,6 +218,73 @@ function shorten(label) {
   return s.length > 24 ? s.slice(0, 23) + '…' : s;
 }
 
+/**
+ * Moves every building corner that lies inside a drivable road (within its half width and 0.3 m) out to that edge,
+ * along the road's normal. Bridges are left alone (a building may stand under one). Returns how many corners moved.
+ */
+export function clearStreets(buildings, roads) {
+  const cell = 20;
+  const grid = new Map();
+  const segs = [];
+  for (const r of roads) {
+    if (!r.d || r.b) continue;
+    const half = r.w / 2 + 0.3;
+    for (let i = 0; i + 3 < r.p.length; i += 2) {
+      const s = { ax: r.p[i], az: r.p[i + 1], bx: r.p[i + 2], bz: r.p[i + 3], half };
+      segs.push(s);
+      const x0 = Math.floor((Math.min(s.ax, s.bx) - half) / cell);
+      const x1 = Math.floor((Math.max(s.ax, s.bx) + half) / cell);
+      const z0 = Math.floor((Math.min(s.az, s.bz) - half) / cell);
+      const z1 = Math.floor((Math.max(s.az, s.bz) + half) / cell);
+      for (let cx = x0; cx <= x1; cx++) {
+        for (let cz = z0; cz <= z1; cz++) {
+          const k = `${cx},${cz}`;
+          if (!grid.has(k)) grid.set(k, []);
+          grid.get(k).push(s);
+        }
+      }
+    }
+  }
+  let moved = 0;
+  for (const b of buildings) {
+    const p = b.p;
+    for (let i = 0; i < p.length; i += 2) {
+      // A few rounds: pushed out of one road, a corner may land in another (a corner at a crossing).
+      for (let round = 0; round < 3; round++) {
+        const list = grid.get(`${Math.floor(p[i] / cell)},${Math.floor(p[i + 1] / cell)}`) || [];
+        let worst = null;
+        for (const s of list) {
+          const c = distPointSeg(p[i], p[i + 1], s.ax, s.az, s.bx, s.bz);
+          if (c.d < s.half && (!worst || s.half - c.d > worst.depth)) worst = { c, s, depth: s.half - c.d };
+        }
+        if (!worst) break;
+        const { c, s } = worst;
+        let nx = p[i] - c.cx;
+        let nz = p[i + 1] - c.cz;
+        let l = Math.hypot(nx, nz);
+        if (l < 0.05) {
+          // On the middle line itself: out to the side the building's middle is on.
+          const dx = s.bx - s.ax;
+          const dz = s.bz - s.az;
+          const dl = Math.hypot(dx, dz) || 1;
+          nx = -dz / dl;
+          nz = dx / dl;
+          const [mx, mz] = centroid(p);
+          if ((mx - c.cx) * nx + (mz - c.cz) * nz < 0) {
+            nx = -nx;
+            nz = -nz;
+          }
+          l = 1;
+        }
+        p[i] = round1(c.cx + (nx / l) * s.half);
+        p[i + 1] = round1(c.cz + (nz / l) * s.half);
+        moved++;
+      }
+    }
+  }
+  return moved;
+}
+
 /** "Östra Promenaden 9" from a thing's address tags, or null. */
 export function addressOf(tags) {
   const street = tags['addr:street'];
@@ -445,6 +512,9 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     }
   }
 
+  // Buildings traced from aerial photos often reach a metre or two into the street: a wall in the lane the car runs
+  // into, a house drawn over the road. Every corner inside a drivable road (to its kerb) moves back to the kerb.
+  const clearedCorners = clearStreets(buildings, roads);
   // The landmark points: into the building they stand in, if it has no sign yet; else a sign of their own.
   const boxes = buildings.map((b) => bbox(b.p));
   // The address points: the first one in a building without its own address names it (Swedish homes carry the
@@ -544,7 +614,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     spots: spots.slice(0, 600),
     landmarks: kept,
     places,
-    stats: { roads: roads.length, drivable: roads.filter((r) => r.d).length, oneway: roads.filter((r) => r.o).length, rails: rails.length, buildings: buildings.length, addresses: buildings.filter((b) => b.a).length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length, places: places.length },
+    stats: { clearedCorners, roads: roads.length, drivable: roads.filter((r) => r.d).length, oneway: roads.filter((r) => r.o).length, rails: rails.length, buildings: buildings.length, addresses: buildings.filter((b) => b.a).length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length, places: places.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,

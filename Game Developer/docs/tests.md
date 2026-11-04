@@ -11,8 +11,15 @@ earlier games made, so the pane and Robin's device are part of the check.
    and `Math.random`.
 2. **The code** (`npm run build`): Vite parses and bundles everything; a duplicate `const` or `let` in a module is a
    syntax error, so the duplicate-name mistake of the earlier games cannot slip in.
-3. **The bots**: none yet. When chapter 2 gives the car somewhere to go, a bot drives the towns with many seeds and
-   prints where it gets stuck.
+3. **The bot** (`node tools/bot.mjs --jobs 12 --seeds 3`, and a short run in `test\audit.test.js`): plays the game
+   headless in both towns, taking the board's jobs with the test driver (`src\sim\autopilot.js`), filling up when
+   low, paid through the rules. It prints jobs done, stars, hits, km, minutes, the money and the money per hour, the
+   stuck moments (no progress for 20 s: lifted back onto the road) and anything it could not reach; the reports go
+   to `tools\cache\bot-report.json`. What it found on its first runs (step 16): buildings traced from aerial photos
+   reaching into the street (now pushed back to the kerb when a town is processed), a car on the grass unable to back
+   up (the grass drag was stronger than the reverse), a lift onto a road piece joined to nothing (routes and rings now
+   prefer the main network), and the balance (job pay raised by half). Its stuck moments are mostly its own driving:
+   it cuts across grass into fenced yards that a player would drive out of.
 4. **The pane at the judging size** (412 by 915, upright, `docs\platform.md`), shown, with `?mute=1`: a screenshot,
    the console read for errors, `window.dev.step(n, input)` on a `?drive=1` page for what Node cannot see.
 5. **Robin's device**: the link, what to tap, `?fps=1` for the frame log. His numbered playtest notes are the real
@@ -27,6 +34,8 @@ earlier games made, so the pane and Robin's device are part of the check.
 | `test\walls.test.js` | `npm test` | the car crosses the rails on the street and is stopped by them off it, a fence stops it, the water keeps it out (and pushes it ashore from the middle), the trees push it out |
 | `test\terrain.test.js` | `npm test` | a height block round-trips through base64, reads on the cell triangles, the relief's scale, the edge beyond the grid, flat without a block, refuses a wrong size |
 | `test\parked.test.js` | `npm test` | parked cars along residential streets on the right edge and never near the spawn, the same on every device, they stop the car while the lane stays free; street trees off the road |
+| `test\audit.test.js` | `npm test` | the town audit in both towns: one main road network (98.5% and 99.2% of the roads), the start on a road with room, every place and house reachable by road from the start and from the station with room for a car at its ring; the bot takes three jobs in each town and is paid |
+| `test\roads.test.js`, `test\places.test.js`, `test\jobs.test.js`, `test\houses.test.js`, `test\traffic.test.js`, `test\rules.test.js` | `npm test` | steps 5 to 13: routes and turns, places and their spots, jobs and stars and races, houses for sale, traffic and people, every rule and the save (`docs\state\`) |
 | `test\geom.test.js` | `npm test` | distance to a segment, inside a ring, the area's sign, repeated points, a ribbon's width, mitres and hairpins, a line's length |
 | `test\osm.test.js` | `npm test` | the projection and the bounding box, roads and buildings and areas classified, rings chained from pieces, a town from a fixture with a relation and a hole, the spawn on its street |
 | `test\towns.test.js` | `npm test` | every town in the index: version 1, enough roads and buildings, every number finite, heights and colours in range, the spawn on a road and clear of walls, landmarks present and tied to their buildings, the ground's heights present and sane, the file under 2.5 MB; prints each town's numbers |
@@ -44,3 +53,14 @@ touched, the commit message says what and why.
 
 Every item of the plan Checked by Robin; the frame log on the weakest device; the alpha link opened cold on a device
 that never saw the game.
+
+## Performance (step 16, measured in the pane at 412 by 915, Norrköping's centre, traffic and people on)
+
+| Quality | Draw calls | Triangles drawn | The town's triangles (all tiles) |
+| --- | --- | --- | --- |
+| High | 366 | 228 000 | 1.43 million |
+| Medium | 315 | 189 000 | 1.35 million |
+| Low | 158 | 72 000 | 1.11 million |
+
+The pane's frame times say little about a phone; Robin's device with `?fps=1` is the judge. Auto mode steps down a
+level when the median frame is over 24 ms.

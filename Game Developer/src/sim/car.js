@@ -16,7 +16,7 @@ export const CAR = {
   drag: 0.18, // a share of the speed lost each second (gas alone would reach 44 m/s; the top speed caps it first)
   rolling: 0.5, // m/s² lost when coasting (low, so a hill can roll the car)
   offRoadFactor: 0.35, // the top speed off the road, as a share (Robin, 2026-11-04: "slow down on grass")
-  offRoadDrag: 5, // m/s² extra lost off the road
+  offRoadDrag: 2, // m/s² extra lost off the road (under the reverse's pull, so a car on the grass can always back off it)
   slopeGravity: 9.81, // m/s² down a vertical drop: real gravity, so a hill rolls the car and holds it back
   cruiseUphill: 2.5, // a climb of 10% takes a quarter off the notch (Robin, 2026-11-04: "hills feel too mild")
   cruiseDownhill: 1.5, // a descent of 10% adds 15% to the notch

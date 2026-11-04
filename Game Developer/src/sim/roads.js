@@ -59,6 +59,35 @@ export function buildRoadGraph(roads) {
       start = i;
     }
   }
+  // The pieces of the network that connect to each other (one way or the other); the biggest is the town's main
+  // network. A stub that joins it only by a footpath is left out of routes where the main network is near.
+  const comp = new Int32Array(nodes.length).fill(-1);
+  const adj = nodes.map(() => []);
+  for (const e of edges) {
+    adj[e.a].push(e.b);
+    adj[e.b].push(e.a);
+  }
+  const sizes = [];
+  for (let s = 0; s < nodes.length; s++) {
+    if (comp[s] >= 0) continue;
+    const id = sizes.length;
+    let n = 0;
+    const stack = [s];
+    comp[s] = id;
+    while (stack.length) {
+      const v = stack.pop();
+      n++;
+      for (const w of adj[v]) {
+        if (comp[w] < 0) {
+          comp[w] = id;
+          stack.push(w);
+        }
+      }
+    }
+    sizes.push(n);
+  }
+  const mainComp = sizes.indexOf(Math.max(...sizes, 0));
+  for (const e of edges) e.main = comp[e.a] === mainComp;
   // The segments in a grid, for snapping a point to its road.
   const grid = new Grid(30);
   for (const e of edges) {
@@ -74,12 +103,13 @@ export function buildRoadGraph(roads) {
  * The nearest point on a drivable road to (x, z) within r metres: { e, i, t, x, z, d, along } with `along` the
  * distance from the edge's start; null when no road is that close.
  */
-export function snapToRoad(g, x, z, r = 80) {
+export function snapToRoad(g, x, z, r = 80, { mainOnly = false } = {}) {
   let best = null;
   const scratch = [];
   for (let reach = Math.min(r, 30); ; reach = Math.min(r, reach * 2)) {
     for (const s of g.grid.query(x, z, reach, scratch)) {
       const e = g.edges[s.e];
+      if (mainOnly && !e.main) continue;
       const p = e.pts;
       const j = s.i * 2;
       const c = distPointSeg(x, z, p[j], p[j + 1], p[j + 2], p[j + 3]);
@@ -159,8 +189,9 @@ export function edgePart(e, from, to) {
  * 40 m, so the route prefers the way the car is facing.
  */
 export function route(g, from, to, { reach = 80 } = {}) {
-  const s = snapToRoad(g, from.x, from.z, reach);
-  const t = snapToRoad(g, to.x, to.z, reach);
+  // The main network first (within reach), so a car on a stub or a target on one still gets a way.
+  const s = snapToRoad(g, from.x, from.z, reach, { mainOnly: true }) || snapToRoad(g, from.x, from.z, reach);
+  const t = snapToRoad(g, to.x, to.z, reach, { mainOnly: true }) || snapToRoad(g, to.x, to.z, reach);
   if (!s || !t) return null;
   return search(g, s, t, from.heading, 1) || search(g, s, t, from.heading, 3);
 }

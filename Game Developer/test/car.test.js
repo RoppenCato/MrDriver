@@ -159,3 +159,16 @@ describe('the handbrake (step 15)', () => {
     expect(slide.speed).toBeLessThan(plain.speed);
   });
 });
+
+describe('off the road (step 16: the bot found a car stuck on a grass bank)', () => {
+  it('can back up and drive off the grass, even facing up a slope', () => {
+    const world = buildWorld(tinyTown());
+    let car = newCar({ x: -100, z: 100, heading: 0 });
+    for (let i = 0; i < 120; i++) car = stepCar(car, { cruise: -10 / 3.6 }, 1 / 60, world, CAR);
+    expect(car.onRoad).toBe(false);
+    expect(car.speed).toBeLessThan(-0.8);
+    car = newCar({ x: -100, z: 100, heading: 0 });
+    for (let i = 0; i < 120; i++) car = stepCar(car, { cruise: 12 / 3.6 }, 1 / 60, world, CAR);
+    expect(car.speed).toBeGreaterThan(2);
+  });
+});

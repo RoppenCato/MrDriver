@@ -38,7 +38,8 @@ function centroidOf(p) {
 
 /** The drive-in spot for a place at (x, z): on the nearest drivable road, toward the place's side, or null. */
 export function spotFor(graph, x, z, reach = 90) {
-  const s = snapToRoad(graph, x, z, reach);
+  // On the town's main network where it is within reach: a ring every car can drive to.
+  const s = snapToRoad(graph, x, z, reach, { mainOnly: true }) || snapToRoad(graph, x, z, reach);
   if (!s) return null;
   const e = graph.edges[s.e];
   const p = e.pts;
