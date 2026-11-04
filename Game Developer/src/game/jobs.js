@@ -33,6 +33,7 @@ function saveGhost(id, ghost) {
  */
 export function createJobs(deps) {
   const { session, status, ui, ghost } = deps;
+  const beep = (name) => deps.sound && deps.sound.ui(name);
   let seed = Math.floor(Date.now() / 1000) % 100000;
   let board = [];
   let boardAt = -999;
@@ -84,6 +85,7 @@ export function createJobs(deps) {
     use(j.from.id);
     active.phase = 'loading';
     active.loadUntil = deps.time() + 1.1;
+    beep('pickup');
     const K = JOB_KINDS[j.kind];
     if (j.kind === 'taxi') status.toast(`${j.who} kliver in. Kör till ${j.to.name}!`, 'level', 3000);
     else if (j.kind === 'cardelivery') {
@@ -120,6 +122,7 @@ export function createJobs(deps) {
     board = [];
     if (!session.state.flags.tutorialDone) session.act({ t: 'tutorialDone' });
     deps.pause(true);
+    beep('jobDone');
     ui.showDone({ icon: K.icon, title, stars, amount: paid ? paid.amount : fare + tip, tip, xp: jobXp(j.km, stars), seconds, limit: j.limit, hits, note });
   }
 
@@ -145,6 +148,7 @@ export function createJobs(deps) {
     deps.clearNav();
     ui.hideCard();
     deps.pause(true);
+    beep('jobDone');
     ui.showDone({
       icon: RACE.icon,
       title: race.name,
@@ -209,7 +213,12 @@ export function createJobs(deps) {
       }
     } else if (active.phase === 'countdown') {
       const left = active.until - t;
-      ui.countdown(left > 0 ? String(Math.ceil(left)) : '');
+      const n = left > 0 ? Math.ceil(left) : 0;
+      if (n && n !== active.lastCount) {
+        active.lastCount = n;
+        beep('countdown');
+      }
+      ui.countdown(left > 0 ? String(n) : '');
       ui.card(RACE.icon, race.name, 'Gör dig redo…', null, false);
       if (left <= 0) {
         active.phase = 'racing';
@@ -219,6 +228,7 @@ export function createJobs(deps) {
         active.nextRec = 0;
         active.goUntil = t + 0.8;
         ui.countdown('KÖR!');
+        beep('go');
         deps.showRoute(race.route, { x: cps[0].x, z: cps[0].z, name: race.name });
         const g = loadGhosts()[race.id];
         active.ghost = g && g.track && g.track.length ? g : null;
@@ -252,6 +262,7 @@ export function createJobs(deps) {
       const next = cps[active.cp % n];
       if (Math.hypot(car.x - next.x, car.z - next.z) < 12) {
         active.cp++;
+        beep('checkpoint');
         if (active.cp > n) finishRace(el);
         else status.toast(active.cp === n ? 'Sista kontrollen! Mot mål!' : `Kontroll ${active.cp - 1} av ${n}`, 'level', 1300);
       }

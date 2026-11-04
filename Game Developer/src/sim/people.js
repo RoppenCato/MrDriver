@@ -142,6 +142,10 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
   return {
     people,
     step,
+    /** A horn at (x, z): everyone within 30 m jumps. */
+    honk(x, z) {
+      for (const p of people) if (Math.hypot(p.x - x, p.z - z) < 30) p.hop = 0.35;
+    },
     /** The people on the road (crossing), for the traffic to stop for. */
     onRoad: () => people.filter((p) => p.crossing),
     get crossings() {

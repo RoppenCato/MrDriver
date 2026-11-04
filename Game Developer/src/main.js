@@ -38,6 +38,8 @@ import { createTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
+import { createSound } from './audio/sound.js';
+import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 
 const q = new URLSearchParams(location.search);
@@ -53,6 +55,18 @@ const settings = loadSettings();
 const forced = flags.lite ? 'low' : QUALITY[flags.q] ? flags.q : settings.quality !== 'auto' ? settings.quality : null;
 let level = forced || settings.detected || 'high';
 const auto = createAutoQuality();
+// The sound (step 14): made in the browser until the Sound Director's files land; silent with ?mute=1.
+const sound = createSound({ volume: settings.volume, muted: flags.mute });
+window.addEventListener(
+  'pointerdown',
+  () => {
+    const first = !sound.ready;
+    sound.unlock();
+    if (first && !document.getElementById('menu').hidden) sound.music(true);
+  },
+  { capture: true },
+);
+document.addEventListener('click', (e) => e.target.closest && e.target.closest('button') && sound.ui('tap'), true);
 
 const gameEl = document.getElementById('game');
 // The look: the default, or a studio's look.json from public/looks/ (`?look=<name>`), loaded before the scene.
@@ -106,6 +120,21 @@ rescueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 rescueBtn.addEventListener('click', () => rescue());
 document.getElementById('hud').appendChild(rescueBtn);
 
+// The horn (step 14): a tap honks, and the people near jump.
+const hornBtn = document.createElement('button');
+hornBtn.id = 'hornBtn';
+hornBtn.type = 'button';
+hornBtn.dataset.ui = '';
+hornBtn.setAttribute('aria-label', 'Tuta');
+hornBtn.textContent = '📯';
+hornBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  sound.unlock();
+  sound.horn();
+  if (state.people && state.car) state.people.honk(state.car.x, state.car.z);
+});
+document.getElementById('hud').appendChild(hornBtn);
+
 // The jobs (step 8): the button and the board, the job that runs, the ghost of a race.
 const ghost = createGhost(view.scene);
 const jobUi = createJobUi(document.getElementById('hud'), {
@@ -149,6 +178,7 @@ const jobs = createJobs({
     effectivePhysics();
   },
   modelId: () => driving.entry.id,
+  sound,
 });
 for (const key of Object.keys(JOB_OF_DOOR)) {
   doors.add(key);
@@ -205,6 +235,12 @@ const settingsUi = createSettings({
 controls.setTilt(settings.steering === 'tilt');
 session.on((events, s) => {
   status.events(events);
+  for (const e of events) {
+    if (e.t === 'earned' && e.amount > 0) sound.ui('cash');
+    else if (e.t === 'paid' && e.amount > 0) sound.ui('buy');
+    else if (e.t === 'levelUp') setTimeout(() => sound.ui('level'), 350);
+    else if (e.t === 'refused') sound.ui('error');
+  }
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
   // A save read in (a backup code, a fresh start): the houses it owns.
   if (events.some((e) => e.t === 'loaded') && state.town) refreshPlaces();
@@ -221,6 +257,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.P = driving.base;
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
+  sound.setEngine(CAR_CLASSES[entry.cls].engine);
 }
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {
@@ -302,6 +339,7 @@ function buildMeshes() {
 }
 
 async function startTown(id, { at = null } = {}) {
+  sound.music(false);
   const entry = state.index && state.index.towns.find((t) => t.id === id);
   menu.say(`Laddar ${entry ? entry.name : id}…`);
   let town;
@@ -394,6 +432,7 @@ async function startTown(id, { at = null } = {}) {
 function openMenu() {
   state.running = false;
   controls.clear();
+  sound.music(true);
   menu.say('');
   menu.setContinue(state.town ? 'Fortsätt köra' : `Kör i ${townName(session.state.town)}`);
   menu.show();
@@ -404,6 +443,7 @@ const townName = (id) => (state.index && (state.index.towns.find((t) => t.id ===
 /** The start screen's big button: drive on in the town the save is in (or the one already loaded). */
 function continueGame() {
   if (state.town && state.town.id === session.state.town) {
+    sound.music(false);
     menu.hide();
     hud.show();
     resume();
@@ -503,6 +543,7 @@ function applySetting(patch) {
     }
   }
   if ('fuelWear' in patch) effectivePhysics();
+  if ('volume' in patch) sound.setVolumes(settings.volume);
 }
 
 /** A borrowed car (a car delivery, a test drive) gets none of the player's fuel use or wear. */
@@ -632,6 +673,7 @@ function openPlace(p) {
   controls.setNotch(0);
   state.car = { ...state.car, speed: 0 };
   placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
+  sound.ui('door');
 }
 
 function placeAction(key, p) {
@@ -807,6 +849,7 @@ function step(input) {
   const before = state.car;
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
+  state.cruise = input.cruise;
   state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
   // Stuck: the pedals ask for speed and the car does not move; or a long while off the roads, slowly.
   const asks = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
@@ -816,6 +859,7 @@ function step(input) {
   // A hit: the crash meter jumps (a scrape along a wall keeps it level and costs nothing more).
   if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
     state.lastCrash = state.time;
+    sound.crash(state.car.crash);
     jobs.hit();
     if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
   }
@@ -840,6 +884,7 @@ function updateDay(dt) {
   const light = view.setDay(state.hour, dt);
   setTownNight(state.kit, light.night, state.time);
   carMesh.setNight(light.night);
+  sound.setDay(light.night < 0.5);
 }
 
 function update(dt) {
@@ -851,6 +896,8 @@ function update(dt) {
   }
   state.frameNo++;
   updateStreetLife(dt);
+  const c = state.car;
+  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
   rescueBtn.hidden = !(state.stuckFor > 2.5 || state.offFor > 10);
   if (driving.test) {
     const left = driving.test.until - state.time;
@@ -872,7 +919,11 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, state.last ? (now - state.last) / 1000 : 0);
   state.last = now;
-  if (!state.running) return;
+  if (!state.running) {
+    // Paused (a menu, a shop, a panel): the car hushes.
+    sound.drive({ speed: 0, top: 1, pull: 0, drift: 0, offRoad: false, running: false });
+    return;
+  }
   frameLog.times[frameLog.at] = dt * 1000;
   frameLog.at = (frameLog.at + 1) % frameLog.times.length;
   frameLog.n = Math.min(frameLog.n + 1, frameLog.times.length);
