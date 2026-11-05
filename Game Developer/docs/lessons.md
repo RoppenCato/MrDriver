@@ -105,3 +105,5 @@ calls at high, medium and low.
   cleaning, driving on a phone, real places, jobs and houses, traffic, the bot and the audit, the felt numbers);
   lessons 9 to 12 here as the template's 49 to 53; two startup questions (real people in a real place, who plays it);
   the GUIDE points a 3D or map-data game at the new file.
+- Harvested: 2026-11-05, the hits (lessons 13 and 14 here): the template's MrDriver lesson 11, its felt number, and
+  `common-mistakes.md` 54 to 57.
