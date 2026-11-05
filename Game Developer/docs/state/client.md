@@ -110,7 +110,11 @@ Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at
 the same day, the pedals are **tapped** ("You cant gas and steer at the same time ... just tap the break or gas a
 number of times"). Mine: the bottom band is 28% of the screen (at least 110 px), BRAKE on the left half and GAS on
 the right. A tap on GAS steps the notch up (`NOTCHES` = 0, 15, 30, 50, 70, 90 km/h), a tap on BRAKE steps it down,
-one below 0 backs up at 10 km/h; BRAKE held 350 ms stops the car and clears the notch. The rest of the screen is
+one below 0 backs up at 10 km/h, and a tap on GAS while backing up goes straight to 15 (mine, 2026-11-05: two taps
+through the stop were slow out of a wall); BRAKE held 350 ms stops the car and clears the notch. **A hit nose first**
+(the car's `blocked`, `sim.md`) takes the notch to 0, so the car does not ram on (each ram counted as a new hit),
+and the pedal that gets it out flashes three times (BRAKE ahead, GAS behind); the first two times a line says so
+("Stopp! Tryck BROMS en gång för att backa."). The rest of the screen is
 steer left and steer right by halves: every steering finger counts for the half it is in now (pointer events on
 `#game`, tracked on the window), so both thumbs steer while the car holds the notch; **how far from the middle**
 the finger is sets how much (a quarter lock near the middle, full lock at 85% of the way to the edge; Robin,

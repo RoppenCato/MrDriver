@@ -90,7 +90,7 @@ export function defaultLook(model) {
 export const PERF_STEP = { engine: { top: 0.06, accel: 0.12 }, tyres: { grip: 0.08, steer: 0.03 }, brakes: { brake: 0.12 }, weight: { accel: 0.05, mass: -0.05 } };
 
 /**
- * The simulation's numbers for a car with its upgrades: top speed (m/s), pull, brake, wheelbase, collision radius,
+ * The simulation's numbers for a car with its upgrades: top speed (m/s), pull, brake, wheelbase, length and width (the body for the walls),
  * how far the wheels turn, how much the tail slides and how fast the grip catches it. `base` is the simulation's own
  * defaults (`CAR` in sim/car.js), passed in so this file needs nothing from the simulation.
  */
@@ -107,7 +107,6 @@ export function physicsOf(model, perf = {}, base = {}) {
     length: sh.L,
     width: sh.W,
     wheelbase: sh.wb,
-    radius: Math.max(1.0, Math.min(1.35, (sh.W + sh.L * 0.25) / 2.6)),
     maxSpeed: s.top / 3.6,
     accel: s.accel,
     brake: s.brake,

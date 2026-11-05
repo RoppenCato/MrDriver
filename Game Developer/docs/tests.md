@@ -20,6 +20,10 @@ earlier games made, so the pane and Robin's device are part of the check.
    up (the grass drag was stronger than the reverse), a lift onto a road piece joined to nothing (routes and rings now
    prefer the main network), and the balance (job pay raised by half). Its stuck moments are mostly its own driving:
    it cuts across grass into fenced yards that a player would drive out of.
+   **The stuck check** (`node tools/dev/stuck.mjs norrkoping 300`; Robin, 2026-11-05: "you get stuck very
+   easily"): drives into walls, trees, parked cars and traffic in a real town at 30 and 50 km/h, then gets out the
+   way a player would with the tap controls (back up at once when stopped dead, else steer away; then go again). It
+   prints how often the car is free, within 6 s, the taps it took and the hits counted per bump.
 4. **The pane at the judging size** (412 by 915, upright, `docs\platform.md`), shown, with `?mute=1`: a screenshot,
    the console read for errors, `window.dev.step(n, input)` on a `?drive=1` page for what Node cannot see.
 5. **Robin's device**: the link, what to tap, `?fps=1` for the frame log. His numbered playtest notes are the real
@@ -30,6 +34,7 @@ earlier games made, so the pane and Robin's device are part of the check.
 | Test or check | Command | Covers |
 | --- | --- | --- |
 | `test\car.test.js` | `npm test` | top speed, 0 to 50 km/h, brake and reverse, coasting to a stop, steering both ways, tighter at low speed, slower off the road, a parking lot counts as road, a wall stops the car, pushed out of a building, the town's edge, no NaN |
+| `test\hits.test.js` | `npm test` | a glancing hit at 25° and 50 km/h keeps over 30 km/h and slides on along the wall; a square hit stops the car, says so, and it backs off; on a 10% hill the car backs up facing down and drives off facing up; the two-circle body passes a gap 2.2 m wide; a bumped traffic car drives on after two seconds though the player leans on it; a traffic car never pushes the player into a wall |
 | `test\cruise.test.js` | `npm test` | a notch reached and held within a km/h, a notch down eases off (not a stop), the brake held stops and the reverse notch backs up, 90 cannot be held on the grass; heights read between the grid points, a car rolls down a hill and climbs slower than it descends |
 | `test\walls.test.js` | `npm test` | the car crosses the rails on the street and is stopped by them off it, a fence stops it, the water keeps it out (and pushes it ashore from the middle), the trees push it out |
 | `test\terrain.test.js` | `npm test` | a height block round-trips through base64, reads on the cell triangles, the relief's scale, the edge beyond the grid, flat without a block, refuses a wrong size |

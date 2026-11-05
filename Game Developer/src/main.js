@@ -35,7 +35,7 @@ import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
 import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace } from './sim/houses.js';
-import { createTraffic } from './sim/traffic.js';
+import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
@@ -398,20 +398,7 @@ async function startTown(id, { at = null } = {}) {
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
-  const baseCollide = state.world.collide;
-  state.worldT = {
-    ...state.world,
-    collide(x, z, r) {
-      const a = baseCollide(x, z, r);
-      const b = state.traffic.pushOut(a.x, a.z, r);
-      if (!b.hit) return a;
-      if (!a.hit) return b;
-      const nx = a.nx + b.nx;
-      const nz = a.nz + b.nz;
-      const l = Math.hypot(nx, nz) || 1;
-      return { x: b.x, z: b.z, hit: true, nx: nx / l, nz: nz / l };
-    },
-  };
+  state.worldT = withTraffic(state.world, state.traffic);
   streetLife.clear();
   fx.clear();
   jobs.cancel(true);
@@ -879,6 +866,17 @@ function step(input) {
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
   state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
+  // Hit nose first (or tail first, backing up): the speed set comes off, so the car does not ram on, and the pedal
+  // that gets it out flashes; one tap on BRAKE backs up, then one on GAS goes again (Robin, 2026-11-05: "you get
+  // stuck very easily and its hard to move").
+  const notch = controls.notch();
+  if (state.car.blocked && notch !== 0 && Math.sign(notch) === state.car.blocked) {
+    controls.setNotch(0);
+    const out = state.car.blocked > 0 ? 'brake' : 'gas';
+    controls.nudge(out);
+    state.blockHints = (state.blockHints || 0) + 1;
+    if (state.blockHints <= 2) hud.hint(out === 'brake' ? 'Stopp! Tryck BROMS en gång för att backa.' : 'Stopp! Tryck GAS en gång för att köra framåt.', 4000);
+  }
   // Stuck: the pedals ask for speed and the car does not move; or a long while off the roads, slowly.
   const asks = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
   state.stuckFor = asks && Math.abs(state.car.speed) < 0.3 ? (state.stuckFor || 0) + DT : 0;

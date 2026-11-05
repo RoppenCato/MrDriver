@@ -59,6 +59,14 @@ walls on the side?"
 | --- | --- | --- | --- |
 | the car stopped on the bridge | the hill under the car was read 4 m ahead and 4 m behind along its heading; on the curved bridge one point fell just outside the deck's footprint, where the ground is 8 m down, so the car read a cliff behind it: the cruise cut the speed to a third and gravity beat the engine | on a deck the rise follows the deck's own profile along the bridge, and a car that is on a deck reads it 2.5 m past its edge; a test drives a curved bridge and Gredelbyleden's real one both ways | a thing read by sampling round a point must sample on the same surface the thing is on |
 
-## Round 6, _date_: _…_
+## Round 6, 2026-11-05: the whole game (plan-the-game.md, steps 1 to 17)
+
+**Robin's notes**: "When you hit cars/walls etc you get stuck very easily and its hard to move"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| stuck on walls and cars, hard to move | measured first (`tools\dev\stuck.mjs`): 29 to 40% of hits free within 6 s, 7 to 9 taps; four causes (`lessons.md` 13): the scrape took 10% a step, a glancing car stayed pointed into the wall, the notch stayed on so it rammed again, and on a slope the car could not turn from forward to back; a bumped traffic car waited for as long as it was touched | the body is two circles; a glancing hit turns the car along the wall and it slides on; a square hit stops it, takes the notch off and flashes BRAKE ("Stopp! Tryck BROMS en gång för att backa."); one tap backs up, one tap on GAS goes again; the pedals carry through zero; a bumped car waits two seconds from the first touch; now 75 to 87% free within 6 s, 1.5 to 1.8 taps | a loss per hit in a step function is per step unless scaled; a touch starts a timer once |
+
+## Round 7, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAR, newCar, stepCar } from '../src/sim/car.js';
+import { CAR, bodyOf, newCar, stepCar } from '../src/sim/car.js';
 import { buildWorld } from '../src/sim/world.js';
 
 const DT = 1 / 60;
@@ -108,8 +108,8 @@ describe('the car', () => {
       c = stepCar(c, { gas: 1 }, DT, world);
       peak = Math.max(peak, c.speed);
     }
-    console.log(`  into the wall at up to ${(peak * 3.6).toFixed(0)} km/h: stopped at x = ${c.x.toFixed(2)} (wall at 20, radius ${CAR.radius})`);
-    expect(c.x).toBeLessThanOrEqual(20 - CAR.radius + 0.01);
+    console.log(`  into the wall at up to ${(peak * 3.6).toFixed(0)} km/h: stopped at x = ${c.x.toFixed(2)} (wall at 20, the nose ${(bodyOf().off + bodyOf().r).toFixed(2)} m ahead)`);
+    expect(c.x).toBeLessThanOrEqual(20 - bodyOf().off - bodyOf().r + 0.01);
     expect(c.x).toBeGreaterThan(17);
     expect(Math.abs(c.speed)).toBeLessThan(2);
     expect(c.crash).toBeGreaterThanOrEqual(0);
@@ -117,15 +117,15 @@ describe('the car', () => {
 
   it('is pushed out of a building it starts inside', () => {
     const world = buildWorld(tinyTown());
-    const r = world.collide(22, 0, CAR.radius);
+    const r = world.collide(22, 0, bodyOf().r);
     expect(r.hit).toBe(true);
-    expect(r.x).toBeLessThanOrEqual(20 - CAR.radius + 1e-6);
+    expect(r.x).toBeLessThanOrEqual(20 - bodyOf().r + 1e-6);
   });
 
   it('stays inside the town', () => {
     const world = buildWorld(tinyTown());
     const c = run(newCar({ x: 0, z: 800, heading: Math.PI }), { gas: 1 }, 20, world);
-    expect(c.z).toBeLessThanOrEqual(1000 - CAR.radius + 1e-6);
+    expect(c.z).toBeLessThanOrEqual(1000 - bodyOf().r + 1e-6);
   });
 
   it('never produces a NaN', () => {

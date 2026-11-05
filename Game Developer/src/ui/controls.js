@@ -48,7 +48,9 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   let lastBrake = null;
   let handbrakeUntil = 0;
   function pedalDown(zone) {
-    if (zone === 'gas') setNotch(notch + 1);
+    // Backing up, a tap on GAS goes forward at once (two taps, through the stop, was slow out of a wall: Robin,
+    // 2026-11-05, "its hard to move"). Mine.
+    if (zone === 'gas') setNotch(notch < 0 ? 1 : notch + 1);
     if (zone === 'brake') {
       const t = now();
       if (lastBrake && t - lastBrake.at < 300) {
@@ -180,6 +182,16 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     },
     setVisible(v) {
       overlay.style.display = v ? '' : 'none';
+    },
+    /** A pedal flashes a few times: the one to tap now (BRAKE to back out of a wall). */
+    nudge(zone) {
+      const el = zoneEls[zone];
+      if (!el) return;
+      el.classList.remove('nudge');
+      void el.offsetWidth; // restarts the flashing
+      el.classList.add('nudge');
+      clearTimeout(el.nudgeTimer);
+      el.nudgeTimer = setTimeout(() => el.classList.remove('nudge'), 1600);
     },
     clear() {
       pointers.clear();

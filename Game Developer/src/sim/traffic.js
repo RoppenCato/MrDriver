@@ -31,6 +31,26 @@ export function pointOn(e, s, fwd) {
   return [p[i * 2] + (p[i * 2 + 2] - p[i * 2]) * t, p[i * 2 + 1] + (p[i * 2 + 3] - p[i * 2 + 1]) * t, dx, dz];
 }
 
+/** The world (sim/world.js) with the traffic in it: the player's car bumps into the cars as into the walls. */
+export function withTraffic(world, traffic) {
+  return {
+    ...world,
+    collide(x, z, r) {
+      const a = world.collide(x, z, r);
+      const b = traffic.pushOut(a.x, a.z, r);
+      if (!b.hit) return a;
+      // The walls have the last word: a car never shoves the player into a building (and out again next step,
+      // which held the player's car between the two).
+      const c = world.collide(b.x, b.z, r);
+      const dx = c.x - x;
+      const dz = c.z - z;
+      const l = Math.hypot(dx, dz);
+      if (l > 1e-3) return { x: c.x, z: c.z, hit: true, nx: dx / l, nz: dz / l };
+      return { x: c.x, z: c.z, hit: true, nx: b.nx, nz: b.nz };
+    },
+  };
+}
+
 /**
  * The town's traffic on a road graph (sim/roads.js). `count` cars, `seed` for every choice. `step(dt, player, people)`
  * moves them: `player` { x, z, heading, speed }, `people` the pedestrians on the road ([{ x, z }]).
@@ -112,6 +132,9 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
         spawn(car, player, false);
         continue;
       }
+      // Touched by the player since the last step (`pushOut`): a bump only starts a wait when the touch is new.
+      car.touched = !!car.touch;
+      car.touch = false;
       const e = graph.edges[car.e];
       let want = SPEED[e.road.k] || 9;
       // The gap to whatever is ahead in the lane: another car, the player, a person on the road.
@@ -133,6 +156,8 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
         const ahead = rx * car.dx + rz * car.dz;
         const side = Math.abs(rx * -car.dz + rz * car.dx);
         if (ahead > 0 && ahead < 25 && side < 1.3) gap = Math.min(gap, ahead);
+        // Touching the player with its front: it holds still rather than shove the player along.
+        if (car.touched && ahead > 1.5) gap = 0;
       }
       for (const p of people) {
         const rx = p.x - car.x;
@@ -181,11 +206,13 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
   }
 
   /**
-   * Pushes a circle (the player's car: x, z, r) out of the traffic, each car two circles along it: { x, z, hit, nx,
-   * nz, car } like the world's `collide`. The car it hit waits two seconds.
+   * Pushes a circle (one end of the player's car: x, z, r) out of the traffic: { x, z, hit, nx, nz, car } like the
+   * world's `collide`. A car bumped stops for two seconds from the first touch, not for as long as the two touch
+   * (a car the player leant on never drove off again), and then only waits while the player is at its front.
    */
   function pushOut(x, z, r) {
-    // Each car a box 4.2 m by 1.8, widened by the circle's radius: out along the shallower side.
+    // Each car rounded: 4.2 m by 1.8, a line 2.4 m long with 0.9 m all round it, so a glancing bump slides off it
+    // (a box's square corners caught the player's car).
     let px = x;
     let pz = z;
     let hit = false;
@@ -196,37 +223,27 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
       const rx = px - car.x;
       const rz = pz - car.z;
       if (Math.abs(rx) > 6 || Math.abs(rz) > 6) continue;
-      const a = rx * car.dx + rz * car.dz; // along the car
-      const b = rx * -car.dz + rz * car.dx; // across it (to its right)
-      const ha = 2.1 + r;
-      const hb = 0.9 + r;
-      if (Math.abs(a) >= ha || Math.abs(b) >= hb) continue;
-      const pa = ha - Math.abs(a);
-      const pb = hb - Math.abs(b);
-      let ux;
-      let uz;
-      let push;
-      if (pb < pa) {
-        const s = b >= 0 ? 1 : -1;
-        ux = -car.dz * s;
-        uz = car.dx * s;
-        push = pb;
-      } else {
-        const s = a >= 0 ? 1 : -1;
-        ux = car.dx * s;
-        uz = car.dz * s;
-        push = pa;
-      }
+      const a = Math.max(-1.2, Math.min(1.2, rx * car.dx + rz * car.dz)); // the nearest point of its line
+      const qx = rx - car.dx * a;
+      const qz = rz - car.dz * a;
+      const d = Math.hypot(qx, qz);
+      const want = 0.9 + r;
+      if (d >= want) continue;
+      // Exactly on its line: out to the side the circle came from.
+      const ux = d > 1e-4 ? qx / d : -car.dz;
+      const uz = d > 1e-4 ? qz / d : car.dx;
+      const push = want - d;
       px += ux * push;
       pz += uz * push;
       nx += ux;
       nz += uz;
       hit = true;
       who = car;
-    }
-    if (who) {
-      who.wait = Math.max(who.wait, 2);
-      who.v = 0;
+      if (!car.touched) {
+        car.wait = Math.max(car.wait, 2);
+        car.v = 0;
+      }
+      car.touch = true;
     }
     const l = Math.hypot(nx, nz) || 1;
     return { x: px, z: pz, hit, nx: nx / l, nz: nz / l, car: who };

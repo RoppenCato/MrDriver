@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { scatterParked } from '../src/sim/parked.js';
 import { scatterTrees } from '../src/sim/trees.js';
 import { buildWorld } from '../src/sim/world.js';
-import { CAR } from '../src/sim/car.js';
+import { bodyOf } from '../src/sim/car.js';
 
 /** Two long residential streets and a park. */
 function town() {
@@ -48,11 +48,11 @@ describe('the parked cars and the street trees', () => {
     const world = buildWorld(t);
     expect(world.parked.length).toBe(cars.length);
     const c = cars[0];
-    const r = world.collide(c.x, c.z, CAR.radius);
+    const r = world.collide(c.x, c.z, bodyOf().r);
     expect(r.hit).toBe(true);
-    expect(world.collide(0, 0, CAR.radius).hit).toBe(false);
+    expect(world.collide(0, 0, bodyOf().r).hit).toBe(false);
     // The middle of the street stays free: a car parked at the edge leaves the lane.
-    const free = world.collide(0, c.z, CAR.radius);
+    const free = world.collide(0, c.z, bodyOf().r);
     expect(free.hit).toBe(false);
   });
 

@@ -7,7 +7,6 @@ export const CAR = {
   length: 3.54,
   width: 1.64,
   wheelbase: 2.42,
-  radius: 1.1, // the circle the car collides with, in metres
   maxSpeed: 27, // m/s, about 97 km/h
   maxReverse: 7,
   accel: 8, // m/s² with the gas down
@@ -25,7 +24,10 @@ export const CAR = {
   steerMin: 0.16, // the wheels' angle at top speed
   steerRate: 6, // how fast the wheel turns, full lock per 1/6 s
   bounce: 0.25, // the share of the speed into a wall that comes back
-  slide: 0.9, // the share of the speed along a wall that is kept
+  scrape: 0.3, // the speed along a wall lost to its friction, as a share of the speed into it
+  pivot: 0.7, // the share of a sideways push on the nose or the tail that turns the car (the rest moves it)
+  blockAt: 0.8, // a hit this square on (the cosine; 0.8 is about 53° off the wall) stops the car, a shallower one glances
+  glance: 0.5, // the share of the angle to the wall the car turns each step it touches, glancing
   driftGain: 0.55, // how much of a fast turn becomes a slide of the tail
   grip: 4, // how fast the slide is pulled back, per second
   driftMax: 0.35, // radians, the most the tail hangs out (20°)
@@ -44,7 +46,14 @@ export function newCar(spawn = { x: 0, z: 0, heading: 0 }) {
     odometer: 0,
     deck: null, // the bridge road the car is on, or null on the ground (so it drives under bridges, not over)
     drift: 0, // radians the tail hangs out in a corner
+    blocked: 0, // 1 when something ahead stopped the car this step, -1 behind it (backing up), else 0
   };
+}
+
+/** The car's body for the walls: two circles along it, front and back, its width across. */
+export function bodyOf(P = CAR) {
+  const r = (P.width || CAR.width) / 2;
+  return { r, off: Math.max(0, (P.length || CAR.length) / 2 - r) };
 }
 
 /**
@@ -134,12 +143,21 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     if (holding) speed = toward(speed, target, 3 * dt);
   }
 
-  // Gas and brake. The brake stops the car, then backs it up slowly.
+  // Gas and brake. The brake stops the car, then backs it up slowly; the gas while rolling back stops it, then
+  // drives it forward. What is left of the step after the stop drives the other way, so the car turns from one way
+  // to the other within the step: stopping at nothing let a slope roll it back a hair each step, and a car facing
+  // downhill never backed up (out of a wall, say), nor one facing uphill drove off.
+  const noReverse = input.stop || (input.cruise !== null && input.cruise >= 0); // stopping, or down to a lower notch
   if (gas > 0 && speed >= 0) speed += P.accel * gas * dt;
-  else if (gas > 0 && speed < 0) speed = Math.min(0, speed + P.brake * gas * dt);
+  else if (gas > 0 && speed < 0) {
+    speed += P.brake * gas * dt;
+    if (speed > 0) speed *= P.accel / P.brake;
+  }
   if (brake > 0) {
-    if (speed > 0) speed = Math.max(0, speed - P.brake * brake * dt);
-    else speed -= P.reverseAccel * brake * dt;
+    if (speed > 0) {
+      speed -= P.brake * brake * dt;
+      if (speed < 0) speed = noReverse ? 0 : speed * (P.reverseAccel / P.brake);
+    } else speed -= P.reverseAccel * brake * dt;
   }
   // Coasting: drag with the speed, and a rolling loss that brings the car to a stop (not while cruising holds it).
   if (!holding) {
@@ -178,23 +196,86 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   z += -Math.cos(travel) * speed * dt;
   odometer += Math.abs(speed) * dt;
 
-  // Walls: pushed out of any building, the speed into the wall mostly lost, the speed along it mostly kept.
+  // What it hits (Robin, 2026-11-05: "When you hit cars/walls etc you get stuck very easily and its hard to move").
+  // The body is two circles, nose and tail (one circle in the middle stuck out at the sides and let the nose into
+  // walls). An end pushed out sideways turns the car, so a glancing hit lines it up along the wall and it drives on.
+  // The speed into the wall is lost and a quarter of it comes back; the scrape's friction takes from the speed
+  // along it in proportion to the speed into it, once, not a share every frame (that stopped a car scraping a
+  // wall within half a second).
+  let blocked = 0;
   if (world) {
-    const r = world.collide(x, z, P.radius);
-    if (r.hit) {
-      x = r.x;
-      z = r.z;
-      const vx = fx * speed;
-      const vz = fz * speed;
-      const into = vx * r.nx + vz * r.nz; // negative when moving into the wall
+    const { r, off } = bodyOf(P);
+    const vx = Math.sin(travel) * speed;
+    const vz = -Math.cos(travel) * speed;
+    let pnx = 0;
+    let pnz = 0;
+    let hit = false;
+    for (let pass = 0; pass < 2; pass++) {
+      let moved = false;
+      for (const end of [1, -1]) {
+        const ax = Math.sin(heading);
+        const az = -Math.cos(heading);
+        const cx = x + ax * off * end;
+        const cz = z + az * off * end;
+        const c = world.collide(cx, cz, r);
+        if (!c.hit) continue;
+        hit = true;
+        const dx = c.x - cx;
+        const dz = c.z - cz;
+        const d = Math.hypot(dx, dz);
+        if (d < 1e-6) {
+          pnx += c.nx * 1e-3;
+          pnz += c.nz * 1e-3;
+          continue;
+        }
+        moved = true;
+        pnx += dx;
+        pnz += dz;
+        // Along the car the push moves all of it; across, a share turns it about its other end.
+        const along = dx * ax + dz * az;
+        const across = dx * -az + dz * ax; // to the car's right
+        const turn = off > 0 ? clamp((end * P.pivot * across) / (2 * off), -0.12, 0.12) : 0;
+        const turned = end * turn * 2 * off; // how far sideways the turn carries this end
+        const ox = x - ax * off * end + along * ax + (across - turned) * -az;
+        const oz = z - az * off * end + along * az + (across - turned) * ax;
+        heading += turn;
+        x = ox + Math.sin(heading) * off * end;
+        z = oz - Math.cos(heading) * off * end;
+      }
+      if (!moved) break;
+    }
+    const l = Math.hypot(pnx, pnz);
+    if (hit && l > 1e-9) {
+      const nx = pnx / l;
+      const nz = pnz / l;
+      const into = vx * nx + vz * nz; // negative when moving into what was hit
       if (into < 0) {
-        const sx = (vx - into * r.nx) * P.slide - into * r.nx * P.bounce;
-        const sz = (vz - into * r.nz) * P.slide - into * r.nz * P.bounce;
-        speed = sx * fx + sz * fz;
+        const hx = Math.sin(heading);
+        const hz = -Math.cos(heading);
+        const facing = nx * hx + nz * hz; // -1 straight ahead of the nose, 1 straight behind the tail
+        const tx = vx - into * nx; // the velocity along what was hit
+        const tz = vz - into * nz;
+        const kept = Math.max(0, Math.hypot(tx, tz) + P.scrape * into);
         crash = Math.max(crash, Math.min(1, -into / 12));
         drift = 0;
+        if (Math.abs(facing) > P.blockAt) {
+          // Nose or tail first: stopped, a quarter of the speed back; the controls take the set speed off.
+          speed = -into * P.bounce * facing;
+          blocked = facing < 0 ? 1 : -1;
+        } else {
+          // A glancing hit: the car turns along what it hit, a share of the angle each step it touches, and slides
+          // on (it moves only the way it points, so pointed into the wall it lost most of its speed each step).
+          const dir = speed >= 0 ? 1 : -1;
+          let diff = Math.atan2(tx * dir, -tz * dir) - heading;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          heading += diff * P.glance;
+          speed = dir * kept * Math.cos(diff * (1 - P.glance));
+        }
       }
     }
+    if (heading > Math.PI) heading -= 2 * Math.PI;
+    if (heading < -Math.PI) heading += 2 * Math.PI;
   }
   crash = Math.max(0, crash - dt * 2);
 
@@ -209,7 +290,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     }
   }
 
-  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift };
+  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift, blocked };
 }
 
 function clamp(v, lo, hi) {

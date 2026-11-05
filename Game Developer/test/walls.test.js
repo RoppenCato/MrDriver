@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CAR, newCar, stepCar } from '../src/sim/car.js';
+import { bodyOf, newCar, stepCar } from '../src/sim/car.js';
 import { buildWorld } from '../src/sim/world.js';
 import { makeTerrain } from '../src/sim/terrain.js';
 
 // Robin, 2026-11-04: "some invisble walls at places you shouldnt drive". Rails (open at the crossings), water,
 // fences and hedges, trees.
 const DT = 1 / 60;
+// The car's body: the circles' radius, and how far ahead of the middle its nose reaches.
+const R = bodyOf().r;
+const NOSE = bodyOf().off + R;
 
 function drive(car, input, seconds, world) {
   let c = car;
@@ -53,21 +56,21 @@ describe('the walls', () => {
   it('stops the car at the rails off the street', () => {
     const { car } = drive(newCar({ x: -60, z: 60, heading: Math.PI / 2 }), { gas: 1 }, 8, world);
     console.log(`  into the rails: stopped at x = ${car.x.toFixed(2)} (the rail at 0)`);
-    expect(car.x).toBeLessThanOrEqual(-CAR.radius + 0.01);
+    expect(car.x).toBeLessThanOrEqual(-NOSE + 0.01);
     expect(car.x).toBeGreaterThan(-6);
   });
 
   it('stops the car at a fence', () => {
     const { car } = drive(newCar({ x: 60, z: 100, heading: Math.PI / 2 }), { gas: 1 }, 8, world);
-    expect(car.x).toBeLessThanOrEqual(100 - CAR.radius + 0.01);
+    expect(car.x).toBeLessThanOrEqual(100 - NOSE + 0.01);
     expect(car.x).toBeGreaterThan(94);
   });
 
   it('keeps the car out of the water', () => {
     const { car } = drive(newCar({ x: 150, z: 0, heading: Math.PI / 2 }), { gas: 1 }, 8, world);
     console.log(`  into the pond: stopped at x = ${car.x.toFixed(2)} (the shore at 200)`);
-    expect(car.x).toBeLessThanOrEqual(200 - CAR.radius + 0.01);
-    const r = world.collide(300, 0, CAR.radius);
+    expect(car.x).toBeLessThanOrEqual(200 - NOSE + 0.01);
+    const r = world.collide(300, 0, R);
     expect(r.hit).toBe(true);
     expect(r.x < 200 || r.x > 400 || r.z < -50 || r.z > 50).toBe(true);
   });
@@ -84,7 +87,7 @@ describe('the walls', () => {
     expect(w.heightAt(300, -30)).toBeGreaterThan(w.groundAt(300, -30) + 3);
     expect(w.groundAt(300, -30)).toBeCloseTo(2, 0);
     // Beside the bridge the water still stops the car.
-    const r = w.collide(300, 20, CAR.radius);
+    const r = w.collide(300, 20, R);
     expect(r.hit).toBe(true);
   });
 
@@ -166,8 +169,8 @@ describe('the walls', () => {
     expect(world.trees.length).toBeGreaterThan(100);
     let blocked = 0;
     for (const t of world.trees.slice(0, 20)) {
-      const r = world.collide(t.x, t.z, CAR.radius);
-      if (r.hit && Math.hypot(r.x - t.x, r.z - t.z) >= CAR.radius) blocked++;
+      const r = world.collide(t.x, t.z, R);
+      if (r.hit && Math.hypot(r.x - t.x, r.z - t.z) >= R) blocked++;
     }
     console.log(`  ${world.trees.length} trees; ${blocked} of 20 tested push the car out`);
     expect(blocked).toBe(20);

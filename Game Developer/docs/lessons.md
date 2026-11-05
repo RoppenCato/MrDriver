@@ -17,7 +17,7 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | reverse | 7 m/s at most | pending | 2026-11-04 |
 | the wheel | full lock in 1/6 s; 31° at a standstill, 9° at top speed | pending | 2026-11-04 |
 | the camera | 9 m behind and 4.5 m up sideways, 11 m and 6.5 m upright, 3 m further at top speed; eases at 4.5/s | pending | 2026-11-04 |
-| a wall | a quarter of the speed into it bounces back; 90% of the speed along it is kept | pending | 2026-11-04 |
+| a wall | square on (within about 37°): stopped, a quarter back, the notch off; glancing: turned along it, half the angle a step, the speed along it kept less 30% of the speed into it | "you get stuck very easily" (Robin, 2026-11-05) before; the new numbers pending | 2026-11-05 |
 | the touch zones | the bottom 28% (at least 110 px) for the pedals, the rest to steer | pending | 2026-11-04 |
 | the notches | 0, 15, 30, 50, 70, 90 km/h; one below backs up at 10; BRAKE held 0.35 s stops; a notch down eases off at up to 45% of the brake | pending | 2026-11-04 |
 | the grass | 35% of the top speed, 2 m/s² lost a second (5 held the reverse: lesson 6) | pending (Robin asked for it to be felt) | 2026-11-05 |
@@ -26,7 +26,7 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | the rings | 3.2 m across; stop under 5 km/h for a third of a second | pending | 2026-11-05 |
 | the money | start 1 500 kr; a taxi job about 700 to 1 100 kr; a full repair 2 000 kr | pending | 2026-11-05 |
 | the hills | the relief 1.5 times real; full gravity; with the notch set a 10% climb takes a quarter off, a 10% descent adds 15% | "too mild" before the change (Robin, 2026-11-04, round 2); the new numbers pending | 2026-11-04 |
-| the car | a 2012 VW Up's size: 3.54 by 1.64 m, wheelbase 2.42, a collision circle of 1.1 m | Robin's choice of car, 2026-11-04 | 2026-11-04 |
+| the car | a 2012 VW Up's size: 3.54 by 1.64 m, wheelbase 2.42; its body two circles of 0.82 m, 0.95 m either side of the middle | Robin's choice of car, 2026-11-04 | 2026-11-05 |
 | the slide | the tail hangs out up to 20° in a fast corner, pulled back at 4 a second | pending | 2026-11-04 |
 | the steering by touch | a quarter lock near the middle, full lock at 85% of the way to the edge | pending | 2026-11-04 |
 | the camera with speed | 3.5 m further back, 1.6 m lower, the lens 10° wider, a 3.5° lean in a corner at top speed | pending | 2026-11-04 |
@@ -76,7 +76,20 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 11. **Two elements shared the id `status`** (the menu's message line and the money display); the menu's styles
     applied to both. Rule: a new element's id is searched for before it is used.
 12. **A long CSS block in a bash heredoc failed to parse**; the Write tool into a scratch file and a short insert
-    script did it. Rule: big text goes through a file, not the shell.
+    script did it. Rule: big text goes through a file, not the shell (an apostrophe in a heredoc breaks it too).
+13. **"You get stuck very easily and its hard to move"** (Robin, 2026-11-05). Four causes, all found by a check
+    that drives into things in the real towns and gets out the way a player would (`tools\dev\stuck.mjs`): only 29
+    to 40% of hits were free within 6 s, after 7 to 9 taps. (a) A wall kept "90% of the speed along it" every
+    step, not once: a car scraping a wall stopped in half a second. (b) The car moves only the way it points, so
+    pointed into a wall at an angle it lost most of its speed each step: a glancing hit now turns it along the
+    wall. (c) The notch stayed on after a square hit, so the car rammed again and again (a new hit each time) and
+    took four taps to back up: the notch now comes off and BRAKE flashes. (d) On a slope a car facing downhill
+    never backed up: the pedal stopped it at nothing each step and the slope rolled it back a hair. Now 75 to 87%
+    are free within 6 s, after 1.5 to 1.8 taps. Rules: a loss "per hit" in a step function is a loss per step
+    unless it is scaled by the step or by the push; a speed that turns from one way to the other carries the rest
+    of the step through zero; a car that moves only along its heading must be turned by what it scrapes.
+14. **A bumped traffic car never drove off** while the player touched it: every step of the touch started its two
+    seconds' wait again. Rule: a touch starts a timer once, when it begins.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

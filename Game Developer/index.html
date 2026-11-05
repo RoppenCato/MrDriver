@@ -80,6 +80,16 @@
       .zone.gas.on {
         background: rgba(60, 180, 90, 0.3);
       }
+      /* The pedal to tap now: it flashes three times (BROMS after a head-on hit). */
+      .zone.nudge {
+        animation: nudge 0.5s ease-in-out 3;
+      }
+      @keyframes nudge {
+        50% {
+          background: rgba(255, 255, 255, 0.32);
+          color: #fff;
+        }
+      }
       /* The HUD: the menu button, the town, the street, the speed. */
       #hud {
         position: fixed;

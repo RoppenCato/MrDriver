@@ -20,8 +20,11 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
    `cruiseUphill` (2.5) times the slope off it (10% up: a 50 holds 37), a descent adds `cruiseDownhill` (1.5) times
    the slope (10% down: 57).
 3. Gas adds `accel` (8 m/s²); the brake takes `brake` (14 m/s²) while rolling forward, then backs up at
-   `reverseAccel` (4) to `maxReverse` (7 m/s). Gas while reversing brakes first.
-4. Drag takes 18% of the speed a second; coasting takes `rolling` (0.5 m/s²) more; off the road `offRoadDrag` (5)
+   `reverseAccel` (4) to `maxReverse` (7 m/s). Gas while reversing brakes first. What is left of a step after the
+   stop drives the other way within the step (Robin, 2026-11-05: "its hard to move"): stopping at nothing let a
+   slope roll the car back a hair every step, so a car facing downhill never backed up and one facing uphill never
+   drove off after backing. A notch down, or the brake held to stop, never turns into reversing.
+4. Drag takes 18% of the speed a second; coasting takes `rolling` (0.5 m/s²) more; off the road `offRoadDrag` (2)
    more and the top speed is `offRoadFactor` (35%) of `maxSpeed` (27 m/s), eased into over a second or so.
 5. A hill: the ground's rise over 8 m round the car (`world.riseAt`: on a bridge the deck's own profile 4 m back
    and forth along it, else the ground 4 m back and forth along the heading, never a deck beside the car) pulls or
@@ -32,9 +35,19 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
 7. **The tail slides** in a fast corner (Robin, 2026-11-04: "make it feel nicer"): `drift` (radians the car points
    past where it travels) grows with the yaw at speed (`driftGain` 0.55 × speed share²) and is pulled back by
    `grip` (4 a second), never past `driftMax` (20°); the car travels along heading − drift. A hit clears it.
-8. The car moves; then `world.collide` pushes it out of any wall or the town's edge. The speed into the wall is
-   turned round by `bounce` (25%); the speed along it is kept at `slide` (90%); `crash` is set from the speed into the
-   wall (0..1, 12 m/s is 1) and fades at 2 a second (the view and the sound read it).
+8. **What it hits** (Robin, 2026-11-05: "When you hit cars/walls etc you get stuck very easily and its hard to
+   move"). The car moves; then its body, two circles of half its width at the nose and the tail (`bodyOf`: 0.82 m,
+   0.95 m either side of the middle for the Up), is pushed out of every wall, tree, parked car, traffic car and the
+   town's edge by `world.collide`, twice over. A push along the car moves all of it; a push across it turns
+   `pivot` (70%) of it about the other end. Then the speed: `crash` from the speed into what was hit (0..1, 12 m/s
+   is 1, fading at 2 a second; the view and the sound read it).
+   - **Nose or tail first** (the hit within about 37° of square on: `blockAt` 0.8): the car stops, a quarter of the
+     speed into it comes back (`bounce`), and `blocked` is 1 (ahead) or -1 (behind) for that step; the game takes
+     the notch off then (`client.md`).
+   - **Glancing**: the car turns along what it hit, half the angle each step it touches (`glance`), and slides on
+     with the speed along it, less `scrape` (30%) of the speed into it. Before, it moved only the way it pointed and
+     kept 90% of the speed along the wall *every step*: pointed into the wall, it stopped within half a second.
+   One circle of 1.1 m in the middle went before: it stuck out 0.3 m at the sides and let the nose 0.7 m into walls.
 9. **Bridges** (Robin, 2026-11-04, round 3: "I cant drive under the bridge"): `deck` is the bridge road the car is
    on, or null. The car gets onto a bridge only when it is inside the bridge's width *and* heading along it (within
    45°), and stays on it until it leaves the width; so crossing under a bridge on the lower road keeps it on the
@@ -43,7 +56,7 @@ held; Robin, 2026-11-04: the pedals are tapped so both thumbs can steer). `norma
 ## The car being driven
 
 `physicsOf(model, perf, CAR)` (`src\data\cars.js`) gives `stepCar` its numbers for a car of the line-up with its
-upgrades: the top speed (the model's km/h), the pull, the brake, the wheelbase, a collision radius from its size, the
+upgrades: the top speed (the model's km/h), the pull, the brake, the wheelbase, its length and width (the body), the
 wheels' angles by its steering, the grip and the slide by its grip. Upgrades (engine, tyres, brakes, weight, levels
 0..3) add their steps (`PERF_STEP`). Today the Up tops out at 115 km/h, the van about 125, the Golf 175, the 911 250,
 the Jesko 300.
@@ -141,8 +154,12 @@ within 380 m of the player (one beyond 480 m comes back 160 to 380 m away), on t
 the road's width from the middle; one-way streets in the middle), at 50 km/h on big roads, 40 on streets. Each keeps
 7.5 m to the car ahead, stops for the player in its lane (30 m look) and for people crossing, gives way at a
 junction to a car already nearer it, turns at random where the node allows (never against a one-way street, never
-back but at a dead end). `pushOut(x, z, r)`: the player's car out of a car (a 4.2 by 1.8 m box), which then waits two
-seconds; the game folds it into the world's `collide`, so a bump wears the car like a wall. `createPeople(graph,
+back but at a dead end). `pushOut(x, z, r)`: the player's car out of a car (rounded: a line 2.4 m long with 0.9 m
+all round, 4.2 by 1.8 m; a box's square corners caught the player), which stops for two seconds from the *first*
+touch (before, every step of a touch started the two seconds again, so a car the player leant on never moved), and
+afterwards holds still only while the player touches its front. `withTraffic(world, traffic)` folds it into the
+world's `collide`, so a bump wears the car like a wall; the walls have the last word, so a car never shoves the
+player into a building. `createPeople(graph,
 spots, { seed, count })`: people walking the pavements of streets within 220 m (1.5 m outside the kerb), turning
 at the corners, crossing at a zebra crossing about half the time they pass one; one the player's car comes at fast
 hops aside. The counts are the quality's: 26 cars and 40 people at high, 16 and 24 at medium, 8 and 12 at low.
@@ -154,6 +171,8 @@ people on the pavements, crossing, hopping aside), `test\houses.test.js` (houses
 37), `test\jobs.test.js` (every kind of job in both towns, the board, the stars, the races), `test\places.test.js`
 (every needed kind in both towns, each spot on a road with room for a car, never two on one
 spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
-found, fast), `test\car.test.js`, `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
+found, fast), `test\car.test.js`, `test\hits.test.js` (a glancing hit slides on, a square one stops and backs off, a slope
+never holds the car, the body fits a gap, a bumped traffic car drives on, the walls have the last word),
+`test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
 crossing, a fence, the water, the trees), `test\terrain.test.js`, `test\geom.test.js`, `test\purity.test.js`
 (`..\tests.md`).
