@@ -123,7 +123,19 @@ steer left and steer right by halves: every steering finger counts for the half 
 `#game`, tracked on the window), so both thumbs steer while the car holds the notch; **how far from the middle**
 the finger is sets how much (a quarter lock near the middle, full lock at 85% of the way to the edge; Robin,
 2026-11-04, "make it feel nicer"). Keys: arrows or WASD the same way (a press is a tap; a key is full lock), Space
-stops. Anything marked `data-ui` is not a touch zone. `read()` gives `{ steer, cruise (m/s), stop }` once a frame
+stops. **The stick** ("Spak", the default since 2026-11-05; the pedals are a setting, "Kontroller"). Robin,
+2026-11-05: "gas and steering when touching, bottom fourth screen controls, touching further up in that area
+increases speed, touching left and right at the same time with the same finger steers (Kind of like a joystick)",
+and "you cant actually feel it. So it needs to have some help". One thumb in the bottom band (28%, as the pedals):
+its height picks a row, BACKA (-10), STOPP, 15, 30, 50, 70, 90 km/h from the bottom (`STICK_ROWS`), and the thumb
+must go a third of a row past an edge to change row (`stickRow`), so a wobble keeps the speed; how far from the
+middle it is steers (`stickSteer`: straight within 12% of the way, gently at first, full lock at 85%). The help, all
+mine: the rows drawn with their numbers and the thumb's row lit, a ring under the thumb, dashed lines round the
+straight-ahead middle, a 12 ms buzz (`navigator.vibrate`: Android; iPhones give none from a web page) and a soft
+click (`tick`) at every new row. Let go and the car slows to a stop; two quick taps pull the handbrake. A hit nose
+first latches the forward rows to STOPP until the thumb asks for STOPP or BACKA, and BACKA flashes ("Stopp! Dra
+ner tummen till BACKA."); `controls.blocked(dir)` does this for both controls. The keys still drive by notches.
+Anything marked `data-ui` is not a touch zone. `read()` gives `{ steer, cruise (m/s), stop }` once a frame
 and lights the pressed zones; `onNotch` tells the HUD.
 
 ## The loop (`src\main.js`)

@@ -242,9 +242,12 @@ const settingsUi = createSettings({
   onTilt: () => controls.requestTilt(),
 });
 controls.setTilt(settings.steering === 'tilt');
+controls.setMode(settings.controls);
+controls.onStickRow(() => sound.ui('tick'));
 
 // "Så spelar du" (step 17): once at the first start, and from the start screen.
 const howto = createHowTo({
+  controls: () => settings.controls,
   onClose: () => {
     if (!settings.howtoSeen) {
       settings.howtoSeen = true;
@@ -431,7 +434,7 @@ async function startTown(id, { at = null } = {}) {
   controls.clear();
   controls.setVisible(true);
   hud.showNotch(0);
-  hud.hint('Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+  hud.hint(controls.mode() === 'stick' ? 'Håll tummen i fältet längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   // The guided first fare for a new player, after the controls' hint.
   if (!session.state.flags.tutorialDone && !jobs.active) {
     const first = jobs.firstFare();
@@ -551,6 +554,7 @@ function applySetting(patch) {
   Object.assign(settings, patch);
   saveSettings(settings);
   if ('steering' in patch) controls.setTilt(settings.steering === 'tilt');
+  if ('controls' in patch) controls.setMode(settings.controls);
   if ('quality' in patch) {
     const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
     if (QUALITY[want] && want !== level) {
@@ -872,16 +876,15 @@ function step(input) {
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
   state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
-  // Hit nose first (or tail first, backing up): the speed set comes off, so the car does not ram on, and the pedal
-  // that gets it out flashes; one tap on BRAKE backs up, then one on GAS goes again (Robin, 2026-11-05: "you get
-  // stuck very easily and its hard to move").
-  const notch = controls.notch();
-  if (state.car.blocked && notch !== 0 && Math.sign(notch) === state.car.blocked) {
-    controls.setNotch(0);
-    const out = state.car.blocked > 0 ? 'brake' : 'gas';
-    controls.nudge(out);
-    state.blockHints = (state.blockHints || 0) + 1;
-    if (state.blockHints <= 2) hud.hint(out === 'brake' ? 'Stopp! Tryck BROMS en gång för att backa.' : 'Stopp! Tryck GAS en gång för att köra framåt.', 4000);
+  // Hit nose first (or tail first, backing up): the speed asked for that way comes off, so the car does not ram on,
+  // and the control that gets it out flashes: one tap on BRAKE backs up, or the thumb down to BACKA on the stick
+  // (Robin, 2026-11-05: "you get stuck very easily and its hard to move").
+  if (state.car.blocked) {
+    const say = controls.blocked(state.car.blocked);
+    if (say) {
+      state.blockHints = (state.blockHints || 0) + 1;
+      if (state.blockHints <= 2) hud.hint(say, 4000);
+    }
   }
   // Stuck: the pedals ask for speed and the car does not move; or a long while off the roads, slowly.
   const asks = Math.abs(input.cruise || 0) > 0.5 && !input.stop;

@@ -10,6 +10,7 @@ export function defaultSettings() {
     quality: 'auto', // 'auto' | 'high' | 'medium' | 'low'
     detected: null, // the level auto mode settled on last time
     volume: { master: 0.8, music: 0.6, sfx: 0.9 },
+    controls: 'stick', // 'stick' | 'pedals' (Robin, 2026-11-05: the stick, "kind of like a joystick"; the pedals before)
     steering: 'touch', // 'touch' | 'tilt'
     sensitivity: 1,
     fuelWear: true,

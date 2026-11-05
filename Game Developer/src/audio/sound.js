@@ -7,6 +7,7 @@
 
 const UI_NOTES = {
   tap: [[880, 0.035, 'sine', 0.18]],
+  tick: [[1500, 0.02, 'sine', 0.09]],
   door: [[659, 0.16, 'sine', 0.22], [523, 0.3, 'sine', 0.22, 0.16]],
   cash: [[1318, 0.08, 'triangle', 0.22], [1760, 0.22, 'triangle', 0.22, 0.07]],
   buy: [[523, 0.09, 'triangle', 0.2], [659, 0.09, 'triangle', 0.2, 0.08], [784, 0.2, 'triangle', 0.2, 0.16]],
@@ -266,7 +267,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
         o.stop(t + 0.55);
       }
     },
-    /** A little sound for the screens: tap, door, cash, buy, level, jobDone, error, checkpoint, countdown, go, pickup. */
+    /** A little sound for the screens: tap, tick, door, cash, buy, level, jobDone, error, checkpoint, countdown, go, pickup. */
     ui(name) {
       if (!ctx || !UI_NOTES[name]) return;
       for (const n of UI_NOTES[name]) tone(n);
