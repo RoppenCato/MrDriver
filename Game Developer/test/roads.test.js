@@ -116,6 +116,7 @@ describe('the real towns', () => {
       let tried = 0;
       let wrong = 0;
       let slowest = 0;
+      let total = 0;
       for (let i = 0; i < 120; i++) {
         const a = homes[(i * 7919) % homes.length];
         const b = homes[(i * 104729 + 17) % homes.length];
@@ -123,7 +124,9 @@ describe('the real towns', () => {
         tried++;
         const t = performance.now();
         const r = route(g, a, b);
-        slowest = Math.max(slowest, performance.now() - t);
+        const took = performance.now() - t;
+        total += took;
+        slowest = Math.max(slowest, took);
         if (r) {
           found++;
           if (r.wrongWay) wrong++;
@@ -132,7 +135,10 @@ describe('the real towns', () => {
       }
       console.log(`  ${id}: ${g.nodes.length} junctions, ${g.edges.length} stretches, built in ${built.toFixed(0)} ms; ${found}/${tried} routes (${wrong} against a one-way), slowest ${slowest.toFixed(1)} ms`);
       expect(found / tried).toBeGreaterThan(0.95);
-      expect(slowest).toBeLessThan(60);
+      // The average, and a loose ceiling for the slowest: one call can catch a pause of the machine when the other
+      // test files run beside it (a 60 ms ceiling on the slowest alone failed now and then).
+      expect(total / tried).toBeLessThan(10);
+      expect(slowest).toBeLessThan(250);
     });
   }
 });
