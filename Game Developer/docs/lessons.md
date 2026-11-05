@@ -20,7 +20,11 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | a wall | a quarter of the speed into it bounces back; 90% of the speed along it is kept | pending | 2026-11-04 |
 | the touch zones | the bottom 28% (at least 110 px) for the pedals, the rest to steer | pending | 2026-11-04 |
 | the notches | 0, 15, 30, 50, 70, 90 km/h; one below backs up at 10; BRAKE held 0.35 s stops; a notch down eases off at up to 45% of the brake | pending | 2026-11-04 |
-| the grass | 35% of the top speed, 5 m/s² lost a second | pending (Robin asked for it to be felt) | 2026-11-04 |
+| the grass | 35% of the top speed, 2 m/s² lost a second (5 held the reverse: lesson 6) | pending (Robin asked for it to be felt) | 2026-11-05 |
+| the handbrake | two taps on BRAKE within 0.3 s; 0.65 s; the turn 1.6 times tighter, the slide up to 50° | pending | 2026-11-05 |
+| traffic | 50 km/h on big roads, 40 on streets, 7.5 m apart; 26, 16 and 8 cars by quality | pending | 2026-11-05 |
+| the rings | 3.2 m across; stop under 5 km/h for a third of a second | pending | 2026-11-05 |
+| the money | start 1 500 kr; a taxi job about 700 to 1 100 kr; a full repair 2 000 kr | pending | 2026-11-05 |
 | the hills | the relief 1.5 times real; full gravity; with the notch set a 10% climb takes a quarter off, a 10% descent adds 15% | "too mild" before the change (Robin, 2026-11-04, round 2); the new numbers pending | 2026-11-04 |
 | the car | a 2012 VW Up's size: 3.54 by 1.64 m, wheelbase 2.42, a collision circle of 1.1 m | Robin's choice of car, 2026-11-04 | 2026-11-04 |
 | the slide | the tail hangs out up to 20° in a fast corner, pulled back at 4 a second | pending | 2026-11-04 |
@@ -51,6 +55,40 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
    lesson 44 again): docs are edited with the Edit tool; a script only for code, and never one that holds Windows
    paths in a template string; check the script's exit before committing.
 
+5. **Aerial-traced buildings reach into the street** (step 16, the bot): OpenStreetMap outlines drawn from photos sat
+   a metre or two inside the road, an invisible wall in the lane. Rule: when a town is processed, every building
+   corner inside a drivable road is pushed back to the kerb (`clearStreets` in `tools\osm.mjs`), and a bot drives
+   the real streets before anyone says the town is done.
+6. **A car on the grass could not back up** (step 16): the grass's drag (5 m/s²) was stronger than the reverse's
+   pull (4 m/s²), so a car facing a fence on a lawn was stuck for good. Rule: every "extra drag" stays under the
+   weakest pull that must beat it, and a test drives off the grass both ways.
+7. **A "back to the road" lift landed on a road joined to nothing** (step 16): the nearest road was a stub behind a
+   car park, with no way out. Rule: a graph of a town's roads keeps its main network, and lifts, routes and drive-in
+   spots prefer it.
+8. **The test driver orbited its aim point** (step 16): a point closer than the car's turning circle can never be
+   reached; the bot went round and round. Rule: a pure pursuit sets its speed from the curve to the aim point and
+   backs up after a few seconds without progress.
+9. **Oncoming traffic stopped for the player in the middle of the street** (step 17's playthrough): "in my lane" was
+   3 m either side of the car, wider than a lane. Rule: a lane is a car's width either side; a player passing the other
+   way is not in it.
+10. **A slide-in sheet stayed invisible in the pane**: an opacity animation does not run in a hidden pane, so the
+    panel sat at its first frame (transparent). Rule: an entrance animation moves, it never starts from opacity 0.
+11. **Two elements shared the id `status`** (the menu's message line and the money display); the menu's styles
+    applied to both. Rule: a new element's id is searched for before it is used.
+12. **A long CSS block in a bash heredoc failed to parse**; the Write tool into a scratch file and a short insert
+    script did it. Rule: big text goes through a file, not the shell.
+
+## The balance after the bot (step 16, mine until Robin plays it)
+
+The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,
+the Volvo 240 (38 000 kr) in about two hours, a first home (60 000 to 170 000 kr) in a few. Job pay was raised by half
+after the bot's first runs; a full repair costs 2 000 kr. The pane at Norrköping's centre: 366, 315 and 158 draw
+calls at high, medium and low.
+
 ## Harvested
 
-- _(nothing yet; at the close of chapter 1)_
+- Harvested: 2026-11-04, lessons 45 to 48 into `common-mistakes.md` and `platforms\phone-3d.md` (the setup).
+- Harvested: 2026-11-05, the long run (steps 5 to 17): `lessons\mrdriver-3d-real-towns.md` in the template (the map's
+  cleaning, driving on a phone, real places, jobs and houses, traffic, the bot and the audit, the felt numbers);
+  lessons 9 to 12 here as the template's 49 to 53; two startup questions (real people in a real place, who plays it);
+  the GUIDE points a 3D or map-data game at the new file.
