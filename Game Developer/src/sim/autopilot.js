@@ -26,6 +26,7 @@ export function drive(d, car, r, turns, dt, kmh = 40) {
   let j = 0;
   while (j < cum.length - 2 && cum[j + 1] < s) j++;
   const t = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
+  // The middle of the street, where the GPS line runs (keeping right brought it among the parked cars).
   const tx = r.points[j * 2] + (r.points[j * 2 + 2] - r.points[j * 2]) * t;
   const tz = r.points[j * 2 + 1] + (r.points[j * 2 + 3] - r.points[j * 2 + 1]) * t;
   const want = Math.atan2(tx - car.x, -(tz - car.z));

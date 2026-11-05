@@ -126,11 +126,13 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
         if (side < 2.2 && o.dx * car.dx + o.dz * car.dz > 0.3) gap = Math.min(gap, ahead);
       }
       {
+        // The player in this car's lane (a car's width either side of its middle), not one passing the other way
+        // down the middle of the street.
         const rx = player.x - car.x;
         const rz = player.z - car.z;
         const ahead = rx * car.dx + rz * car.dz;
         const side = Math.abs(rx * -car.dz + rz * car.dx);
-        if (ahead > 0 && ahead < 30 && side < 3) gap = Math.min(gap, ahead);
+        if (ahead > 0 && ahead < 25 && side < 1.3) gap = Math.min(gap, ahead);
       }
       for (const p of people) {
         const rx = p.x - car.x;

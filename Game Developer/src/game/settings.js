@@ -13,6 +13,7 @@ export function defaultSettings() {
     steering: 'touch', // 'touch' | 'tilt'
     sensitivity: 1,
     fuelWear: true,
+    howtoSeen: false, // "Så spelar du" shown once at the first start (step 17)
   };
 }
 

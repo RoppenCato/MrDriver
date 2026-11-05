@@ -193,6 +193,8 @@ export function createRings(scene) {
         s.wallMat.opacity = on ? 0.9 : 0.3 + 0.25 * pulse;
         s.wall.scale.y = on ? 1.4 : 1;
         s.icon.position.y = 3.6 + 0.25 * Math.sin(time * 2 + s.phase);
+        // The icon says what a ring is from afar; standing in it, it would only fill the view.
+        s.icon.visible = Math.hypot(s.place.sx - x, s.place.sz - z) > 9;
       }
     },
   };

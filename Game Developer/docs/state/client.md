@@ -89,6 +89,9 @@ and its meshes, and runs the loop.
   a little bounce, a squash, a thump and a shake (`src\view\playerCar.js`). A level up: a big banner grows in the
   middle with confetti and a fanfare. The camera never stays inside a building: a house between the car and the
   camera brings it in closer and a little higher (`world.solidAt`).
+- **"Så spelar du"** (step 17, `src\ui\howto.js`): ten short points with an icon each (driving, steering, the
+  handbrake, jobs, the rings, stars and money, houses, the train, the map, "Till vägen"); shown once at the first
+  start before anything else (`settings.howtoSeen`), and from the start screen's button.
 - **The start screen** (step 10, `#menu`): the title, a big green "Kör i Norrköping" (the save's town; "Fortsätt
   köra" once a town is loaded), "Dina bilar", "Inställningar", the towns to pick from (free to change here; the train
   costs a ticket on the road), the log button, the map credit.

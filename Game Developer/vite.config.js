@@ -20,11 +20,12 @@ export default defineConfig({
       manifest: {
         name: 'MrDriver',
         short_name: 'MrDriver',
-        description: 'Drive around real towns.',
+        description: 'Kör runt i riktiga städer: taxi, leveranser, gatulopp, egna bilar och hus.',
+        lang: 'sv',
         start_url: '/',
         scope: '/',
         display: 'fullscreen',
-        orientation: 'any',
+        orientation: 'portrait',
         background_color: '#1b1f2a',
         theme_color: '#1b1f2a',
         icons: [

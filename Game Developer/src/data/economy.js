@@ -25,7 +25,7 @@ export const PRICES = {
   fuelPerPercent: 7, // kronor per 1% of the tank, times the class factor (a full small tank: 700 kr)
   wash: 150,
   snack: 49,
-  repairFull: 3000, // a wreck to new, times the class factor
+  repairFull: 2000, // a wreck to new, times the class factor (lowered from 3 000 in step 16: a young player bumps a lot)
   hotel: 450, // a night at the hotel: the clock to the morning
   train: 120, // the train to the other town
 };

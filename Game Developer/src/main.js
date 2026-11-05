@@ -33,6 +33,7 @@ import { createJobUi } from './ui/jobs.js';
 import { createGhost } from './view/ghost.js';
 import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
+import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace } from './sim/houses.js';
 import { createTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
@@ -237,6 +238,18 @@ const settingsUi = createSettings({
   onTilt: () => controls.requestTilt(),
 });
 controls.setTilt(settings.steering === 'tilt');
+
+// "Så spelar du" (step 17): once at the first start, and from the start screen.
+const howto = createHowTo({
+  onClose: () => {
+    if (!settings.howtoSeen) {
+      settings.howtoSeen = true;
+      saveSettings(settings);
+    }
+    if (state.car && document.getElementById('menu').hidden) resume();
+  },
+});
+document.getElementById('howtoBtn').addEventListener('click', () => howto.show());
 session.on((events, s) => {
   status.events(events);
   for (const e of events) {
@@ -437,6 +450,11 @@ async function startTown(id, { at = null } = {}) {
   state.acc = 0;
   auto.reset();
   view.render();
+  // A first start: how to play, before anything else (the game waits until it is closed).
+  if (!settings.howtoSeen) {
+    state.running = false;
+    howto.show();
+  }
 }
 
 function openMenu() {

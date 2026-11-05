@@ -1472,6 +1472,44 @@
           opacity: 0;
         }
       }
+      /* "Så spelar du" (step 17). */
+      #howto {
+        z-index: 25;
+        max-height: 92vh;
+      }
+      #howto .hp {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        margin: 12px 0;
+      }
+      #howto .hp span {
+        font-size: 26px;
+        width: 36px;
+        text-align: center;
+        flex: none;
+      }
+      #howto .hp b {
+        font-size: 15px;
+      }
+      #howto .hp p {
+        margin: 2px 0 0;
+        font-size: 14px;
+        opacity: 0.85;
+        line-height: 1.35;
+      }
+      #howto .go {
+        width: 100%;
+        margin-top: 8px;
+        padding: 15px;
+        border-radius: 14px;
+        background: #22a35a;
+        font-weight: 800;
+        font-size: 17px;
+      }
+      #howto .sh .x {
+        background: #22a35a;
+      }
       #rescue {
         position: absolute;
         left: 50%;
@@ -1720,6 +1758,7 @@
       <div class="startBtns">
         <button id="continueBtn" type="button" data-ui class="big">Kör</button>
         <div class="row2"><button id="carsBtn" type="button" data-ui>🚗 Dina bilar</button><button id="settingsBtn" type="button" data-ui>⚙️ Inställningar</button></div>
+        <button id="howtoBtn" type="button" data-ui>❓ Så spelar du</button>
       </div>
       <h3 class="pick">Välj stad</h3>
       <div id="towns"></div>
