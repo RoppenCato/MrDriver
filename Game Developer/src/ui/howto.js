@@ -4,8 +4,8 @@
 
 // The stick (Robin, 2026-11-05), the default.
 const STICK = [
-  ['🕹️', 'Köra', 'Håll tummen i det nedersta fältet. Högre upp kör fortare: 15, 30, 50, 70, 90. STOPP står still, BACKA backar. Släpp så stannar bilen.'],
-  ['👆', 'Styra', 'Flytta tummen åt vänster eller höger. I mitten kör du rakt fram, längre ut svänger mer. Telefonen surrar när du byter fart.'],
+  ['🕹️', 'Köra', 'Håll tummen på spaken längst ner. Högre upp kör fortare: 15, 30, 50, 70, 90. STOPP står still, BACKA backar. Släpp så stannar bilen.'],
+  ['👆', 'Styra', 'Flytta tummen åt vänster eller höger på spaken. I mitten kör du rakt fram, längre ut svänger mer. Telefonen surrar när du byter fart. Spaken kan stå till vänster, i mitten eller till höger (Inställningar).'],
   ['💨', 'Sladda', 'Tryck två gånger snabbt med tummen: handbromsen! Bakdelen glider ut i kurvan.'],
 ];
 // The pedals (Robin, 2026-11-04), a setting.

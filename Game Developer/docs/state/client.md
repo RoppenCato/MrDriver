@@ -126,10 +126,14 @@ the finger is sets how much (a quarter lock near the middle, full lock at 85% of
 stops. **The stick** ("Spak", the default since 2026-11-05; the pedals are a setting, "Kontroller"). Robin,
 2026-11-05: "gas and steering when touching, bottom fourth screen controls, touching further up in that area
 increases speed, touching left and right at the same time with the same finger steers (Kind of like a joystick)",
-and "you cant actually feel it. So it needs to have some help". One thumb in the bottom band (28%, as the pedals):
-its height picks a row, BACKA (-10), STOPP, 15, 30, 50, 70, 90 km/h from the bottom (`STICK_ROWS`), and the thumb
+and "you cant actually feel it. So it needs to have some help", and "its too big area to steer. It needs to be
+more practical. Also maybe you should be able to move it to left, middle or right in menu". One thumb on a pad in
+the bottom band (28% high, as the pedals; 48% of the width, 170 to 240 px, mine), at the right (mine), the middle or
+the left (the setting "Spakens plats"); a thumb starting outside the pad does nothing, one starting on it may slide
+off and keeps steering; the speed is shown in the free side of the band. Its height picks a row, BACKA (-10), STOPP, 15, 30, 50, 70, 90 km/h from the bottom (`STICK_ROWS`), and the thumb
 must go a third of a row past an edge to change row (`stickRow`), so a wobble keeps the speed; how far from the
-middle it is steers (`stickSteer`: straight within 12% of the way, gently at first, full lock at 85%). The help, all
+middle of the pad it is steers (`stickSteer`: straight within 12% of the way to the pad's edge, gently at first,
+full lock at 85%: about 84 px either way on a phone 412 px wide, where the whole screen took 175). The help, all
 mine: the rows drawn with their numbers and the thumb's row lit, a ring under the thumb, dashed lines round the
 straight-ahead middle, a 12 ms buzz (`navigator.vibrate`: Android; iPhones give none from a web page) and a soft
 click (`tick`) at every new row. Let go and the car slows to a stop; two quick taps pull the handbrake. A hit nose

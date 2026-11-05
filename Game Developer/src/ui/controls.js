@@ -12,7 +12,11 @@
 // taps pull the handbrake. A setting chooses stick or pedals. Because a screen cannot be felt (Robin, same day:
 // "you cant actually feel it. So it needs to have some help"), the rows hold the thumb a little past their edges, a
 // new row buzzes the phone (where the browser allows: Android, not iPhone) and clicks, the rows are drawn with the
-// lit one bright, a ring sits under the thumb, and the middle is a wide straight-ahead.
+// lit one bright, a ring sits under the thumb, and the middle is a wide straight-ahead. Then (same day: "its too
+// big area to steer. It needs to be more practical. Also maybe you should be able to move it to left, middle or
+// right in menu"): the stick is a pad about half the screen wide, full lock 85% of the way to its own edge, at the
+// left, the middle or the right (a setting); a thumb starting outside it does nothing, one starting on it may slide
+// off it and keeps steering.
 
 const ZONES = ['left', 'right', 'brake', 'gas', 'stick'];
 /** The speed notches in km/h; one below 0 backs up. Mine until felt. */
@@ -79,11 +83,38 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     return Math.max(110, window.innerHeight * 0.28);
   }
 
+  /** The stick's pad: its left edge, width and middle in pixels, where the setting puts it. Mine: 48% of the width. */
+  let side = 'right';
+  function pad() {
+    const w = window.innerWidth;
+    const width = Math.max(170, Math.min(240, w * 0.48));
+    const left = side === 'left' ? 10 : side === 'middle' ? (w - width) / 2 : w - width - 10;
+    return { left, width, cx: left + width / 2 };
+  }
+
+  /** The pad on the screen, and where the speed is shown beside it (body's `--padL`, `--padW`, `pad-<side>`). */
+  function layout() {
+    const p = pad();
+    const el = zoneEls.stick;
+    if (el) {
+      el.style.left = `${p.left}px`;
+      el.style.width = `${p.width}px`;
+    }
+    const b = document.body;
+    b.style.setProperty('--padL', `${p.left}px`);
+    b.style.setProperty('--padW', `${p.width}px`);
+    for (const s of ['left', 'middle', 'right']) b.classList.toggle(`pad-${s}`, side === s);
+  }
+  window.addEventListener('resize', layout);
+
   function zoneOf(x, y) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const pedalTop = h - band();
-    if (mode === 'stick') return y >= pedalTop ? 'stick' : 'view';
+    if (mode === 'stick') {
+      const p = pad();
+      return y >= pedalTop && x >= p.left - 16 && x <= p.left + p.width + 16 ? 'stick' : 'view';
+    }
     if (y >= pedalTop) return x < w / 2 ? 'brake' : 'gas';
     return x < w / 2 ? 'left' : 'right';
   }
@@ -221,8 +252,8 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     // (the keys' notch still drives a computer).
     const p = mode === 'stick' && stickId !== null ? pointers.get(stickId) : null;
     if (p) {
-      const half = window.innerWidth / 2;
-      steer += stickSteer((p.x - half) / half);
+      const pd = pad();
+      steer += stickSteer((p.x - pd.cx) / (pd.width / 2));
       const r = stickRow((window.innerHeight - p.y) / band(), row);
       if (r !== row) {
         if (row !== null) {
@@ -245,7 +276,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     rowEls.forEach((el, i) => el.classList.toggle('lit', i === row));
     if (knob) {
       knob.hidden = !p;
-      if (p) knob.style.transform = `translate(${p.x}px, ${p.y - (window.innerHeight - band())}px)`;
+      if (p) knob.style.transform = `translate(${p.x - pad().left}px, ${p.y - (window.innerHeight - band())}px)`;
     }
     asked = kmh;
     const handbrake = now() < handbrakeUntil || keys.has('KeyX') || keys.has('ShiftLeft');
@@ -283,12 +314,18 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       mode = m === 'stick' ? 'stick' : 'pedals';
       overlay.classList.toggle('stickMode', mode === 'stick');
       document.body.classList.toggle('stick', mode === 'stick');
+      layout();
       pointers.clear();
       stickId = null;
       latch = 0;
       setNotch(0);
     },
     mode: () => mode,
+    /** Where the stick's pad sits: 'left', 'middle' or 'right' (a setting). */
+    setStickSide(s) {
+      side = ['left', 'middle', 'right'].includes(s) ? s : 'right';
+      layout();
+    },
     /** A listener for the stick's thumb going into another row (the game clicks). */
     onStickRow(fn) {
       rowChanged = fn;

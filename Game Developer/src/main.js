@@ -242,6 +242,7 @@ const settingsUi = createSettings({
   onTilt: () => controls.requestTilt(),
 });
 controls.setTilt(settings.steering === 'tilt');
+controls.setStickSide(settings.stickSide);
 controls.setMode(settings.controls);
 controls.onStickRow(() => sound.ui('tick'));
 
@@ -434,7 +435,7 @@ async function startTown(id, { at = null } = {}) {
   controls.clear();
   controls.setVisible(true);
   hud.showNotch(0);
-  hud.hint(controls.mode() === 'stick' ? 'Håll tummen i fältet längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+  hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   // The guided first fare for a new player, after the controls' hint.
   if (!session.state.flags.tutorialDone && !jobs.active) {
     const first = jobs.firstFare();
@@ -555,6 +556,7 @@ function applySetting(patch) {
   saveSettings(settings);
   if ('steering' in patch) controls.setTilt(settings.steering === 'tilt');
   if ('controls' in patch) controls.setMode(settings.controls);
+  if ('stickSide' in patch) controls.setStickSide(settings.stickSide);
   if ('quality' in patch) {
     const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
     if (QUALITY[want] && want !== level) {

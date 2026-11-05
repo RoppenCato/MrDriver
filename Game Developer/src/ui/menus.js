@@ -67,7 +67,9 @@ export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
       ${seg('quality', [['auto', 'Auto'], ...Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])], s.quality)}
       <h4>Kontroller</h4>
       ${seg('controls', [['stick', 'Spak'], ['pedals', 'Pedaler']], s.controls)}
-      <p class="note">Spak: en tumme längst ner. Högre upp kör fortare, längst ner backar du, åt sidan svänger du. Pedaler: tryck GAS och BROMS, styr med resten av skärmen.</p>
+      <p class="note">Spak: en tumme på spaken längst ner. Högre upp kör fortare, längst ner backar du, åt sidan svänger du. Pedaler: tryck GAS och BROMS, styr med resten av skärmen.</p>
+      <p class="note">Spakens plats:</p>
+      ${seg('stickSide', [['left', 'Vänster'], ['middle', 'Mitten'], ['right', 'Höger']], s.stickSide)}
       <h4>Styrning</h4>
       ${seg('steering', [['touch', 'Med fingret'], ['tilt', 'Luta telefonen']], s.steering)}
       ${slider('sensitivity', 'Känslighet', s.sensitivity, 0.5, 1.5, 0.05)}

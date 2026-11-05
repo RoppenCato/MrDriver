@@ -90,12 +90,30 @@
       #touch.stickMode .zone.stick {
         display: block;
         position: absolute;
-        left: 0;
-        right: 0;
+        left: var(--padL, 10px);
+        width: var(--padW, 48%);
         bottom: 0;
         height: max(110px, 28%);
         padding: 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-bottom: 0;
+        border-radius: 18px 18px 0 0;
+      }
+      /* The speed beside the pad, in the free side of the band. */
+      body.stick.pad-right #speed,
+      body.stick.pad-middle #speed {
+        right: calc(100% - var(--padL));
+      }
+      body.stick.pad-left #speed {
+        left: calc(var(--padL) + var(--padW));
+      }
+      body.stick.pad-middle #speed b {
+        font-size: 32px;
+      }
+      body.stick.pad-middle #speed span {
+        display: block;
+        margin: 0;
       }
       .stick .rows {
         position: absolute;
