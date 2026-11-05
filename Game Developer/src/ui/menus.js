@@ -13,11 +13,12 @@ function sheet(id) {
   return el;
 }
 
-/** The pause menu: back to the road, the map, the jobs, your cars, the settings, the start screen. */
+/** The pause menu: back to the road, onto the road when stuck, the map, the jobs, your cars, the settings, the start screen. */
 export function createPauseMenu(handlers) {
   const el = sheet('pauseMenu');
   const items = [
     ['resume', '▶️', 'Fortsätt köra'],
+    ['rescue', '🛟', 'Till vägen'],
     ['map', '🗺️', 'Karta'],
     ['jobs', '💼', 'Jobb och gatulopp'],
     ['cars', '🚗', 'Dina bilar'],

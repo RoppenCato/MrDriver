@@ -18,8 +18,8 @@ import { loadSettings, saveSettings } from './game/settings.js';
 import { createSession } from './game/session.js';
 import { createStatus } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
-import { newCar, stepCar, CAR } from './sim/car.js';
-import { buildRoadGraph, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
+import { bodyOf, newCar, stepCar, CAR } from './sim/car.js';
+import { buildRoadGraph, liftSpot, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
 import { createGps } from './view/gps.js';
 import { createNav } from './ui/nav.js';
 import { bakeTownMap, createMinimap, createMapScreen } from './ui/map.js';
@@ -221,6 +221,10 @@ doorHandlers.houses = () => openHouses();
 // The menus (step 10): the pause menu behind ☰, the settings.
 const pauseMenu = createPauseMenu({
   resume,
+  rescue: () => {
+    rescue();
+    resume();
+  },
   map: openMap,
   jobs: openBoard,
   cars: () => openShop('cars'),
@@ -776,21 +780,23 @@ function closePlace(p) {
   state.running = true;
 }
 
-/** The car lifted onto the nearest road, facing along it the way it was facing, at rest. */
+/** The car lifted onto the nearest road with room for it, facing along it the way it was facing, at rest. */
 function rescue() {
   const car = state.car;
-  const s = snapToRoad(state.graph, car.x, car.z, 400, { mainOnly: true }) || snapToRoad(state.graph, car.x, car.z, 400);
+  // Room for the car's body there (its two circles and a hand's width), and no passing car on it.
+  const { r, off } = bodyOf(driving.P);
+  const free = (x, z, h) =>
+    !state.world.collide(x + Math.sin(h) * off, z - Math.cos(h) * off, r + 0.15).hit &&
+    !state.world.collide(x - Math.sin(h) * off, z + Math.cos(h) * off, r + 0.15).hit &&
+    !(state.traffic?.cars || []).some((o) => Math.hypot(o.x - x, o.z - z) < 4.5);
+  const s = liftSpot(state.graph, car.x, car.z, car.heading, free);
   if (!s) return false;
-  const e = state.graph.edges[s.e];
-  const j = s.i * 2;
-  let h = Math.atan2(e.pts[j + 2] - e.pts[j], -(e.pts[j + 3] - e.pts[j + 1]));
-  let d = h - car.heading;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  if (Math.abs(d) > Math.PI / 2) h += Math.PI;
-  state.car = { ...car, x: s.x, z: s.z, heading: h, speed: 0, steer: 0, deck: e.road.b ? e.road : null, drift: 0 };
+  const road = state.graph.edges[s.e].road;
+  state.car = { ...car, x: s.x, z: s.z, heading: s.heading, speed: 0, steer: 0, deck: road.b ? road : null, drift: 0, crash: 0, blocked: 0 };
   state.stuckFor = 0;
   state.offFor = 0;
+  state.slowFor = 0;
+  state.touchedAt = -99;
   controls.setNotch(0);
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
   rescueBtn.hidden = true;
@@ -955,7 +961,13 @@ function update(dt) {
   updateStreetLife(dt);
   const c = state.car;
   sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
-  rescueBtn.hidden = !(state.stuckFor > 2.5 || state.offFor > 10);
+  // "🛟 Till vägen" (Robin, 2026-11-05: "a button to get you back on the road, if you have hit a wall and feel
+  // stuck"): after a hit while the car stands or crawls (8 s after it, from half a second slow); the pedals asking
+  // for speed and nothing moving; a long while slow off the roads. Always in the pause menu too.
+  if (c.blocked || c.crash > 0.02) state.touchedAt = state.time;
+  state.slowFor = Math.abs(c.speed) < 2 ? (state.slowFor || 0) + dt : 0;
+  const afterHit = state.time - (state.touchedAt ?? -99) < 8 && state.slowFor > 0.5;
+  rescueBtn.hidden = jobs.holdCar || !(afterHit || state.stuckFor > 2.5 || state.offFor > 10);
   if (driving.test) {
     const left = driving.test.until - state.time;
     jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);

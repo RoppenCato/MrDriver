@@ -106,7 +106,12 @@ streets; turning round costs 40 m when `from.heading` is given; when only a wron
 at three times its length and says `wrongWay`. It gives the points, the road under each point, the length, the edges.
 `routeProgress(r, x, z, hint)`: how far along, how much is left, how far off. `routeTurns(r)`: every bend over 35°
 within 12 m, left or right as the driver sees it, with the street it turns into. Norrköping: about 1 500 junctions,
-a route in at most 2 ms; 117 of 118 random trips between buildings find a way.
+a route in at most 2 ms; 117 of 118 random trips between buildings find a way. `liftSpot(g, x, z, heading, free)`:
+where "🛟 Till vägen" puts a stuck car (Robin, 2026-11-05: "a button to get your back on the road, if you have hit a
+wall and feel stuck"): the nearest point of the main network, facing along the road the way the car faced, moved
+along it in 4 m steps (nearest first, up to 40 m either way) until `free(x, z, heading)` says the car's body has
+room there; of 300 cars stuck against something in each town, the nearest point alone left 17 and 19 touching
+something, this 6 and 2.
 
 ## The places (`places.js`, step 7 of the plan)
 
@@ -172,7 +177,8 @@ people on the pavements, crossing, hopping aside), `test\houses.test.js` (houses
 (every needed kind in both towns, each spot on a road with room for a car, never two on one
 spot, the same every time), `test\roads.test.js` (a made-up grid: the short way, one-way streets, the turns; the real towns: nearly every trip
 found, fast), `test\car.test.js`, `test\hits.test.js` (a glancing hit slides on, a square one stops and backs off, a slope
-never holds the car, the body fits a gap, a bumped traffic car drives on, the walls have the last word),
+never holds the car, the body fits a gap, a bumped traffic car drives on, the walls have the last word, a stuck
+car lifted onto a clear road spot in both towns),
 `test\cruise.test.js` (the notches, the stop, the hill), `test\walls.test.js` (the rails and the
 crossing, a fence, the water, the trees), `test\terrain.test.js`, `test\geom.test.js`, `test\purity.test.js`
 (`..\tests.md`).

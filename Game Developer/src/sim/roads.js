@@ -122,6 +122,45 @@ export function snapToRoad(g, x, z, r = 80, { mainOnly = false } = {}) {
   }
 }
 
+/**
+ * Where the "Till vägen" button puts a car stuck at (x, z) facing `heading` (Robin, 2026-11-05: "a button to get
+ * you back on the road, if you have hit a wall and feel stuck"): the nearest point of the main network (of any road
+ * if none is near), facing along the road the way the car faced; moved along the road in 4 m steps, nearest first,
+ * up to 40 m either way, until `free(x, z, heading)` (no wall, no parked or passing car there). { x, z, heading, e }
+ * or null.
+ */
+export function liftSpot(g, x, z, heading, free = () => true) {
+  const s = snapToRoad(g, x, z, 400, { mainOnly: true }) || snapToRoad(g, x, z, 400);
+  if (!s) return null;
+  const e = g.edges[s.e];
+  const at = (along) => {
+    const a = Math.max(0, Math.min(e.len, along));
+    let i = 0;
+    while (i < e.cum.length - 2 && e.cum[i + 1] < a) i++;
+    const p = e.pts;
+    const l = e.cum[i + 1] - e.cum[i] || 1;
+    const t = (a - e.cum[i]) / l;
+    const dx = p[i * 2 + 2] - p[i * 2];
+    const dz = p[i * 2 + 3] - p[i * 2 + 1];
+    let h = Math.atan2(dx, -dz);
+    let d = h - heading;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    if (Math.abs(d) > Math.PI / 2) h += Math.PI;
+    if (h > Math.PI) h -= Math.PI * 2;
+    return { x: p[i * 2] + dx * t, z: p[i * 2 + 1] + dz * t, heading: h, e: s.e };
+  };
+  for (let k = 0; k <= 10; k++) {
+    for (const sign of k ? [1, -1] : [1]) {
+      const along = s.along + sign * k * 4;
+      if (along < 0 || along > e.len) continue;
+      const spot = at(along);
+      if (free(spot.x, spot.z, spot.heading)) return spot;
+    }
+  }
+  return at(s.along);
+}
+
 /** A small binary heap of [cost, value]. */
 function heap() {
   const a = [];

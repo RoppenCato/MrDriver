@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { bodyOf, newCar, stepCar } from '../src/sim/car.js';
 import { buildWorld } from '../src/sim/world.js';
 import { makeTerrain } from '../src/sim/terrain.js';
-import { buildRoadGraph } from '../src/sim/roads.js';
+import { buildRoadGraph, liftSpot } from '../src/sim/roads.js';
 import { createTraffic, withTraffic } from '../src/sim/traffic.js';
 
 // Robin, 2026-11-05: "When you hit cars/walls etc you get stuck very easily and its hard to move". What a hit does
@@ -127,5 +127,54 @@ describe('a bump with the traffic', () => {
       if (world.collide(p.x, p.z, bodyOf().r - 0.05).hit) inside++;
     }
     expect(inside).toBe(0);
+  });
+});
+
+// Robin, 2026-11-05: "Think it would be good to have a button to get your back on the road, if you have hit a wall
+// and feel stuck". The "🛟 Till vägen" button's spot, from cars driven into walls and parked cars in both towns.
+describe('back on the road', () => {
+  for (const id of ['norrkoping', 'knivsta']) {
+    it(`lifts a car stuck against something in ${id} onto a clear road spot nearby, facing along the road`, () => {
+      const town = JSON.parse(readFileSync(new URL(`../public/towns/${id}.json`, import.meta.url), 'utf8'));
+      const world = buildWorld(town);
+      const graph = buildRoadGraph(town.roads);
+      const { r, off } = bodyOf();
+      const free = (x, z, h) => !world.collide(x + Math.sin(h) * off, z - Math.cos(h) * off, r + 0.15).hit && !world.collide(x - Math.sin(h) * off, z + Math.cos(h) * off, r + 0.15).hit;
+      let n = 0;
+      let bad = 0;
+      let far = 0;
+      // Cars driven at 30 km/h from road points toward whatever is nearest, held against it for two seconds.
+      for (let k = 0; k < 400 && n < 60; k++) {
+        const e = graph.edges[(k * 7919) % graph.edges.length];
+        if (!e.main) continue;
+        const x0 = e.pts[0];
+        const z0 = e.pts[1];
+        const h0 = (k * 2.39996) % (Math.PI * 2);
+        let car = { ...newCar({ x: x0, z: z0, heading: h0 }), speed: 30 * KMH };
+        let hit = false;
+        for (let i = 0; i < 360; i++) {
+          car = stepCar(car, { cruise: 30 * KMH, steer: 0.3 }, DT, world);
+          if (car.crash > 0.05) hit = true;
+        }
+        if (!hit) continue;
+        n++;
+        const s = liftSpot(graph, car.x, car.z, car.heading, free);
+        const turned = Math.abs(((s.heading - car.heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+        if (!world.onRoad(s.x, s.z) || !free(s.x, s.z, s.heading) || turned > Math.PI / 2 + 1e-6) bad++;
+        if (Math.hypot(s.x - car.x, s.z - car.z) > 60) far++;
+      }
+      console.log(`  ${id}: ${n} cars stuck against something, ${bad} lifted badly, ${far} lifted over 60 m`);
+      expect(n).toBeGreaterThan(20);
+      expect(bad).toBe(0);
+      expect(far).toBeLessThanOrEqual(1);
+    });
+  }
+
+  it('takes the nearest road point when nothing near is clear', () => {
+    const town = JSON.parse(readFileSync(new URL('../public/towns/knivsta.json', import.meta.url), 'utf8'));
+    const graph = buildRoadGraph(town.roads);
+    const s = liftSpot(graph, town.spawn.x + 3, town.spawn.z, 0, () => false);
+    expect(s).toBeTruthy();
+    expect(Math.hypot(s.x - town.spawn.x, s.z - town.spawn.z)).toBeLessThan(10);
   });
 });

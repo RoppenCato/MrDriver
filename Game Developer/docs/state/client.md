@@ -101,8 +101,12 @@ and its meshes, and runs the loop.
   Låg; applied at once), steering by touch or by tilting the phone (25° of lean is full lock; an iPhone asks first),
   the steering's sensitivity (0.5 to 1.5), fuel and wear on or off, the backup code out (copied) and in, start over
   (two taps), the log.
-- **Stuck** (step 8): the pedals asking for speed while the car does not move for 2.5 s, or 10 s slowly off the
-  roads, shows "🛟 Till vägen" over the pedals: the car is lifted onto the nearest road, facing along it.
+- **Stuck** (step 8; Robin, 2026-11-05: "a button to get your back on the road, if you have hit a wall and feel
+  stuck"): "🛟 Till vägen" shows over the pedals after a hit while the car stands or crawls (under 7 km/h for half a
+  second, within 8 s of the hit), when the pedals ask for speed and the car does not move for 2.5 s, or after 10 s
+  slowly off the roads; and it is always in the pause menu (the orange tile). The car is lifted onto the nearest road
+  where its body has room and no car passes (`liftSpot`, `sim.md`), facing along it, at rest. Hidden during a race's
+  countdown.
 
 ## The controls (`src\ui\controls.js`)
 
