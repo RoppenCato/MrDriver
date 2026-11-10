@@ -103,6 +103,17 @@ and its meshes, and runs the loop.
   Låg; applied at once), steering by touch or by tilting the phone (25° of lean is full lock; an iPhone asks first),
   the steering's sensitivity (0.5 to 1.5), fuel and wear on or off, the backup code out (copied) and in, start over
   (two taps), the log.
+- **A tidy screen and the navigation switch** (Robin, 2026-11-10: "Its a bit cluttery on the screen with all the
+  stuff", and "some navigation switch on the screen so that you can turn in off/on/simplify ... Maybe some only
+  want to know that they need to turn, but not have the full arrow going on the road all the time"). All mine: the
+  town's name is off the driving screen (the street and the place stay, higher up); the level shows for 5 s when
+  the experience moves; the fuel and the wear show only under 30% and 60% (top right); the minimap, "Jobb" and the
+  horn sit higher and the two buttons are smaller; the stick's pad is faint until a thumb is on it; the driving hint
+  shows at the first three starts only. **The navigation** has three looks (`navMode`): "Hel" the blue line on the
+  road and the turn sign with the distance left; "Enkel" no line, the sign only within 250 m of a turn, at the end
+  or to turn round; "Av" neither. The target's light and the minimap's line stay in all three. A small round button
+  at the minimap's corner (🧭, ↱, ✕) steps through them while a route is on, with a line saying which; the same
+  choice is in Inställningar, "Navigering".
 - **Stuck** (step 8; Robin, 2026-11-05: "a button to get your back on the road, if you have hit a wall and feel
   stuck"): "🛟 Till vägen" shows over the pedals after a hit while the car stands or crawls (under 7 km/h for half a
   second, within 8 s of the hit), when the pedals ask for speed and the car does not move for 2.5 s, or after 10 s

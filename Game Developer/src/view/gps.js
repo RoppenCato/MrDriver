@@ -80,6 +80,7 @@ export function createGps(scene) {
 
   let route = null;
   let heightOf = null;
+  let line = true; // the band on the road (the navigation switch: off in "simple" and "off")
   let builtFrom = -1;
   let time = 0;
   let flow = 0; // how far the arrows have flowed, in arrows
@@ -158,7 +159,7 @@ export function createGps(scene) {
         for (let i = 2; i < r.points.length; i += 2) r.cum.push(r.cum[r.cum.length - 1] + Math.hypot(r.points[i] - r.points[i - 2], r.points[i + 1] - r.points[i - 1]));
       }
       build(0);
-      band.visible = true;
+      band.visible = line;
       const [tx, tz] = [r.points[r.points.length - 2], r.points[r.points.length - 1]];
       marker.position.set(tx, hOf(tx, tz, r.roads ? r.roads[r.roads.length - 1] : null), tz);
       marker.visible = true;
@@ -180,6 +181,11 @@ export function createGps(scene) {
       const pulse = 0.75 + 0.25 * Math.sin(time * 4);
       ring.scale.setScalar(0.9 + 0.12 * pulse);
       ringMat.opacity = 0.55 + 0.35 * pulse;
+    },
+    /** The band on the road shown or not (the target's light stays). */
+    setLine(v) {
+      line = !!v;
+      band.visible = !!route && line;
     },
     clear() {
       route = null;

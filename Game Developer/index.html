@@ -99,6 +99,11 @@
         border: 1px solid rgba(255, 255, 255, 0.22);
         border-bottom: 0;
         border-radius: 18px 18px 0 0;
+        opacity: 0.55; /* faint until a thumb is on it */
+        transition: opacity 0.15s;
+      }
+      #touch.stickMode .zone.stick.on {
+        opacity: 1;
       }
       /* The speed beside the pad, in the free side of the band. */
       body.stick.pad-right #speed,
@@ -213,10 +218,11 @@
         font-weight: 700;
         font-size: 18px;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        display: none; /* a tidy screen: the town is on the start screen, the street is enough here */
       }
       #street {
         position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 24px);
+        top: calc(max(14px, env(safe-area-inset-top)) + 2px);
         left: 0;
         right: 0;
         text-align: center;
@@ -228,7 +234,7 @@
       /* The landmark the car is passing (the station, a shop), under the street. */
       #place {
         position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+        top: calc(max(14px, env(safe-area-inset-top)) + 22px);
         left: 0;
         right: 0;
         text-align: center;
@@ -337,6 +343,7 @@
         background: rgba(0, 0, 0, 0.35);
       }
       #wallet .lvl {
+        display: none;
         margin-top: 5px;
         font-size: 12px;
         font-weight: 700;
@@ -363,13 +370,19 @@
         border-radius: 3px;
         transition: width 0.4s;
       }
+      #wallet .lvl.show {
+        display: block;
+      }
       #wallet .gauges {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 56px);
-        left: max(12px, env(safe-area-inset-left));
+        top: calc(max(10px, env(safe-area-inset-top)) + 52px);
+        right: max(12px, env(safe-area-inset-right));
         width: 64px;
       }
       #wallet .g {
+        display: none;
+      }
+      #wallet .g.need {
         display: flex;
         align-items: center;
         gap: 5px;
@@ -711,7 +724,7 @@
       /* The GPS (step 5): the next turn under the street's name, the metres left under it. */
       #nav {
         position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 64px);
+        top: calc(max(14px, env(safe-area-inset-top)) + 46px);
         left: 50%;
         transform: translateX(-50%);
         display: flex;
@@ -757,7 +770,7 @@
       }
       #navLeft {
         position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 112px);
+        top: calc(max(14px, env(safe-area-inset-top)) + 94px);
         left: 0;
         right: 0;
         text-align: center;
@@ -765,9 +778,34 @@
         font-weight: 600;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
       }
+      /* The navigation switch, at the minimap's corner while a route is on: full, simple, off. */
+      #navBtn {
+        position: absolute;
+        top: calc(max(10px, env(safe-area-inset-top)) + 132px);
+        left: calc(max(10px, env(safe-area-inset-left)) + 84px);
+        width: 38px;
+        height: 38px;
+        border: 2px solid rgba(255, 255, 255, 0.85);
+        border-radius: 50%;
+        background: rgba(18, 52, 92, 0.92);
+        color: #fff;
+        font-size: 17px;
+        font-weight: 800;
+        line-height: 1;
+        padding: 0;
+        pointer-events: auto;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+      }
+      #navBtn[hidden] {
+        display: none;
+      }
+      #navBtn.off {
+        background: rgba(0, 0, 0, 0.55);
+        color: rgba(255, 255, 255, 0.6);
+      }
       #minimap {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 100px);
+        top: calc(max(10px, env(safe-area-inset-top)) + 58px);
         left: max(10px, env(safe-area-inset-left));
         width: 104px;
         height: 104px;
@@ -1013,10 +1051,10 @@
       /* The jobs (step 8): the button under the minimap, the card top right, the countdown, the sheets. */
       #jobBtn {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 214px);
+        top: calc(max(10px, env(safe-area-inset-top)) + 178px);
         left: max(10px, env(safe-area-inset-left));
-        width: 58px;
-        height: 58px;
+        width: 50px;
+        height: 50px;
         border: 0;
         border-radius: 50%;
         background: rgba(0, 0, 0, 0.45);
@@ -1044,7 +1082,7 @@
       }
       #jobCard {
         position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 112px);
+        top: calc(max(14px, env(safe-area-inset-top)) + 100px);
         left: 128px;
         right: max(10px, env(safe-area-inset-right));
         max-width: 300px;
@@ -1514,14 +1552,14 @@
       }
       #hornBtn {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 214px);
+        top: calc(max(10px, env(safe-area-inset-top)) + 178px);
         right: max(10px, env(safe-area-inset-right));
-        width: 54px;
-        height: 54px;
+        width: 46px;
+        height: 46px;
         border: 0;
         border-radius: 50%;
         background: rgba(0, 0, 0, 0.45);
-        font-size: 26px;
+        font-size: 22px;
         pointer-events: auto;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
       }
@@ -1881,6 +1919,7 @@
       <div id="place"></div>
       <div id="speed"><b>0</b><span>km/h</span><div id="notch"></div></div>
       <div id="hint"></div>
+      <button id="navBtn" data-ui type="button" aria-label="Navigering" hidden></button>
       <div id="fps" hidden></div>
     </div>
     <div id="menu">

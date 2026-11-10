@@ -79,6 +79,16 @@ walls on the side?"
 | --- | --- | --- | --- |
 | nothing can be tapped at a place | the stick's styles (`.stick .rows`, `.stick .row`) also matched the place panel's rows once `<body>` carried the class `stick`: the rows lay over "Kör vidare"; the job board's and the log's rows were restyled too | the stick's styles are inside `.zone.stick`; a test reads the page's styles for a body class starting a selector and for "row" outside its own part; found on the way: at St1 the camera looked at the canopy's sign band and hid the car, now it comes down and looks in under the roof | a class on `<body>` never starts a selector; every sheet is opened once in the pane after a change to the controls or the styles |
 
+**Robin's notes, later the same day**: "Its a bit cluttery on the screen with all the stuff. Any improvements we
+can do? Also maybe there should be some navigation switch on the screen so that you can turn in off/on/simplify so
+you can pick what looks you like. Maybe some only want to know that they need to turn, but not have the full arrow
+going on the road all the time."
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| cluttered | the town's name, the level, two gauges, a hint at every start and two big buttons were always up | each shows only when it says something (the level when it moves, the gauges when low, the hint three times); the rest moved up and shrank | a thing on the driving screen earns its place every second, or it shows only when it changes |
+| a navigation switch | one look only: the line on the road and the sign | three looks, Hel, Enkel, Av, on a button at the minimap and in the settings | a help has a dial, not only on and off |
+
 ## Round 8, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

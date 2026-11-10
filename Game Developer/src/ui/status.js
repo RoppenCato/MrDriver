@@ -23,6 +23,9 @@ export function createStatus(root) {
   const cond = el.querySelector('.cond em');
   const toasts = el.querySelector('.toasts');
   let shownMoney = null;
+  let shownXp = null;
+  let lvlTimer = 0;
+  const lvlRow = el.querySelector('.lvl');
 
   function pop(text, kind = 'plus') {
     const p = document.createElement('div');
@@ -43,6 +46,16 @@ export function createStatus(root) {
       const a = xpForLevel(state.level);
       const b = xpForLevel(state.level + 1);
       bar.style.width = `${Math.max(0, Math.min(100, ((state.xp - a) / Math.max(1, b - a)) * 100))}%`;
+      // A tidy screen (Robin, 2026-11-10: "a bit cluttery"): the level shows for a few seconds when it moves, the
+      // fuel and the wear only when they need looking at (under 30% and 60%).
+      if (shownXp !== null && shownXp !== state.xp) {
+        lvlRow.classList.add('show');
+        clearTimeout(lvlTimer);
+        lvlTimer = setTimeout(() => lvlRow.classList.remove('show'), 5000);
+      }
+      shownXp = state.xp;
+      fuel.parentElement.parentElement.classList.toggle('need', car.fuel < 0.3);
+      cond.parentElement.parentElement.classList.toggle('need', car.condition < 0.6);
       fuel.style.width = `${Math.round(car.fuel * 100)}%`;
       fuel.parentElement.parentElement.classList.toggle('low', car.fuel < 0.15);
       cond.style.width = `${Math.round(car.condition * 100)}%`;

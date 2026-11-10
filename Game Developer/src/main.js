@@ -435,7 +435,12 @@ async function startTown(id, { at = null } = {}) {
   controls.clear();
   controls.setVisible(true);
   hud.showNotch(0);
-  hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+  // The driving hint at the first three starts, then no more (a tidy screen).
+  if ((settings.startHints || 0) < 3) {
+    settings.startHints = (settings.startHints || 0) + 1;
+    saveSettings(settings);
+    hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+  }
   // The guided first fare for a new player, after the controls' hint.
   if (!session.state.flags.tutorialDone && !jobs.active) {
     const first = jobs.firstFare();
@@ -556,6 +561,7 @@ function applySetting(patch) {
   saveSettings(settings);
   if ('steering' in patch) controls.setTilt(settings.steering === 'tilt');
   if ('controls' in patch) controls.setMode(settings.controls);
+  if ('navMode' in patch) setNavMode(settings.navMode);
   if ('stickSide' in patch) controls.setStickSide(settings.stickSide);
   if ('quality' in patch) {
     const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
@@ -625,7 +631,30 @@ function clearNav() {
   nav.onArrive = null;
   gps.clear();
   navUi.hide();
+  navBtn.hidden = true;
 }
+
+// The navigation switch (Robin, 2026-11-10: "some navigation switch on the screen so that you can turn in
+// off/on/simplify"): a small button at the minimap's corner while a route is on, and in the settings. Full: the
+// line on the road and the turn sign; simple: the sign near a turn; off: neither (the target's light stays).
+const NAV_MODES = { full: ['🧭', 'Navigering: hel'], simple: ['↱', 'Navigering: enkel, bara skylten vid sväng'], off: ['✕', 'Navigering: av'] };
+const navBtn = document.getElementById('navBtn');
+function setNavMode(m, say = false) {
+  const mode = NAV_MODES[m] ? m : 'full';
+  settings.navMode = mode;
+  gps.setLine(mode === 'full');
+  navUi.setMode(mode);
+  navBtn.textContent = NAV_MODES[mode][0];
+  navBtn.classList.toggle('off', mode === 'off');
+  if (say) status.toast(NAV_MODES[mode][1], 'info', 2200);
+}
+navBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+navBtn.addEventListener('click', () => {
+  const order = ['full', 'simple', 'off'];
+  setNavMode(order[(order.indexOf(settings.navMode) + 1) % 3], true);
+  saveSettings(settings);
+});
+setNavMode(settings.navMode);
 
 /** The GPS each frame: the car's progress, the next turn on screen, a new route when the car left this one. */
 function updateNav(dt) {
@@ -646,6 +675,7 @@ function updateNav(dt) {
   if ((sx * Math.sin(car.heading) - sz * Math.cos(car.heading)) / sl < -0.4 && car.speed > -1) next = { dir: 'uturn', at: p.along };
   // While a job runs its card stands where the distance left would: the card says where to.
   navUi.show(next, p.along, p.left, nav.target.name, !jobs.active);
+  navBtn.hidden = false;
   if (p.left < 14 && p.off < 12) {
     if (nav.arrivedAt === null) {
       nav.arrivedAt = state.time;

@@ -12,6 +12,8 @@ export function defaultSettings() {
     volume: { master: 0.8, music: 0.6, sfx: 0.9 },
     controls: 'stick', // 'stick' | 'pedals' (Robin, 2026-11-05: the stick, "kind of like a joystick"; the pedals before)
     stickSide: 'right', // where the stick's pad sits: 'left' | 'middle' | 'right' (Robin, 2026-11-05: "move it to left, middle or right in menu"; the right is mine)
+    navMode: 'full', // the navigation: 'full' (the line on the road and the turn sign) | 'simple' (the sign near a turn) | 'off' (Robin, 2026-11-10)
+    startHints: 0, // how many times the driving hint was shown at a start (three, then no more)
     steering: 'touch', // 'touch' | 'tilt'
     sensitivity: 1,
     fuelWear: true,

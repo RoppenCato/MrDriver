@@ -41,7 +41,7 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
   Data)", "Could not load the towns: …".
 - The touch zones: "BRAKE" with "tap: slower · hold: stop", "GAS" with "tap: faster", the two arrows. The stick
   ("Spak"): the rows "90", "70", "50", "30", "15", "STOPP", "BACKA"; the settings "Kontroller: Spak / Pedaler" and
-  "Spakens plats: Vänster / Mitten / Höger".
+  "Spakens plats: Vänster / Mitten / Höger". The navigation: "Navigering: Hel / Enkel / Av".
 - The hint on every town start: "Tap GAS to go faster, BRAKE to slow down, hold BRAKE to stop. Touch the left or
   right side to steer."
 - The HUD: the town's name, the street's name or "off the road", the speed with "km/h", the menu button.

@@ -35,14 +35,20 @@ export function createNav(root) {
   const dist = el.querySelector('.dist');
   const street = el.querySelector('.street');
   let shown = '';
+  // The navigation switch (Robin, 2026-11-10: "Maybe some only want to know that they need to turn, but not have
+  // the full arrow going on the road all the time"): 'full' the sign always with the distance left under it;
+  // 'simple' the sign only when a turn is within 250 m, at the end, or to turn round; 'off' no sign.
+  let mode = 'full';
   return {
+    setMode(m) {
+      mode = m;
+    },
     /**
      * Shows the next step: `turn` { at, dir, street } or null (straight on to the target), the metres along the
      * route the car is, the metres left, and the target's name.
      */
     show(turn, along, leftM, name, withLeft = true) {
-      el.hidden = false;
-      left.hidden = !withLeft;
+      left.hidden = !withLeft || mode !== 'full';
       let d;
       let s;
       let dir;
@@ -54,7 +60,7 @@ export function createNav(root) {
         dir = 'uturn';
         d = 'Vänd';
         s = 'när det går';
-      } else if (turn && turn.at - along < 400) {
+      } else if (turn && turn.at - along < (mode === 'simple' ? 250 : 400)) {
         dir = turn.dir;
         d = turn.at - along < 15 ? 'Nu' : distanceWords(turn.at - along);
         s = turn.street ? `in på ${turn.street}` : turn.dir.toLowerCase().includes('left') ? 'sväng vänster' : 'sväng höger';
@@ -63,6 +69,7 @@ export function createNav(root) {
         d = distanceWords(turn ? turn.at - along : leftM);
         s = 'rakt fram';
       }
+      el.hidden = mode === 'off' || (mode === 'simple' && dir === 'straight');
       const key = `${dir}|${d}|${s}`;
       if (key !== shown) {
         path.setAttribute('d', ARROWS[dir]);
