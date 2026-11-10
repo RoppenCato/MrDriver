@@ -58,6 +58,9 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     PC; weeks, and his brother must walk).
 24. **Defend the station**: waves come along the real streets, towers on the corners; the road graph is there
     (a week; a very different game on the same data).
+25. **A roof that fades when the car is under it** (Arthur, GD, 2026-11-10): a petrol station's canopy still takes
+    the top of the view from under it; open roofs as their own mesh a tile, faded while the car is under one (half
+    a day).
 
 ## Decided (moved to the brief; kept here as a record)
 

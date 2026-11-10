@@ -71,6 +71,14 @@ walls on the side?"
 | "What i can find a bit fiddly with a virtual joystick is you cant actually feel it. So it needs to have some help" | a screen gives no edge to feel | rows of speed that hold the thumb a little past their edge, the lit row and its number, a ring under the thumb, a wide straight-ahead middle, a buzz (Android) and a click at each new row | what a thumb cannot feel it must see and hear, and a small slip must change nothing |
 | "I think the stick idea is good but its too big area to steer. It needs to be more practical. Also maybe you should be able to move it to left, middle or right in menu?" | the steering ran across the whole screen: full lock 175 px from the middle on a 412 px phone | a pad half the screen wide, full lock 84 px from its middle; at the right (mine), the middle or the left ("Spakens plats" in Inställningar); a thumb outside it does nothing; the speed beside it | a thumb control is sized to a thumb's reach, not to the screen |
 
-## Round 7, _date_: _…_
+## Round 7, 2026-11-10: the stick on his phone
+
+**Robin's notes**: "When i stop at a spot, i cant click anything, for example kör vidare"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| nothing can be tapped at a place | the stick's styles (`.stick .rows`, `.stick .row`) also matched the place panel's rows once `<body>` carried the class `stick`: the rows lay over "Kör vidare"; the job board's and the log's rows were restyled too | the stick's styles are inside `.zone.stick`; a test reads the page's styles for a body class starting a selector and for "row" outside its own part; found on the way: at St1 the camera looked at the canopy's sign band and hid the car, now it comes down and looks in under the roof | a class on `<body>` never starts a selector; every sheet is opened once in the pane after a change to the controls or the styles |
+
+## Round 8, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

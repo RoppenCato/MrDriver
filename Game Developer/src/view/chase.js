@@ -4,6 +4,8 @@
 // nicer"); in a corner it leans a touch. On a hill the camera rides the ground and never sinks into it.
 import * as THREE from 'three';
 
+const ROOF_GAP = 1.6; // metres the camera keeps under an open roof's underside, so the roof does not fill the view
+
 export function createChase(camera) {
   const pos = new THREE.Vector3();
   const look = new THREE.Vector3();
@@ -25,7 +27,21 @@ export function createChase(camera) {
     want.set(wx, Math.max(carY + height, heightAt(wx, wz) + 2.2), wz);
     // Under a canopy (or a carport) the camera stays under its roof, never inside the slab.
     const roof = ceilingAt && ceilingAt(wx, wz);
-    if (roof && want.y > roof.under - 0.4 && want.y < roof.top + 1.5) want.y = Math.max(carY + 1.6, roof.under - 0.4);
+    if (roof && want.y > roof.under - ROOF_GAP && want.y < roof.top + 1.5) want.y = Math.max(carY + 1.6, roof.under - ROOF_GAP);
+    // An open roof between the camera and the car (the car at a petrol station's pumps, the camera outside the
+    // canopy): the camera comes down until it looks in under the roof's edge, never at its side or through its
+    // slab (at St1 in Norrköping the red sign band filled the screen and hid the car).
+    if (ceilingAt) {
+      const over = ceilingAt(car.x, car.z);
+      for (let k = 1; k <= 8; k++) {
+        const f = k / 8;
+        const r = ceilingAt(car.x + (wx - car.x) * f, car.z + (wz - car.z) * f);
+        if (!r) continue;
+        const sy = carY + 1.2 + (want.y - carY - 1.2) * f;
+        // The sight line is in the slab here, or over it with the car under the same roof.
+        if (sy > r.under - ROOF_GAP && (sy < r.top + 0.3 || over === r)) want.y = Math.min(want.y, Math.max(carY + 1.6, carY + 1.2 + (r.under - ROOF_GAP - carY - 1.2) / f));
+      }
+    }
     // A building between the car and the camera (backed up to a wall, a narrow yard): the camera comes in front of
     // it, closer to the car and a little higher, never inside the house.
     if (solidAt) {

@@ -43,7 +43,9 @@ and its meshes, and runs the loop.
   snack (a minute's boost), a repair, a night at the hotel (the clock to seven), the train to the other town (the car
   comes along and starts at that town's station); the doors to the shop, the dealer, the houses and the jobs as
   their steps land. "Kör vidare" closes it; the ring opens again only after the car has left it. The game waits
-  while it is open. Open roofs are a slab on posts; the camera keeps under them.
+  while it is open. Open roofs are a slab on posts; the camera keeps 1.6 m under them, and when an open roof is
+  between the camera and the car (the car at the pumps, the camera outside the canopy) it comes down until it looks
+  in under the roof's edge (2026-11-10, mine: at St1 the sign band filled the screen and hid the car).
 
 - **The jobs** (step 8; `src\game\jobs.js` runs them, `src\ui\jobs.js` shows them): the round "Jobb" button under
   the minimap opens the job board (a sheet: three jobs near the car with kind, where to, from where, km, time and

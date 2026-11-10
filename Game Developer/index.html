@@ -115,13 +115,13 @@
         display: block;
         margin: 0;
       }
-      .stick .rows {
+      .zone.stick .rows {
         position: absolute;
         inset: 0;
         display: flex;
         flex-direction: column;
       }
-      .stick .row {
+      .zone.stick .row {
         flex: 1;
         display: flex;
         align-items: center;
@@ -134,20 +134,20 @@
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         background: rgba(60, 180, 90, 0.08);
       }
-      .stick .row.stop {
+      .zone.stick .row.stop {
         background: rgba(255, 255, 255, 0.05);
       }
-      .stick .row.back {
+      .zone.stick .row.back {
         background: rgba(200, 60, 60, 0.16);
       }
-      .stick .row.lit {
+      .zone.stick .row.lit {
         background: rgba(255, 255, 255, 0.26);
         color: #fff;
       }
-      .stick .row.nudge {
+      .zone.stick .row.nudge {
         animation: nudge 0.5s ease-in-out 3;
       }
-      .stick .mid {
+      .zone.stick .mid {
         position: absolute;
         top: 0;
         bottom: 0;
@@ -156,7 +156,7 @@
         border-left: 1px dashed rgba(255, 255, 255, 0.22);
         border-right: 1px dashed rgba(255, 255, 255, 0.22);
       }
-      .stick .knob {
+      .zone.stick .knob {
         position: absolute;
         left: -32px;
         top: -32px;
@@ -169,7 +169,7 @@
         box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
         pointer-events: none;
       }
-      .stick .knob[hidden] {
+      .zone.stick .knob[hidden] {
         display: none;
       }
       /* The pedal to tap now: it flashes three times (BROMS after a head-on hit). */

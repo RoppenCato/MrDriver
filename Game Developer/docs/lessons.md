@@ -91,6 +91,14 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     of the step through zero; a car that moves only along its heading must be turned by what it scrapes.
 14. **A bumped traffic car never drove off** while the player touched it: every step of the touch started its two
     seconds' wait again. Rule: a touch starts a timer once, when it begins.
+15. **The place panel could not be tapped** (Robin, 2026-11-10: "When i stop at a spot, i cant click anything, for
+    example kör vidare"). The stick's styles were written `.stick .rows` and `.stick .row`, and the game puts the
+    class `stick` on `<body>` while the stick is the control: the rules caught the place panel's rows (laid over
+    its "Kör vidare" button), the job board's and the log's. It went out in two commits because the stick was tried
+    in the pane by driving and hitting a wall, never by stopping at a place. Rules: a class put on `<body>` never
+    starts a selector by itself, and a shared name ("row", "rows") is always inside its own part of the screen
+    (`test\css.test.js` reads the page's styles for both); after a change to the controls or the page's styles, every
+    sheet is opened once in the pane (a place, the jobs, the menu, the settings, the map) before the commit.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 
