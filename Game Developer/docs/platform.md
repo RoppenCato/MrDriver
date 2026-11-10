@@ -20,7 +20,7 @@ anywhere, friends by a link. Not for a game that needs a keyboard or a mouse to 
 | Simulation | `src\sim\`: `stepCar(car, input, dt, world) → car` | Pure; tested headless; the screen draws the car it is given |
 | Town data | `public\towns\<id>.json` made by `npm run town <id>` from OpenStreetMap (Overpass) | One compact file per town, bundled with the game; the form in `docs\state\towns.md` |
 | Save | None yet; settings will be `localStorage` under one key with a version | Free driving has nothing to save in chapter 1 |
-| Hosting | Cloudflare Pages, free, static (Robin's login; he runs the deploy) | `npm run build && npx wrangler@4 pages deploy dist --project-name mrdriver --branch main --commit-dirty=true` |
+| Hosting | Cloudflare Pages, free, static (Robin's login on the PC; the Game Developer runs the deploy since 2026-11-10) | `npm run build && npx wrangler@4 pages deploy dist --project-name mrdriver --branch main --commit-dirty=true` |
 
 ## How it is run
 
@@ -52,8 +52,15 @@ Chrome's prompt; after a deploy the service worker can serve the old build for a
 
 ## How it is published
 
-Cloudflare Pages: `https://mrdriver.pages.dev` once Robin has made the project. He runs the deploy command above; the
-AI then checks the live `index-*.js` hash against `dist\index.html` and tests the live site in the pane.
+Cloudflare Pages: `https://mrdriver.pages.dev`, live since 2026-11-10 (Robin made the project `mrdriver` that day).
+The Game Developer runs the deploy (Robin, 2026-11-10: "Can you these types of commands moving forward?"): the tests,
+`npm run build`, then the command above with the full path to `dist` (it then runs from any folder and any Windows
+shell: `npx wrangler@4 pages deploy "C:/dev/MrDriver/Game Developer/dist" --project-name mrdriver --branch main
+--commit-dirty=true`). The PC is logged in to Cloudflare; nobody types a login. Then the live `index-*.js` name is
+checked against `dist\index.html` and the live site is tried in the pane (a sheet's slide-in does not run in a hidden
+pane: finish the animations before judging a layout there). If the app's safety check blocks the command, Robin gets
+the one line to run. A new site, or anything else on his accounts, is still his to make. A phone keeps the old build
+for a load or two after a deploy: close the game and open it again.
 
 ## What it costs on a phone
 
