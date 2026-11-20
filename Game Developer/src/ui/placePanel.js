@@ -52,7 +52,8 @@ export function createPlacePanel(root, { onAction, onClose } = {}) {
         b.querySelector('.ri').textContent = r.icon || '';
         b.querySelector('b').textContent = r.label;
         b.querySelector('small').textContent = r.note || '';
-        b.querySelector('.rp').textContent = r.price != null ? kr(r.price) : r.go ? '›' : '';
+        // `gain`: money the row pays the player (the scrapyard), shown with a plus.
+        b.querySelector('.rp').textContent = r.gain != null ? `+${kr(r.gain)}` : r.price != null ? kr(r.price) : r.go ? '›' : '';
         b.addEventListener('click', () => onAction && onAction(r.key, place));
         rowsEl.appendChild(b);
       }

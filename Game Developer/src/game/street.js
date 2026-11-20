@@ -1,0 +1,488 @@
+// "På gatan" (Robin, 2026-11-20: "the playstyle should be more like gta. Walking around with a character, stealing
+// cars etc."): the player on foot, getting in and out of cars, taking cars that are not his, the wanted stars and the
+// police after him. This is the controller between the pure pieces (sim/walker.js, sim/wanted.js, sim/police.js,
+// sim/standing.js, the rules) and the game's hub (main.js), which gives it what it cannot reach itself (`deps`). It
+// touches no screen: the hub draws from what it says. Mine, all of it, until Robin has played it:
+//   - nobody is hurt and there are no weapons: people jump aside as before, a driver thrown out runs off;
+//   - a parked car takes a moment to open and its alarm goes off about every other time (a star);
+//   - a car in traffic must have stopped (stand in its way); its driver calls the police (a star);
+//   - the police catch a player who stands still beside them, or is within their reach on foot.
+import { newWalker, stepWalker, WALK } from '../sim/walker.js';
+import { newWanted, addCrime, stepWanted, fading, WANTED } from '../sim/wanted.js';
+import { createPolice } from '../sim/police.js';
+import { createStanding } from '../sim/standing.js';
+import { withTraffic } from '../sim/traffic.js';
+import { newCar } from '../sim/car.js';
+import { CAR_BY_ID } from '../data/cars.js';
+import { CRIME, stolenValue, keepPrice } from '../data/economy.js';
+
+export const STREET = {
+  reach: 1.5, // metres from a car's body the player can get into it from
+  exitSpeed: 2.5, // m/s: slower than this the player can get out
+  steal: { parked: 1.5, traffic: 0.8 }, // seconds to open a parked car, to pull a driver out
+  alarm: 0.45, // the share of parked cars whose alarm goes off
+  stopped: 1.6, // m/s: a car in traffic slower than this can be taken
+  seePolice: 40, // metres: no respray with a police car this near
+  camTurn: 1.1, // radians a second the camera swings round behind the walker (1.7 spun him on a sideways push)
+  resprays: [0xc8102e, 0x1d4ed8, 0x166534, 0xf2b705, 0x15171a, 0xf2f3f0, 0x7a5c3e, 0x0f766e],
+};
+
+export function createStreet(deps) {
+  const { state, session } = deps;
+  const standing = createStanding();
+  let police = null;
+  let foot = null;
+  let camYaw = 0;
+  let ride = { kind: 'own' };
+  let wanted = newWanted();
+  let near = null; // the car the action button would act on: { type, d, ... }
+  let nearIn = 0;
+  let steal = null; // a car being opened: { cand, t, need }
+  const victims = []; // drivers thrown out, running off
+  // The player's car while he is on foot: it stops him like any other standing car.
+  const own = {
+    pushOut(x, z, r) {
+      if (!foot || !state.car) return { x, z, hit: false, nx: 0, nz: 0 };
+      const car = state.car;
+      const dx = Math.sin(car.heading);
+      const dz = -Math.cos(car.heading);
+      const half = Math.max(0.6, deps.entry().shape.L / 2 - 0.9);
+      const rx = x - car.x;
+      const rz = z - car.z;
+      const a = Math.max(-half, Math.min(half, rx * dx + rz * dz));
+      const qx = rx - dx * a;
+      const qz = rz - dz * a;
+      const d = Math.hypot(qx, qz);
+      const want = 0.9 + r;
+      if (d >= want) return { x, z, hit: false, nx: 0, nz: 0 };
+      const ux = d > 1e-4 ? qx / d : -dz;
+      const uz = d > 1e-4 ? qz / d : dx;
+      return { x: x + ux * (want - d), z: z + uz * (want - d), hit: true, nx: ux, nz: uz };
+    },
+  };
+  let carWorld = null;
+  let walkWorld = null;
+
+  const me = () => (foot ? { x: foot.x, z: foot.z, heading: camYaw, speed: foot.speed, steer: 0, onRoad: foot.onRoad, deck: foot.deck } : state.car);
+
+  /** The metres from (x, z) to a car's body: its middle line `half` long each way from (cx, cz) along `heading`. */
+  function toBody(x, z, cx, cz, heading, half) {
+    const dx = Math.sin(heading);
+    const dz = -Math.cos(heading);
+    const a = Math.max(-half, Math.min(half, (x - cx) * dx + (z - cz) * dz));
+    return Math.hypot(x - cx - dx * a, z - cz - dz * a) - 0.9;
+  }
+
+  /** The car nearest the walker that he could get into, the player's own first when two are as near. */
+  function findNear() {
+    if (!foot) return null;
+    const { x, z } = foot;
+    const reach = STREET.reach + WALK.radius;
+    let best = null;
+    const take = (c) => {
+      if (c.d <= reach && (!best || c.d < best.d - (c.type === 'current' ? -0.3 : 0))) best = c;
+    };
+    const car = state.car;
+    take({ type: 'current', d: toBody(x, z, car.x, car.z, car.heading, Math.max(0.6, deps.entry().shape.L / 2 - 0.9)), ride });
+    const s = standing.near(x, z, reach + 0.9);
+    if (s) take({ type: 'standing', d: s.d - 0.9, car: s.car, ride: s.car.ride });
+    const p = state.world.parkedNear(x, z, reach + 0.9);
+    if (p) take({ type: 'parked', d: p.d - 0.9, i: p.i, car: p.car, model: p.car.m });
+    const t = state.traffic.near(x, z, reach + 0.9, STREET.stopped);
+    if (t) take({ type: 'traffic', d: t.d - 0.9, car: t.car, model: t.car.model });
+    return best;
+  }
+
+  /** Where the walker stands after getting out: by the driver's door (the left), else the other side, else behind. */
+  function doorSpot(car) {
+    const rx = Math.cos(car.heading);
+    const rz = Math.sin(car.heading);
+    const fx = Math.sin(car.heading);
+    const fz = -Math.cos(car.heading);
+    const side = deps.entry().shape.W / 2 + 0.75;
+    const back = deps.entry().shape.L / 2 + 0.8;
+    const spots = [[-rx * side, -rz * side], [rx * side, rz * side], [-fx * back, -fz * back], [fx * back, fz * back]];
+    for (const [ox, oz] of spots) {
+      const x = car.x + ox;
+      const z = car.z + oz;
+      if (!carWorld.collide(x, z, WALK.radius + 0.1).hit) return { x, z };
+    }
+    return { x: car.x + spots[0][0], z: car.z + spots[0][1] };
+  }
+
+  function setFoot(w) {
+    foot = w;
+    near = null;
+    steal = null;
+    deps.mode(!!foot);
+  }
+
+  /** Out of the car he sits in. False when it goes too fast. */
+  function getOut() {
+    const car = state.car;
+    // Not at speed, and not out of a car that is on a job or a test drive (`locked`).
+    if (foot || Math.abs(car.speed) > STREET.exitSpeed || deps.locked()) return false;
+    state.car = { ...car, speed: 0, steer: 0, drift: 0, crash: 0, blocked: 0 };
+    const at = doorSpot(car);
+    camYaw = car.heading;
+    setFoot(newWalker({ x: at.x, z: at.z, heading: car.heading }));
+    deps.sound('door');
+    return true;
+  }
+
+  /** The car he is in (or just left) is left standing where it is, and `next` becomes the car he drives. */
+  function swap(pose, nextRide) {
+    const car = state.car;
+    const e = deps.entry();
+    standing.add({ x: car.x, z: car.z, heading: car.heading, model: e.id, paint: deps.paint(), length: e.shape.L, ride });
+    ride = nextRide;
+    state.car = newCar(pose);
+    deps.setRide(ride);
+  }
+
+  /** Into a car: his own or one he left (at once), or a car that is not his (after the moment it takes). */
+  function getIn(c) {
+    if (c.type === 'current') {
+      // Nothing changes hands.
+    } else if (c.type === 'standing') {
+      standing.remove(c.car);
+      swap({ x: c.car.x, z: c.car.z, heading: c.car.heading }, c.car.ride || { kind: 'own' });
+    } else if (c.type === 'parked') {
+      const p = state.world.takeParked(c.i);
+      if (!p) return false;
+      const paint = deps.hideParked(p.x, p.z);
+      swap({ x: p.x, z: p.z, heading: p.heading }, { kind: 'stolen', model: p.m, paint: paint ?? CAR_BY_ID[p.m].paint, condition: 1 });
+      session.act({ t: 'stole', from: 'parked' });
+      if (deps.rng() < STREET.alarm) {
+        crime('alarm');
+        deps.sound('alarm');
+        deps.say('Larmet går! Polisen är på väg.', 'warn', 3500);
+      } else deps.say(`Du tog en ${CAR_BY_ID[p.m].name}. Ingen såg dig.`, 'info', 3000);
+    } else if (c.type === 'traffic') {
+      const was = state.traffic.take(c.car, me());
+      // The driver stands in the street a moment, then runs off.
+      const rx = Math.cos(was.heading);
+      const rz = Math.sin(was.heading);
+      victims.push({ x: was.x - rx * 1.6, z: was.z - rz * 1.6, heading: was.heading - Math.PI / 2, dx: -rx, dz: -rz, shirt: Math.floor(deps.rng() * 10), walking: true, phase: 0, hop: 0.3, life: 9 });
+      swap({ x: was.x, z: was.z, heading: was.heading }, { kind: 'stolen', model: was.model, paint: deps.paintOf(was.color), condition: 1 });
+      session.act({ t: 'stole', from: 'traffic' });
+      crime('carjack');
+      deps.say('Du tog bilen! Föraren ringer polisen.', 'warn', 3500);
+    }
+    setFoot(null);
+    deps.sound('door');
+    return true;
+  }
+
+  function crime(kind) {
+    const before = wanted.stars;
+    wanted = addCrime(wanted, kind);
+    if (wanted.stars > before) deps.sound('siren');
+  }
+
+  /** Caught: the fine, the car that was not his is gone, and he is back at his start on foot. */
+  function busted() {
+    const events = session.act({ t: 'busted' }).events || [];
+    const fine = (events.find((e) => e.t === 'busted') || {}).fine || 0;
+    wanted = newWanted();
+    police.clear();
+    const stolen = ride.kind === 'stolen';
+    deps.restart();
+    deps.sound('busted');
+    deps.say(`Gripen! Böter ${fine.toLocaleString('sv-SE')} kr.${stolen ? ' Bilen är beslagtagen.' : ''}`, 'warn', 5000);
+  }
+
+  return {
+    /** A town starts (or the player is put back at his start): on foot beside his own car, nobody after him. */
+    start({ keepWanted = false } = {}) {
+      standing.clear();
+      victims.length = 0;
+      if (!police || police.graph !== state.graph) {
+        police = createPolice(state.graph, { seed: 77 });
+        police.graph = state.graph;
+      }
+      if (!keepWanted) {
+        wanted = newWanted();
+        police.clear();
+      }
+      ride = { kind: 'own' };
+      deps.setRide(ride);
+      carWorld = withTraffic(state.world, state.traffic, [police, standing]);
+      walkWorld = withTraffic(state.world, state.traffic, [police, standing, own]);
+      foot = null;
+      const at = doorSpot(state.car);
+      camYaw = state.car.heading;
+      setFoot(newWalker({ x: at.x, z: at.z, heading: state.car.heading }));
+    },
+    /** The world the player's car drives in: the town, the traffic, the police cars, the cars left standing. */
+    get carWorld() {
+      return carWorld;
+    },
+    get onFoot() {
+      return !!foot;
+    },
+    get foot() {
+      return foot;
+    },
+    get ride() {
+      return ride;
+    },
+    get wanted() {
+      return wanted;
+    },
+    get police() {
+      return police;
+    },
+    get standing() {
+      return standing;
+    },
+    me,
+    /** One step of the walker: `input` is the foot stick's push on the screen ({ mx, my }); up is away from the camera. */
+    stepFoot(dt, input) {
+      if (!foot) return;
+      // The screen's up is the way the camera looks; its right is the camera's right.
+      const fx = Math.sin(camYaw);
+      const fz = -Math.cos(camYaw);
+      const rx = Math.cos(camYaw);
+      const rz = Math.sin(camYaw);
+      const mx = rx * (input.mx || 0) + fx * -(input.my || 0);
+      const mz = rz * (input.mx || 0) + fz * -(input.my || 0);
+      foot = stepWalker(foot, { mx, mz }, dt, walkWorld);
+      // The camera swings round behind him as he goes, unless he comes straight at it.
+      if (foot.speed > 0.1) {
+        let d = foot.heading - camYaw;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        if (Math.abs(d) < 2.5) {
+          const turn = STREET.camTurn * dt * Math.min(1, Math.abs(d) / 0.6 + 0.15);
+          camYaw += Math.abs(d) <= turn ? d : Math.sign(d) * turn;
+        }
+      }
+    },
+    /** Once a frame: the car within reach, a car being opened, the police and the stars, the drivers running off. */
+    update(dt) {
+      const p = me();
+      nearIn -= dt;
+      if (foot && nearIn <= 0) {
+        near = findNear();
+        nearIn = 0.12;
+      }
+      if (steal) {
+        // He must stay by the car, and a car in traffic must stay put.
+        const c = steal.cand;
+        const d = c.type === 'parked' ? toBody(foot.x, foot.z, c.car.x, c.car.z, c.car.heading, 1.3) : toBody(foot.x, foot.z, c.car.x, c.car.z, c.car.heading, 1.2);
+        if (!foot || d > STREET.reach + WALK.radius + 0.6) steal = null;
+        else {
+          if (c.type === 'traffic') {
+            c.car.wait = Math.max(c.car.wait, 0.6);
+            c.car.v = 0;
+          }
+          steal.t += dt;
+          if (steal.t >= steal.need) {
+            steal = null;
+            getIn(c);
+          }
+        }
+      }
+      // The police and the stars.
+      if (police) {
+        police.step(dt, p, WANTED.cars[wanted.stars], wanted.stars, state.world);
+        const seen = police.nearest(p.x, p.z);
+        const r = stepWanted(wanted, dt, { near: seen.near, sight: seen.sight, speed: p.speed, onFoot: !!foot });
+        wanted = r.wanted;
+        for (const e of r.events) {
+          if (e.t === 'escaped') {
+            session.act({ t: 'escaped', stars: e.stars });
+            police.step(0, p, 0, 0, state.world);
+            deps.sound('escaped');
+            deps.say('Du kom undan! Polisen har tappat spåret.', 'level', 3500);
+          } else if (e.t === 'busted') busted();
+        }
+      }
+      for (let i = victims.length - 1; i >= 0; i--) {
+        const v = victims[i];
+        v.life -= dt;
+        v.hop = Math.max(0, v.hop - dt * 1.5);
+        if (v.life < 8.3) {
+          // Off to the pavement and away, at a run.
+          v.x += v.dx * 4.2 * dt;
+          v.z += v.dz * 4.2 * dt;
+          v.heading = Math.atan2(v.dx, -v.dz);
+        }
+        if (v.life <= 0) victims.splice(i, 1);
+      }
+    },
+    /** The action button: into the car within reach (opening one that is not his takes a moment), or out of his car. */
+    action() {
+      if (!foot) return getOut();
+      const c = near || findNear();
+      if (!c || steal) return false;
+      if (c.type === 'parked' || c.type === 'traffic') {
+        steal = { cand: c, t: 0, need: STREET.steal[c.type] };
+        deps.sound('steal');
+        return true;
+      }
+      return getIn(c);
+    },
+    /** What the action button says now: { icon, label, progress (0..1 while a car is being opened) } or null. */
+    button() {
+      if (!foot) return Math.abs(state.car.speed) <= STREET.exitSpeed && !deps.locked() ? { icon: '🚪', label: 'Kliv ur', progress: 0 } : null;
+      if (steal) return { icon: '🔓', label: 'Öppnar…', progress: Math.min(1, steal.t / steal.need) };
+      if (!near) return null;
+      if (near.type === 'current' || near.type === 'standing') {
+        const stolen = near.ride && near.ride.kind === 'stolen';
+        return { icon: '🚗', label: stolen ? 'Kliv in' : 'Din bil', progress: 0 };
+      }
+      return { icon: '🔓', label: 'Ta bilen', progress: 0 };
+    },
+    /** The walker put somewhere else (lifted back to a road when he is stuck). */
+    place(x, z) {
+      if (foot) foot = { ...foot, x, z, deck: null };
+    },
+    /** A crime seen from outside this file (the player's car rammed a police car). */
+    crime,
+    /** The player's car hit something: a car that is not his loses condition (and so value). */
+    hit(strength) {
+      if (ride.kind === 'stolen') ride.condition = Math.max(0.1, ride.condition - strength * 0.14);
+    },
+    /** How far the hiding has come, 0..1 (the stars blink), and how near an arrest is, 0..1. */
+    get fading() {
+      return fading(wanted);
+    },
+    get bust() {
+      return Math.min(1, wanted.bust / WANTED.bustTime);
+    },
+    /** For the screen: the cars left standing and the police cars, as the traffic's view draws cars. */
+    drawn() {
+      const out = [];
+      for (const c of standing.cars) out.push({ model: c.model, paint: c.paint, x: c.x, z: c.z, heading: c.heading });
+      if (police) for (const c of police.cars) out.push({ model: c.model, paint: 0xf4f6f8, x: c.x, z: c.z, heading: c.heading, police: true });
+      return out;
+    },
+    /** The drivers thrown out, for the people's view. */
+    get victims() {
+      return victims;
+    },
+    /** What the traffic must not drive into: the cars left standing, and the player's own while he is on foot. */
+    blocks() {
+      const out = standing.cars.slice();
+      if (foot) out.push(state.car);
+      return out;
+    },
+    /** The people the traffic stops for: the walker himself, when he stands in the road. */
+    inRoad() {
+      return foot && foot.onRoad ? [foot] : [];
+    },
+
+    // ---- the places: the scrapyard, the respray, the player's own car brought to him ----------------------------
+
+    /** The scrapyard's and the garage's rows for the car he sits in; `rows` are the place's own, to be cut down. */
+    rows(place, rows) {
+      const s = session.state;
+      const out = [];
+      const stolen = !foot && ride.kind === 'stolen';
+      const model = stolen ? CAR_BY_ID[ride.model] : null;
+      for (const r of rows) {
+        // On foot there is nothing to fill, wash, mend or deliver; nor in a car that is not his.
+        if (foot && ['refuel', 'wash', 'repair', 'shop', 'dealer', 'cardelivery', 'taxi', 'groceries', 'food', 'pharmacy', 'cars', 'respray', 'sellStolen', 'keepStolen'].includes(r.key)) continue;
+        if (stolen && ['refuel', 'wash', 'repair', 'shop', 'dealer', 'cardelivery', 'cars'].includes(r.key)) continue;
+        out.push(r);
+      }
+      if (place.services.includes('orders')) {
+        for (const o of s.orders) {
+          const m = CAR_BY_ID[o.model];
+          out.push({ key: 'order', icon: '📋', label: `Efterlyst: ${m.name}`, note: `Betalar ${stolenValue(m, 1, true).toLocaleString('sv-SE')} kr i gott skick`, disabled: true });
+        }
+        if (stolen) {
+          const ordered = s.orders.some((o) => o.model === model.id);
+          out.push({ key: 'sellStolen', icon: '💰', label: `Sälj ${model.name}`, note: ordered ? 'Den står på listan!' : 'Inte på listan: skrotpris', gain: stolenValue(model, ride.condition, ordered) });
+          const price = keepPrice(model);
+          out.push({ key: 'keepStolen', icon: '🪪', label: 'Nya skyltar: behåll bilen', note: 'Bilen blir din', price, disabled: s.money < price });
+        } else if (!foot) out.push({ key: 'none', icon: '🚗', label: 'Det här är din egen bil', note: 'Kom hit med en bil som inte är din', disabled: true });
+        else out.push({ key: 'none', icon: '🚶', label: 'Kom hit med en bil', note: 'Skroten köper bilar och frågar inget', disabled: true });
+      }
+      if (place.services.includes('respray') && !foot) {
+        out.push({ key: 'respray', icon: '🎨', label: 'Lacka om bilen', note: wanted.stars ? 'Polisen tappar spåret' : 'Ny färg', price: CRIME.respray, disabled: s.money < CRIME.respray });
+      }
+      // His own car, brought to where he stands, when it is somewhere else.
+      if (ride.kind !== 'own' || foot) {
+        const away = foot && ride.kind === 'own' ? Math.hypot(state.car.x - foot.x, state.car.z - foot.z) > 25 : ride.kind !== 'own';
+        if (away && (place.kind === 'scrap' || place.kind === 'garage' || place.kind === 'myhouse' || place.kind === 'station')) {
+          out.push({ key: 'fetchCar', icon: '🚗', label: 'Hämta din egen bil hit', note: 'Den ställs här bredvid', price: CRIME.fetch, disabled: s.money < CRIME.fetch });
+        }
+      }
+      return out;
+    },
+    /** A place's row tapped: true when this file dealt with it. `place` gives the spot. */
+    placeAction(key, place) {
+      const p = me();
+      if (key === 'sellStolen' && ride.kind === 'stolen' && !foot) {
+        const r = session.act({ t: 'sellStolen', model: ride.model, condition: ride.condition });
+        if (r.events.some((e) => e.t === 'refused')) return true;
+        // The car is the scrapyard's now: he stands there on foot, his own car where he left it.
+        const ownCar = standing.cars.find((c) => c.ride && c.ride.kind === 'own');
+        if (ownCar) standing.remove(ownCar);
+        const at = { x: state.car.x, z: state.car.z, heading: state.car.heading };
+        ride = { kind: 'own' };
+        state.car = newCar(ownCar ? { x: ownCar.x, z: ownCar.z, heading: ownCar.heading } : at);
+        deps.setRide(ride);
+        camYaw = at.heading;
+        setFoot(newWalker(at));
+        return true;
+      }
+      if (key === 'keepStolen' && ride.kind === 'stolen' && !foot) {
+        const r = session.act({ t: 'keepStolen', model: ride.model, condition: ride.condition, paint: ride.paint });
+        if (r.events.some((e) => e.t === 'refused')) return true;
+        // It is his own car now; the one he had before waits in the garage (it leaves the street).
+        const ownCar = standing.cars.find((c) => c.ride && c.ride.kind === 'own');
+        if (ownCar) standing.remove(ownCar);
+        ride = { kind: 'own' };
+        deps.setRide(ride);
+        deps.say('Nya skyltar på. Bilen är din!', 'level', 3500);
+        return true;
+      }
+      if (key === 'respray' && !foot) {
+        if (police && police.nearest(p.x, p.z).near < STREET.seePolice) {
+          deps.say('Polisen ser dig! Skaka av dem först.', 'warn', 3000);
+          return true;
+        }
+        const now = deps.paint();
+        const colours = STREET.resprays.filter((c) => c !== now);
+        const paint = colours[Math.floor(deps.rng() * colours.length)];
+        const r = session.act({ t: 'respray', own: ride.kind === 'own', paint });
+        if (r.events.some((e) => e.t === 'refused')) return true;
+        if (ride.kind === 'stolen') ride.paint = paint;
+        deps.setRide(ride);
+        if (wanted.stars) {
+          wanted = newWanted();
+          police.step(0, p, 0, 0, state.world);
+          deps.say('Ny färg. Polisen känner inte igen bilen.', 'level', 3500);
+        }
+        return true;
+      }
+      if (key === 'fetchCar') {
+        const r = session.act({ t: 'fetchCar' });
+        if (r.events.some((e) => e.t === 'refused')) return true;
+        // Behind the car he sits in, or on the place's own spot when he stands there on foot.
+        const back = foot ? 0 : 7;
+        const spot = { x: place.sx - Math.sin(place.heading) * back, z: place.sz + Math.cos(place.heading) * back, heading: place.heading };
+        const ownCar = standing.cars.find((c) => c.ride && c.ride.kind === 'own');
+        if (ownCar) {
+          ownCar.x = spot.x;
+          ownCar.z = spot.z;
+          ownCar.heading = spot.heading;
+          ownCar.dx = Math.sin(spot.heading);
+          ownCar.dz = -Math.cos(spot.heading);
+        } else if (foot && ride.kind === 'own') {
+          state.car = newCar(spot);
+          // He steps aside so the car does not land on him.
+          const at = doorSpot(state.car);
+          foot = { ...foot, x: at.x, z: at.z };
+        }
+        deps.say('Din bil står här.', 'info', 2500);
+        return true;
+      }
+      return key === 'order' || key === 'none';
+    },
+  };
+}

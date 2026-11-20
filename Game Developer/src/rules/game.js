@@ -4,10 +4,28 @@
 // screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
 // The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
 import { CAR_BY_ID, defaultLook, RIMS, SPOILERS } from '../data/cars.js';
-import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome } from '../data/economy.js';
+import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, CRIME, stolenValue, keepPrice, bustFine } from '../data/economy.js';
 import { mulberry32, hash } from '../sim/rand.js';
+import { PARKED_MODELS } from '../sim/parked.js';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
+
+// "På gatan": the scrapyard's orders, three cars it wants at a time, each of another model; a filled one is replaced
+// by the next in a row that is the same for everyone (`seq` counts them).
+const ORDER_MODELS = PARKED_MODELS.map(([id]) => id);
+function nextOrder(seq, taken) {
+  for (let k = 0; k < 40; k++) {
+    const model = ORDER_MODELS[hash(`order${seq}:${k}`) % ORDER_MODELS.length];
+    if (!taken.includes(model)) return { id: `o${seq}`, model };
+  }
+  return { id: `o${seq}`, model: ORDER_MODELS[seq % ORDER_MODELS.length] };
+}
+function firstOrders() {
+  const out = [];
+  for (let seq = 1; seq <= 3; seq++) out.push(nextOrder(seq, out.map((o) => o.model)));
+  return out;
+}
+const newCrime = () => ({ stolen: 0, sold: 0, kept: 0, busted: 0, escaped: 0 });
 
 /** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
 export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
@@ -28,6 +46,9 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
     boostUntil: 0,
     stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {} },
     flags: { tutorialDone: false },
+    crime: newCrime(),
+    orders: firstOrders(),
+    orderSeq: 3,
   };
 }
 
@@ -309,6 +330,70 @@ export function apply(state, action, ctx = {}) {
       s.flags.tutorialDone = true;
       return { state: s, events: [] };
     }
+
+    // "På gatan": a car taken, sold at the scrapyard or kept with new plates; the police; a respray.
+    case 'stole': {
+      s.crime.stolen++;
+      ev.push({ t: 'stole', from: action.from || 'parked' });
+      return { state: s, events: ev };
+    }
+    case 'sellStolen': {
+      const m = CAR_BY_ID[action.model];
+      if (!m) return refuse(state, 'Den bilen finns inte');
+      const order = s.orders.find((o) => o.model === m.id);
+      const amount = stolenValue(m, action.condition ?? 1, !!order);
+      s.crime.sold++;
+      earn(s, amount, order ? CRIME.orderXp : CRIME.soldXp, ev, order ? 'order' : 'scrap');
+      ev.push({ t: 'soldStolen', model: m.id, amount, ordered: !!order });
+      if (order) {
+        s.orderSeq++;
+        const others = s.orders.filter((o) => o !== order).map((o) => o.model);
+        s.orders = s.orders.map((o) => (o === order ? nextOrder(s.orderSeq, [...others, m.id]) : o));
+      }
+      return { state: s, events: ev };
+    }
+    case 'keepStolen': {
+      const m = CAR_BY_ID[action.model];
+      if (!m) return refuse(state, 'Den bilen finns inte');
+      if (s.cars.length >= garageSlots(s)) return refuse(state, 'Garaget är fullt: köp ett hus eller sälj en bil');
+      const price = keepPrice(m);
+      if (s.money < price) return refuse(state, `Nya skyltar kostar ${kr(price)}`);
+      pay(s, price, ev, `plates:${m.id}`);
+      const uid = `c${s.nextUid++}`;
+      const paint = Number.isFinite(action.paint) ? action.paint : m.paint;
+      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), paint, plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: Math.max(0.2, Math.min(1, action.condition ?? 1)), dirt: 0.2, fuel: 0.6, partsValue: 0 });
+      s.active = uid;
+      s.crime.kept++;
+      ev.push({ t: 'boughtCar', uid, model: m.id, kept: true });
+      return { state: s, events: ev };
+    }
+    case 'busted': {
+      const fine = bustFine(s.money);
+      s.crime.busted++;
+      if (fine > 0) pay(s, fine, ev, 'fine');
+      ev.push({ t: 'busted', fine });
+      return { state: s, events: ev };
+    }
+    case 'escaped': {
+      s.crime.escaped++;
+      const xp = CRIME.escapeXp * Math.max(1, Math.min(3, action.stars | 0));
+      earn(s, 0, xp, ev, 'escaped');
+      return { state: s, events: ev };
+    }
+    case 'fetchCar': {
+      if (s.money < CRIME.fetch) return refuse(state, `Det kostar ${kr(CRIME.fetch)}`);
+      pay(s, CRIME.fetch, ev, 'fetch');
+      ev.push({ t: 'fetched' });
+      return { state: s, events: ev };
+    }
+    case 'respray': {
+      if (s.money < CRIME.respray) return refuse(state, `Omlackering kostar ${kr(CRIME.respray)}`);
+      pay(s, CRIME.respray, ev, 'respray');
+      // The player's own car keeps the new colour; a car that is not his is the screen's to repaint.
+      if (action.own && Number.isFinite(action.paint)) car.look.paint = action.paint;
+      ev.push({ t: 'resprayed', own: !!action.own, paint: action.paint });
+      return { state: s, events: ev };
+    }
     default:
       return refuse(state, `okänd handling ${action.t}`);
   }
@@ -364,7 +449,9 @@ export function priceOf(state, what) {
 }
 
 const MIGRATIONS = {
-  // 1 → 2 and on go here, one per step; never removed.
+  // One per step; never removed.
+  // 1 → 2 ("På gatan", 2026-11-20): the crime counts and the scrapyard's orders.
+  1: (s) => ({ ...s, v: 2, crime: newCrime(), orders: firstOrders(), orderSeq: 3 }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -381,7 +468,11 @@ export function readSave(raw) {
     if (!Array.isArray(s.cars) || !s.cars.length || !s.cars.every((c) => CAR_BY_ID[c.model])) return null;
     if (!Number.isFinite(s.money) || !Number.isFinite(s.xp)) return null;
     const fresh = newGame();
-    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags } };
+    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, crime: { ...fresh.crime, ...s.crime } };
+    if (!Array.isArray(out.orders) || out.orders.length !== 3 || !out.orders.every((o) => o && CAR_BY_ID[o.model])) {
+      out.orders = fresh.orders;
+      out.orderSeq = fresh.orderSeq;
+    }
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
     out.level = levelOf(out.xp);
     return out;

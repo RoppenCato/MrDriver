@@ -11,6 +11,8 @@ export const PLACE_KINDS = {
   food: { name: 'Mat', near: 'Mat', color: '#f2a007', icon: '🍔' },
   supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒' },
   pharmacy: { name: 'Apotek', near: 'Apotek', color: '#22c55e', icon: '💊' },
+  // "På gatan": the scrapyard that buys cars and asks no questions.
+  scrap: { name: 'Skrot', near: 'Skroten', color: '#c2410c', icon: '♻️' },
   // The houses (step 11): for sale, and the player's own.
   house: { name: 'Till salu', near: 'Hus till salu', color: '#f59e0b', icon: '🏡' },
   myhouse: { name: 'Ditt hus', near: 'Ditt hus', color: '#22c55e', icon: '🏠' },

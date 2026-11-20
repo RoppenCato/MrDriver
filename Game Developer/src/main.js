@@ -3,7 +3,7 @@
 // off, ?lite=1 or ?q=low|medium|high sets the quality, ?fps=1 shows the frame log, ?drive=1 stops the clock so a test
 // steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
 import { createScene } from './view/scene.js';
-import { buildTownGroup, disposeGroup, updateTiles, setTownNight } from './view/town/index.js';
+import { buildTownGroup, disposeGroup, updateTiles, setTownNight, hideParked } from './view/town/index.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
@@ -35,9 +35,11 @@ import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
 import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace } from './sim/houses.js';
-import { createTraffic, withTraffic } from './sim/traffic.js';
+import { createTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
-import { createStreetLife } from './view/traffic.js';
+import { createStreetLife, PAINT_HEX } from './view/traffic.js';
+import { createStreet } from './game/street.js';
+import { createWalkerView } from './view/walker.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
 import { createFx } from './view/fx.js';
@@ -287,8 +289,25 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   carMesh.setCar(entry, look);
   sound.setEngine(CAR_CLASSES[entry.cls].engine);
 }
+// "På gatan": the car being driven is the player's own (the rules' active car) or one he took ('stolen').
+let rideKind = 'own';
+/** The street's word on what he drives now: his own car as the rules have it, or a car that is not his. */
+function setRide(ride) {
+  rideKind = ride.kind;
+  if (ride.kind === 'own') {
+    driving.key = '';
+    syncCar();
+  } else {
+    const entry = CAR_BY_ID[ride.model];
+    setDriving(entry, { ...defaultLook(entry), paint: ride.paint, plate: 'ABC 123' }, {});
+    carMesh.setWear(0.15, ride.condition);
+  }
+  effectivePhysics();
+}
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {
+  // A car that is not his keeps its own looks whatever the garage does meanwhile.
+  if (rideKind !== 'own') return;
   const c = session.car;
   const entry = CAR_BY_ID[c.model];
   if (JSON.stringify([entry.id, c.look, c.perf]) !== driving.key) setDriving(entry, c.look, c.perf);
@@ -299,6 +318,8 @@ function effectivePhysics() {
   // A customer's car (a car delivery, a test drive) drives as it left the dealer: none of the player's wear or snacks.
   if (borrowed()) {
     driving.P = driving.base;
+    // A car he took drives as its knocks have left it.
+    if (rideKind === 'stolen' && street.ride.condition < 0.5) driving.P = { ...driving.base, maxSpeed: driving.base.maxSpeed * (0.6 + 0.8 * street.ride.condition) };
     return;
   }
   const c = session.car;
@@ -331,6 +352,96 @@ const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ?
 const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
 // The top of a building at a point, for the camera to keep out of it.
 const solidAt = (x, z) => (state.world ? state.world.solidAt(x, z) : null);
+
+// "På gatan" (Robin, 2026-11-20): the player on foot, the cars he takes, the police (game/street.js).
+const walkerView = createWalkerView(view.scene);
+const footHeight = (x, z) => (state.world ? state.world.heightAt(x, z, street.foot ? street.foot.deck : null) : 0);
+const actBtn = document.createElement('button');
+actBtn.id = 'actBtn';
+actBtn.type = 'button';
+actBtn.dataset.ui = '';
+actBtn.hidden = true;
+actBtn.innerHTML = '<span class="i"></span><b></b>';
+actBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+actBtn.addEventListener('click', () => {
+  if (state.running) street.action();
+});
+document.getElementById('hud').appendChild(actBtn);
+window.addEventListener('keydown', (e) => {
+  if ((e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && state.running && !e.repeat) street.action();
+});
+const wantedEl = document.createElement('div');
+wantedEl.id = 'wanted';
+wantedEl.hidden = true;
+wantedEl.innerHTML = '<span class="stars"></span><i><em></em></i>';
+document.getElementById('hud').appendChild(wantedEl);
+const street = createStreet({
+  state,
+  session,
+  rng: Math.random,
+  entry: () => driving.entry,
+  paint: () => driving.look.paint,
+  setRide,
+  mode: setFootMode,
+  locked: () => !!driving.test || jobs.borrowed || jobs.holdCar,
+  hideParked: (x, z) => (state.group ? hideParked(state.group, x, z) : null),
+  paintOf: (i) => PAINT_HEX[i % PAINT_HEX.length],
+  say: (text, kind, ms) => status.toast(text, kind, ms),
+  sound: (name) => {
+    if (name === 'door') sound.ui('door');
+    else if (name === 'steal') sound.ui('tick');
+    else if (name === 'alarm') sound.alarm();
+    else if (name === 'busted') sound.ui('error');
+    else if (name === 'escaped') sound.ui('jobDone');
+  },
+  restart: toStart,
+});
+
+/** On foot or in a car: the controls, the figure, the buttons that belong to one or the other. */
+function setFootMode(foot) {
+  controls.setFoot(foot);
+  rescueBtn.hidden = true;
+  if (foot) walkerView.update(street.foot, 0, footHeight);
+  else walkerView.hide();
+}
+
+/** Back at the start (the police caught him): his own car at his home or the town's start, and he beside it. */
+function toStart() {
+  const home = session.state.houses.find((h) => h.id === session.state.home && h.town === state.town.id);
+  jobs.cancel(true);
+  clearNav();
+  rideKind = 'own';
+  state.car = newCar(home ? { x: home.x, z: home.z, heading: home.heading } : state.town.spawn);
+  street.start();
+  state.worldT = street.carWorld;
+  state.leftPlace = placeAt(state.places, state.car.x, state.car.z, 6);
+  chase.reset(street.me(), view.portrait(), footHeight, ceilingAt, solidAt, true);
+}
+
+/** The action button and the wanted stars, each frame. */
+let actShown = '';
+function updateStreetHud() {
+  const b = street.button();
+  actBtn.hidden = !b;
+  if (b) {
+    const key = `${b.icon}|${b.label}`;
+    if (key !== actShown) {
+      actBtn.firstElementChild.textContent = b.icon;
+      actBtn.lastElementChild.textContent = b.label;
+      actShown = key;
+    }
+    actBtn.style.setProperty('--p', String(Math.round(b.progress * 100)));
+  }
+  const stars = street.wanted.stars;
+  wantedEl.hidden = !stars;
+  if (stars) {
+    const text = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    if (wantedEl.firstElementChild.textContent !== text) wantedEl.firstElementChild.textContent = text;
+    wantedEl.classList.toggle('fading', street.fading > 0);
+    wantedEl.classList.toggle('bust', street.bust > 0.15);
+    wantedEl.lastElementChild.firstElementChild.style.width = `${Math.round((street.bust > 0.15 ? street.bust : street.fading) * 100)}%`;
+  }
+}
 
 async function boot() {
   if (flags.look && /^[a-z0-9-]+$/.test(flags.look)) {
@@ -406,7 +517,6 @@ async function startTown(id, { at = null } = {}) {
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
-  state.worldT = withTraffic(state.world, state.traffic);
   streetLife.clear();
   fx.clear();
   jobs.cancel(true);
@@ -422,9 +532,11 @@ async function startTown(id, { at = null } = {}) {
   // A ring the car starts in does not open until the car has left it.
   state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
-  syncCar();
+  // "På gatan": he starts on foot beside his own car.
+  street.start();
+  state.worldT = street.carWorld;
   status.show(session.state, session.car);
-  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+  chase.reset(street.me(), view.portrait(), footHeight, ceilingAt, solidAt, true);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
   state.shown = updateTiles(state.tiles, state.car.x, state.car.z, view.drawDistance());
@@ -439,13 +551,11 @@ async function startTown(id, { at = null } = {}) {
   if ((settings.startHints || 0) < 3) {
     settings.startHints = (settings.startHints || 0) + 1;
     saveSettings(settings);
-    hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
+    hud.hint('Dra med tummen för att gå, längre ut för att springa. Gå fram till en bil och tryck på knappen.');
   }
   // The guided first fare for a new player, after the controls' hint.
-  if (!session.state.flags.tutorialDone && !jobs.active) {
-    const first = jobs.firstFare();
-    if (first) setTimeout(() => hud.hint(`Ditt första uppdrag: ${first.who} väntar på taxi. Följ den blå linjen och stanna i ringen.`), 6500);
-  }
+  // (The driving game gave a new player a first taxi fare here; on foot he finds his own way: the jobs are on the
+  // Jobb button once he sits in a car.)
   state.running = true;
   state.acc = 0;
   auto.reset();
@@ -579,7 +689,7 @@ function applySetting(patch) {
 
 /** A borrowed car (a car delivery, a test drive) gets none of the player's fuel use or wear. */
 function borrowed() {
-  return jobs.borrowed || !!driving.test;
+  return jobs.borrowed || !!driving.test || rideKind === 'stolen';
 }
 
 /** Steps the quality down one level (auto mode), keeps it for next time, and rebuilds the props' density. */
@@ -604,7 +714,7 @@ function roadHeight(x, z, road) {
 
 /** Sets the GPS to a target { x, z, name }: the route from the car, the line, the turns. False when no way there. */
 function navigateTo(target, { quiet = false, onArrive = null } = {}) {
-  const car = state.car;
+  const car = street.me();
   const r = route(state.graph, { x: car.x, z: car.z, heading: car.heading }, target);
   if (!r) {
     if (!quiet) status.toast('Hittar ingen väg dit.', 'warn');
@@ -659,7 +769,7 @@ setNavMode(settings.navMode);
 /** The GPS each frame: the car's progress, the next turn on screen, a new route when the car left this one. */
 function updateNav(dt) {
   if (!nav.route) return;
-  const car = state.car;
+  const car = street.me();
   const p = routeProgress(nav.route, car.x, car.z, nav.hint);
   nav.hint = p.i;
   nav.along = p.along;
@@ -698,7 +808,7 @@ function updateNav(dt) {
 
 /** The places each frame: the rings round the car; a car stopped in a ring for a moment opens the place. */
 function updatePlaces(dt) {
-  const car = state.car;
+  const car = street.me();
   if (state.leftPlace && Math.hypot(state.leftPlace.sx - car.x, state.leftPlace.sz - car.z) > 9) state.leftPlace = null;
   const p = placeAt(state.places, car.x, car.z, 4.2);
   state.inPlace = p;
@@ -709,6 +819,12 @@ function updatePlaces(dt) {
   }
   state.placeHold += dt;
   if (state.placeHold > 0.35) openPlace(p);
+}
+
+/** A place's rows: its own services, cut down and added to for the player on foot or in a car that is not his. */
+function placeRows(p) {
+  const ctx = placeCtx();
+  return street.rows(p, rowsFor(p, session.state, doors, ctx));
 }
 
 function placeCtx() {
@@ -726,12 +842,18 @@ function openPlace(p) {
   state.running = false;
   controls.clear();
   controls.setNotch(0);
-  state.car = { ...state.car, speed: 0 };
-  placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
+  if (!street.onFoot) state.car = { ...state.car, speed: 0 };
+  placePanel.show(p, placeRows(p));
   sound.ui('door');
 }
 
 function placeAction(key, p) {
+  // The scrapyard, the respray, his own car brought to him ("På gatan").
+  if (street.placeAction(key, p)) {
+    status.show(session.state, session.car);
+    placePanel.update(placeRows(p));
+    return;
+  }
   if (['refuel', 'wash', 'snack', 'repair', 'hotel'].includes(key)) {
     const r = session.act({ t: key });
     const ok = !r.events.some((e) => e.t === 'refused');
@@ -742,13 +864,13 @@ function placeAction(key, p) {
     }
     if (ok && key === 'snack') status.toast('Mums! Bilen känns piggare en minut.', 'level', 2600);
     if (ok) effectivePhysics();
-    placePanel.update(rowsFor(p, session.state, doors, placeCtx()));
+    placePanel.update(placeRows(p));
     return;
   }
   if (key === 'buyHouse') {
     if (buyHouse(p)) {
       const np = state.places.find((x) => x.id === p.id);
-      placePanel.show(np, rowsFor(np, session.state, doors, placeCtx()));
+      placePanel.show(np, placeRows(np));
     }
     return;
   }
@@ -757,7 +879,7 @@ function placeAction(key, p) {
     refreshPlaces();
     const np = state.places.find((x) => x.id === p.id);
     status.toast('Här startar du nästa gång.', 'level', 2600);
-    placePanel.show(np, rowsFor(np, session.state, doors, placeCtx()));
+    placePanel.show(np, placeRows(np));
     return;
   }
   if (key === 'cars') {
@@ -818,6 +940,12 @@ function closePlace(p) {
 
 /** The car lifted onto the nearest road with room for it, facing along it the way it was facing, at rest. */
 function rescue() {
+  if (street.onFoot) {
+    const f = street.foot;
+    const at = liftSpot(state.graph, f.x, f.z, f.heading, (x, z) => !state.world.collide(x, z, 0.6).hit);
+    if (at) street.place(at.x, at.z);
+    return !!at;
+  }
   const car = state.car;
   // Room for the car's body there (its two circles and a hand's width), and no passing car on it.
   const { r, off } = bodyOf(driving.P);
@@ -877,16 +1005,25 @@ function openHouses() {
 /** The traffic and the people moved (in steps of at most 1/30 s) and drawn. */
 function updateStreetLife(dt) {
   if (!state.traffic) return;
-  const car = state.car;
+  const car = street.me();
+  const blocks = street.blocks();
+  const inRoad = street.inRoad();
   let rem = Math.min(dt, 1);
   while (rem > 1e-6) {
     const h = Math.min(rem, 1 / 30);
     state.people.step(h, car);
-    state.traffic.step(h, car, state.people.onRoad());
+    state.traffic.step(h, car, inRoad.length ? [...state.people.onRoad(), ...inRoad] : state.people.onRoad(), blocks);
     rem -= h;
   }
-  streetLife.cars(state.traffic.cars, (c) => roadHeight(c.x, c.z, state.graph.edges[c.e].road));
-  streetLife.people(state.people.people, state.world.groundAt, dt);
+  // The traffic, the cars left standing and the police cars; a car with no stretch of its own stands on the
+  // ground, or on the bridge it is on.
+  const extra = street.drawn();
+  streetLife.cars(extra.length ? [...state.traffic.cars, ...extra] : state.traffic.cars, (c) => {
+    if (c.e !== undefined) return roadHeight(c.x, c.z, state.graph.edges[c.e].road);
+    const br = state.world.bridgeAt(c.x, c.z);
+    return state.world.heightAt(c.x, c.z, br ? br.seg.road : null);
+  }, dt);
+  streetLife.people(street.victims.length ? [...state.people.people, ...street.victims] : state.people.people, state.world.groundAt, dt);
 }
 
 function openMap() {
@@ -903,6 +1040,10 @@ function resumeFromMap() {
 }
 
 function step(input) {
+  if (street.onFoot) {
+    street.stepFoot(DT, input);
+    return;
+  }
   const before = state.car;
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
@@ -937,6 +1078,9 @@ function step(input) {
     chase.shake(Math.min(0.3, 0.05 + c.crash * 0.3));
     jobs.hit();
     if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
+    // A car that is not his loses value; and ramming a police car is one more star.
+    street.hit(state.car.crash);
+    if (street.wanted.stars > 0 && street.police.nearest(c.x, c.z).near < 4.8) street.crime('hitPolice');
   }
 }
 
@@ -995,14 +1139,20 @@ function update(dt) {
   state.frameNo++;
   updateStreetLife(dt);
   const c = state.car;
-  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
+  const onFoot = street.onFoot;
+  const me = street.me();
+  street.update(dt);
+  if (onFoot) sound.drive({ speed: 0, top: 1, pull: 0, drift: 0, offRoad: false, running: false });
+  else sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
+  // The siren: as loud as the nearest police car is near.
+  sound.siren(street.wanted.stars > 0 ? Math.max(0.12, 1 - street.police.nearest(me.x, me.z).near / 160) : 0);
   // "🛟 Till vägen" (Robin, 2026-11-05: "a button to get you back on the road, if you have hit a wall and feel
   // stuck"): after a hit while the car stands or crawls (8 s after it, from half a second slow); the pedals asking
   // for speed and nothing moving; a long while slow off the roads. Always in the pause menu too.
   if (c.blocked || c.crash > 0.02) state.touchedAt = state.time;
   state.slowFor = Math.abs(c.speed) < 2 ? (state.slowFor || 0) + dt : 0;
   const afterHit = state.time - (state.touchedAt ?? -99) < 8 && state.slowFor > 0.5;
-  rescueBtn.hidden = jobs.holdCar || !(afterHit || state.stuckFor > 2.5 || state.offFor > 10);
+  rescueBtn.hidden = onFoot || jobs.holdCar || !(afterHit || state.stuckFor > 2.5 || state.offFor > 10);
   if (driving.test) {
     const left = driving.test.until - state.time;
     jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);
@@ -1011,13 +1161,21 @@ function update(dt) {
   updateNav(dt);
   jobs.update(dt);
   updatePlaces(dt);
-  if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
+  // The player may be on foot by now, or in another car (the street's update gets him in and out).
+  const who = street.me();
+  if (state.frameNo % 2 === 0) {
+    const dots = street.police.cars.map((pc) => ({ x: pc.x, z: pc.z, color: state.frameNo % 40 < 20 ? '#3d7bff' : '#e11d48' }));
+    if (street.onFoot && Math.hypot(state.car.x - who.x, state.car.z - who.z) > 12) dots.push({ x: state.car.x, z: state.car.z, color: '#22c55e', r: 5 });
+    minimap.draw(who, nav.route, nav.along, nav.target, 260, dots);
+  }
   const landed = carMesh.update(state.car, dt, heightAt);
   updateFx(dt, landed);
-  chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt, solidAt);
-  view.followLight(state.car.x, state.car.z);
+  if (street.onFoot) walkerView.update(street.foot, dt, footHeight);
+  chase.update(who, dt, view.portrait(), street.onFoot ? footHeight : heightAt, ceilingAt, solidAt, street.onFoot);
+  view.followLight(who.x, who.z);
   state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
-  hud.update(state.car, state.world, frames(), controls.notch());
+  hud.update(who, state.world, frames(), controls.notch());
+  updateStreetHud();
 }
 
 function frame(now) {
@@ -1081,6 +1239,15 @@ function report() {
 
 // The page's handle for the browser pane and for a curious player: step the game, read the car, load a town.
 window.dev = {
+  street,
+  traffic: () => state.traffic,
+  camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 10) / 10), fov: Math.round(view.camera.fov), walker: walkerView.group.position.toArray().map((v) => Math.round(v * 10) / 10), walkerShown: walkerView.group.visible }),
+  walk: (mx, my, n = 60) => {
+    for (let i = 0; i < n; i++) step({ foot: true, mx, my });
+    update(n * DT);
+    view.render();
+    return street.foot ? { ...street.foot } : null;
+  },
   flags,
   errors,
   CAR,

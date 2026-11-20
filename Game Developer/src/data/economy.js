@@ -85,5 +85,20 @@ export function housePrice(area, distFromCentre, floors = 1) {
   const central = 1.6 - Math.min(1, distFromCentre / 1200) * 0.7;
   return Math.max(40000, Math.round((size * 650 * central) / 5000) * 5000);
 }
+// "På gatan" (Robin, 2026-11-20: "stealing cars etc."): what the scrapyard pays for a car that is not the player's, as
+// a share of its price in the shop (a car on its list of orders pays about three times a car that is not), with the
+// car's condition; what new plates cost to keep one; what a respray costs; the fine when the police catch the player.
+// All mine until Robin has felt them.
+export const CRIME = { order: 0.025, orderMin: 1500, plain: 0.008, plainMin: 500, keep: 0.3, keepMin: 6000, respray: 800, fetch: 200, fine: 0.1, fineMin: 300, fineMax: 5000, soldXp: 60, orderXp: 150, escapeXp: 40 };
+export function stolenValue(model, condition = 1, ordered = false) {
+  const base = ordered ? Math.max(CRIME.orderMin, model.price * CRIME.order) : Math.max(CRIME.plainMin, model.price * CRIME.plain);
+  return Math.round((base * (0.4 + 0.6 * Math.max(0, Math.min(1, condition)))) / 50) * 50;
+}
+export const keepPrice = (model) => Math.max(CRIME.keepMin, Math.round((model.price * CRIME.keep) / 500) * 500);
+export function bustFine(money) {
+  const fine = Math.max(CRIME.fineMin, Math.min(CRIME.fineMax, Math.round((money * CRIME.fine) / 50) * 50));
+  return Math.max(0, Math.min(Math.floor(money), fine));
+}
+
 export const HOUSE_SLOTS = 2;
 export const houseIncome = (price) => Math.round(price * 0.004 / 10) * 10; // a day's rent while you are away

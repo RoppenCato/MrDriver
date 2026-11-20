@@ -18,7 +18,33 @@
 // left, the middle or the right (a setting); a thumb starting outside it does nothing, one starting on it may slide
 // off it and keeps steering.
 
+// On foot ("På gatan", Robin, 2026-11-20: "Walking around with a character", and "look at my new Drok game for some
+// handling ideas to control character"): Drok's stick. It appears where the thumb comes down, anywhere under the top
+// of the screen; pushing it walks him that way, a full push runs; past its reach the stick comes along with the
+// thumb, so turning back never has to cross the whole stick; the thumb lifting stops him dead. Keys: arrows or WASD.
+
 const ZONES = ['left', 'right', 'brake', 'gas', 'stick'];
+/** The foot stick's reach and its dead middle, in pixels. Mine until felt (Drok's are 46 and 7 of its own units). */
+export const FOOT_STICK = { reach: 58, dead: 8, top: 120 };
+
+/**
+ * The foot stick's push for a thumb at (x, y) with the stick standing at `base` ({ x, y }, moved along when the
+ * thumb is past the reach): { mx, my } with a length of 0..1, x to the right and y down the screen.
+ */
+export function footPush(base, x, y) {
+  let dx = x - base.x;
+  let dy = y - base.y;
+  let d = Math.hypot(dx, dy);
+  if (d > FOOT_STICK.reach) {
+    base.x = x - (dx / d) * FOOT_STICK.reach;
+    base.y = y - (dy / d) * FOOT_STICK.reach;
+    dx = x - base.x;
+    dy = y - base.y;
+    d = FOOT_STICK.reach;
+  }
+  if (d < FOOT_STICK.dead) return { mx: 0, my: 0 };
+  return { mx: dx / FOOT_STICK.reach, my: dy / FOOT_STICK.reach };
+}
 /** The speed notches in km/h; one below 0 backs up. Mine until felt. */
 export const NOTCHES = [0, 15, 30, 50, 70, 90];
 export const REVERSE_KMH = -10;
@@ -67,6 +93,11 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   let lastStickTap = -1e9;
   let asked = 0;
   let latch = 0;
+  // On foot: the thumb on the foot stick, and where the stick stands.
+  let foot = false;
+  let footId = null;
+  const footBase = { x: 0, y: 0 };
+  const footEl = overlay.querySelector('.footStick');
   let row = null; // the stick's row under the thumb
   let rowChanged = null; // a listener (the click)
   const knob = overlay.querySelector('.stick .knob');
@@ -111,6 +142,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     const w = window.innerWidth;
     const h = window.innerHeight;
     const pedalTop = h - band();
+    if (foot) return y >= FOOT_STICK.top ? 'foot' : 'view';
     if (mode === 'stick') {
       const p = pad();
       return y >= pedalTop && x >= p.left - 16 && x <= p.left + p.width + 16 ? 'stick' : 'view';
@@ -158,6 +190,11 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     const zone = zoneOf(e.clientX, e.clientY);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, zone });
     if (zone === 'gas' || zone === 'brake') pedalDown(zone);
+    if (zone === 'foot' && footId === null) {
+      footId = e.pointerId;
+      footBase.x = e.clientX;
+      footBase.y = e.clientY;
+    }
     if (zone === 'stick') {
       // The newest thumb on the stick drives; two quick taps pull the handbrake.
       stickId = e.pointerId;
@@ -181,6 +218,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       stickId = null;
       latch = 0;
     }
+    if (e.pointerId === footId) footId = null;
     pointers.delete(e.pointerId);
   };
   window.addEventListener('pointerup', release);
@@ -190,6 +228,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     keys.clear();
     pedalUp();
     stickId = null;
+    footId = null;
   });
   surface.addEventListener('contextmenu', (e) => e.preventDefault());
   window.addEventListener('keydown', (e) => {
@@ -215,6 +254,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
    * lock (Robin, 2026-11-04: "make it feel nicer"); a key is full lock.
    */
   function read() {
+    if (foot) return readFoot();
     for (const z of ZONES) on[z] = false;
     let steer = 0;
     for (const p of pointers.values()) {
@@ -283,8 +323,46 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping, handbrake };
   }
 
+  /** On foot: the push of the foot stick (and the keys), as { foot: true, mx, my } on the screen's axes. */
+  function readFoot() {
+    let mx = 0;
+    let my = 0;
+    const p = footId !== null ? pointers.get(footId) : null;
+    if (p) ({ mx, my } = footPush(footBase, p.x, p.y));
+    if (keys.has('ArrowLeft') || keys.has('KeyA')) mx -= 1;
+    if (keys.has('ArrowRight') || keys.has('KeyD')) mx += 1;
+    if (keys.has('ArrowUp') || keys.has('KeyW')) my -= 1;
+    if (keys.has('ArrowDown') || keys.has('KeyS')) my += 1;
+    const l = Math.hypot(mx, my);
+    if (l > 1) {
+      mx /= l;
+      my /= l;
+    }
+    if (footEl) {
+      footEl.hidden = !p;
+      if (p) {
+        footEl.style.transform = `translate(${footBase.x}px, ${footBase.y}px)`;
+        footEl.firstElementChild.nextElementSibling.style.transform = `translate(${p.x - footBase.x}px, ${p.y - footBase.y}px)`;
+      }
+    }
+    return { foot: true, mx, my, steer: 0, cruise: 0, stop: true, handbrake: false };
+  }
+
   return {
     read,
+    /** On foot or in a car: the foot stick, or the pedals or the driving stick. */
+    setFoot(v) {
+      foot = !!v;
+      overlay.classList.toggle('footMode', foot);
+      document.body.classList.toggle('onFoot', foot);
+      pointers.clear();
+      stickId = null;
+      footId = null;
+      latch = 0;
+      setNotch(0);
+      if (footEl) footEl.hidden = true;
+    },
+    foot: () => foot,
     NOTCHES,
     notch: () => notch,
     setNotch,
@@ -363,7 +441,9 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       pedalUp();
       setNotch(0);
       stickId = null;
+      footId = null;
       latch = 0;
+      if (footEl) footEl.hidden = true;
     },
   };
 }

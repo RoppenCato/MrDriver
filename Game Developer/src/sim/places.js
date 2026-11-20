@@ -11,7 +11,7 @@ import { unit } from './rand.js';
 export const SERVICES = {
   fuel: ['refuel', 'wash', 'snack'],
   carwash: ['wash'],
-  garage: ['repair', 'shop'],
+  garage: ['repair', 'shop', 'respray'],
   dealer: ['dealer', 'cardelivery'],
   estate: ['houses'],
   station: ['train', 'taxi'],
@@ -19,11 +19,12 @@ export const SERVICES = {
   supermarket: ['groceries', 'snack'],
   food: ['food', 'snack'],
   pharmacy: ['pharmacy'],
+  scrap: ['orders', 'sellStolen', 'keepStolen'],
 };
 // The kinds whose ring is always out; the rest show theirs when a job starts or ends there.
-export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy']);
+export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy', 'scrap']);
 // The kinds a town must have, and the made-up place's name when it has none.
-const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare' };
+const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare', scrap: 'Skroten' };
 
 function centroidOf(p) {
   let x = 0;

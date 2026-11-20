@@ -290,14 +290,43 @@ export function buildWorld(town, { terrainScale } = {}) {
   for (const t of trees) trunks.insertBox(t.x - 1, t.z - 1, t.x + 1, t.z + 1, { x: t.x, z: t.z, r: 0.35 + 0.3 * t.s });
   // A parked car is two circles, front and back, in the same grid as the trunks.
   const parked = scatterParked(town);
+  const parkedCircles = [];
   for (const c of parked) {
     const fx = Math.sin(c.heading);
     const fz = -Math.cos(c.heading);
+    const pair = [];
     for (const d of [-0.9, 0.9]) {
       const x = c.x + fx * d;
       const z = c.z + fz * d;
-      trunks.insertBox(x - 1, z - 1, x + 1, z + 1, { x, z, r: 0.85 });
+      const circle = { x, z, r: 0.85, off: false };
+      pair.push(circle);
+      trunks.insertBox(x - 1, z - 1, x + 1, z + 1, circle);
     }
+    parkedCircles.push(pair);
+  }
+  // A parked car driven off ("På gatan": the player takes it): it stops nothing any more. `taken` lists them.
+  const taken = new Set();
+  function takeParked(i) {
+    if (i < 0 || i >= parked.length || taken.has(i)) return null;
+    taken.add(i);
+    for (const circle of parkedCircles[i]) circle.off = true;
+    return parked[i];
+  }
+  /** The nearest parked car still standing within r metres of (x, z): { i, d, car } or null. */
+  function parkedNear(x, z, r) {
+    let best = null;
+    for (let i = 0; i < parked.length; i++) {
+      if (taken.has(i)) continue;
+      const c = parked[i];
+      if (Math.abs(c.x - x) > r + 2 || Math.abs(c.z - z) > r + 2) continue;
+      // The distance to the car's middle line (it is 3.6 m long).
+      const fx = Math.sin(c.heading);
+      const fz = -Math.cos(c.heading);
+      const a = Math.max(-1.3, Math.min(1.3, (x - c.x) * fx + (z - c.z) * fz));
+      const d = Math.hypot(x - c.x - fx * a, z - c.z - fz * a);
+      if (d <= r && (!best || d < best.d)) best = { i, d, car: c };
+    }
+    return best;
   }
 
   /** The road under (x, z), or null. The nearest one wins when two overlap. */
@@ -401,6 +430,7 @@ export function buildWorld(town, { terrainScale } = {}) {
         moved = true;
       }
       for (const t of trunks.query(px, pz, r, scratch)) {
+        if (t.off) continue;
         const dx0 = px - t.x;
         const dz0 = pz - t.z;
         const d = Math.hypot(dx0, dz0);
@@ -467,6 +497,9 @@ export function buildWorld(town, { terrainScale } = {}) {
     terrain,
     trees,
     parked,
+    takeParked,
+    parkedNear,
+    taken,
     roadAt,
     onRoad,
     heightAt,

@@ -85,6 +85,26 @@ export function setTownNight(kit, night, time) {
 }
 
 /** Hides the tiles further than `distance` (plus half a tile's diagonal) from (x, z). Returns how many are shown. */
+/**
+ * Takes a parked car off the street ("På gatan": the player drives it away): the instance at (x, z) is shrunk to
+ * nothing. Returns its paint (a hex colour), or null when no parked car stands there.
+ */
+export function hideParked(group, x, z) {
+  let paint = null;
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const c = new THREE.Color();
+  group.traverse((o) => {
+    if (paint !== null || o.name !== 'parked' || !o.userData.spots) return;
+    const i = o.userData.spots.findIndex((sp) => Math.abs(sp[0] - x) < 0.06 && Math.abs(sp[2] - z) < 0.06);
+    if (i < 0) return;
+    if (o.instanceColor) o.getColorAt(i, c);
+    paint = c.getHex();
+    o.setMatrixAt(i, zero);
+    o.instanceMatrix.needsUpdate = true;
+  });
+  return paint;
+}
+
 export function updateTiles(tiles, x, z, distance) {
   const reach = distance + TILE * 0.71;
   const r2 = reach * reach;

@@ -175,7 +175,7 @@ export function createMinimap(root, { onTap } = {}) {
       resize();
     },
     /** Draws the window round the car: 1 px of the minimap ≈ `metres` / size; the route and the target on it. */
-    draw(car, route, along, target, metres = 260) {
+    draw(car, route, along, target, metres = 260, dots = []) {
       if (!baked || !px) return;
       const s = px / metres; // pixels per metre
       const k = s * baked.mpp; // pixels per baked pixel
@@ -226,6 +226,25 @@ export function createMinimap(root, { onTap } = {}) {
           y = cy + ((y - cy) / r) * max;
         }
         drawPin(g, x, y + 6 * dpr, dpr * 0.9);
+      }
+      // More to see ("På gatan"): the police cars, the player's own car when he is away from it.
+      for (const d of dots) {
+        let [x, y] = toPx(d.x, d.z);
+        const cx = px / 2;
+        const cy = px / 2;
+        const r = Math.hypot(x - cx, y - cy);
+        const max = px / 2 - 8 * dpr;
+        if (r > max) {
+          x = cx + ((x - cx) / r) * max;
+          y = cy + ((y - cy) / r) * max;
+        }
+        g.fillStyle = d.color;
+        g.strokeStyle = '#fff';
+        g.lineWidth = 1.5 * dpr;
+        g.beginPath();
+        g.arc(x, y, (d.r || 4.5) * dpr, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
       }
       drawCarArrow(g, px / 2, px * 0.58, 0, dpr * 0.9);
     },

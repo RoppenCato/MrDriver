@@ -42,6 +42,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let birdsAt = 0;
   let tune = null;
   let day = true;
+  let sirenNode = null; // the police siren's oscillator and gain while it sounds
 
   function noiseBuffer() {
     const len = ctx.sampleRate * 2;
@@ -245,6 +246,46 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       src.start(t, Math.random());
       src.stop(t + 0.6);
       tone([60 + 30 * Math.random(), 0.25, 'sine', 0.45 * s]);
+    },
+    /**
+     * The police siren ("På gatan"), a stand-in: two tones in turn, as loud as `level` (0 is off, 1 right behind).
+     * Called every frame; it starts and stops by itself.
+     */
+    siren(level) {
+      if (!ctx) return;
+      const t = ctx.currentTime;
+      if (level <= 0) {
+        if (sirenNode) {
+          sirenNode.g.gain.setTargetAtTime(0, t, 0.15);
+          if (t - sirenNode.quietAt > 1.2) {
+            sirenNode.o.stop();
+            sirenNode = null;
+          }
+        }
+        return;
+      }
+      if (!sirenNode) {
+        const o = ctx.createOscillator();
+        o.type = 'triangle';
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.frequency.value = 900;
+        f.Q.value = 0.7;
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        o.connect(f).connect(g).connect(sfx);
+        o.start();
+        sirenNode = { o, g, quietAt: t };
+      }
+      sirenNode.quietAt = t;
+      // The Swedish two-tone: about half a second each.
+      sirenNode.o.frequency.setTargetAtTime(Math.floor(t * 2) % 2 ? 660 : 880, t, 0.03);
+      sirenNode.g.gain.setTargetAtTime(0.02 + 0.09 * Math.min(1, level), t, 0.2);
+    },
+    /** A car alarm going off: six quick beeps. */
+    alarm() {
+      if (!ctx) return;
+      for (let i = 0; i < 6; i++) tone([1250, 0.14, 'square', 0.07, i * 0.22]);
     },
     horn() {
       if (!ctx) return;

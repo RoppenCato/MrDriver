@@ -32,12 +32,22 @@ export function pointOn(e, s, fwd) {
 }
 
 /** The world (sim/world.js) with the traffic in it: the player's car bumps into the cars as into the walls. */
-export function withTraffic(world, traffic) {
+export function withTraffic(world, traffic, others = []) {
+  // `others`: more things that push like the traffic does (the police cars, the cars the player left standing).
+  const pushers = [traffic, ...others];
+  const pushAll = (x, z, r) => {
+    let out = { x, z, hit: false, nx: 0, nz: 0 };
+    for (const p of pushers) {
+      const q = p.pushOut(out.x, out.z, r);
+      if (q.hit) out = out.hit ? { x: q.x, z: q.z, hit: true, nx: out.nx + q.nx, nz: out.nz + q.nz, car: q.car || out.car } : q;
+    }
+    return out;
+  };
   return {
     ...world,
     collide(x, z, r) {
       const a = world.collide(x, z, r);
-      const b = traffic.pushOut(a.x, a.z, r);
+      const b = pushAll(a.x, a.z, r);
       if (!b.hit) return a;
       // The walls have the last word: a car never shoves the player into a building (and out again next step,
       // which held the player's car between the two).
@@ -45,8 +55,8 @@ export function withTraffic(world, traffic) {
       const dx = c.x - x;
       const dz = c.z - z;
       const l = Math.hypot(dx, dz);
-      if (l > 1e-3) return { x: c.x, z: c.z, hit: true, nx: dx / l, nz: dz / l };
-      return { x: c.x, z: c.z, hit: true, nx: b.nx, nz: b.nz };
+      if (l > 1e-3) return { x: c.x, z: c.z, hit: true, nx: dx / l, nz: dz / l, car: b.car };
+      return { x: c.x, z: c.z, hit: true, nx: b.nx, nz: b.nz, car: b.car };
     },
   };
 }
@@ -118,7 +128,7 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
     }
   }
 
-  function step(dt, player, people = []) {
+  function step(dt, player, people = [], blocks = []) {
     if (!cars.length) init(player, count);
     const pfx = Math.sin(player.heading);
     const pfz = -Math.cos(player.heading);
@@ -166,7 +176,28 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
         const side = Math.abs(rx * -car.dz + rz * car.dx);
         if (ahead > 0 && ahead < 16 && side < 3.5) gap = Math.min(gap, ahead + 2);
       }
+      // A car left standing in the lane ("På gatan": the player got out in the street): it waits behind it a few
+      // seconds, then eases past as if it were not there (it has no way round, and a street must not stay shut).
+      let blocked = false;
+      if (!(car.ghost > 0)) {
+        for (const p of blocks) {
+          const rx = p.x - car.x;
+          const rz = p.z - car.z;
+          const ahead = rx * car.dx + rz * car.dz;
+          const side = Math.abs(rx * -car.dz + rz * car.dx);
+          if (ahead > 0 && ahead < 18 && side < 1.7) {
+            gap = Math.min(gap, ahead + 1);
+            blocked = true;
+          }
+        }
+      } else car.ghost -= dt;
+      car.blockFor = blocked && car.v < 0.5 ? (car.blockFor || 0) + dt : 0;
+      if (car.blockFor > 4) {
+        car.ghost = 7;
+        car.blockFor = 0;
+      }
       if (gap < Infinity) want = Math.min(want, Math.max(0, (gap - KEEP) * 0.9));
+      if (car.ghost > 0) want = Math.min(want, 4);
       // Giving way at a junction: another car nearer the same node, coming in from another stretch.
       const left = e.len - car.s;
       if (left < 14 && car.next) {
@@ -265,6 +296,35 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
     },
     reset() {
       cars.length = 0;
+    },
+    /**
+     * A car taken out of the traffic ("På gatan": the player takes it from its driver): returns what it was
+     * ({ model, color, x, z, heading }); the car itself comes back as another one a few streets from `player`.
+     */
+    take(car, player) {
+      const was = { model: car.model, color: car.color, x: car.x, z: car.z, heading: car.heading };
+      car.model = pick(modelPool);
+      car.color = Math.floor(rng() * 12);
+      car.v = 0;
+      car.wait = 0;
+      car.touch = false;
+      car.touched = false;
+      if (!spawn(car, player, false)) spawn(car, player, true);
+      return was;
+    },
+    /** The nearest car within r metres of (x, z) going slower than `slow` m/s: { car, d } or null. */
+    near(x, z, r, slow = Infinity) {
+      let best = null;
+      for (const car of cars) {
+        if (car.v > slow) continue;
+        const rx = x - car.x;
+        const rz = z - car.z;
+        if (Math.abs(rx) > r + 3 || Math.abs(rz) > r + 3) continue;
+        const a = Math.max(-1.2, Math.min(1.2, rx * car.dx + rz * car.dz));
+        const d = Math.hypot(rx - car.dx * a, rz - car.dz * a);
+        if (d <= r && (!best || d < best.d)) best = { car, d };
+      }
+      return best;
     },
   };
 }

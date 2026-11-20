@@ -302,7 +302,9 @@ export function propMeshes(spots, kit) {
   for (const [kind, list] of spots) {
     if (!kind.startsWith('parked:') || !list.length) continue;
     const model = CAR_BY_ID[kind.slice(7)];
-    out.push(named('parked', instanced(lowCarGeometry(model), kit.carMat, list, (sp) => kit.cars[sp[5]], kit.shadows)));
+    const mesh = named('parked', instanced(lowCarGeometry(model), kit.carMat, list, (sp) => kit.cars[sp[5]], kit.shadows));
+    mesh.userData.spots = list; // for `hideParked`: a parked car the player drives off
+    out.push(mesh);
   }
   for (const k of ['signal', 'bus', 'bench', 'bin', 'flag', 'balcony']) {
     const list = get(k);

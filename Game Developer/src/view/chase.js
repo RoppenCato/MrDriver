@@ -15,12 +15,16 @@ export function createChase(camera) {
 
   let shakeAmp = 0;
   let shakeT = 0;
-  function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null, solidAt = null) {
+  /**
+   * `foot`: the player walks ("På gatan"); the camera is nearer and lower, behind the way `car.heading` says (the
+   * camera's own bearing then, not the walker's nose), and looks a little over his head.
+   */
+  function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null, solidAt = null, foot = false) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
-    const sp = Math.min(1, Math.abs(car.speed) / 27);
-    const dist = (portrait ? 11 : 9) + sp * 3.5;
-    const height = (portrait ? 6.5 : 4.5) - sp * 1.6;
+    const sp = foot ? 0 : Math.min(1, Math.abs(car.speed) / 27);
+    const dist = foot ? (portrait ? 7.2 : 6) : (portrait ? 11 : 9) + sp * 3.5;
+    const height = foot ? (portrait ? 4.3 : 3.2) : (portrait ? 6.5 : 4.5) - sp * 1.6;
     const carY = heightAt(car.x, car.z);
     const wx = car.x - fx * dist;
     const wz = car.z - fz * dist;
@@ -62,9 +66,10 @@ export function createChase(camera) {
       }
     }
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
-    const lx = car.x + fx * (6 + sp * 6);
-    const lz = car.z + fz * (6 + sp * 6);
-    want.set(lx, heightAt(lx, lz) + 1.2, lz);
+    const reach = foot ? 3 : 6 + sp * 6;
+    const lx = car.x + fx * reach;
+    const lz = car.z + fz * reach;
+    want.set(lx, (foot ? carY : heightAt(lx, lz)) + (foot ? 1.5 : 1.2), lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
     // A shake on a bump, dying away fast.
@@ -77,10 +82,10 @@ export function createChase(camera) {
     camera.up.set(0, 1, 0);
     camera.lookAt(look);
     // A lean into the corner, and a wider lens with speed.
-    const wantLean = -car.steer * sp * 0.06;
+    const wantLean = -(car.steer || 0) * sp * 0.06;
     lean += (wantLean - lean) * (ready ? 1 - Math.exp(-dt * 3) : 1);
     camera.rotateZ(lean);
-    const wantFov = (portrait ? 68 : 58) + sp * 10;
+    const wantFov = (portrait ? 68 : 58) + sp * 10 - (foot ? 4 : 0);
     const fov = camera.fov + (wantFov - camera.fov) * (ready ? 1 - Math.exp(-dt * 3) : 1);
     if (Math.abs(fov - camera.fov) > 0.01) {
       camera.fov = fov;
@@ -95,9 +100,9 @@ export function createChase(camera) {
     shake(amount) {
       shakeAmp = Math.max(shakeAmp, amount);
     },
-    reset(car, portrait, heightAt, ceilingAt = null, solidAt = null) {
+    reset(car, portrait, heightAt, ceilingAt = null, solidAt = null, foot = false) {
       ready = false;
-      update(car, 0.016, portrait, heightAt, ceilingAt, solidAt);
+      update(car, 0.016, portrait, heightAt, ceilingAt, solidAt, foot);
     },
   };
 }
