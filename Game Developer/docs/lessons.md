@@ -151,3 +151,5 @@ calls at high, medium and low.
   the GUIDE points a 3D or map-data game at the new file.
 - Harvested: 2026-11-05, the hits (lessons 13 and 14 here): the template's MrDriver lesson 11, its felt number, and
   `common-mistakes.md` 54 to 57.
+- Harvested: 2026-11-20, the aliens' round (lessons 19 to 22 here): `common-mistakes.md` 83 to 86 (draw between
+  the fixed steps; a camera slides in at a wall; a map is a file read through one door; a crowd instanced by part).
