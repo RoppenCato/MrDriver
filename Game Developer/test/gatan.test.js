@@ -267,7 +267,7 @@ describe('the rules of the scrapyard and the police', () => {
   });
 
   it('a car on the list pays about three times one that is not, less for a battered one, and the order is replaced', () => {
-    const s = newGame();
+    const s = { ...newGame(), goals: [] }; // the tasks that pay have their own tests (loop.test.js)
     const wanted = s.orders[0].model;
     const other = ['up', 'golf', 'v70', 'v240', 'xc90', 'polestar2', 'saab900', 'transporter'].find((m) => !s.orders.some((o) => o.model === m));
     const a = apply(s, { t: 'sellStolen', model: wanted, condition: 1 }, ctx);
@@ -330,7 +330,8 @@ describe('the rules of the scrapyard and the police', () => {
 function game({ alarm }) {
   const state = { town, world, graph, traffic: createTraffic(graph, { seed: 21, count: 10 }), people: null, car: newCar(town.spawn), time: 0 };
   const session = {
-    state: newGame(),
+    // No tasks running here, so the sums are the scrapyard's alone (the tasks: loop.test.js).
+    state: { ...newGame(), goals: [] },
     act(a) {
       const r = apply(this.state, a, { now: 0, day: 1 });
       this.state = r.state;

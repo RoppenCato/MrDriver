@@ -54,6 +54,12 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
   1 är slagen! +1 500 kr", "Våg 2: fler är på väg …", "Oj, förlåt! Det var en människa. −100 kr", "Du svimmade.
   Ambulansen kostade … kr.", "Den gav upp och gömmer sig igen.", "Larmet går! Kör härifrån."; the snack's note on
   foot "Ger hälsa tillbaka"; the how-to's points "De är redan här", "Hitta dem", "Slå", "Hälsa", "Bilar".
+- The game loop (2026-11-20, mine): the shop "Butik" (in ☰ "Butik och uppdrag"), its doors "Bilhallen", "Verkstan",
+  "Dina bilar", its line "En bil du köper eller byter till ställs bredvid dig."; the tasks "Uppdrag som ger pengar":
+  "Slå 3 utomjordingar", "Slå 5 utomjordingar", "Överraska 2 gömda: slå först", "Kör ner 2 utomjordingar med bil",
+  "Sälj en bil på Skroten", "Gör ett jobb med bil", "Lämna en efterlyst bil på Skroten", "Fäll 2 Löpare", "Fäll en
+  Bjässe"; "Uppdrag klart: … +700 kr"; the part "Kofångare"; "Din … står här bredvid."; "Sätt dig i din egen bil
+  för att provköra."; the how-to's points "Uppdrag och pengar" and "Butiken".
 - The looks of the figures (2026-11-20, mine; the settings' "Figurer"): "Leksak", "Serie", "Kantig", with the note
   "Hur människorna och utomjordingarna ser ut. Byt och titta direkt."
 - The made-up town (2026-11-20, mine): "Rutstad", its station "Rutstad C", its streets (Storgatan, Kungsgatan,

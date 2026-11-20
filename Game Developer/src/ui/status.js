@@ -102,6 +102,7 @@ export function createStatus(root) {
         if (e.t === 'fuelLow') this.toast('Bensinen tar snart slut. Kör till en bensinstation.', 'warn', 4500);
         if (e.t === 'fuelEmpty') this.toast('Tanken är tom! Bilen kryper fram till närmaste mack.', 'warn', 5000);
         if (e.t === 'dailyDone') this.toast(`Dagens utmaning klar: ${e.text}`, 'level', 4000);
+        if (e.t === 'goalDone') this.toast(`Uppdrag klart: ${e.text}. +${kr(e.reward)}`, 'level', 4000);
         if (e.t === 'refused') this.toast(e.reason, 'warn');
       }
     },

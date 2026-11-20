@@ -54,7 +54,8 @@ export const PART_PRICES = {
   paint: { gloss: 4000, metallic: 7500, matte: 9000 },
   rimColor: 800,
 };
-export const PERF_PRICES = { engine: [0, 6000, 14000, 28000], tyres: [0, 3000, 7000, 13000], brakes: [0, 2500, 6000, 11000], weight: [0, 5000, 12000, 24000] };
+// `bumper` is "På gatan"'s own part (the bull bar: data/aliens.js `BUMPER`): it does nothing to how the car drives.
+export const PERF_PRICES = { engine: [0, 6000, 14000, 28000], tyres: [0, 3000, 7000, 13000], brakes: [0, 2500, 6000, 11000], weight: [0, 5000, 12000, 24000], bumper: [0, 3000, 8000, 16000] };
 export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's level needs
 
 // The jobs (step 8): what each kind pays, before the level and the stars. Raised by half after the bot's first runs

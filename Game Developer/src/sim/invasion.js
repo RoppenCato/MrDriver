@@ -44,7 +44,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     return ALIEN_KINDS[0];
   }
 
-  const newAlien = (kind) => ({ kind, hp: ALIENS[kind].hp, state: 'hidden', t: 0, morph: 0, stare: 0, watching: false, cool: 0, aim: 0, best: 0, bestT: 0, kx: 0, kz: 0, flash: 0, carT: 0 });
+  const newAlien = (kind) => ({ kind, hp: ALIENS[kind].hp, state: 'hidden', t: 0, morph: 0, stare: 0, watching: false, cool: 0, aim: 0, best: 0, bestT: 0, kx: 0, kz: 0, flash: 0, carT: 0, surprised: false });
 
   function reveal(p, why, events) {
     const a = p.al;
@@ -67,6 +67,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     a.morph = 0;
     a.stare = 0;
     a.hp = Math.max(a.hp, ALIENS[a.kind].hp * 0.5);
+    a.surprised = false;
     people.rejoin(p);
   }
 
@@ -247,6 +248,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     if (a.state === 'hidden') {
       // Caught unawares: the blow counts double and the disguise falls.
       surprise = true;
+      a.surprised = true; // he found it and struck first: it counts for that when it falls
       took = dmg * INVASION.surprise;
       reveal(p, 'hit', events);
     }
@@ -260,7 +262,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
       a.morph = 1;
       p.free = true;
       p.speed = 0;
-      return { t: 'down', p, kind: a.kind, byCar, surprise };
+      return { t: 'down', p, kind: a.kind, byCar, surprise, surprised: a.surprised };
     }
     // A blow stops it for a moment (a Bjässe winding up is not stopped), and a fallen disguise goes on falling.
     if (a.state !== 'reveal' && !(a.state === 'windup' && K.stun < 0.2)) {
@@ -317,9 +319,9 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     },
     /**
      * The player's car among the aliens that have shown themselves: one it runs into at speed is hurt and thrown
-     * (events 'rammed' and 'down'). `half` is half the car's length.
+     * (events 'rammed' and 'down'). `half` is half the car's length; `power` how many times harder it hits (a bull bar).
      */
-    car(car, half) {
+    car(car, half, power = 1) {
       const events = [];
       const v = Math.abs(car.speed);
       if (v < 3) return events;
@@ -334,7 +336,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
         if (Math.hypot(rx - fx * along, rz - fz * along) > 0.95 + 0.3 * ALIENS[p.al.kind].look.width) continue;
         p.al.carT = 0.7;
         const throwBy = 1.5 + v * 0.3;
-        const r = hurt(p, (v - 2) * INVASION.carDamage, fx * dir * throwBy, fz * dir * throwBy, events, true);
+        const r = hurt(p, (v - 2) * INVASION.carDamage * power, fx * dir * throwBy, fz * dir * throwBy, events, true);
         events.push({ ...r, t: r.t === 'down' ? 'down' : 'rammed', speed: v });
       }
       return events;

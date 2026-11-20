@@ -19,7 +19,8 @@ const STRIPES = [null, 0xffffff, 0x111111, 0xc8102e, 0xf2b705, 0x1d4ed8];
 const FINISH = { gloss: 'Blank', metallic: 'Metallic', matte: 'Matt' };
 const RIM_NAMES = { steel: 'Stål', five: 'Femekrad', mesh: 'Nät', turbine: 'Turbin', split: 'Delad', aero: 'Aero' };
 const SPOILER_NAMES = { none: 'Ingen', lip: 'Läpp', wing: 'Vinge', gt: 'GT-vinge' };
-const PERF = { engine: { name: 'Motor', icon: '⚙️' }, tyres: { name: 'Däck', icon: '🛞' }, brakes: { name: 'Bromsar', icon: '🛑' }, weight: { name: 'Vikt', icon: '🪶' } };
+// The bull bar is "På gatan"'s own part: it changes nothing in how the car drives, only how it meets an alien.
+const PERF = { engine: { name: 'Motor', icon: '⚙️' }, tyres: { name: 'Däck', icon: '🛞' }, brakes: { name: 'Bromsar', icon: '🛑' }, weight: { name: 'Vikt', icon: '🪶' }, bumper: { name: 'Kofångare', icon: '🛡️' } };
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
 // The stat bars: each against the best any car can reach, fully upgraded.

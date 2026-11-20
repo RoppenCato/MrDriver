@@ -119,6 +119,19 @@ characters? It looks very old time computer graphics now"
 Robin, of the three stills, the same day: "Yeah 1 seems easier to play with also". So "Leksak" it is (his pick;
 it was mine too). Not yet judged by him in play: how it looks and runs on his phone.
 
-## Round 10, _date_: _…_
+## Round 10, 2026-11-20: the alien game on his phone, with the toy figures
+
+Robin, after playing the published version: "There needs to be a good gameloop. That you get money doing things.
+Then you have a shop you can always access to buy cars, or upgrade parts of the cars you own."
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| a game loop, money for doing things | aliens paid, but nothing said what to do next, and levels came so slowly that every part was locked for an hour | three tasks always running that pay when done, the nearest one a line on the screen; more experience from aliens, waves and tasks, so the first wave gives level 3 | there is always a next thing that pays, and it is on the screen |
+| a shop always at hand | the dealer and the garage were rings to drive his own car into: on foot, or in a taken car, there was no shop | "Butik" behind the money, anywhere; a car bought is brought to him | what the player spends on is one tap from where the money shows |
+| parts for the cars he owns | no part mattered to the fight | a bull bar in three levels | every sink feeds the thing that earns |
+
+Not yet judged by Robin: all of it.
+
+## Round 11, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

@@ -42,6 +42,7 @@ import { createStreetLife, PAINT_HEX } from './view/traffic.js';
 import { createStreet } from './game/street.js';
 import { blendPose } from './sim/blend.js';
 import { createFigures } from './view/figures.js';
+import { createStore, nearestGoal } from './ui/store.js';
 import { HERO_LOOK } from './data/looks.js';
 import { ALIENS, FIGHT, INVASION } from './data/aliens.js';
 import { hash } from './sim/rand.js';
@@ -232,6 +233,7 @@ const pauseMenu = createPauseMenu({
     resume();
   },
   map: openMap,
+  store: openStore,
   jobs: openBoard,
   cars: () => openShop('cars'),
   settings: () => settingsUi.show(),
@@ -375,6 +377,7 @@ actBtn.addEventListener('click', () => {
 document.getElementById('hud').appendChild(actBtn);
 window.addEventListener('keydown', (e) => {
   if ((e.code === 'Space' || e.code === 'KeyJ') && state.running && !e.repeat && street.onFoot) street.attack();
+  if (e.code === 'KeyB' && state.running && !e.repeat) openStore();
   if ((e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && state.running && !e.repeat) street.action();
 });
 const wantedEl = document.createElement('div');
@@ -442,10 +445,29 @@ document.getElementById('hud').appendChild(hitBtn);
 // His health, and the finder ("Pejlen") with the wave's count.
 const vitals = document.createElement('div');
 vitals.id = 'vitals';
-vitals.innerHTML = '<div id="health"><span>❤</span><i><em></em></i></div><div id="scan"><span>👽</span><span class="bars"><b></b><b></b><b></b><b></b></span><span class="n"></span></div>';
+vitals.innerHTML = '<div id="health"><span>❤</span><i><em></em></i></div><div id="scan"><span>👽</span><span class="bars"><b></b><b></b><b></b><b></b></span><span class="n"></span></div><div id="goal"><span>🎯</span><span class="t"></span></div>';
 document.getElementById('hud').appendChild(vitals);
-const healthEl = vitals.firstElementChild;
-const scanEl = vitals.lastElementChild;
+const healthEl = vitals.querySelector('#health');
+const scanEl = vitals.querySelector('#scan');
+const goalEl = vitals.querySelector('#goal .t');
+let goalShown = '';
+
+// "Butik": the shop that is always there, and the tasks that pay (Robin, 2026-11-20). Opened from the money top
+// right, from ☰ and with B, on foot or in any car.
+const store = createStore({ onPick: (kind) => openShop(kind), onClose: () => resume() });
+function openStore() {
+  if (!state.car || !state.town) return;
+  state.running = false;
+  controls.clear();
+  const own = CAR_BY_ID[session.car.model];
+  store.show(session.state, own ? own.name : '', street.onFoot || rideKind !== 'own' ? 'En bil du köper eller byter till ställs bredvid dig.' : '');
+}
+const walletEl = document.querySelector('#wallet .wallet');
+walletEl.dataset.ui = '';
+walletEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+walletEl.addEventListener('click', () => {
+  if (state.running) openStore();
+});
 const hurtEl = document.createElement('div');
 hurtEl.id = 'hurt';
 document.body.appendChild(hurtEl);
@@ -498,6 +520,13 @@ function updateStreetHud() {
     for (let i = 0; i < 4; i++) list[i].classList.toggle('on', i < bars);
     scanEl.classList.toggle('watch', sc.watching);
     scanEl.lastElementChild.textContent = text;
+  }
+  // The task nearest done, one line: what to do, how far it has come, what it pays.
+  const g = nearestGoal(session.state.goals);
+  const goalText = g ? `${g.text} ${g.done}/${g.n} · ${g.reward.toLocaleString('sv-SE')} kr` : '';
+  if (goalText !== goalShown) {
+    goalShown = goalText;
+    goalEl.textContent = goalText;
   }
   // It ticks faster the nearer one is (on foot, from two bars).
   scanTick -= 1 / 60;
@@ -704,9 +733,11 @@ function openPause() {
 }
 
 let shopFromMenu = false;
+let shopActive = null; // the car that was the active one when the shop opened
 function openShop(kind) {
   state.running = false;
   controls.clear();
+  shopActive = session.state.active;
   // From the start screen: it steps aside for the turntable and comes back after.
   shopFromMenu = !document.getElementById('menu').hidden;
   if (shopFromMenu) menu.hide();
@@ -726,6 +757,19 @@ function shopClosed() {
   }
   syncCar();
   effectivePhysics();
+  // Another car is his own now (bought, or chosen among his cars): it is brought to where he is, unless he sits in it.
+  if (state.town && session.state.active !== shopActive) {
+    const c = session.car;
+    const entry = CAR_BY_ID[c.model];
+    const who = street.me();
+    const room = (x, z, h) =>
+      Math.hypot(x - who.x, z - who.z) > 2.6 &&
+      !state.world.collide(x + Math.sin(h) * 1.2, z - Math.cos(h) * 1.2, 1).hit &&
+      !state.world.collide(x - Math.sin(h) * 1.2, z + Math.cos(h) * 1.2, 1).hit &&
+      !(state.traffic?.cars || []).some((o) => Math.hypot(o.x - x, o.z - z) < 5);
+    const spot = (x, z, h) => liftSpot(state.graph, x, z, h, room);
+    if (street.deliver(spot, { model: entry.id, paint: c.look.paint, length: entry.shape.L })) status.toast(`Din ${entry.name} står här bredvid.`, 'level', 3500);
+  }
   hud.show();
   controls.setVisible(true);
   resume();
@@ -733,6 +777,12 @@ function shopClosed() {
 
 /** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
 function testDrive(model) {
+  // A test drive starts from his own car's seat: on foot or in a car that is not his there is none.
+  if (street.onFoot || rideKind !== 'own') {
+    shopClosed();
+    status.toast('Sätt dig i din egen bil för att provköra.', 'info', 3500);
+    return;
+  }
   driving.test = { model, until: state.time + 60 };
   setDriving(CAR_BY_ID[model], defaultLook(CAR_BY_ID[model]), {});
   carMesh.setWear(0, 1);

@@ -20,6 +20,7 @@ export function createPauseMenu(handlers) {
     ['resume', '▶️', 'Fortsätt köra'],
     ['rescue', '🛟', 'Till vägen'],
     ['map', '🗺️', 'Karta'],
+    ['store', '🛒', 'Butik och uppdrag'],
     ['jobs', '💼', 'Jobb och gatulopp'],
     ['cars', '🚗', 'Dina bilar'],
     ['settings', '⚙️', 'Inställningar'],

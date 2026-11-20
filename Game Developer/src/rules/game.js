@@ -8,8 +8,9 @@ import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm
 import { mulberry32, hash } from '../sim/rand.js';
 import { PARKED_MODELS } from '../sim/parked.js';
 import { ALIENS, FIGHT_MONEY, waveSize, faintBill } from '../data/aliens.js';
+import { GOAL_XP, firstGoals, nextGoal } from '../data/goals.js';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 
 // "På gatan": the scrapyard's orders, three cars it wants at a time, each of another model; a filled one is replaced
 // by the next in a row that is the same for everyone (`seq` counts them).
@@ -48,7 +49,7 @@ export function newGame({ town = null, plate = 'MRD 001' } = {}) {
     money: START_MONEY,
     xp: 0,
     level: 1,
-    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }],
+    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0, bumper: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }],
     active: 'c1',
     nextUid: 2,
     houses: [],
@@ -64,6 +65,9 @@ export function newGame({ town = null, plate = 'MRD 001' } = {}) {
     orderSeq: 3,
     fight: newFight(),
     invasion: {},
+    // The tasks that pay ("Uppdrag", save version 4): three at a time, and how many there have been.
+    goals: firstGoals(),
+    goalSeq: 3,
   };
 }
 
@@ -116,6 +120,25 @@ function earn(s, amount, xp, events, why) {
   if (level > s.level) {
     s.level = level;
     events.push({ t: 'levelUp', level });
+  }
+}
+
+/**
+ * The tasks that pay: every running task of `kind` is `by` nearer done; one done is paid at once and the next of
+ * the list takes its place (never a kind already running; some only from a later wave).
+ */
+function progressGoals(s, events, kind, by = 1) {
+  if (!Array.isArray(s.goals)) return;
+  for (let i = 0; i < s.goals.length; i++) {
+    const g = s.goals[i];
+    if (g.kind !== kind) continue;
+    g.done = Math.min(g.n, g.done + by);
+    if (g.done < g.n) continue;
+    earn(s, g.reward, GOAL_XP, events, `goal:${g.kind}`);
+    events.push({ t: 'goalDone', text: g.text, reward: g.reward });
+    const taken = s.goals.filter((o, j) => j !== i).map((o) => o.kind);
+    s.goals[i] = nextGoal(s.goalSeq, taken, invasionOf(s, s.town).wave);
+    s.goalSeq++;
   }
 }
 
@@ -246,7 +269,7 @@ export function apply(state, action, ctx = {}) {
       s.money += credit;
       pay(s, m.price, ev, `car:${m.id}`);
       const uid = `c${s.nextUid++}`;
-      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
+      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0, bumper: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
       s.active = uid;
       ev.push({ t: 'boughtCar', uid, model: m.id });
       return { state: s, events: ev };
@@ -278,6 +301,7 @@ export function apply(state, action, ctx = {}) {
       s.stats.stars += stars;
       earn(s, amount, jobXp(km, stars), ev, `job:${action.kind}`);
       ev.push({ t: 'jobPaid', kind: action.kind, amount, stars });
+      progressGoals(s, ev, 'job');
       progressDaily(s, ev, 'jobs');
       progressDaily(s, ev, action.kind);
       // Medicine and a customer's car are deliveries too.
@@ -360,6 +384,8 @@ export function apply(state, action, ctx = {}) {
       s.crime.sold++;
       earn(s, amount, order ? CRIME.orderXp : CRIME.soldXp, ev, order ? 'order' : 'scrap');
       ev.push({ t: 'soldStolen', model: m.id, amount, ordered: !!order });
+      progressGoals(s, ev, 'scrap');
+      if (order) progressGoals(s, ev, 'order');
       if (order) {
         s.orderSeq++;
         const others = s.orders.filter((o) => o !== order).map((o) => o.model);
@@ -376,7 +402,7 @@ export function apply(state, action, ctx = {}) {
       pay(s, price, ev, `plates:${m.id}`);
       const uid = `c${s.nextUid++}`;
       const paint = Number.isFinite(action.paint) ? action.paint : m.paint;
-      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), paint, plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: Math.max(0.2, Math.min(1, action.condition ?? 1)), dirt: 0.2, fuel: 0.6, partsValue: 0 });
+      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), paint, plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0, bumper: 0 }, condition: Math.max(0.2, Math.min(1, action.condition ?? 1)), dirt: 0.2, fuel: 0.6, partsValue: 0 });
       s.active = uid;
       s.crime.kept++;
       ev.push({ t: 'boughtCar', uid, model: m.id, kept: true });
@@ -393,9 +419,14 @@ export function apply(state, action, ctx = {}) {
       if (action.byCar) s.fight.byCar++;
       earn(s, K.pay, K.xp, ev, 'alien');
       ev.push({ t: 'alienDown', kind: action.kind, pay: K.pay, wave: inv.wave, left: Math.max(0, waveSize(inv.wave) - inv.down) });
+      // The tasks it counts for: any alien, one caught unawares, one run down, one of its kind.
+      progressGoals(s, ev, 'aliens');
+      if (action.surprise) progressGoals(s, ev, 'surprise');
+      if (action.byCar) progressGoals(s, ev, 'ram');
+      progressGoals(s, ev, action.kind);
       if (inv.down >= waveSize(inv.wave)) {
         const bonus = FIGHT_MONEY.waveBonus * inv.wave;
-        earn(s, bonus, 100 * inv.wave, ev, 'wave');
+        earn(s, bonus, FIGHT_MONEY.waveXp * inv.wave, ev, 'wave');
         ev.push({ t: 'waveCleared', wave: inv.wave, bonus });
         s.fight.waves++;
         inv.wave++;
@@ -507,6 +538,8 @@ const MIGRATIONS = {
   1: (s) => ({ ...s, v: 2, crime: newCrime(), orders: firstOrders(), orderSeq: 3 }),
   // 2 → 3 ("På gatan", the aliens, 2026-11-20): the fight's counts and each map's wave.
   2: (s) => ({ ...s, v: 3, fight: newFight(), invasion: {} }),
+  // 3 → 4 (the game loop, 2026-11-20): the tasks that pay, and a bull bar (none yet) on every car.
+  3: (s) => ({ ...s, v: 4, goals: firstGoals(), goalSeq: 3, cars: (s.cars || []).map((c) => ({ ...c, perf: { bumper: 0, ...c.perf } })) }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -529,6 +562,10 @@ export function readSave(raw) {
       out.orderSeq = fresh.orderSeq;
     }
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
+    if (!Array.isArray(out.goals) || out.goals.length !== 3 || !out.goals.every((g) => g && g.kind && g.n > 0)) {
+      out.goals = fresh.goals;
+      out.goalSeq = fresh.goalSeq;
+    }
     out.level = levelOf(out.xp);
     return out;
   } catch {

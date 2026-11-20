@@ -5,11 +5,11 @@
 
 export const ALIENS = {
   // The usual one: about as strong as the player, a little slower than his run.
-  sneak: { name: 'Smygare', hp: 60, speed: 4.9, dmg: 12, windup: 0.5, reach: 1.6, rest: 0.9, stun: 0.35, pay: 250, xp: 30, look: { skin: 0x7fae5a, scale: 1.08, width: 1.0, arm: 1.3 } },
+  sneak: { name: 'Smygare', hp: 60, speed: 4.9, dmg: 12, windup: 0.5, reach: 1.6, rest: 0.9, stun: 0.35, pay: 250, xp: 80, look: { skin: 0x7fae5a, scale: 1.08, width: 1.0, arm: 1.3 } },
   // Thin and fast: he cannot outrun it, but it falls to two hits.
-  runner: { name: 'Löpare', hp: 34, speed: 7.1, dmg: 8, windup: 0.34, reach: 1.5, rest: 0.6, stun: 0.4, pay: 200, xp: 25, look: { skin: 0x9fc4c9, scale: 1.0, width: 0.78, arm: 1.45 } },
+  runner: { name: 'Löpare', hp: 34, speed: 7.1, dmg: 8, windup: 0.34, reach: 1.5, rest: 0.6, stun: 0.4, pay: 200, xp: 70, look: { skin: 0x9fc4c9, scale: 1.0, width: 0.78, arm: 1.45 } },
   // Big and slow, with a long wind-up and a long reach: best met with a car.
-  brute: { name: 'Bjässe', hp: 170, speed: 3.5, dmg: 28, windup: 0.85, reach: 2.2, rest: 1.4, stun: 0.14, pay: 800, xp: 90, look: { skin: 0x6a7f3c, scale: 1.5, width: 1.45, arm: 1.25 } },
+  brute: { name: 'Bjässe', hp: 170, speed: 3.5, dmg: 28, windup: 0.85, reach: 2.2, rest: 1.4, stun: 0.14, pay: 800, xp: 220, look: { skin: 0x6a7f3c, scale: 1.5, width: 1.45, arm: 1.25 } },
 };
 export const ALIEN_KINDS = Object.keys(ALIENS);
 
@@ -61,8 +61,15 @@ export const FIGHT = {
   snack: 50, // health a snack gives back
 };
 
-/** What the fight costs and pays. */
-export const FIGHT_MONEY = { sorry: 100, bill: 0.1, billMin: 200, billMax: 3000, waveBonus: 1500 };
+/** What the fight costs and pays. A wave beaten gives its bonus and `waveXp` times the wave in experience. */
+export const FIGHT_MONEY = { sorry: 100, bill: 0.1, billMin: 200, billMax: 3000, waveBonus: 1500, waveXp: 300 };
+
+/**
+ * The bull bar ("Kofångare"), a part of the player's own car in levels 0 to 3 (Robin, 2026-11-20: "upgrade parts of
+ * the cars you own"; that one of them helps against the aliens is mine): how many times harder the car hits an
+ * alien, and how much of its speed it keeps through the bump.
+ */
+export const BUMPER = { dmg: [1, 1.3, 1.65, 2.1], keep: [0.82, 0.88, 0.93, 0.97] };
 
 /** The ambulance's bill for a player with `money`: a tenth, 200 to 3 000 kr, never more than he has. */
 export function faintBill(money) {

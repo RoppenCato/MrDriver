@@ -23,6 +23,8 @@ const STREET = [
   ['📡', 'Hitta dem', 'Pejlen uppe till höger visar fler staplar ju närmare en gömd utomjording är. En som stannar och stirrar på dig är ingen människa: då blir staplarna röda. Står du kvar nära den för länge anfaller den.'],
   ['👊', 'Slå', 'Tryck på den röda knappen: slag, slag, spark. Han vänder sig själv mot den närmaste. Slår du först får du in ett dubbelt slag. Slår du en riktig människa ber du om ursäkt och betalar 100 kr.'],
   ['❤', 'Hälsa', 'När en utomjording lyfter armarna kommer slaget: kliv åt sidan. Hälsan kommer tillbaka när det är lugnt, och något att äta på macken eller i affären hjälper. Tar hälsan slut svimmar du och vaknar där du började.'],
+  ['🎯', 'Uppdrag och pengar', 'Under pejlen står ett uppdrag, till exempel "Slå 3 utomjordingar". När det är klart får du pengar direkt och ett nytt kommer. Utomjordingar, vågor, Skroten och jobb med bil ger också pengar.'],
+  ['🛒', 'Butiken', 'Tryck på pengarna uppe till höger, var du än är. Där köper du bilar (den nya ställs bredvid dig) och delar till din egen bil: motor, däck, bromsar och en kofångare som kör ner utomjordingar hårdare. Delar och bilar kräver en viss nivå.'],
   ['🚗', 'Bilar', 'Gå fram till en bil och tryck på den blå knappen. Din egen kliver du in i direkt, en annan tar en stund att öppna. Går larmet lockar det dit dem. I fart kör bilen ner en utomjording: bäst mot de stora.'],
   ['♻️', 'Skroten', 'Skroten köper bilar som inte är dina. De tre bilarna på listan betalar bäst. Med nya skyltar kan du behålla en bil.'],
 ];

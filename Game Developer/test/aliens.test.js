@@ -439,7 +439,7 @@ describe('the rules of the fight', () => {
   });
 
   it('an alien beaten pays its bounty and counts towards the map’s wave; the last one of a wave pays a bonus and the next is bigger', () => {
-    let s = newGame({ town: 'here' });
+    let s = { ...newGame({ town: 'here' }), goals: [] }; // no tasks running: the sums are the bounties' alone
     expect(invasionOf(s)).toEqual({ wave: 1, down: 0, size: 10, left: 10 });
     const r = apply(s, { t: 'alienDown', kind: 'sneak', town: 'here' }, ctx);
     expect(r.state.money).toBe(s.money + ALIENS.sneak.pay);
@@ -473,16 +473,16 @@ describe('the rules of the fight', () => {
   });
 
   it('an older save gets the fight’s counts and keeps everything else', () => {
-    expect(STATE_VERSION).toBe(3);
+    expect(STATE_VERSION).toBe(4);
     const old = { ...newGame({ town: 'here' }), v: 2, money: 4321 };
     delete old.fight;
     delete old.invasion;
     const s = readSave(JSON.stringify(old));
-    expect(s.v).toBe(3);
+    expect(s.v).toBe(4);
     expect(s.money).toBe(4321);
     expect(s.fight).toEqual({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0 });
     expect(s.invasion).toEqual({});
-    expect(readSave(JSON.stringify({ ...newGame(), v: 1 })).v).toBe(3);
+    expect(readSave(JSON.stringify({ ...newGame(), v: 1 })).v).toBe(4);
   });
 });
 

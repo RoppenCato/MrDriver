@@ -23,7 +23,7 @@ import { newCar } from '../sim/car.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { CRIME, stolenValue, keepPrice } from '../data/economy.js';
 import { createInvasion } from '../sim/invasion.js';
-import { ALIENS, FIGHT, INVASION } from '../data/aliens.js';
+import { ALIENS, FIGHT, INVASION, BUMPER } from '../data/aliens.js';
 import { invasionOf } from '../rules/game.js';
 import { lookOf } from '../data/looks.js';
 
@@ -250,7 +250,7 @@ export function createStreet(deps) {
 
   /** An alien beaten: its bounty, the wave's count, and a calm after the wave's last one. */
   function down(e) {
-    const r = session.act({ t: 'alienDown', kind: e.kind, town: state.town.id, byCar: !!e.byCar });
+    const r = session.act({ t: 'alienDown', kind: e.kind, town: state.town.id, byCar: !!e.byCar, surprise: !!e.surprised });
     deps.sound('down');
     if (deps.fx) deps.fx('down', e);
     const got = r.events.find((x) => x.t === 'alienDown');
@@ -488,10 +488,12 @@ export function createStreet(deps) {
         const now = me();
         onAliens(invasion.step(dt, { x: now.x, z: now.z, speed: now.speed, onFoot: !!foot }, state.world));
         if (!foot) {
-          const hits = invasion.car(state.car, deps.entry().shape.L / 2);
+          // His own car's bull bar: a harder hit, and less of the speed lost in it.
+          const bar = ride.kind === 'own' ? Math.max(0, Math.min(3, (session.car && session.car.perf && session.car.perf.bumper) || 0)) : 0;
+          const hits = invasion.car(state.car, deps.entry().shape.L / 2, BUMPER.dmg[bar]);
           if (hits.length) {
             // The bump takes some of the car's speed, and a car that is not his some of its worth.
-            state.car = { ...state.car, speed: state.car.speed * 0.82 };
+            state.car = { ...state.car, speed: state.car.speed * BUMPER.keep[bar] };
             if (ride.kind === 'stolen') ride.condition = Math.max(0.1, ride.condition - 0.02 * hits.length);
             onAliens(hits);
           }
@@ -558,6 +560,32 @@ export function createStreet(deps) {
     },
     /** A crime seen from outside this file (the player's car rammed a police car). */
     crime,
+    /**
+     * His own car brought to where he is (a car just bought in the shop, or another of his chosen there): beside
+     * him on foot, or just behind the car he sits in when that is not his own. `spot(x, z, heading)` gives a free
+     * place on a road near a point, or null.
+     */
+    deliver(spot, own = null) {
+      const p = me();
+      const ownCar = standing.cars.find((c) => c.ride && c.ride.kind === 'own');
+      // Left standing somewhere, it is the car he owns now (`own`: its model, paint and length), whatever it was.
+      if (ownCar && own) Object.assign(ownCar, own);
+      if (!foot && ride.kind === 'own') return false; // he sits in it
+      const at = spot(p.x, p.z, foot ? foot.heading : state.car.heading);
+      if (!at) return false;
+      if (ownCar) {
+        Object.assign(ownCar, { x: at.x, z: at.z, heading: at.heading, dx: Math.sin(at.heading), dz: -Math.cos(at.heading) });
+      } else if (foot) {
+        state.car = newCar(at);
+        // He is not under it.
+        if (Math.hypot(foot.x - at.x, foot.z - at.z) < 2.2) {
+          const side = doorSpot(state.car);
+          foot = { ...foot, x: side.x, z: side.z };
+          prevFoot = null;
+        }
+      } else return false;
+      return true;
+    },
     // ---- the aliens and the fight ---------------------------------------------------------------------------
     attack,
     get invasion() {

@@ -23,7 +23,8 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
 | `src\game\street.js` | the controller: on foot or in a car, cars, the fight, health, the places' rows |
 | `src\sim\wanted.js`, `police.js` | the stars and the police cars: **switched off** (`STREET.police = false`), kept and tested |
 | `src\sim\standing.js` | the cars the player left where he got out |
-| `src\rules\game.js` | save version 3: `fight`, `invasion`; `alienDown`, `sorry`, `fainted` (and the scrapyard's of version 2) |
+| `src\rules\game.js` | save version 4: `fight`, `invasion`, `goals`; `alienDown`, `sorry`, `fainted` (and the scrapyard's of version 2) |
+| `src\data\goals.js`, `src\ui\store.js` | the tasks that pay; "Butik", the shop that is always there |
 
 ## On foot
 
@@ -91,6 +92,29 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
   on foot beside his own car, whole, and the aliens that had shown themselves hide again.
 - **The waves**: each map has its own. Wave 1 is 10 aliens, then 14, 18 … up to 42. An alien pays its bounty (200,
   250, 800 kr). The last of a wave pays 1 500 kr times the wave, then 18 s of calm, then "Våg 2: fler är på väg".
+
+## The loop: tasks that pay, and the shop that is always there
+
+Robin, 2026-11-20: "There needs to be a good gameloop. That you get money doing things. Then you have a shop you
+can always access to buy cars, or upgrade parts of the cars you own."
+
+- **What pays**: an alien (200, 250, 800 kr), a wave beaten (1 500 kr times the wave), a car at Skroten, a job in
+  a car, and **the tasks** ("Uppdrag", `src\data\goals.js`): three run at a time ("Slå 3 utomjordingar", "Överraska
+  2 gömda: slå först", "Kör ner 2 utomjordingar med bil", "Sälj en bil på Skroten", "Gör ett jobb med bil", "Lämna
+  en efterlyst bil på Skroten"; "Fäll 2 Löpare" and "Fäll en Bjässe" from the second wave). One done pays 600 to
+  1 300 kr at once and the next of the list takes its place, never a kind already running. The one nearest done is
+  a line under the finder: "🎯 Slå 3 utomjordingar 2/3 · 700 kr".
+- **Butik** (`src\ui\store.js`): a tap on the money top right (it has a cart), ☰ "Butik och uppdrag", or B; on foot
+  or in any car. Its three doors are the showrooms the places open too: Bilhallen (buy a car), Verkstan (parts and
+  looks for his own car), Dina bilar (change or sell). Under them the three tasks with their bars.
+- **A car bought or changed to** while he is on foot, or in a car that is not his, is brought to a road beside him
+  ("Din Volvo 240 GL Kombi står här bredvid."). A test drive needs his own car's seat.
+- **The bull bar** ("Kofångare", mine): a part of his own car in three levels (3 000, 8 000, 16 000 kr for a small
+  car; the driver's level 2, 6, 12 as every part): the car hits an alien 1.3, 1.65, 2.1 times harder and keeps 88,
+  93, 97% of its speed through the bump (82% without). It changes nothing in how the car drives.
+- **How fast it turns** (mine): the first wave with its tasks is about 6 500 kr and level 3: a first part. The first
+  car (38 000 kr) is about four waves of fists alone, sooner with Skroten and jobs. Parts and cars need levels;
+  an alien gives 70 to 220 experience, a wave 300 times its number, a task 150.
 
 ## Cars
 

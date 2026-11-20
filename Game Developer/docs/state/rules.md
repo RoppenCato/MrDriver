@@ -74,3 +74,13 @@ nearer its end; the last of a wave pays 1 500 kr times the wave and starts the n
 `waveCleared`), `sorry` (a real person hit: 100 kr, never more than he has), `fainted` (the ambulance: a tenth, 200
 to 3 000 kr, never more than he has). The numbers are in `src\data\aliens.js`. A new game names no map: `town` is
 null until the game puts in the map the index marks as the start.
+
+## The tasks that pay and the bull bar (save version 4)
+
+The save gained `goals` (three: { id, kind, n, reward, text, done }) and `goalSeq`; every car's `perf` gained
+`bumper` (0 to 3). A version 3 save is migrated. The tasks' kinds are in `src\data\goals.js`; the rules count them
+where the thing happens: `alienDown` (any alien; `surprise: true` when he struck it first while it hid; `byCar`;
+its kind), `sellStolen` (and a car on the list), `jobDone`. One done pays its reward and 150 experience (events
+`earned`, `goalDone` { text, reward }) and the next of the list takes its place, never a kind already running, the
+Löpare and Bjässe tasks only from the map's second wave. `upgrade` { part: 'bumper' } is a part like the others
+(`PERF_PRICES.bumper`); what it does is `BUMPER` in `src\data\aliens.js`, used by `game\street.js`.

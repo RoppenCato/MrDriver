@@ -316,10 +316,130 @@
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
       }
       #health,
-      #scan {
+      #scan,
+      #goal {
         display: flex;
         align-items: center;
         gap: 6px;
+      }
+      /* The task nearest done, one small line. */
+      #goal {
+        font-size: 11px;
+        font-weight: 700;
+        max-width: 282px;
+        white-space: nowrap;
+      }
+      #goal .t {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* "Butik": the shop that is always there. The money is its door. */
+      #wallet .wallet {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      #wallet .money::before {
+        content: '🛒 ';
+        font-size: 15px;
+      }
+      #store .have {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 10px 2px 12px;
+      }
+      #store .have b {
+        font-size: 26px;
+        color: #ffd34d;
+      }
+      #store .have span {
+        font-size: 13px;
+        opacity: 0.8;
+      }
+      #store .doors {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #store .door {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 14px;
+        border: 0;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        text-align: left;
+      }
+      #store .door:active {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      #store .di {
+        font-size: 28px;
+        width: 36px;
+        text-align: center;
+      }
+      #store .dt {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      #store .dt b {
+        font-size: 16px;
+      }
+      #store .dt small {
+        font-size: 12px;
+        opacity: 0.75;
+      }
+      #store .dg {
+        font-size: 22px;
+        opacity: 0.6;
+      }
+      #store .goals {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      #store .goal {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.07);
+      }
+      #store .gl {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 14px;
+      }
+      #store .gl b {
+        color: #7ee08a;
+        white-space: nowrap;
+      }
+      #store .goal i {
+        display: block;
+        height: 6px;
+        margin: 7px 0 3px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.18);
+        overflow: hidden;
+      }
+      #store .goal em {
+        display: block;
+        height: 100%;
+        background: #ffd34d;
+      }
+      #store .goal small {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      #store .note {
+        font-size: 12px;
+        opacity: 0.75;
+        margin: 10px 2px 0;
+        line-height: 1.4;
       }
       #health[hidden] {
         display: none;
