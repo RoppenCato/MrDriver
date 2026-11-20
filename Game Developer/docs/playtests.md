@@ -148,6 +148,19 @@ seen some of that happening"
 
 His "other ways?" is answered with a short list for him to pick from (idea bank 29). Not yet judged by Robin: all of it.
 
-## Round 12, _date_: _…_
+## Round 12, 2026-11-20: his pick of the other ways to earn
+
+Robin, of the six ideas: "4. Do the first three" (a wanted alien, people in trouble, parcels on foot).
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| a wanted alien | the fight had nowhere to go to | one called out a walk away: bigger, purple, 2 000 kr, a line and a dot on the map | a goal with a place |
+| people in trouble | nothing asked him to hurry | an alien over a frozen person, a minute to get there | a clock makes the same fight a different one |
+| parcels on foot | walking paid only by chance (the cash) | a parcel from a place's panel to a place a walk away, in time or late | work a walker can choose |
+| (found on the way) | in a fight beside people, a blow that missed the alien hit a bystander and cost 100 kr | in a fight a blow lands on the alien or on nobody | the player is never fined for the game's aim |
+
+Not yet judged by Robin: all three.
+
+## Round 13, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

@@ -317,10 +317,25 @@
       }
       #health,
       #scan,
-      #goal {
+      #goal,
+      #event {
         display: flex;
         align-items: center;
         gap: 6px;
+      }
+      /* What is on in the street (a wanted alien, somebody in trouble, a parcel): one line in its own colour. */
+      #event {
+        font-size: 11px;
+        font-weight: 800;
+        max-width: 282px;
+        white-space: nowrap;
+      }
+      #event[hidden] {
+        display: none;
+      }
+      #event .t {
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       /* The task nearest done, one small line. */
       #goal {

@@ -131,6 +131,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   sure that nothing on the screen overlaps with others". The first two were in the game (the job board) and are
   now in the shop and the tasks; hidden cash and four signs of an alien are new; the screen is laid out in two
   flows and checked by a tool. Which signs, the sums and the list of "other ways" (idea bank 29) are Arthur, GD's.
+- **Three more ways to earn** (Robin, 2026-11-20, of Arthur, GD's list of six): "Do the first three": a wanted alien
+  with a big bounty marked on the map, people in trouble to save, and parcels to carry on foot. Built; the sums,
+  the times and the words are Arthur, GD's.
 - **The characters are not to look like old computer graphics** (Robin, 2026-11-20, of the first new figures): "Can
   you choose some more interesting art direction for characters? It looks very old time computer graphics now".
   Arthur, GD chose a toy look ("Leksak": big heads, a dark line, flat steps of light) and showed two more ("Serie",

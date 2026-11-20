@@ -143,6 +143,20 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
           p.headTo = null;
           a.stare = Math.max(0, a.stare - dt);
         }
+      } else if (a.state === 'menace') {
+        // It has shown itself and stands its ground: over somebody it has cornered (`victim`), or waiting (a wanted
+        // one). It turns on the player when he comes within `wake` metres in sight, or when it is hit.
+        a.morph = 1;
+        a.t += dt;
+        p.speed = 0;
+        const v = a.victim && a.victim.gen === a.victimGen ? a.victim : null;
+        p.heading = turnTo(p.heading, v ? Math.atan2(v.x - p.x, -(v.z - p.z)) : bearing, 6 * dt);
+        if (d < a.wake && sees(world, p.x, p.z, player.x, player.z)) {
+          a.state = 'chase';
+          a.best = d;
+          a.bestT = 0;
+          events.push({ t: 'turned', p, kind: a.kind });
+        }
       } else if (a.state === 'reveal') {
         a.t += dt;
         a.morph = Math.min(1, a.t / INVASION.reveal);
@@ -200,7 +214,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
         p.heading = turnTo(p.heading, a.aim, 9 * dt);
         if (a.t >= K.windup) {
           const hit = d < reach + 0.45 && Math.abs(wrap(bearing - a.aim)) < 0.9;
-          events.push({ t: 'strike', p, kind: a.kind, hit, dmg: K.dmg, kx: Math.sin(a.aim), kz: -Math.cos(a.aim) });
+          events.push({ t: 'strike', p, kind: a.kind, hit, dmg: Math.round(K.dmg * (a.power || 1)), kx: Math.sin(a.aim), kz: -Math.cos(a.aim) });
           a.state = 'strike';
           a.t = 0;
         }
@@ -285,8 +299,12 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     hit(x, z, heading, { reach, cone, dmg, knock }) {
       const events = [];
       let best = null;
+      // In a fight (an alien that has shown itself within a few steps) a blow that misses it is a miss: it never
+      // lands on a bystander. Nor on somebody an alien has cornered, ever.
+      const fighting = people.people.some((p) => isUp(p) && Math.hypot(p.x - x, p.z - z) < 4.5);
       for (const p of people.people) {
         if (!p.gen || (p.al && p.al.state === 'dead')) continue;
+        if (!p.al && (fighting || p.cower)) continue;
         const dx = p.x - x;
         const dz = p.z - z;
         const d = Math.hypot(dx, dz);
@@ -361,6 +379,31 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
         if (p.al.watching) watching = true;
       }
       return { d, watching };
+    },
+    /**
+     * This person is an alien that has shown itself and stands its ground where it is (sim/happenings.js): `victim`
+     * somebody it has cornered, `wake` the metres from which it turns on the player, `hp` and `power` its strength
+     * when it is more than its kind's, `wanted` a mark for the screen.
+     */
+    menace(p, kind = 'sneak', { victim = null, wake = 12, hp = null, power = 1, wanted = false } = {}) {
+      p.al = newAlien(kind);
+      p.calm = true;
+      p.roleGen = p.gen;
+      p.free = true;
+      p.stand = 0;
+      p.flee = 0;
+      p.crossing = false;
+      p.headTo = null;
+      p.speed = 0;
+      Object.assign(p.al, { state: 'menace', morph: 1, victim, victimGen: victim ? victim.gen : 0, wake, power, wanted });
+      if (hp) p.al.hp = hp;
+      return p;
+    },
+    /** This one is nobody special any more: a person of the crowd again, on the nearest pavement. */
+    dismiss(p) {
+      p.al = null;
+      p.calm = false;
+      if (p.free) people.rejoin(p);
     },
     /** This person is an alien (hidden) from now on: for the tests and the pane. */
     plant(p, kind = 'sneak') {

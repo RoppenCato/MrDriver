@@ -44,6 +44,7 @@ import { blendPose } from './sim/blend.js';
 import { createFigures } from './view/figures.js';
 import { createStore, nearestGoal } from './ui/store.js';
 import { createCashView } from './view/cash.js';
+import { HAPPEN } from './sim/happenings.js';
 import { HERO_LOOK } from './data/looks.js';
 import { ALIENS, FIGHT, INVASION } from './data/aliens.js';
 import { hash } from './sim/rand.js';
@@ -446,12 +447,15 @@ document.getElementById('hud').appendChild(hitBtn);
 // His health, and the finder ("Pejlen") with the wave's count.
 const vitals = document.createElement('div');
 vitals.id = 'vitals';
-vitals.innerHTML = '<div id="health"><span>❤</span><i><em></em></i></div><div id="scan"><span>👽</span><span class="bars"><b></b><b></b><b></b><b></b></span><span class="n"></span></div><div id="goal"><span>🎯</span><span class="t"></span></div>';
+vitals.innerHTML = '<div id="health"><span>❤</span><i><em></em></i></div><div id="scan"><span>👽</span><span class="bars"><b></b><b></b><b></b><b></b></span><span class="n"></span></div><div id="goal"><span>🎯</span><span class="t"></span></div><div id="event" hidden><span class="i"></span><span class="t"></span></div>';
 document.getElementById('hud').appendChild(vitals);
 const healthEl = vitals.querySelector('#health');
 const scanEl = vitals.querySelector('#scan');
 const goalEl = vitals.querySelector('#goal .t');
 let goalShown = '';
+// What is on in the street (a wanted alien, somebody in trouble, a parcel): one line, and a dot on the minimap.
+const eventEl = vitals.querySelector('#event');
+let eventShown = '';
 
 // "Butik": the shop that is always there, and the tasks that pay (Robin, 2026-11-20). Opened from the money top
 // right, from ☰ and with B, on foot or in any car.
@@ -550,6 +554,17 @@ function updateStreetHud() {
   if (goalText !== goalShown) {
     goalShown = goalText;
     goalEl.textContent = goalText;
+  }
+  const ev = street.event();
+  const eventText = ev ? `${ev.icon}|${ev.text}` : '';
+  if (eventText !== eventShown) {
+    eventShown = eventText;
+    eventEl.hidden = !ev;
+    if (ev) {
+      eventEl.firstElementChild.textContent = ev.icon;
+      eventEl.lastElementChild.textContent = ev.text;
+      eventEl.style.color = ev.color;
+    }
   }
   // It ticks faster the nearer one is (on foot, from two bars).
   scanTick -= 1 / 60;
@@ -1025,7 +1040,14 @@ function openPlace(p) {
 
 function placeAction(key, p) {
   // The scrapyard, the respray, his own car brought to him ("På gatan").
-  if (street.placeAction(key, p)) {
+  const done = street.placeAction(key, p);
+  if (done === 'close') {
+    // A parcel taken: off he goes.
+    placePanel.hide();
+    closePlace(p);
+    return;
+  }
+  if (done) {
     status.show(session.state, session.car);
     placePanel.update(placeRows(p));
     return;
@@ -1214,6 +1236,9 @@ function updateStreetLife(dt) {
 function alienPose(a) {
   const K = ALIENS[a.kind];
   const out = { kind: a.kind, morph: a.morph, flash: a.flash };
+  // A wanted one is bigger and purple; one standing its ground keeps its arms up.
+  if (a.wanted) Object.assign(out, { big: HAPPEN.wanted.big, tone: HAPPEN.wanted.tone });
+  if (a.state === 'menace') Object.assign(out, { act: 'windup', actT: 0.6 + 0.25 * Math.sin(a.t * 4) });
   if (a.state === 'windup') Object.assign(out, { act: 'windup', actT: a.t / K.windup });
   else if (a.state === 'strike') Object.assign(out, { act: 'strike', actT: a.t / 0.24 });
   else if (a.state === 'stun') Object.assign(out, { act: 'hurt', actT: 1 - a.t / Math.max(0.05, K.stun) });
@@ -1231,7 +1256,7 @@ function drawFigures(dt, alpha) {
   }
   if (state.people) {
     for (const p of state.people.people) {
-      const item = { id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.speed ?? p.v, look: p.look, lift: p.free ? 0.03 : 0.15, hop: p.hop || 0, headTo: p.headTo, phase: p.phase, panic: p.flee > 0 };
+      const item = { id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.speed ?? p.v, look: p.look, lift: p.free ? 0.03 : 0.15, hop: p.hop || 0, headTo: p.headTo, phase: p.phase, panic: p.flee > 0 || !!p.cower };
       if (p.al && p.al.state !== 'hidden') Object.assign(item, alienPose(p.al));
       else if (p.al) {
         // The tells of one that hides: its arms hang still as it walks, and its eyes light green in blinks while it
@@ -1397,6 +1422,9 @@ function update(dt, alpha = 1) {
     const dots = street.policeCars().map((pc) => ({ x: pc.x, z: pc.z, color: state.frameNo % 40 < 20 ? '#3d7bff' : '#e11d48' }));
     // The aliens that have shown themselves: green dots.
     for (const p of street.scan().up) dots.push({ x: p.x, z: p.z, color: '#9dff5a', r: 4 });
+    // What is on in the street: a bigger dot that blinks, at the minimap's edge when it is far off.
+    const on = street.event();
+    if (on) dots.push({ x: on.x, z: on.z, color: state.frameNo % 40 < 26 ? on.color : '#ffffff', r: 6.5 });
     if (street.onFoot && Math.hypot(state.car.x - who.x, state.car.z - who.z) > 12) dots.push({ x: state.car.x, z: state.car.z, color: '#22c55e', r: 5 });
     minimap.draw(who, nav.route, nav.along, nav.target, 260, dots);
   }
@@ -1516,6 +1544,9 @@ window.dev = {
       popsEl.appendChild(p);
     }
     document.querySelector('#wallet .lvl').classList.add('show');
+    // Something on in the street: its line under the task's.
+    street.happen.now('wanted');
+    d.walk(0, 0, 2);
     out.footBusy = ov();
     hintEl.classList.remove('on');
     street.action();
@@ -1554,7 +1585,7 @@ window.dev = {
    * a car, with a hint, a toast and a job's card up (docs/tests.md).
    */
   overlaps() {
-    const names = ['#menuBtn', '#townName', '#street', '#place', '#speed > b', '#speed > span', '#notch', '#hint', '#navBtn', '#fps', '#minimap', '#nav', '#navLeft', '#jobBtn', '#jobCard', '#countdown', '#rescue', '#hornBtn', '#actBtn', '#hitBtn', '#wanted', '#health', '#scan', '#goal', '#wallet .money', '#wallet .lvl', '#wallet .g', '#wallet .pop', '#stack .toasts > *', '#touch .zone.stick .rows', '#touch .zone.brake > span', '#touch .zone.gas > span'];
+    const names = ['#menuBtn', '#townName', '#street', '#place', '#speed > b', '#speed > span', '#notch', '#hint', '#navBtn', '#fps', '#minimap', '#nav', '#navLeft', '#jobBtn', '#jobCard', '#countdown', '#rescue', '#hornBtn', '#actBtn', '#hitBtn', '#wanted', '#health', '#scan', '#goal', '#event', '#wallet .money', '#wallet .lvl', '#wallet .g', '#wallet .pop', '#stack .toasts > *', '#touch .zone.stick .rows', '#touch .zone.brake > span', '#touch .zone.gas > span'];
     // The navigation's button sits on the minimap's corner on purpose.
     const meant = new Set(['#navBtn|#minimap', '#minimap|#navBtn']);
     const boxes = [];

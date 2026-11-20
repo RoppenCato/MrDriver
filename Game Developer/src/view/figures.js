@@ -237,6 +237,16 @@ export function poseOf(st, f = {}, out = {}) {
   P.headPitch = 0;
   // Up at mid stance, down as the foot lands.
   P.bob = (Math.abs(c) - 0.6) * (0.025 + 0.04 * run) * a;
+  if (f.carry) {
+    // Both arms forward round a parcel.
+    P.shL = 0.95;
+    P.shR = 0.95;
+    P.elL = 0.75;
+    P.elR = 0.75;
+    P.abL = -0.12;
+    P.abR = -0.12;
+    P.twist *= 0.3;
+  }
   if (f.stiff) {
     // A hidden alien has not learnt to swing its arms: they hang still as it walks, and its shoulders do not turn.
     P.shL = 0.03;
@@ -471,6 +481,8 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
   const topC = new THREE.Color();
   const bottomC = new THREE.Color();
   const tmpC = new THREE.Color();
+  const toneC = new THREE.Color();
+  const BOX = new THREE.Color(0xb98a52);
 
   const strides = new Map(); // id → { phase, amt, run, lift, breath, seen }
   const P = {};
@@ -499,7 +511,8 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
 
     const m = clamp01(f.morph || 0);
     const al = f.kind ? ALIENS[f.kind].look : null;
-    const grow = al ? 1 + (al.scale - 1) * m : 1;
+    // `big`: this one is more than its kind (a wanted alien).
+    const grow = (al ? 1 + (al.scale - 1) * m : 1) * (f.big || 1);
     const wide = al ? 1 + (al.width - 1) * m : 1;
     const arm = al ? 1 + (al.arm - 1) * m : 1;
     const down = clamp01(f.down || 0);
@@ -514,9 +527,11 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
     topC.copy(pal.top);
     bottomC.copy(pal.bottom);
     if (al && m > 0) {
-      skinC.lerp(alienSkin[f.kind], m);
-      topC.lerp(tmpC.copy(alienSkin[f.kind]).multiplyScalar(0.45), m * 0.55);
-      bottomC.lerp(tmpC.copy(alienSkin[f.kind]).multiplyScalar(0.3), m * 0.5);
+      // `tone`: its own skin (a wanted alien is purple), else its kind's.
+      const tone = f.tone ? toneC.setHex(f.tone) : alienSkin[f.kind];
+      skinC.lerp(tone, m);
+      topC.lerp(tmpC.copy(tone).multiplyScalar(0.45), m * 0.55);
+      bottomC.lerp(tmpC.copy(tone).multiplyScalar(0.3), m * 0.5);
     }
     if (f.flash) {
       // A hit taken: white for a moment.
@@ -541,6 +556,8 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
     if (look.legs === 'skirt' && m < 0.5) put('skirt', pelvis, Ms.skirt[0], Ms.skirt[1], Ms.skirt[2], bottomC, 0, Ms.skirtY, 0);
     put('torso', chest, Ms.torso[0], Ms.chest, Ms.torso[1], topC);
     if (look.pack && m < 0.5) put('pack', chest, Ms.pack[0], Ms.pack[1], Ms.pack[2], pal.pack, 0, Ms.packAt[0], Ms.packAt[1]);
+    // A parcel carried in front of him, in both arms.
+    if (f.carry) put('pack', chest, Ms.pack[0] * 1.15, Ms.pack[1] * 0.8, Ms.pack[0] * 0.9, BOX, 0, Ms.packAt[0] * 0.9, -Ms.packAt[1] * 1.35);
 
     // The legs.
     const thighC = look.legs === 'skirt' && m < 0.5 ? skinC : bottomC;

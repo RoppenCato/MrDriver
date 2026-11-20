@@ -129,6 +129,29 @@ can always access to buy cars, or upgrade parts of the cars you own."
   car (38 000 kr) is about four waves of fists alone, sooner with Skroten and jobs. Parts and cars need levels;
   an alien gives 70 to 220 experience, a wave 300 times its number, a task 150.
 
+## Things that happen in the street
+
+Robin, 2026-11-20, of a list of six other ways to earn: "Do the first three". One is on at a time
+(`src\sim\happenings.js`); what is on is a line in its own colour under the task's ("👽 Efterlyst · 2 000 kr ·
+240 m") and a blinking dot on the minimap, at its edge when it is far off. The first comes 35 s after a start; after
+one ends there are 50 to 85 quiet seconds; the first two come by themselves, in turn.
+
+- **A wanted alien** ("Efterlyst"): called out 140 to 380 m away, at a spot a walker can reach (a park, a
+  footpath). Far off it is only the mark; within 80 m it is there: bigger (1.2 times), purple, with 2.2 times its
+  kind's health and blows 1.3 times as hard, standing its ground until he is within 16 m. It pays its kind's bounty
+  and 2 000 kr on top (500 more a wave, 5 000 at most). Left in mid-fight it is back at its spot, whole.
+- **Somebody in trouble** ("Rädda en människa"): 60 to 180 m away an alien stands over a person, who freezes with
+  their hands up. He has 60 s. The alien turns on him from 9 m. Beaten in time: 800 kr on top of its bounty (100
+  more a wave). Too late: the person runs, the alien is somebody in the crowd again, nothing is paid.
+- **A parcel on foot** ("Bär ett paket"): a row in a place's panel when he stands in its ring on foot, to one of
+  the three nearest places 140 to 480 m away, in turn. It pays 250 kr and 0.8 kr a metre in time (a brisk walk and
+  25 s of grace), 60% late. He carries it in both arms. Getting into a car hands it back.
+- **In a fight** (an alien that has shown itself within 4.5 m) a blow never lands on a bystander, nor ever on the
+  one it has cornered: only a miss.
+- An alien that stands its ground is `invasion.menace(p, kind, { victim, wake, hp, power, wanted })`; `dismiss(p)`
+  makes it a person again. The rules pay `bountyDone`, `rescued`, `parcelDone` (each with its most), and each is a
+  task of its own ("Fäll en efterlyst utomjording", "Rädda en människa i knipa", "Bär ett paket till fots").
+
 ## Cars
 
 - **He starts on foot beside his own car.** The car button acts on the car within 1.5 m: his own at once; a parked

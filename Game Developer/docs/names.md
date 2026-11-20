@@ -60,6 +60,13 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
   "Sälj en bil på Skroten", "Gör ett jobb med bil", "Lämna en efterlyst bil på Skroten", "Fäll 2 Löpare", "Fäll en
   Bjässe"; "Uppdrag klart: … +700 kr"; the part "Kofångare"; "Din … står här bredvid."; "Sätt dig i din egen bil
   för att provköra."; the how-to's points "Uppdrag och pengar" and "Butiken".
+- What happens in the street (2026-11-20, mine): the lines "Efterlyst · 2 000 kr · 240 m", "Rädda en människa ·
+  45 s · 120 m", "Paket till … · 1:45 · 210 m"; "Efterlyst utomjording siktad! Belöning … kr. Följ pricken på
+  kartan.", "Den efterlysta är fälld! +… kr", "Någon ropar på hjälp! Skynda dig dit: följ pricken på kartan.", "Du
+  räddade en människa! +… kr", "Du hann inte fram. Människan sprang sin väg.", "Det var för sent att hjälpa."; the
+  place's row "Bär ett paket till …" with "… m till fots · i tid inom … s", "Paketet är framme i tid! +… kr",
+  "… men sent", "Du satte dig i en bil: paketet lämnades tillbaka."; the tasks "Fäll en efterlyst utomjording",
+  "Rädda en människa i knipa", "Bär ett paket till fots"; the how-to's points "Det händer saker" and "Paket".
 - More of the money (2026-11-20, mine): the shop's fourth door "Jobb och lopp"; the tasks "Hitta 2 gömda
   sedelbuntar", "Kör en taxiresa", "Kör ett gatulopp på tid"; "Du hittade en sedelbunt! +300 kr"; the how-to's
   point "Gömda pengar" and the four signs under "Hitta dem" (stela armar, stannar och stirrar, ögonen blinkar

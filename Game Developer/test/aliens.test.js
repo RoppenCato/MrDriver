@@ -480,7 +480,7 @@ describe('the rules of the fight', () => {
     const s = readSave(JSON.stringify(old));
     expect(s.v).toBe(4);
     expect(s.money).toBe(4321);
-    expect(s.fight).toEqual({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0 });
+    expect(s.fight).toEqual({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0, bounties: 0, rescued: 0, parcels: 0 });
     expect(s.invasion).toEqual({});
     expect(readSave(JSON.stringify({ ...newGame(), v: 1 })).v).toBe(4);
   });

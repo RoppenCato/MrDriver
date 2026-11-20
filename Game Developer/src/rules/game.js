@@ -29,7 +29,7 @@ function firstOrders() {
 }
 const newCrime = () => ({ stolen: 0, sold: 0, kept: 0, busted: 0, escaped: 0 });
 // The fight with the aliens ("På gatan", save version 3): what has been done, and each map's wave.
-const newFight = () => ({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0 });
+const newFight = () => ({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0, bounties: 0, rescued: 0, parcels: 0 });
 const CASH_MAX = 1000; // the fattest bundle (sim/cash.js `CASH.max`; the rules take nothing from the simulation)
 
 /** The invasion in a map: { wave, down (beaten in this wave), size, left }. A map never fought in is at wave 1. */
@@ -446,6 +446,19 @@ export function apply(state, action, ctx = {}) {
       earn(s, amount, 15, ev, 'cash');
       ev.push({ t: 'cashFound', amount });
       progressGoals(s, ev, 'cash');
+      return { state: s, events: ev };
+    }
+    case 'bountyDone':
+    case 'rescued':
+    case 'parcelDone': {
+      // The street's happenings (sim/happenings.js): a wanted alien beaten, somebody saved, a parcel carried.
+      const most = { bountyDone: 5000, rescued: 3000, parcelDone: 1200 }[action.t];
+      const amount = Math.max(0, Math.min(most, Math.round(action.reward || 0)));
+      const key = { bountyDone: 'bounties', rescued: 'rescued', parcelDone: 'parcels' }[action.t];
+      s.fight[key] = (s.fight[key] || 0) + 1;
+      earn(s, amount, action.t === 'parcelDone' ? 60 : 180, ev, action.t);
+      ev.push({ t: action.t, reward: amount });
+      progressGoals(s, ev, { bountyDone: 'bounty', rescued: 'rescue', parcelDone: 'parcel' }[action.t]);
       return { state: s, events: ev };
     }
     case 'sorry': {

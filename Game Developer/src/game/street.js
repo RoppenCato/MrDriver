@@ -27,6 +27,7 @@ import { ALIENS, FIGHT, INVASION, BUMPER } from '../data/aliens.js';
 import { invasionOf } from '../rules/game.js';
 import { lookOf } from '../data/looks.js';
 import { createCash } from '../sim/cash.js';
+import { createHappenings, parcelPay, parcelTime, HAPPEN } from '../sim/happenings.js';
 
 export const STREET = {
   police: false, // Robin, 2026-11-20: "skip the police for now". True brings the stars and the police cars back.
@@ -50,6 +51,8 @@ export function createStreet(deps) {
   let invasionFor = null; // the people the invasion was made for
   let cash = null; // the hidden bundles of notes of this town
   let cashFor = null;
+  let happen = null; // what happens in the street and pays: a wanted alien, somebody in trouble, a parcel
+  let parcelSeq = 0;
   let hp = FIGHT.health;
   let sinceHurt = 99;
   let hurtFlash = 0;
@@ -242,6 +245,10 @@ export function createStreet(deps) {
           deps.sound('thud');
           if (deps.fx) deps.fx('carStruck', e);
         }
+      } else if (e.t === 'turned') deps.sound('growl');
+      else if (e.t === 'gotAway' && happen && happen.gotAway(e.p)) {
+        // The wanted one is back at its spot; the one that had cornered somebody is gone with them.
+        if (!happen.on) deps.say('Den försvann. Det var för sent att hjälpa.', 'info', 3000);
       } else if (e.t === 'gotAway') {
         if (invasion.up().length === 0) deps.say('Den gav upp och gömmer sig igen.', 'info', 2500);
       } else if (e.t === 'rammed') {
@@ -251,8 +258,45 @@ export function createStreet(deps) {
     }
   }
 
+  /** What the street's happenings say (sim/happenings.js): a call, a parcel there, a loss. */
+  function onHappen(events) {
+    for (const e of events) {
+      if (e.t === 'wantedCalled') {
+        deps.sound('reveal');
+        deps.say(`Efterlyst utomjording siktad! Belöning ${e.reward.toLocaleString('sv-SE')} kr. Följ pricken på kartan.`, 'warn', 5500);
+      } else if (e.t === 'rescueCalled') {
+        deps.sound('hurt');
+        deps.say('Någon ropar på hjälp! Skynda dig dit: följ pricken på kartan.', 'warn', 5000);
+      } else if (e.t === 'rescueFailed') deps.say(e.why === 'late' ? 'Du hann inte fram. Människan sprang sin väg.' : 'Det var för sent att hjälpa.', 'info', 3500);
+      else if (e.t === 'parcelLost') deps.say('Du satte dig i en bil: paketet lämnades tillbaka.', 'warn', 3500);
+      else if (e.t === 'parcelDone') {
+        session.act({ t: 'parcelDone', reward: e.reward });
+        deps.sound('escaped');
+        deps.say(`Paketet är framme${e.late ? ', men sent' : ' i tid'}! +${e.reward.toLocaleString('sv-SE')} kr`, 'level', 4000);
+      }
+    }
+  }
+
+  /** The place a parcel taken at `place` goes to: one of the nearest three a walk away, in turn. */
+  function parcelTo(place) {
+    const P = HAPPEN.parcel;
+    const list = (state.places || [])
+      .filter((q) => q.always && q.id !== place.id && q.kind !== 'house' && q.kind !== 'myhouse')
+      .map((q) => ({ q, d: Math.hypot(q.sx - place.sx, q.sz - place.sz) }))
+      .filter((c) => c.d >= P.min && c.d <= P.max)
+      .sort((a, b) => a.d - b.d);
+    return list.length ? list[parcelSeq % Math.min(3, list.length)] : null;
+  }
+
   /** An alien beaten: its bounty, the wave's count, and a calm after the wave's last one. */
   function down(e) {
+    // The wanted one, or the one that had cornered somebody: its own reward on top.
+    const extra = happen ? happen.down(e.p) : null;
+    if (extra) {
+      session.act({ t: extra.t, reward: extra.reward });
+      deps.sound('wave');
+      deps.say(extra.t === 'bountyDone' ? `Den efterlysta är fälld! +${extra.reward.toLocaleString('sv-SE')} kr` : `Du räddade en människa! +${extra.reward.toLocaleString('sv-SE')} kr`, 'level', 4500);
+    }
     const r = session.act({ t: 'alienDown', kind: e.kind, town: state.town.id, byCar: !!e.byCar, surprise: !!e.surprised });
     deps.sound('down');
     if (deps.fx) deps.fx('down', e);
@@ -263,7 +307,7 @@ export function createStreet(deps) {
       nextWaveSaid = false;
       deps.sound('wave');
       deps.say(`Våg ${cleared.wave} är slagen! +${cleared.bonus.toLocaleString('sv-SE')} kr`, 'level', 5000);
-    } else if (got) deps.say(`${ALIENS[e.kind].name} besegrad! +${got.pay.toLocaleString('sv-SE')} kr`, 'level', 2200);
+    } else if (got && !extra) deps.say(`${ALIENS[e.kind].name} besegrad! +${got.pay.toLocaleString('sv-SE')} kr`, 'level', 2200);
   }
 
   /** Out of health: the ambulance's bill, and he wakes at his start with the aliens hidden again. */
@@ -273,6 +317,7 @@ export function createStreet(deps) {
     hp = FIGHT.health;
     sinceHurt = 99;
     swing = null;
+    if (happen) happen.clear();
     invasion.calm();
     deps.restart();
     deps.sound('busted');
@@ -391,6 +436,13 @@ export function createStreet(deps) {
         });
         calmUntil = 0;
         nextWaveSaid = true;
+        happen = createHappenings({
+          people: state.people,
+          invasion,
+          spots: () => (cash ? cash.spots : []),
+          wave: () => invasionOf(session.state, state.town.id).wave,
+          seed: 17,
+        });
       }
       // The hidden cash of this town (Robin, 2026-11-20: "Finding hidden cash at random areas when walking").
       if (state.town && state.town.roads && cashFor !== state.town) {
@@ -503,6 +555,7 @@ export function createStreet(deps) {
         stepFight(dt);
         const now = me();
         onAliens(invasion.step(dt, { x: now.x, z: now.z, speed: now.speed, onFoot: !!foot }, state.world));
+        if (happen) onHappen(happen.step(dt, { x: now.x, z: now.z, onFoot: !!foot }));
         if (!foot) {
           // His own car's bull bar: a harder hit, and less of the speed lost in it.
           const bar = ride.kind === 'own' ? Math.max(0, Math.min(3, (session.car && session.car.perf && session.car.perf.bumper) || 0)) : 0;
@@ -607,6 +660,24 @@ export function createStreet(deps) {
     get invasion() {
       return invasion;
     },
+    /** What happens in the street (sim/happenings.js), for the tests and the pane. */
+    get happen() {
+      return happen;
+    },
+    /**
+     * What is on, for the screen: { icon, text, x, z, color } or null. The text says what, what it pays or how
+     * long is left, and how far off it is.
+     */
+    event() {
+      const on = happen && happen.on;
+      if (!on) return null;
+      const p = me();
+      const far = `${Math.max(1, Math.round(Math.hypot(on.x - p.x, on.z - p.z) / 5) * 5)} m`;
+      const clock = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : `${Math.max(0, Math.ceil(s))} s`);
+      if (on.kind === 'wanted') return { icon: '👽', text: `Efterlyst · ${on.reward.toLocaleString('sv-SE')} kr · ${far}`, x: on.x, z: on.z, color: '#b565ff' };
+      if (on.kind === 'rescue') return { icon: '🆘', text: `Rädda en människa · ${clock(on.left)} · ${far}`, x: on.x, z: on.z, color: '#ff8a3d' };
+      return { icon: '📦', text: `Paket till ${on.name} · ${on.left >= 0 ? clock(on.left) : 'sent'} · ${far}`, x: on.x, z: on.z, color: '#f5c542' };
+    },
     /** The hidden bundles of notes (sim/cash.js), for the screen. */
     get cash() {
       return cash;
@@ -622,7 +693,8 @@ export function createStreet(deps) {
     /** How he stands for the figure: the blow under way and how far it has come, his fists up, a blow just taken. */
     pose() {
       if (swing) return { act: swing.n === 2 ? 'kick' : swing.n === 1 ? 'jabL' : 'jabR', actT: swing.t / FIGHT.combo[swing.n].time, guard: true, flash: hurtFlash };
-      return { act: hurtFlash > 0.2 ? 'hurt' : null, actT: 1 - hurtFlash, guard: guard > 0, flash: hurtFlash };
+      // A parcel is carried in both arms (until he has to put his fists up).
+      return { act: hurtFlash > 0.2 ? 'hurt' : null, actT: 1 - hurtFlash, guard: guard > 0, flash: hurtFlash, carry: !!(happen && happen.on && happen.on.kind === 'parcel') && guard <= 0 };
     },
     /** For the screen: the finder's reading, the wave, the aliens in sight. */
     scan() {
@@ -683,6 +755,15 @@ export function createStreet(deps) {
         // Something to eat gives health back, too.
         out.push(r.key === 'snack' && hp < FIGHT.health ? { ...r, note: 'Ger hälsa tillbaka' } : r);
       }
+      // On foot, a parcel to carry to a place a walk away (when nothing else is on).
+      if (foot && happen) {
+        const to = parcelTo(place);
+        if (happen.on && happen.on.kind === 'parcel') out.push({ key: 'none', icon: '📦', label: `Du bär ett paket till ${happen.on.name}`, note: 'Lämna det först', disabled: true });
+        else if (to && !happen.on) {
+          const m = Math.round(to.d);
+          out.push({ key: 'parcel', icon: '📦', label: `Bär ett paket till ${to.q.name}`, note: `${m} m till fots · i tid inom ${parcelTime(m)} s`, gain: parcelPay(m) });
+        }
+      }
       if (place.services.includes('orders')) {
         for (const o of s.orders) {
           const m = CAR_BY_ID[o.model];
@@ -711,6 +792,14 @@ export function createStreet(deps) {
     /** A place's row tapped: true when this file dealt with it. `place` gives the spot. */
     placeAction(key, place) {
       const p = me();
+      if (key === 'parcel' && foot && happen) {
+        const to = parcelTo(place);
+        if (!to || !happen.parcel({ x: place.sx, z: place.sz }, { x: to.q.sx, z: to.q.sz, name: to.q.name })) return true;
+        parcelSeq++;
+        deps.sound('door');
+        deps.say(`Paket till ${to.q.name}: ${Math.round(to.d)} m. Följ pricken på kartan.`, 'info', 4000);
+        return 'close';
+      }
       if (key === 'sellStolen' && ride.kind === 'stolen' && !foot) {
         const r = session.act({ t: 'sellStolen', model: ride.model, condition: ride.condition });
         if (r.events.some((e) => e.t === 'refused')) return true;

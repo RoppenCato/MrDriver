@@ -66,7 +66,9 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     in trouble: an alien has cornered somebody, save them for a reward; (c) parcels on foot: carry one between two
     places near each other, faster through the parks; (d) a streak: three aliens in a row with no real person hit
     pays half as much again; (e) a photo task: stand near a named landmark; (f) towing: bring a wrecked car to
-    Skroten. My pick would be (a) and (b): they give the fight a place to go to.
+    Skroten. My pick would be (a) and (b): they give the fight a place to go to. **Robin, the same day: "Do the
+    first three"**: (a), (b) and (c) are built (`state\street.md`, "Things that happen in the street"); (d), (e)
+    and (f) wait.
 28. **More of the loop** ("På gatan", Arthur, GD, 2026-11-20; each waits for Robin's word): things for the man
     himself in the shop (more health, a harder punch, faster legs, a bat); a garage that keeps taken cars; tasks
     with a clock or a place ("an alien at the station"); a daily task; rewards that grow with the wave; a part
