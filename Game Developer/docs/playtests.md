@@ -89,6 +89,30 @@ going on the road all the time."
 | cluttered | the town's name, the level, two gauges, a hint at every start and two big buttons were always up | each shows only when it says something (the level when it moves, the gauges when low, the hint three times); the rest moved up and shrank | a thing on the driving screen earns its place every second, or it shows only when it changes |
 | a navigation switch | one look only: the line on the road and the sign | three looks, Hel, Enkel, Av, on a button at the minimap and in the settings | a help has a dial, not only on and off |
 
-## Round 8, _date_: _…_
+## Round 8, 2026-11-20: his second list for the driving game
+
+Robin came back to the driving game from the street game with some thirty things. Sorted into eleven groups in
+`plan-drive-2.md` ("Order is good"; then "do that, then 2-4"). Groups 1 to 4 are built; his words for them:
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "When you start a race, you start in the wrong direction... screen go black for like 0.5 sec, and you teleport" | a race began wherever the car stood | a fade, the car on the first gate facing the course, then the countdown | a start is a place and a way to face, not only a moment |
+| "you can have 2 cars, but you cant switch between them" | he had one car; "1 av 2 platser" read as two cars | the title says how many he has; a button a car | a number on screen says what it counts |
+| "Tilt steering... account for the way you're holding the phone" | the lean was read for a phone held upright only | read by the screen's turn | |
+| "expand the map... Haga, Hageby, Ingelsta, stadiumlagret, eneby" | built whole it took 1.3 GB | a 7.2 km square, its picture built 600 m at a time | a big map is read whole and drawn in pieces |
+| "start with a small home (apartment) on lindövägen. Its a rental" | | the lowest-numbered block of flats on Lindövägen, the car on the street | |
+| "there are lampposts in the streets" | lamps, trees, bushes and benches were put beside a road without asking what else was there | one list from the game, nothing on a road, in a house or in water | whatever is put beside one road is checked against every other |
+| "Pedestrians should mostly only be on sidewalks, and cross on övergångsställen" | at a corner a person picked any street and jumped over the junction to it | he follows his pavement round the corner | |
+| "Traffic needs to turn more smoothly in corners" | a car jumped from one street's lane to the next and snapped round | a curve through the junction, slower in a sharp one | |
+| "traffic lights" | the posts stood there with all three lamps lit | a clock a junction, obeyed by the traffic | |
+| "physics on a hit... depending on what you run into, what vehicle you're using and speed" | every hit was a wall | by weight and speed for the traffic's cars and the street's things | |
+| "street details you can knock down" | | cones, bins, signs, lamp posts (fences not yet) | |
+| "press a second finger down to drift... more dust" | the handbrake was two quick taps | a second finger held | |
+| "honk button... bottom left... shouldn't make the car drift" | | bottom left; buttons are never drift fingers | |
+| "Car lights... half and full... Other cars more visible in the night" | the beam grazed the road and lit only walls | two beams from above the roof; lamps on the traffic | a light is judged on the road it is for |
+
+Not tried on his phone yet; every number is mine. Groups 5 to 11 wait for his word.
+
+## Round 9, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

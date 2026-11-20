@@ -236,9 +236,11 @@ export function nearestRoad(roads, boxes, x, z, maxD) {
 }
 
 /** Zebra crossings on the roads; traffic lights and bus stops as spots for instancing. Returns how many. */
-export function addSpots(tiles, town, hAt, look) {
+export function addSpots(tiles, town, hAt, look, signals = null) {
   const spots = town.spots || [];
-  if (!spots.length) return 0;
+  // The traffic lights' posts are the simulation's when it gives them (sim/signals.js): one at each stop line.
+  for (const p of signals || []) tiles.spot('signal', p.x, p.z, [p.x, hAt(p.x, p.z), p.z, 1, p.rot]);
+  if (!spots.length) return (signals || []).length;
   const boxes = town.roads.map((r) => bbox(r.p));
   let count = 0;
   for (const s of spots) {
@@ -259,7 +261,7 @@ export function addSpots(tiles, town, hAt, look) {
         mb.quad(pt(mx - dx * 1.2 + nx * 0.22, mz - dz * 1.2 + nz * 0.22), pt(mx - dx * 1.2 - nx * 0.22, mz - dz * 1.2 - nz * 0.22), pt(mx + dx * 1.2 - nx * 0.22, mz + dz * 1.2 - nz * 0.22), pt(mx + dx * 1.2 + nx * 0.22, mz + dz * 1.2 + nz * 0.22), look.zebra);
       }
       count++;
-    } else if (s.k === 'signal' || s.k === 'bus') {
+    } else if ((s.k === 'signal' && !signals) || s.k === 'bus') {
       // Beside the road, on the side and a little along it where no road is: at a junction the nearest road may
       // be the crossing one, and a pole must never stand in the street.
       const off = road.w / 2 + (s.k === 'bus' ? 1.7 : 0.7);

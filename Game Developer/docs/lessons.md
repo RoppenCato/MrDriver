@@ -100,6 +100,18 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     (`test\css.test.js` reads the page's styles for both); after a change to the controls or the page's styles, every
     sheet is opened once in the pane (a place, the jobs, the menu, the settings, the map) before the commit.
 
+16. **A town ten times the size cannot be built at once** (2026-11-20: 6.2 million triangles, 1.3 GB). The file is
+    read whole; the picture is made 600 m at a time near the camera and freed behind. Everything that picked
+    "a random street" (traffic, people) must pick a near one, and every cap set for the small town grows with the
+    area.
+17. **"There are lampposts in the streets"** (Robin, 2026-11-20). Each thing was put beside its own road and never
+    asked about the next road, a house or a bend. Rule: one function says where a thing may stand (`world.free`),
+    every scatter asks it, and a test walks the whole town's list.
+18. **A test of smoothness finds what the eye forgives.** "No car moves more than a step, none turns more than a
+    little" found kinks inside streets, hairpins, and U-turns that spun on the spot, none of which were in the
+    request. Rule: when a thing must be smooth, measure every step of a long run, not the case in mind.
+19. **A light at bumper height does not light the road**: it grazes it. The beam hangs above the roof.
+
 ## The balance after the bot (step 16, mine until Robin plays it)
 
 The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,

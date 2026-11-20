@@ -22,7 +22,7 @@ const MARGIN = 40; // features this near a chunk's square are given to its build
  * `town` the whole map; `opts`: quality, heightAt, look, `trees` and `parked` (the world's: [{ x, z, … }]).
  * Returns { group, kit, stats, update(x, z, distance) → tiles shown, ensure(x, z, distance), dispose() }.
  */
-export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null } = {}) {
+export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null, furniture = null, gone = null, signals = null } = {}) {
   const look = lookIn || getLook('varm');
   const group = new THREE.Group();
   const kit = propKit(look, !quality.shadows);
@@ -105,6 +105,9 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
       accept: (tx, tz) => tx >= t0 && tx <= t1 && tz >= u0 && tz <= u1,
       trees: trees ? trees.filter(inside) : null,
       parked: parked ? parked.filter(inside) : null,
+      furniture: furniture ? furniture.filter(inside) : null,
+      gone,
+      signals: signals ? signals.filter(inside) : null,
     });
     group.add(built.group);
     const c = { key: `${cx},${cz}`, cx: x0 + CHUNK / 2, cz: z0 + CHUNK / 2, group: built.group, tiles: built.tiles, triangles: built.stats.triangles, meshes: built.stats.meshes };

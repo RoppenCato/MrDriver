@@ -106,6 +106,11 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   and customize, houses to buy and start from (Robin's words above). "How can you improve the graphics? Right now its
   very blocky and plain": a second graphics pass by the Game Developer (mine): windows, gabled roofs, chimneys,
   parapets, parked cars, street trees, crossings, traffic lights, bus stops, a patchwork ground.
+- 2026-11-20: back to the driving game with a second list of some thirty things (Robin: "Lets leave the branch and
+  go back to the MrDriver game"). The list and its order are `Game Developer\docs\plan-drive-2.md` (Robin: "Order
+  is good"). The starting car stays the Up (Robin: "Up"). The celebrity's villa in Lindö is a made-up one with no
+  name on it (Robin: "Yeah that makes sense"). He starts in a rented flat on Lindövägen. The street game stays on
+  its own branch and link.
 
 ## Open questions
 

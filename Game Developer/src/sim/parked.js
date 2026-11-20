@@ -22,7 +22,7 @@ export function parkedModel(key) {
 }
 
 /** The parked cars of a town: [{ x, z, heading, c (colour 0..7), m (model id) }], at most `cap`. */
-export function scatterParked(town, cap = 1200) {
+export function scatterParked(town, cap = 1200, free = null) {
   const out = [];
   const spawn = town.spawn || { x: 0, z: 0 };
   const index = roadIndex(town);
@@ -37,6 +37,7 @@ export function scatterParked(town, cap = 1200) {
       const pz = z + dx * off;
       if (Math.hypot(px - spawn.x, pz - spawn.z) < 20) return;
       if (index.otherRoadNear(x, z, r, 12)) return; // a junction is nobody's parking
+      if (free && !free(px, pz)) return; // a house's corner, a fence, a tree
       out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8), m: parkedModel(`m${key}`) });
     });
   });

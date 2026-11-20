@@ -152,6 +152,28 @@ never the family's own number there. A block of flats (three floors or more, or 
 120 m²; a house sells whole. Priced by `housePrice` (size, floors, nearness to the centre): 40 000 to about 170 000 kr
 now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
 
+## The street's furniture, the lights, a hit by weight (Robin's second list, 2026-11-20)
+
+- `furniture.js`: `scatterFurniture(town, free)` → the lamp posts, road signs, bins and cones of the whole town, one
+  seeded list (`world.props`). `world.free(x, z, margin, onRoad)` says where a thing may stand: not on a road's
+  surface, not in or against a wall, not in water. The trees and parked cars are checked with it too. `THINGS` holds
+  what each is to a car (radius, weight, the least speed that knocks it over). The view draws the lamp posts from
+  this list in the tiles; `geom.roadIndex().covers` is the same check for the view's own bushes and benches.
+- `things.js`: `createThings(props)` keeps which are down. `hit(car, P)` after the car's step: fast enough, the
+  thing falls (a post where it stands, a cone or bin flying ahead) and the car loses speed by the weights; slower,
+  it stands and stops the car. `step(dt, collide)` slides the fallen to rest; the 70 newest lie about.
+- `signals.js`: `buildSignals(town, graph, free)`: a junction of three streets or more within 28 m of a map
+  signal gets lights (47 in Norrköping); its streets are two groups by direction; `stateOf(node, edge, t)` is a
+  pure function of the traffic's clock. A post at each stop line (9 m before the middle), where `free` allows.
+- `traffic.js`: a car leaves its lane 6 m before a stretch's end and drives a Hermite curve into the next lane
+  (`car.turn`), slower when sharp; right round (a dead end, a hairpin) it turns as it crosses. `smoothOn` reads a
+  street's direction over 5 m, so a kink is a bend. On red, and on amber with room to stop, it stops at the line.
+  `shove(car, nx, nz, into, mass)`: run into by the player it is sent off and turned, eases back into its lane, and
+  returns the player's speed along the hit; `withTraffic` names the car in `collide` and `car.js` asks.
+- `people.js`: at a stretch's end a person takes the street furthest round to his own side and stays on that side
+  (`round`), cutting the corner where the two pavements meet; a dead end turns him back on the same pavement.
+- `car.js`: the handbrake held takes speed gently (1.5 + 0.2 v), for a long drift.
+
 ## Life in the streets (`traffic.js`, `people.js`, step 13 of the plan)
 
 `createTraffic(graph, { seed, count })`: cars of the parked line-up's models and colours on the streets and big roads

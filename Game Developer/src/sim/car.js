@@ -178,7 +178,9 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   // tighter and slides, and loses speed while it does.
   const hb = input.handbrake && Math.abs(speed) > 3;
   const yawRate = (speed / P.wheelbase) * Math.tan(angle) * (hb ? 1.6 : 1);
-  if (hb) speed = toward(speed, 0, (2 + Math.abs(speed) * 0.35) * dt);
+  // (Held with a second finger it is a long slide, so it takes speed gently: Robin, 2026-11-20, "press a second
+  // finger down to drift".)
+  if (hb) speed = toward(speed, 0, (1.5 + Math.abs(speed) * 0.2) * dt);
   heading += yawRate * dt;
   if (heading > Math.PI) heading -= 2 * Math.PI;
   if (heading < -Math.PI) heading += 2 * Math.PI;
@@ -210,6 +212,8 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     let pnx = 0;
     let pnz = 0;
     let hit = false;
+    let other = null; // a car of the traffic in the way, and nothing harder
+    let hard = false;
     for (let pass = 0; pass < 2; pass++) {
       let moved = false;
       for (const end of [1, -1]) {
@@ -220,6 +224,8 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
         const c = world.collide(cx, cz, r);
         if (!c.hit) continue;
         hit = true;
+        if (c.car) other = c.car;
+        else hard = true;
         const dx = c.x - cx;
         const dz = c.z - cz;
         const d = Math.hypot(dx, dz);
@@ -256,13 +262,23 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
         const tx = vx - into * nx; // the velocity along what was hit
         const tz = vz - into * nz;
         const kept = Math.max(0, Math.hypot(tx, tz) + P.scrape * into);
-        crash = Math.max(crash, Math.min(1, -into / 12));
         drift = 0;
-        if (Math.abs(facing) > P.blockAt) {
+        if (other && !hard && world.shove && -into > 1.5) {
+          // Another car, and fast enough to move it (Robin, 2026-11-20: "physics on a hit", by what hits what and
+          // how fast): it is sent off by the blow and the player's car keeps the share of its speed its weight
+          // earns it. A heavy car goes through a small one; a small one all but stops against a van.
+          const after = world.shove(other, nx, nz, into, P.mass || 1);
+          crash = Math.max(crash, Math.min(1, (after - into) / 12));
+          const ax2 = tx + after * nx;
+          const az2 = tz + after * nz;
+          speed = ax2 * hx + az2 * hz;
+        } else if (Math.abs(facing) > P.blockAt) {
+          crash = Math.max(crash, Math.min(1, -into / 12));
           // Nose or tail first: stopped, a quarter of the speed back; the controls take the set speed off.
           speed = -into * P.bounce * facing;
           blocked = facing < 0 ? 1 : -1;
         } else {
+          crash = Math.max(crash, Math.min(1, -into / 12));
           // A glancing hit: the car turns along what it hit, a share of the angle each step it touches, and slides
           // on (it moves only the way it points, so pointed into the wall it lost most of its speed each step).
           const dir = speed >= 0 ? 1 : -1;

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 const HAS_DOM = typeof document !== 'undefined';
 const MARKS = 700; // quads in the ring
-const PUFFS = 40;
+const PUFFS = 96;
 const SPARKS = 64;
 
 function puffTexture() {
@@ -84,11 +84,12 @@ export function createFx(scene) {
      * Each frame: the rear wheels' points on the road ([[x, y, z], [x, y, z]]) and how hard the car slides (0..1).
      * A slide lays marks and puffs smoke; no slide lifts the pen.
      */
-    update(dt, wheels, slide) {
+    update(dt, wheels, slide, power = slide, dusty = false) {
       if (slide > 0.15) {
         wheels.forEach((w, i) => addMark(i, w[0], w[1] + 0.2, w[2]));
         puffAt += dt;
-        if (puffAt > 0.05) {
+        // More dust the harder the slide: puffs more often, bigger and thicker (`power`, up to about 2).
+        if (puffAt > 0.06 / Math.max(0.6, power)) {
           puffAt = 0;
           for (const w of wheels) {
             const p = puffs[puffNext];
@@ -97,7 +98,8 @@ export function createFx(scene) {
             p.max = 0.9 + Math.random() * 0.5;
             p.s.position.set(w[0], w[1] + 0.35, w[2]);
             p.s.visible = true;
-            p.k = Math.min(1, slide);
+            p.k = Math.min(2.2, power);
+            p.s.material.color.setHex(dusty ? 0xcdb48a : 0xe8e8e8);
           }
         }
       } else {
@@ -113,9 +115,9 @@ export function createFx(scene) {
           continue;
         }
         p.s.position.y += dt * 0.7;
-        const size = 0.8 + t * 2.4;
+        const size = (0.8 + t * 2.4) * (0.75 + p.k * 0.45);
         p.s.scale.set(size, size, 1);
-        p.s.material.opacity = (1 - t) * 0.55 * p.k;
+        p.s.material.opacity = (1 - t) * Math.min(0.8, 0.3 + 0.3 * p.k);
       }
       let live = false;
       for (let i = 0; i < SPARKS; i++) {

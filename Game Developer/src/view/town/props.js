@@ -8,6 +8,7 @@ import { walkLine, pointInRing, bbox, signedArea } from '../../sim/geom.js';
 import { unit, mulberry32, hash } from '../../sim/rand.js';
 import { scatterTrees } from '../../sim/trees.js';
 import { scatterParked } from '../../sim/parked.js';
+import { scatterFurniture } from '../../sim/furniture.js';
 import { MeshBuilder, instanced } from './kit.js';
 import { glowTexture, blobTexture, dayUniforms } from './materials.js';
 import { lowCarGeometry, lowCarMaterial } from '../car/low.js';
@@ -26,16 +27,15 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     tiles.spot(kind, t.x, t.z, [t.x, y, t.z, t.s, t.rot]);
     counts.trees++;
   }
+  // The lamp posts are the world's (sim/furniture.js): the same ones a car knocks over, never in a street. Each
+  // carries its number, so one knocked down can be hidden (`hideLamp`); `given.gone(id)` leaves out the fallen.
+  for (const f of given.furniture || scatterFurniture(town, (x, z, m, onRoad) => onRoad || !roadIdx.covers(x, z, m))) {
+    if (f.k !== 'lamp' || (given.gone && given.gone(f.id))) continue;
+    tiles.spot('lamp', f.x, f.z, [f.x, hAt(f.x, f.z), f.z, 1, 0, f.id]);
+    counts.lamps++;
+  }
   for (const r of town.roads) {
     if (r.k !== 'street' && r.k !== 'major') continue;
-    const off = r.w / 2 + 1.2;
-    walkLine(r.p, 35, 12, (x, z, dx, dz, s) => {
-      if (unit(`lamp${x | 0},${z | 0},${s | 0}`) > density) return;
-      const lx = x - dz * off;
-      const lz = z + dx * off;
-      tiles.spot('lamp', lx, lz, [lx, hAt(lx, lz), lz, 1, 0]);
-      counts.lamps++;
-    });
     // Bushes in small groups beyond the pavement of residential streets, on the lamps' side, between the lamps.
     if (r.k === 'street') {
       const boff = r.w / 2 + 2.9;
@@ -44,6 +44,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         if (roadIdx.otherRoadNear(x, z, r, 10)) return;
         const bx = x - dz * boff;
         const bz = z + dx * boff;
+        if (roadIdx.covers(bx, bz, 1.2)) return; // a bend, a lane beside: never in a street
         for (let k = 0; k < 3; k++) {
           const ox = dx * (k - 1) * 0.9;
           const oz = dz * (k - 1) * 0.9;
@@ -90,8 +91,8 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       const bx = x + dz * off;
       const bz = z - dx * off;
       const rot = Math.atan2(dx, -dz);
+      if (roadIdx.covers(bx, bz, 0.8)) return; // where the path meets a street
       tiles.spot('bench', bx, bz, [bx, hAt(bx, bz), bz, 1, -rot]);
-      tiles.spot('bin', bx + dx * 1.6, bz + dz * 1.6, [bx + dx * 1.6, hAt(bx + dx * 1.6, bz + dz * 1.6), bz + dz * 1.6, 1, 0]);
       counts.benches++;
     });
   }
@@ -106,14 +107,14 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     const px = near.cx + nx * off;
     const pz = near.cz + nz * off;
     const rot = -Math.atan2(near.dz, near.dx);
-    if (density > 0.4) {
+    if (density > 0.4 && !roadIdx.covers(px + near.dx * 3, pz + near.dz * 3, 0.8)) {
       tiles.spot('bench', px + near.dx * 3, pz + near.dz * 3, [px + near.dx * 3, hAt(px, pz), pz + near.dz * 3, 1, rot + Math.PI / 2 * 0 + (side > 0 ? Math.PI : 0)]);
-      tiles.spot('bin', px - near.dx * 1, pz - near.dz * 1, [px - near.dx, hAt(px, pz), pz - near.dz, 1, 0]);
       counts.benches++;
     }
     if (FLAG_TYPES.has(m.t)) {
       const fx = px - near.dx * 5 + nx * 1.5;
       const fz = pz - near.dz * 5 + nz * 1.5;
+      if (roadIdx.covers(fx, fz, 0.6)) continue;
       tiles.spot('flag', fx, fz, [fx, hAt(fx, fz), fz, 1, rot]);
       counts.flags++;
     }
@@ -162,9 +163,11 @@ export function propKit(look, lite) {
   const signal = new MeshBuilder();
   signal.box(0, -0.2, 0, 0.14, 3.9, 0.14, look.pole);
   signal.box(0, 3.0, 0, 0.3, 0.95, 0.3, look.signal.head);
-  signal.box(0, 3.65, 0.16, 0.18, 0.18, 0.06, look.signal.red);
-  signal.box(0, 3.39, 0.16, 0.18, 0.18, 0.06, look.signal.amber);
-  signal.box(0, 3.13, 0.16, 0.18, 0.18, 0.06, look.signal.green);
+  // The three lamps dark; the lit one is drawn over it (view/things.js), by the lights' clock.
+  const dark = (c) => new THREE.Color(c).multiplyScalar(0.22);
+  signal.box(0, 3.65, 0.16, 0.18, 0.18, 0.06, dark(look.signal.red));
+  signal.box(0, 3.39, 0.16, 0.18, 0.18, 0.06, dark(look.signal.amber));
+  signal.box(0, 3.13, 0.16, 0.18, 0.18, 0.06, dark(look.signal.green));
   // A bus shelter: a glass back, a roof, a bench, the blue sign on its pole.
   const shelter = new MeshBuilder();
   shelter.box(0, 0, 0.75, 3.2, 2.3, 0.08, C(0x9fb8c8));
@@ -285,8 +288,12 @@ export function propMeshes(spots, kit) {
   if (flowers.length) out.push(named('flower', instanced(kit.flower.geom, kit.flower.mat, flowers, (sp) => kit.flowers[sp[5]])));
   const lamps = get('lamp');
   if (lamps.length) {
-    out.push(named('pole', instanced(kit.pole.geom, kit.pole.mat, lamps)));
-    out.push(named('head', instanced(kit.head.geom, kit.head.mat, lamps)));
+    const ids = lamps.map((l) => l[5]);
+    for (const part of ['pole', 'head']) {
+      const mesh = named(part, instanced(kit[part].geom, kit[part].mat, lamps));
+      mesh.userData.lampIds = ids;
+      out.push(mesh);
+    }
     const g = new THREE.BufferGeometry();
     const pos = new Float32Array(lamps.length * 3);
     lamps.forEach((l, i) => {
@@ -298,6 +305,7 @@ export function propMeshes(spots, kit) {
     g.computeBoundingSphere();
     const pts = new THREE.Points(g, kit.glow);
     pts.name = 'glow';
+    pts.userData.lampIds = ids;
     out.push(pts);
   }
   for (const [kind, list] of spots) {
@@ -305,11 +313,29 @@ export function propMeshes(spots, kit) {
     const model = CAR_BY_ID[kind.slice(7)];
     out.push(named('parked', instanced(lowCarGeometry(model), kit.carMat, list, (sp) => kit.cars[sp[5]], kit.shadows)));
   }
-  for (const k of ['signal', 'bus', 'bench', 'bin', 'flag', 'balcony']) {
+  for (const k of ['signal', 'bus', 'bench', 'flag', 'balcony']) {
     const list = get(k);
     if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, k === 'balcony' && kit.shadows)));
   }
   return out;
+}
+
+/** A lamp post knocked down: taken out of the tile it stands in (its pole, its head, its glow). */
+export function hideLamp(group, id) {
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  group.traverse((o) => {
+    const ids = o.userData && o.userData.lampIds;
+    if (!ids) return;
+    const i = ids.indexOf(id);
+    if (i < 0) return;
+    if (o.isInstancedMesh) {
+      o.setMatrixAt(i, zero);
+      o.instanceMatrix.needsUpdate = true;
+    } else if (o.isPoints) {
+      o.geometry.attributes.position.setY(i, -1000);
+      o.geometry.attributes.position.needsUpdate = true;
+    }
+  });
 }
 
 /** The night's touch on the props: the lamps' heads and their glow. */

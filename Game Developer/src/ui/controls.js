@@ -23,6 +23,9 @@ const ZONES = ['left', 'right', 'brake', 'gas', 'stick'];
 export const NOTCHES = [0, 15, 30, 50, 70, 90];
 export const REVERSE_KMH = -10;
 const HOLD_MS = 350;
+// A second finger held this long while another steers is the drift (Robin, 2026-11-20: "you should be able to press
+// a second finger down to drift"); shorter, it is the other thumb taking over the steering. Mine.
+export const DRIFT_MS = 150;
 
 /** The stick's rows from the bottom, km/h: back up, stand still, then the pedals' notches. Mine until felt. */
 export const STICK_ROWS = [REVERSE_KMH, 0, 15, 30, 50, 70, 90];
@@ -173,7 +176,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   surface.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-ui]')) return;
     const zone = zoneOf(e.clientX, e.clientY);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, zone });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, zone, at: now() });
     if (zone === 'gas' || zone === 'brake') pedalDown(zone);
     if (zone === 'stick') {
       // The newest thumb on the stick drives; two quick taps pull the handbrake.
@@ -234,9 +237,23 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   function read() {
     for (const z of ZONES) on[z] = false;
     let steer = 0;
+    // The first finger down steers; a second one held is the drift (the handbrake for as long as it is down). With
+    // the stick, the thumb on it drives and a finger anywhere else on the picture drifts.
+    let first = null;
+    let drifting = false;
+    const t = now();
+    for (const p of pointers.values()) {
+      const steers = mode === 'stick' ? p.zone === 'stick' : !['gas', 'brake', 'stick', 'view'].includes(p.zone);
+      if (steers && (!first || p.at < first.at)) first = p;
+    }
     for (const p of pointers.values()) {
       // A steering finger counts for where it is now; a pedal finger counts for the pedal it pressed.
       const zone = ['gas', 'brake', 'stick', 'view'].includes(p.zone) ? p.zone : zoneOf(p.x, p.y);
+      const second = first && p !== first && (mode === 'stick' ? p.zone === 'view' : zone === 'left' || zone === 'right');
+      if (second) {
+        if (t - p.at >= DRIFT_MS) drifting = true;
+        continue;
+      }
       on[zone] = true;
       if (zone === 'left' || zone === 'right') {
         const half = window.innerWidth / 2;
@@ -296,8 +313,9 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       if (p) knob.style.transform = `translate(${p.x - pad().left}px, ${p.y - (window.innerHeight - band())}px)`;
     }
     asked = kmh;
-    const handbrake = now() < handbrakeUntil || keys.has('KeyX') || keys.has('ShiftLeft');
-    return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping, handbrake };
+    const handbrake = now() < handbrakeUntil || drifting || keys.has('KeyX') || keys.has('ShiftLeft');
+    document.body.classList.toggle('drifting', drifting);
+    return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping, handbrake, drifting };
   }
 
   return {

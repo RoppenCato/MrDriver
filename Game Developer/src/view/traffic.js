@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { lowCarGeometry, lowCarMaterial } from './car/low.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { MeshBuilder } from './town/kit.js';
+import { glowTexture } from './town/materials.js';
 
 const PAINT = [0xf2f3f0, 0xc9ccd1, 0x5a6470, 0x15171a, 0xc8102e, 0x8a1f1f, 0x1d4ed8, 0x1f2f4a, 0x166534, 0xf2b705, 0x7a5c3e, 0x0f766e].map((c) => new THREE.Color(c));
 const SHIRTS = [0xd94f4f, 0x3b82f6, 0x22c55e, 0xf59e0b, 0x8b5cf6, 0xf2f3f0, 0x1f2937, 0xec4899, 0x14b8a6, 0xa16207].map((c) => new THREE.Color(c));
@@ -65,7 +66,49 @@ export function createStreetLife(scene, { shadows = false } = {}) {
   scene.add(people);
   let t = 0;
 
+  // Headlights and tail lights at night (Robin, 2026-11-20: "Other cars needs to be more visible in the night"): two
+  // glowing points at each end of every car, seen from far.
+  const lamps = (color, size) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CAP * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTexture(), color, size, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, toneMapped: false }));
+    m.frustumCulled = false;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  };
+  const heads = lamps(0xfff3d0, 3.4);
+  const tails = lamps(0xff2a1a, 2.2);
+
   return {
+    /** The cars' lamps for the night (0..1): lit from dusk. */
+    lights(list, heightOf, night) {
+      const onNow = night > 0.08;
+      heads.visible = onNow;
+      tails.visible = onNow;
+      if (!onNow) return;
+      const hp = heads.geometry.attributes.position;
+      const tp = tails.geometry.attributes.position;
+      let i = 0;
+      for (const car of list) {
+        if (i >= CAP) break;
+        const fx = Math.sin(car.heading);
+        const fz = -Math.cos(car.heading);
+        const y = heightOf(car) + 0.68;
+        for (const s of [-1, 1]) {
+          const sx = fz * -0.58 * s;
+          const sz = fx * 0.58 * s;
+          hp.setXYZ(i * 2 + (s > 0 ? 1 : 0), car.x + fx * 2.05 + sx, y, car.z + fz * 2.05 + sz);
+          tp.setXYZ(i * 2 + (s > 0 ? 1 : 0), car.x - fx * 2.05 + sx, y + 0.1, car.z - fz * 2.05 + sz);
+        }
+        i++;
+      }
+      for (const m of [heads, tails]) {
+        m.geometry.setDrawRange(0, i * 2);
+        m.geometry.attributes.position.needsUpdate = true;
+        m.material.opacity = Math.min(1, night * 1.4);
+      }
+    },
     /** The cars ({ model, color, x, z, heading }) at the heights `heightOf(car)` gives. */
     cars(list, heightOf) {
       const n = new Map();
@@ -107,6 +150,8 @@ export function createStreetLife(scene, { shadows = false } = {}) {
     clear() {
       for (const m of carMeshes.values()) m.count = 0;
       people.count = 0;
+      heads.visible = false;
+      tails.visible = false;
     },
   };
 }

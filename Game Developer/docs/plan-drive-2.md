@@ -20,18 +20,32 @@ Marks: [x] built, [ ] not yet. "Checked by Robin" is his to say.
 - [x] b. He starts in a rented flat on Lindövägen (the lowest-numbered block of flats there), the car on the
   street beside it. The rent is 5c.
 
-## 3. Clean the map [ ]
-- [ ] a. Lampposts, trees and models that stand in or clip into a street.
-- [ ] b. Pedestrians keep to pavements and cross only at zebra crossings.
-- [ ] c. Other cars turn smoothly in corners.
-- [ ] d. Traffic lights where the map has them, obeyed by the traffic.
+## 3. Clean the map [x]
+- [x] a. Nothing stands in a street: the lamp posts, signs, bins and trees are one list the game makes
+  (`src\sim\furniture.js`, the world's `free`), never on a road's surface, in a house or in the water. Bushes,
+  benches and flagpoles are checked the same way.
+- [x] b. Pedestrians keep to the pavement they are on, follow it round the corner, and cross only at zebra
+  crossings. At a dead end they turn back. (They do not wait for a green light; mine, not asked.)
+- [x] c. Other cars drive a curve through a junction and slow for a sharp one; a kink in a street is a bend, not a
+  snap. A turn right round is done slowly across the street.
+- [x] d. Traffic lights at the 47 junctions where the map has them: a post at each stop line, the lamps lit by a
+  clock (10 s green, 2 s amber, mine), obeyed by the traffic. The player may run a red; nothing happens yet.
 
-## 4. How driving feels [ ]
-- [ ] a. Physics on a hit by what hits what, and how fast.
-- [ ] b. Things to knock over: bins, signs, cones, fences.
-- [ ] c. Drift with a second finger; more dust the longer and faster.
-- [ ] d. The horn bottom left; pressing it never drifts.
-- [ ] e. Half and full beam; other cars easier to see at night.
+## 4. How driving feels [x]
+- [x] a. A hit goes by what is hit and how fast: a wall and a tree stop the car as before; a car of the traffic is
+  sent off by the blow and turned by it, and the player keeps the share of speed his car's weight earns (a small
+  car nearly stops against a van, a heavy one goes through a small one). A parked car still stands like a wall.
+- [x] b. Things to knock over: cones (a few small roadworks), bins, road signs and lamp posts. A cone costs
+  nothing, a lamp post a quarter of the speed and a dent; slowly, a post stands and stops the car. **Fences are
+  not in**: they are still walls.
+- [x] c. Drift with a second finger: the first finger steers, a second one held (0.15 s) is the handbrake for as
+  long as it is down; with the stick, a finger on the picture. More and thicker dust the longer and faster.
+- [x] d. The horn is bottom left, over the pedals; a button never counts as a drift finger.
+- [x] e. Half and full beam on a button beside the horn; the road itself is lit now. Other cars have headlights
+  and tail lights at night.
+
+All the numbers in 3 and 4 are mine until Robin has felt them: the lights' clock, the drift's 0.15 s, what each
+thing costs in speed, how far a hit car is sent, the two beams.
 
 ## 5. Time and home [ ]
 a. a small clock; b. sleep at home, wake at 06, 12, 18 or 24; c. weekly rent; d. modify vehicles at home.

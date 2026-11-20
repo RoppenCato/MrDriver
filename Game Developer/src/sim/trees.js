@@ -5,7 +5,7 @@ import { bbox, pointInRing, signedArea, walkLine, roadIndex } from './geom.js';
 import { mulberry32, hash, unit } from './rand.js';
 
 /** The trees of a town: [{ x, z, s (size 0.75..1.35), rot, kind: 'wood' | 'park' | 'street' }], at most `cap`. */
-export function scatterTrees(town, cap = 4000) {
+export function scatterTrees(town, cap = 4000, free = null) {
   const rand = mulberry32(hash(town.id || 'town'));
   const out = [];
   for (const a of town.areas || []) {
@@ -22,6 +22,8 @@ export function scatterTrees(town, cap = 4000) {
       let inHole = false;
       for (const h of a.i || []) if (pointInRing(x, z, h)) inHole = true;
       if (inHole) continue;
+      // Never in a street, a house or the water (Robin, 2026-11-20: things that "clip into" the streets).
+      if (free && !free(x, z, 1.2)) continue;
       out.push({ x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, s: 0.75 + rand() * 0.6, rot: rand() * 6.283, kind: a.k });
       placed++;
     }
@@ -38,6 +40,7 @@ export function scatterTrees(town, cap = 4000) {
       if (index.otherRoadNear(x, z, r, 12)) return;
       const tx = x + dz * off;
       const tz = z - dx * off;
+      if (free && !free(tx, tz, 0.9)) return;
       out.push({ x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10, s: 0.7 + unit(`s${ri}-${Math.round(s)}`) * 0.35, rot: unit(`r${ri}-${Math.round(s)}`) * 6.283, kind: 'street' });
     });
   });

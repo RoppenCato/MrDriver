@@ -224,6 +224,13 @@ export function roadIndex(town) {
       }
       return false;
     },
+    /** True when (x, z) is on a drivable road's surface, or within `margin` metres of its edge. */
+    covers(x, z, margin = 0) {
+      for (const s of grid.query(x, z, 14 + margin, scratch)) {
+        if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d < s.road.w / 2 + margin) return true;
+      }
+      return false;
+    },
     /** The nearest drivable road within r metres: { d, cx, cz, dx, dz, road }, or null. */
     nearest(x, z, r) {
       let best = null;

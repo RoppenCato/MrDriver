@@ -7,6 +7,7 @@ import { distPointSeg, pointInRing, signedArea, bbox, dedupe, segIntersect, Grid
 import { decodeTerrain, heightAt as terrainHeight } from './terrain.js';
 import { scatterTrees } from './trees.js';
 import { scatterParked } from './parked.js';
+import { scatterFurniture } from './furniture.js';
 
 const CLEARANCE = 4.6; // metres under a bridge that crosses a road
 const DECK_LIFT = 0.3; // a bridge's deck over the ground at its ends (a kerb's step)
@@ -289,10 +290,34 @@ export function buildWorld(town, { terrainScale } = {}) {
   // A big town has room for more of both: the caps grow with its area (they were set for 5 km²).
   const bb = town.bounds;
   const roomy = bb ? Math.max(1, ((bb.maxX - bb.minX) * (bb.maxZ - bb.minZ)) / 5e6) : 1;
-  const trees = scatterTrees(town, Math.round(4000 * roomy));
+  // Where a thing may stand (Robin, 2026-11-20: "there are lampposts in the streets", things that clip): not on a
+  // road's surface (with `margin` metres to its edge), not in or against a house, a fence or the water. `onRoad`
+  // true lets it stand on the road (a cone, a parked car) but still never in a wall.
+  const inBlock = (x, z) => {
+    for (const blk of blocks.query(x, z, 0, scratch)) {
+      if (!pointInRing(x, z, blk.p)) continue;
+      let inHole = false;
+      for (const h of blk.i) if (pointInRing(x, z, h)) inHole = true;
+      if (!inHole) return true;
+    }
+    return false;
+  };
+  const nearWall = (x, z, r) => {
+    for (const w of walls.query(x, z, r, scratch)) if (distPointSeg(x, z, w.ax, w.az, w.bx, w.bz).d < r) return true;
+    return false;
+  };
+  const free = (x, z, margin = 0.5, onRoad = false) => {
+    if (!onRoad) for (const s of roads.query(x, z, margin, scratch)) if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d < s.half - 0.6 + margin) return false;
+    return !inBlock(x, z) && !nearWall(x, z, 0.45);
+  };
+  const trees = scatterTrees(town, Math.round(4000 * roomy), free);
+  const trunkNear = (x, z, r) => {
+    for (const t of trunks.query(x, z, r + 1, scratch)) if (Math.hypot(t.x - x, t.z - z) < r + t.r) return true;
+    return false;
+  };
   for (const t of trees) trunks.insertBox(t.x - 1, t.z - 1, t.x + 1, t.z + 1, { x: t.x, z: t.z, r: 0.35 + 0.3 * t.s });
   // A parked car is two circles, front and back, in the same grid as the trunks.
-  const parked = scatterParked(town, Math.round(1200 * roomy));
+  const parked = scatterParked(town, Math.round(1200 * roomy), (x, z) => !inBlock(x, z) && !nearWall(x, z, 0.9) && !trunkNear(x, z, 1.5));
   for (const c of parked) {
     const fx = Math.sin(c.heading);
     const fz = -Math.cos(c.heading);
@@ -302,6 +327,10 @@ export function buildWorld(town, { terrainScale } = {}) {
       trunks.insertBox(x - 1, z - 1, x + 1, z + 1, { x, z, r: 0.85 });
     }
   }
+
+  // The street's furniture (lamp posts, signs, bins, cones): clear of the roads, the walls, the trees and the
+  // parked cars. Not in the grid of solid things: a car knocks them over (sim/things.js).
+  const props = scatterFurniture(town, (x, z, margin, onRoad) => free(x, z, margin, onRoad) && !trunkNear(x, z, 0.5), Math.round(9000 * roomy));
 
   /** The road under (x, z), or null. The nearest one wins when two overlap. */
   function roadAt(x, z) {
@@ -470,6 +499,8 @@ export function buildWorld(town, { terrainScale } = {}) {
     terrain,
     trees,
     parked,
+    props,
+    free,
     roadAt,
     onRoad,
     heightAt,
@@ -480,6 +511,6 @@ export function buildWorld(town, { terrainScale } = {}) {
     ceilingAt,
     solidAt,
     landmarkNear,
-    counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, parked: parked.length, bridges: town.roads.filter((r) => r.b).length },
+    counts: { roadCells: roads.cells.size, wallCells: walls.cells.size, trees: trees.length, parked: parked.length, props: props.length, bridges: town.roads.filter((r) => r.b).length },
   };
 }

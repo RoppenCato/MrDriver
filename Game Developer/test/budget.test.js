@@ -66,12 +66,13 @@ describe('the budgets', () => {
     }
   }
 
-  it('the low level draws fewer lamps than the high', () => {
+  it('the low level draws fewer bushes than the high, and every lamp post and tree', () => {
     // Over the same ground (the low level also sees less far).
     const high = townStats('knivsta', 'high', 500).stats;
     const low = townStats('knivsta', 'low', 500).stats;
-    expect(low.lamps).toBeLessThan(high.lamps);
+    expect(low.bushes).toBeLessThan(high.bushes);
     expect(low.trees).toBe(high.trees); // the trees stop the car, so all of them are always drawn
+    expect(low.lamps).toBe(high.lamps); // and a lamp post is knocked over (or stops a slow car): the same on every phone
   });
 
   it("the page's script stays small", () => {

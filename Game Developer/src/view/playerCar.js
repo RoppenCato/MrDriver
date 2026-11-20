@@ -9,6 +9,8 @@ export function createPlayerCar(env) {
   let model = null;
   let air = null; // the body's height and its vertical speed, for jumps over crests
   let night = 0;
+  let full = false;
+  let len = 3.5;
   // Headlights at night: one spot light ahead of the car (no shadow, cheap).
   const beam = new THREE.SpotLight(0xfff1cf, 0, 60, 0.55, 0.6, 1.2);
   const target = new THREE.Object3D();
@@ -28,16 +30,27 @@ export function createPlayerCar(env) {
       model = createCarModel(entry, look, { env });
       group.add(model.group);
       const L = entry.shape.L;
-      beam.position.set(0, 0.8, -L / 2);
-      target.position.set(0, 0, -L / 2 - 16);
+      len = L;
       beam.target = target;
+      api.setBeam(full);
       model.setNight(night);
       return model;
     },
     setNight(n) {
       night = n;
-      beam.intensity = n * 60;
+      api.setBeam(full);
       if (model) model.setNight(n);
+    },
+    /** Half beam (near, wide, low) or full beam (far and strong). Mine until Robin has driven a night with them. */
+    setBeam(on) {
+      full = !!on;
+      // From above the roof, so the road itself is lit (a lamp at bumper height only grazes it).
+      beam.position.set(0, 2.6, -len / 2 + 0.4);
+      beam.intensity = night * (full ? 420 : 150);
+      beam.distance = full ? 130 : 40;
+      beam.angle = full ? 0.5 : 0.78;
+      target.position.z = -(len / 2) - (full ? 26 : 8);
+      target.position.y = 0;
     },
     setWear(dirt, condition) {
       if (!model) return;

@@ -1550,18 +1550,49 @@
       #houseList .hb button[data-buy] {
         background: #22a35a;
       }
-      #hornBtn {
+      /* The horn, bottom left over the pedals (Robin, 2026-11-20: "The honk button needs to be on the bottom left
+         of the screen"); the beam beside it. With the stick at the left they move to the right. */
+      #hornBtn,
+      #beamBtn {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 178px);
-        right: max(10px, env(safe-area-inset-right));
-        width: 46px;
-        height: 46px;
+        bottom: calc(max(110px, 28vh) + 14px);
+        left: max(12px, env(safe-area-inset-left));
+        width: 54px;
+        height: 54px;
         border: 0;
         border-radius: 50%;
         background: rgba(0, 0, 0, 0.45);
-        font-size: 22px;
+        color: #fff;
+        font-size: 24px;
         pointer-events: auto;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        touch-action: none;
+      }
+      #beamBtn {
+        left: calc(max(12px, env(safe-area-inset-left)) + 64px);
+        font-size: 18px;
+        line-height: 1;
+      }
+      #beamBtn span,
+      #beamBtn small {
+        display: block;
+      }
+      #beamBtn small {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        opacity: 0.85;
+      }
+      #beamBtn.full {
+        background: rgba(40, 110, 230, 0.75);
+      }
+      body.stick.pad-left #hornBtn {
+        left: auto;
+        right: max(12px, env(safe-area-inset-right));
+      }
+      body.stick.pad-left #beamBtn {
+        left: auto;
+        right: calc(max(12px, env(safe-area-inset-right)) + 64px);
       }
       #hornBtn:active {
         transform: scale(0.92);

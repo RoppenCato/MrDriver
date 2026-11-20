@@ -1,10 +1,13 @@
-// The people (step 13 of the plan): walking the pavements of the streets near the player, on either side, turning at
-// the corners, crossing at the zebra crossings now and then (the traffic stops for them). Never run over: a person the
+// The people (step 13 of the plan): walking the pavements of the streets near the player, on either side, crossing
+// at the zebra crossings now and then (the traffic stops for them), and nowhere else (Robin, 2026-11-20:
+// "Pedestrians should mostly only be on sidewalks, and cross on övergångsställen"): at a corner a person keeps to
+// the pavement he is on and follows it round the corner into the next street, so he walks round the blocks and
+// never over a junction; at a street's dead end he turns back along the same pavement. Never run over: a person the
 // player's car comes at hops aside onto the pavement. They live near the player: one far away comes back on a street
 // nearer, out of sight. Pure and seeded.
 
 import { mulberry32 } from './rand.js';
-import { pointOn } from './traffic.js';
+import { pointOn, smoothOn } from './traffic.js';
 import { distPointSeg } from './geom.js';
 
 const NEAR = 220;
@@ -12,10 +15,11 @@ const FAR = 300;
 
 export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
   const rng = mulberry32(seed);
-  const streets = graph.edges.filter((e) => e.len > 20 && (e.road.k === 'street' || e.road.k === 'major'));
+  const walkable = graph.edges.filter((e) => e.road.k === 'street' || e.road.k === 'major');
+  const streets = walkable.filter((e) => e.len > 20);
   // Every stretch a person may walk on next from a node, either way (people walk one-way streets both ways).
   const touching = new Map();
-  for (const e of streets) {
+  for (const e of walkable) {
     for (const [n, fwd] of [[e.a, true], [e.b, false]]) {
       if (!touching.has(n)) touching.set(n, []);
       touching.get(n).push({ e: e.id, fwd });
@@ -39,11 +43,47 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
     }
   }
   const people = [];
+  const offOf = (e) => e.road.w / 2 + 1.5; // the middle of the pavement from the middle of the street
+
+  /**
+   * Where the pavement leads at the end of this stretch: the next stretch round the corner on the person's own
+   * side, with how much of the corner is cut on each (`trim`, `lead`: the two pavements meet before the junction's
+   * middle on the inside of a turn). Null at a dead end.
+   */
+  function round(p) {
+    const e = graph.edges[p.e];
+    const node = p.fwd ? e.b : e.a;
+    const [, , dx, dz] = pointOn(e, e.len, p.fwd);
+    let best = null;
+    for (const o of touching.get(node) || []) {
+      if (o.e === p.e) continue;
+      const e2 = graph.edges[o.e];
+      const [, , ex, ez] = pointOn(e2, 0, o.fwd);
+      // The turn to the right, in radians; the person takes the street furthest round to his own side.
+      const turn = Math.atan2(dx * ez - dz * ex, dx * ex + dz * ez) * p.side;
+      if (!best || turn > best.turn) best = { e: o.e, fwd: o.fwd, turn };
+    }
+    if (!best) return null;
+    const e2 = graph.edges[best.e];
+    let trim = 0;
+    let lead = 0;
+    const sin = Math.sin(best.turn);
+    if (best.turn > 0.2 && best.turn < 2.9) {
+      // The two pavements' lines meet here: this far before the junction on this street, this far into the next.
+      const o1 = offOf(e);
+      const o2 = offOf(e2);
+      lead = (o1 - o2 * Math.cos(best.turn)) / sin;
+      trim = o2 * sin - lead * Math.cos(best.turn);
+      trim = Math.max(0, Math.min(e.len * 0.45, trim));
+      lead = Math.max(0, Math.min(e2.len * 0.45, lead));
+    }
+    return { ...best, trim, lead };
+  }
 
   function pose(p) {
     const e = graph.edges[p.e];
-    const [x, z, dx, dz] = pointOn(e, Math.max(0, Math.min(e.len, p.s)), p.fwd);
-    const off = (e.road.w / 2 + 1.5) * p.side + (p.cross || 0);
+    const [x, z, dx, dz] = smoothOn(e, Math.max(0, Math.min(e.len, p.s)), p.fwd, 2);
+    const off = offOf(e) * p.side + (p.cross || 0);
     p.x = x - dz * off + (p.ax || 0);
     p.z = z + dx * off + (p.az || 0);
     p.dx = dx;
@@ -70,7 +110,7 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
       const [x, z] = pointOn(e, s, fwd);
       const d = Math.hypot(x - player.x, z - player.z);
       if (first ? d < NEAR && d > 15 : d < NEAR && d > 90) {
-        Object.assign(p, { e: e.id, s, fwd, side: rng() < 0.5 ? 1 : -1, crossing: false, cross: 0, ax: 0, az: 0, hop: 0 });
+        Object.assign(p, { e: e.id, s, fwd, side: rng() < 0.5 ? 1 : -1, crossing: false, cross: 0, ax: 0, az: 0, hop: 0, next: undefined });
         pose(p);
         return true;
       }
@@ -103,6 +143,7 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
           p.side = -p.side;
           p.cross = 0;
           p.crossing = false;
+          p.next = undefined; // the other pavement leads another way
         }
       } else {
         const before = p.s;
@@ -118,14 +159,30 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
             }
           }
         }
-        if (p.s >= e.len) {
-          const node = p.fwd ? e.b : e.a;
-          const next = (touching.get(node) || []).filter((o) => o.e !== p.e);
-          const o = next.length ? next[Math.floor(rng() * next.length)] : { e: p.e, fwd: !p.fwd };
-          p.s -= e.len;
-          // Turning a corner keeps the person on the same hand of the walk.
-          p.e = o.e;
-          p.fwd = o.fwd;
+        if (p.next === undefined) p.next = round(p);
+        const nx = p.next;
+        if (p.s >= e.len - (nx ? nx.trim : 0) && !p.crossing) {
+          const ox = p.x;
+          const oz = p.z;
+          if (!nx) {
+            // A dead end: back along the same pavement.
+            p.s = Math.max(0, e.len - p.s);
+            p.fwd = !p.fwd;
+            p.side = -p.side;
+          } else {
+            p.s = nx.lead + Math.max(0, p.s - (e.len - nx.trim));
+            p.e = nx.e;
+            p.fwd = nx.fwd;
+          }
+          p.next = undefined;
+          // What is left of the step between the two pavements (a bend's outside, streets of two widths) is walked,
+          // not jumped: it fades out of the pose.
+          p.ax = 0;
+          p.az = 0;
+          pose(p);
+          p.ax = ox - p.x;
+          p.az = oz - p.z;
+          p.turned = 1;
         }
       }
       // The player's car coming: a hop aside, onto the pavement.
@@ -143,8 +200,12 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
       }
       p.hop = Math.max(0, (p.hop || 0) - dt * 1.5);
       // The step aside fades back into the walk.
-      p.ax = (p.ax || 0) * Math.max(0, 1 - dt * 0.6);
-      p.az = (p.az || 0) * Math.max(0, 1 - dt * 0.6);
+      // (a corner's leftover is walked off at walking pace, a hop aside more slowly)
+      const al = Math.hypot(p.ax || 0, p.az || 0);
+      const keep = al > 1e-6 ? Math.max(0, al - (p.turned ? p.v * dt : al * dt * 0.6)) / al : 0;
+      p.ax = (p.ax || 0) * keep;
+      p.az = (p.az || 0) * keep;
+      if (al < 0.02) p.turned = 0;
       pose(p);
     }
     return people;

@@ -37,6 +37,10 @@ import { createPauseMenu, createSettings } from './ui/menus.js';
 import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
+import { createThings } from './sim/things.js';
+import { buildSignals } from './sim/signals.js';
+import { createThingsView } from './view/things.js';
+import { hideLamp } from './view/town/props.js';
 import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
@@ -138,6 +142,27 @@ hornBtn.addEventListener('pointerdown', (e) => {
   if (state.people && state.car) state.people.honk(state.car.x, state.car.z);
 });
 document.getElementById('hud').appendChild(hornBtn);
+// The headlights (Robin, 2026-11-20: "Car lights needs to work, with half and full lights"): a tap changes between
+// half and full beam.
+const beamBtn = document.createElement('button');
+beamBtn.id = 'beamBtn';
+beamBtn.type = 'button';
+beamBtn.dataset.ui = '';
+let fullBeam = false;
+const showBeam = () => {
+  beamBtn.innerHTML = `<span>💡</span><small>${fullBeam ? 'HEL' : 'HALV'}</small>`;
+  beamBtn.classList.toggle('full', fullBeam);
+  beamBtn.setAttribute('aria-label', fullBeam ? 'Helljus, tryck för halvljus' : 'Halvljus, tryck för helljus');
+};
+showBeam();
+beamBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  fullBeam = !fullBeam;
+  showBeam();
+  carMesh.setBeam(fullBeam);
+});
+document.getElementById('hud').appendChild(beamBtn);
 
 // The jobs (step 8): the button and the board, the job that runs, the ghost of a race.
 const ghost = createGhost(view.scene);
@@ -211,6 +236,8 @@ doorHandlers.dealer = (p) => {
 
 // Life in the streets (step 13): the traffic and the people, drawn instanced.
 const streetLife = createStreetLife(view.scene);
+// The street's furniture that a car knocks over, and the traffic lights' lit lamps.
+const thingsView = createThingsView(view.scene, look);
 // The juice (step 15): tyre marks, smoke, sparks.
 const fx = createFx(view.scene);
 
@@ -372,7 +399,16 @@ function buildMeshes() {
   }
   const t0 = performance.now();
   // The town's picture is made a square of 600 m at a time, near the car (view/town/chunks.js).
-  state.chunks = createTownChunks(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt, look, trees: state.world.trees, parked: state.world.parked });
+  state.chunks = createTownChunks(state.town, {
+    quality: QUALITY[level],
+    heightAt: state.world.groundAt,
+    look,
+    trees: state.world.trees,
+    parked: state.world.parked,
+    furniture: state.world.props,
+    gone: (id) => !!state.things && state.things.isDown(id),
+    signals: state.signals ? state.signals.poles : null,
+  });
   state.group = state.chunks.group;
   state.kit = state.chunks.kit;
   view.scene.add(state.group);
@@ -410,6 +446,10 @@ async function startTown(id, { at = null } = {}) {
       if (town.places) town.places.push({ n: p.name, t: p.kind, x: p.x, z: p.z });
     }
   }
+  // The street's furniture as things to knock over, and the junctions with traffic lights.
+  state.things = createThings(state.world.props);
+  state.signals = buildSignals(town, state.graph, (x, z) => state.world.free(x, z, 0.3));
+  thingsView.clear();
   buildMeshes();
   const free = (x, z) => !state.world.collide(x, z, 2).hit;
   // A big town has more homes to drive to and more houses for sale (the numbers were set for 5 km²).
@@ -420,7 +460,7 @@ async function startTown(id, { at = null } = {}) {
   state.races = raceCourses(town, state.graph);
   state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
-  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
+  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic, signals: state.signals });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
   state.worldT = withTraffic(state.world, state.traffic);
   streetLife.clear();
@@ -903,7 +943,11 @@ function updateStreetLife(dt) {
     state.traffic.step(h, car, state.people.onRoad());
     rem -= h;
   }
-  streetLife.cars(state.traffic.cars, (c) => roadHeight(c.x, c.z, state.graph.edges[c.e].road));
+  const carHeight = (c) => roadHeight(c.x, c.z, state.graph.edges[c.e].road);
+  streetLife.cars(state.traffic.cars, carHeight);
+  streetLife.lights(state.traffic.cars, carHeight, view.light() ? view.light().night : 0);
+  thingsView.update(state.things, car.x, car.z, state.world.groundAt);
+  thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt);
 }
 
@@ -926,6 +970,19 @@ function step(input) {
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
   state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
+  // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
+  // comes down and costs speed; slowly, a post stands and stops the car.
+  if (state.things) {
+    const th = state.things.hit(state.car, driving.P);
+    state.car = th.car;
+    for (const h of th.hits) {
+      if (h.stood) continue;
+      if (h.k === 'lamp') hideLamp(state.group, h.id);
+      if (h.k === 'cone' || h.k === 'bin') sound.crash(h.k === 'cone' ? 0.1 : 0.18);
+      else fx.sparks(h.x, heightAt(h.x, h.z) + 0.6, h.z, Math.sin(state.car.heading), -Math.cos(state.car.heading), h.k === 'lamp' ? 0.7 : 0.3);
+    }
+    state.things.step(DT, state.world.collide);
+  }
   // Hit nose first (or tail first, backing up): the speed asked for that way comes off, so the car does not ram on,
   // and the control that gets it out flashes: one tap on BRAKE backs up, or the thumb down to BACKA on the stick
   // (Robin, 2026-11-05: "you get stuck very easily and its hard to move").
@@ -996,7 +1053,11 @@ function updateFx(dt, landed) {
     return [x, heightAt(x, z), z];
   });
   const slide = carMesh.flying || Math.abs(car.speed) < 5 ? 0 : Math.max(0, Math.min(1, (Math.abs(car.drift || 0) - 0.08) * 4));
-  fx.update(dt, wheels, slide);
+  // The longer and the faster the slide, the more dust (Robin, 2026-11-20: "The longer and faster you drift, the
+  // more dust is created").
+  state.driftFor = slide > 0.15 ? (state.driftFor || 0) + dt : Math.max(0, (state.driftFor || 0) - dt * 3);
+  const power = slide * (0.55 + Math.min(1.6, state.driftFor * 0.55) * Math.min(1.2, Math.abs(car.speed) / 18));
+  fx.update(dt, wheels, slide, power, !car.onRoad);
   if (landed > 3) {
     chase.shake(Math.min(0.25, landed * 0.04));
     sound.crash(Math.min(0.45, landed * 0.07));
@@ -1104,6 +1165,15 @@ window.dev = {
   CAR,
   car: () => state.car,
   town: () => state.town,
+  things: () => state.things,
+  signals: () => state.signals,
+  traffic: () => state.traffic,
+  people: () => state.people,
+  beam: (full) => {
+    fullBeam = !!full;
+    showBeam();
+    carMesh.setBeam(fullBeam);
+  },
   world: () => state.world,
   stats: () => (state.group ? { ...state.group.userData.stats, shown: state.shown, buildMs: state.buildMs, level, ...state.world.counts } : null),
   frames,
