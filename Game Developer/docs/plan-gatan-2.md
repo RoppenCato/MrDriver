@@ -14,7 +14,8 @@ What is his is quoted. Everything else below is mine (Arthur, GD) until he has p
 1. **The shaky camera on foot.** Measure it, find the cause, fix it, and a test that keeps it smooth.
 2. **Maps apart from the game.** A map is a file in a written form (`map-format.md`); the game reads any file in
    that form and makes up what a map lacks; no file of the game names a town; a third map that is not from
-   OpenStreetMap (a made-up town from a small generator) proves it; a map file can also be opened from the phone.
+   OpenStreetMap (a made-up town from a small generator) proves it; a map file from anywhere can be tried by a
+   link (`?map=`). Opening a file from the phone itself is left out (the idea bank, 27).
 3. **A nicer figure.** A body with knees and elbows, a real walk and run, a punch and a kick; the hero in his own
    clothes. One way of drawing for everybody, cheap enough for forty people on a phone.
 4. **Nicer people.** Different heights, builds, skin, hair, clothes; the same walk; they run when scared.

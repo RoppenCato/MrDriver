@@ -613,6 +613,7 @@ async function startTown(id, { at = null } = {}) {
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
   streetLife.clear();
+  figures.clear();
   fx.clear();
   jobs.cancel(true);
   state.leftPlace = null;
@@ -646,7 +647,7 @@ async function startTown(id, { at = null } = {}) {
   if ((settings.startHints || 0) < 3) {
     settings.startHints = (settings.startHints || 0) + 1;
     saveSettings(settings);
-    hud.hint('Dra med tummen för att gå, längre ut för att springa. Gå fram till en bil och tryck på knappen.');
+    hud.hint('Dra med tummen för att gå. Röd knapp slår. Några på gatan är inte människor: titta på pejlen uppe till höger.');
   }
   // The guided first fare for a new player, after the controls' hint.
   // (The driving game gave a new player a first taxi fare here; on foot he finds his own way: the jobs are on the

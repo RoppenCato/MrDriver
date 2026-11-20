@@ -113,6 +113,13 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   branch `gatan` with its own link; the driving game above stays as it is. What Arthur, GD chose where he did not
   say (no weapons, nobody hurt, three stars, the name) is in `Game Developer\docs\plan-gatan.md` and is his to
   change.
+- **"På gatan" is about hidden aliens; the police are off for now; any map can be used** (Robin, 2026-11-20, after
+  his first try): "there needs to be some sort of fighting. Im thinking skip the police for now and add some sort of
+  monsters in the world. Also the system needs to be separated from the maps so that any maps can be used. And make
+  a nicer character model and better models for people walking around. Maybe its a secret alien invasion where some
+  pedestrians are hidden aliens". What Arthur, GD chose where he did not say (fists and feet only, a real person is
+  never hurt, the tell and the finder, three kinds, waves, fainting, the made-up town "Rutstad") is in
+  `Game Developer\docs\plan-gatan-2.md` and is his to change. The form of a map: `Game Developer\docs\map-format.md`.
 
 ## Open questions
 

@@ -24,6 +24,8 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | taking a car | within 1.5 m of its body; 1.5 s parked (the alarm 45%), 0.8 s in traffic (always a star); out under 9 km/h | pending | 2026-11-20 |
 | the police | three stars; a car a star at 59, 74, 90 km/h from 110 to 180 m off; gone after 12, 16, 20 s out of sight once found; caught in 2.4 s beside one; the fine a tenth, 300 to 5 000 kr | pending | 2026-11-20 |
 | the scrapyard | 2.5% of the shop price on the list (1 500 kr at least), 0.8% off it (500); new plates 30% (6 000); a respray 800 kr; the car brought round 200 kr | pending | 2026-11-20 |
+| the fight ("På gatan") | health 100, back at 7 a second after 6 calm seconds; punch 14, punch 14, kick 26 (0.26, 0.26, 0.44 s), half a second to chain; he turns to an alien within 3.6 m and steps in 0.7 m; reach 1.7 m, 60° either side | "there needs to be some sort of fighting" (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
+| the aliens | a quarter of the people; the tell from 7 m; an ambush after 2.4 s within 3.4 m; Smygare 60 health, 4.9 m/s, 12 a blow, 0.5 s wind-up; Löpare 34, 7.1 m/s, 8; Bjässe 170, 3.5 m/s, 28, 0.85 s; the finder 45 m; a wave 10, 14, 18 …; bounties 250, 200, 800 kr; a wrong hit 100 kr; fainting a tenth (200 to 3 000 kr) | "a secret alien invasion where some pedestrians are hidden aliens" (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
 | the stick | a pad 28% high and 48% wide (170 to 240 px) at the right, the middle or the left; seven rows (back, stop, 15, 30, 50, 70, 90), a third of a row past the edge to change; straight within 12% of the way to the pad's edge, full lock at 85% (84 px on a 412 px phone); a 12 ms buzz and a click a row | Robin's idea, "it needs to have some help", and "too big area to steer" with the whole width (2026-11-05); the pad pending | 2026-11-05 |
 | the grass | 35% of the top speed, 2 m/s² lost a second (5 held the reverse: lesson 6) | pending (Robin asked for it to be felt) | 2026-11-05 |
 | the handbrake | two taps on BRAKE within 0.3 s; 0.65 s; the turn 1.6 times tighter, the slide up to 50° | pending | 2026-11-05 |
@@ -113,6 +115,25 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     found you; the test steps the whole chain (crime, arrival, loss), not each piece from a made-up start.
 18. **A panel opened the moment he sat in a car parked in a ring** (the same day). Rule: a place opens when the
     player comes to it, never because he changed how he stands in it.
+
+19. **"The walking is a bit shaky with the camera"** (Robin, 2026-11-20, on his phone). The game steps 60 times a
+    second; a phone draws 60, 90 or 120 pictures. Drawn where the last step left him, a runner stood still one
+    picture and jumped 10 cm the next while the camera glided: a shake. It never showed in the pane (60 pictures
+    there) and less in the car (a camera further off). Rule: what is drawn is blended between the last two steps
+    (`sim\blend.js`), from the first day of a fixed-step game; a test draws at 50, 60, 90, 120 and 144 pictures.
+20. **A camera that came in by steps** (the same day): a house between the camera and the walker pulled it in to
+    the nearest of eight places on its line, 0.9 m apart; along a wall it jumped in and out. Rule: a camera's
+    wanted place changes evenly with what it avoids (find the wall's place on the line, do not pick from a few),
+    comes in fast and goes out slowly, and the camera itself is slid, never placed.
+21. **Two towns were in the code** (the same day; Robin: "the system needs to be separated from the maps"): a street
+    with a house for sale, an address never for sale, the town a new game starts in, "the other town" for the
+    train. Rule: what is special to a map is in the map's file, the game reads every map through one checked door
+    (`readMap`), and a test reads the code for the names of the maps.
+22. **Forty figures of twenty parts each** would be 800 draws. One instanced mesh for each kind of part, for
+    everybody, is fifteen, and the hero, the people and the aliens share the one body. Rule: many of the same thing
+    are instanced by part across all of them, not built one by one.
+23. **A docs line with Windows paths in a script again** (`\v`, `\f` and `\t` in `src\view\figures.js` became a tab
+    and worse; lesson 4, the second time). Rule, firmer: a doc is edited with the Edit tool, always.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

@@ -82,6 +82,16 @@ The car places (step 5 of the plan, mine): `shop=car` is a dealer (Bilhandlare),
 restaurants with a name are food places. A town that lacks one gets a made-up one in the game (step 7), never in
 the file. The fields added in step 5 are optional, so the version stays 1.
 
+## Any map (2026-11-20)
+
+Robin: "the system needs to be separated from the maps so that any maps can be used." The form above is the form of
+any map, told for a map's maker in `..\map-format.md`: only `roads` is needed; the game fills in the rest
+(`src\sim\mapfile.js`). A file may also carry `kind` (`real` or `made-up`) and `rules` (`featuredStreets`: a house
+there is always for sale; `neverForSale`: addresses never sold or marked), which the config's line gives. The config
+(`tools\towns.config.mjs`) takes three sorts of line: a real place, `make: 'grid'` (a made-up town from
+`tools\gridtown.mjs`: "Rutstad"), and `given: true` (a file made another way, only checked). `start: true` marks the
+map a new game starts in.
+
 ## Budgets (mine)
 
 A town file under 1.5 MB on disk (the test allows 2.5), about a quarter of that gzipped; a town under 4 000

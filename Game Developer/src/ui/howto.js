@@ -15,12 +15,15 @@ const PEDALS = [
   ['💨', 'Sladda', 'Tryck två gånger snabbt på BROMS: handbromsen! Bakdelen glider ut i kurvan.'],
 ];
 
-// "På gatan" (Robin, 2026-11-20): on foot, taking cars, the police, the scrapyard. Told first.
+// "På gatan" (Robin, 2026-11-20): on foot, the hidden aliens and the fight, taking cars, the scrapyard. Told first.
+// The police are off for now (Robin, same day: "skip the police for now"), so they are not told.
 const STREET = [
+  ['👽', 'De är redan här', 'Några av människorna på gatan är utomjordingar i förklädnad. Hitta dem och slå dem. Varje en ger pengar, och när stadens våg är slagen får du en bonus.'],
   ['🚶', 'Gå och spring', 'Dra med tummen var som helst på skärmen. En liten bit går han, längre ut springer han. Släpp så står han still.'],
-  ['🚗', 'Kliv in i bilar', 'Gå fram till en bil och tryck på den runda knappen. Din egen bil kliver du in i direkt. En annan bil tar en stund att öppna, och ibland går larmet.'],
-  ['🚦', 'Bilar i trafiken', 'Ställ dig i vägen så stannar bilen. Gå fram till den och tryck på knappen. Föraren springer iväg och ringer polisen.'],
-  ['⭐', 'Polisen', 'Stjärnor uppe till höger betyder att polisen jagar dig. Står du still bredvid en polisbil blir du gripen och får böter. Kör ifrån dem eller göm dig bakom ett hus tills stjärnorna slocknar. En omlackering på verkstan hjälper också.'],
+  ['📡', 'Hitta dem', 'Pejlen uppe till höger visar fler staplar ju närmare en gömd utomjording är. En som stannar och stirrar på dig är ingen människa: då blir staplarna röda. Står du kvar nära den för länge anfaller den.'],
+  ['👊', 'Slå', 'Tryck på den röda knappen: slag, slag, spark. Han vänder sig själv mot den närmaste. Slår du först får du in ett dubbelt slag. Slår du en riktig människa ber du om ursäkt och betalar 100 kr.'],
+  ['❤', 'Hälsa', 'När en utomjording lyfter armarna kommer slaget: kliv åt sidan. Hälsan kommer tillbaka när det är lugnt, och något att äta på macken eller i affären hjälper. Tar hälsan slut svimmar du och vaknar där du började.'],
+  ['🚗', 'Bilar', 'Gå fram till en bil och tryck på den blå knappen. Din egen kliver du in i direkt, en annan tar en stund att öppna. Går larmet lockar det dit dem. I fart kör bilen ner en utomjording: bäst mot de stora.'],
   ['♻️', 'Skroten', 'Skroten köper bilar som inte är dina. De tre bilarna på listan betalar bäst. Med nya skyltar kan du behålla en bil.'],
 ];
 
@@ -29,7 +32,7 @@ const POINTS = [
   ['⭕', 'Ringarna', 'Stanna i en ring för att hämta, lämna eller gå in: macken, biltvätten, verkstan, bilhallen, mäklaren, stationen.'],
   ['⭐', 'Stjärnor och pengar', 'Snabbt och utan krockar ger tre stjärnor och mest pengar. Pengarna räcker till fälgar, lack, motor, nya bilar och hus.'],
   ['🏠', 'Hus', 'Köp ett hem: där startar du, du får fler platser för bilar och lite hyra varje dag.'],
-  ['🚆', 'Tåget', 'På stationen tar du tåget till den andra staden. Bilen följer med.'],
+  ['🚆', 'Tåget', 'På stationen tar du tåget till en annan stad. Bilen följer med.'],
   ['🗺️', 'Karta', 'Tryck på den runda kartan för att se hela stan. Tryck på en plats och "Kör dit".'],
   ['🛟', 'Fastnat?', 'Tryck på "Till vägen" (den kommer efter en krock, och finns alltid i ☰) så hamnar bilen på gatan.'],
 ];

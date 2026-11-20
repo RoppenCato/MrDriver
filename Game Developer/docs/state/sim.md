@@ -176,6 +176,11 @@ hops aside. The counts are the quality's: 26 cars and 40 people at high, 16 and 
 cars left standing as `blocks`; `withTraffic(world, traffic, others)` with the police and the standing cars as more
 pushers. All of it is told in `street.md`.
 
+The aliens and the fight (the second round): `invasion.js` on top of `people.js` (each person has a look, `gen`,
+`speed`, and may `flee`, `stand` or go `free`; `scare`, `rejoin`, `respawn`); `blend.js` (the pose drawn between
+two steps); `mapfile.js` (`readMap`, `startOf`, `startMap`: every map through one door, `..\map-format.md`). The
+police (`wanted.js`, `police.js`) are switched off in `game\street.js` and still tested.
+
 ## Tests
 
 `test\traffic.test.js` (the traffic on the road and moving, the same from a seed, stopping for the player, a bump;

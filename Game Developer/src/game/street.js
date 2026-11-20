@@ -632,7 +632,8 @@ export function createStreet(deps) {
         // On foot there is nothing to fill, wash, mend or deliver; nor in a car that is not his.
         if (foot && ['refuel', 'wash', 'repair', 'shop', 'dealer', 'cardelivery', 'taxi', 'groceries', 'food', 'pharmacy', 'cars', 'respray', 'sellStolen', 'keepStolen'].includes(r.key)) continue;
         if (stolen && ['refuel', 'wash', 'repair', 'shop', 'dealer', 'cardelivery', 'cars'].includes(r.key)) continue;
-        out.push(r);
+        // Something to eat gives health back, too.
+        out.push(r.key === 'snack' && hp < FIGHT.health ? { ...r, note: 'Ger hälsa tillbaka' } : r);
       }
       if (place.services.includes('orders')) {
         for (const o of s.orders) {

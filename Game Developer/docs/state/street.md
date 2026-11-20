@@ -1,74 +1,106 @@
-# The street: on foot, cars taken, the police ("På gatan", the branch `gatan`)
+# The street: on foot, the hidden aliens, the fight, cars taken ("På gatan", the branch `gatan`)
 
-How it stands now (2026-11-20). Robin, 2026-11-20: "the playstyle should be more like gta. Walking around with a
-character, stealing cars etc." and "look at my new Drok game for some handling ideas to control character". What is
-his is quoted; the rest is mine until he has played it. The plan and what was left out: `..\plan-gatan.md`.
+How it stands now (2026-11-20, after the second round). What is Robin's is quoted; the rest is mine until he has
+played it. The plans and what was left out: `..\plan-gatan.md` (the first round) and `..\plan-gatan-2.md` (the aliens).
+
+Robin, 2026-11-20: "the playstyle should be more like gta. Walking around with a character, stealing cars etc." and
+"look at my new Drok game for some handling ideas to control character". After his first try the same day: "The
+walking is a bit shaky with the camera ... there needs to be some sort of fighting. Im thinking skip the police for
+now and add some sort of monsters in the world ... make a nicer character model and better models for people walking
+around. Maybe its a secret alien invasion where some pedestrians are hidden aliens".
 
 ## The pieces
 
 | File | What it is |
 | --- | --- |
 | `src\sim\walker.js` | the player on foot, a pure step: `stepWalker(w, { mx, mz }, dt, world)` |
-| `src\sim\wanted.js` | the stars: `addCrime`, `stepWanted(w, dt, { near, sight, speed, onFoot })` → `escaped`, `busted` |
-| `src\sim\police.js` | the police cars on the road graph: `createPolice(graph)`, `step`, `pushOut`, `nearest`, `sees` |
+| `src\sim\people.js` | the people of the town: looks, walking, `scare`, `stand`, `free`, `rejoin`, `respawn` |
+| `src\sim\invasion.js` | the aliens among the people: `step`, `hit`, `aim`, `car`, `noise`, `scan`, `up`, `calm`, `plant` |
+| `src\data\aliens.js` | the kinds, the waves, the fight's numbers, what it costs and pays |
+| `src\data\looks.js` | a person's look from a number; the hero's own |
+| `src\view\figures.js` | everybody on foot drawn: one body, instanced parts, `poseOf` |
+| `src\sim\blend.js` | what is drawn between two steps of the game |
+| `src\game\street.js` | the controller: on foot or in a car, cars, the fight, health, the places' rows |
+| `src\sim\wanted.js`, `police.js` | the stars and the police cars: **switched off** (`STREET.police = false`), kept and tested |
 | `src\sim\standing.js` | the cars the player left where he got out |
-| `src\game\street.js` | the controller: on foot or in a car, the car within reach, opening a car, the places' rows |
-| `src\view\walker.js` | the figure (boxes; a stand-in) |
-| `src\rules\game.js` | save version 2: `crime`, `orders`; `stole`, `sellStolen`, `keepStolen`, `busted`, `escaped`, `respray`, `fetchCar` |
+| `src\rules\game.js` | save version 3: `fight`, `invasion`; `alienDown`, `sorry`, `fainted` (and the scrapyard's of version 2) |
 
 ## On foot
 
-- **The handling is Drok's**: no run-up and a dead stop when the thumb lifts; the push's size is the pace: nothing
-  under 12% of the stick, a walk to 2.3 m/s up to 70%, then a run that is 6.2 m/s just before the edge. He turns to
-  face the way he goes (16 rad/s). He bumps with a circle of 0.35 m: walls, trees, parked cars, the traffic, police
-  cars, cars left standing and his own car stop him; water does; a bridge carries him when he walks onto it along it.
-- **The stick** (`footPush` in `src\ui\controls.js`): it appears where the thumb comes down, anywhere under the top
-  120 px; reach 58 px, dead middle 8 px; past the reach it comes along with the thumb. Up on the screen is away from
-  the camera. Keys: arrows or WASD; E, F or Enter is the action button.
-- **The camera** is 7.2 m behind and 4.3 m up (upright), on its own bearing, which swings round behind him at
-  1.1 rad/s as he goes (1.7 spun him on a sideways push); it does not swing when he comes straight at it.
-- **The screen on foot**: no speed, no pad, no Jobb, no horn. The action button is big, low on the right.
+- **The handling is Drok's**: no run-up and a dead stop when the thumb lifts; a walk to 2.3 m/s, then a run to
+  6.2 m/s. He bumps with a circle of 0.35 m (walls, trees, cars, water).
+- **The stick** appears where the thumb comes down, anywhere under the top 120 px; reach 58 px. Keys: arrows or
+  WASD; E, F or Enter the car button; Space or J hits.
+- **The camera** is 7.2 m behind and 4.3 m up, on its own bearing, swinging round behind him at 1.1 rad/s. It is
+  drawn between the game's steps (`blend.js`), so it is steady at 60, 90 and 120 pictures a second. A house in the
+  way pulls it in evenly, never by steps; pulled in close it goes higher and looks at him.
+- **The screen on foot**: the red hit button low on the right, the blue car button above it (when a car is in
+  reach), his health and the finder under the money. No speed, no pad, no Jobb, no horn.
+
+## The people and the figure
+
+- Up to 40 people (by the quality) walk the pavements near the player, cross at zebra crossings, hop aside for a
+  car. Each has a look from a number: six skins, eight hair colours, short or long hair, a cap, a knitted hat or
+  bald, long or short sleeves, trousers, shorts or a skirt, a bag, a height and a build.
+- **One figure for everybody** (`figures.js`): hips, chest, head, upper and lower arms and legs, hands, feet. A
+  stride with knees that bend on the swing and arms against the legs; a run is longer, leaning, arms bent. On top:
+  a punch (either arm), a kick, fists up, a blow taken, hands in the air, a fall, an alien's wind-up and blow.
+  Fifteen instanced meshes draw everybody (a draw each), a blob of shadow under each.
+- **The hero**: a yellow jacket, jeans, a red cap, white shoes, a dark bag. A stand-in of mine; the hero is big
+  work for Walter, AD (three concepts, Robin picks).
+
+## The aliens
+
+- **About a quarter of the people** (24%) are aliens while the wave has them left; a new one only among people more
+  than 38 m from the player, one a second.
+- **Hidden**, one walks like anybody and hops aside for cars. **The tell**: within 7 m of a player on foot, in
+  sight, it stops and turns its head to him. **The finder** ("Pejlen") shows one to four bars for a hidden one
+  within 45, 30, 18 and 9 m, ticks faster from two bars, and goes red while one is watching.
+- **It shows itself** when he stays within 3.4 m of a watching one for 2.4 s, when it is hit, or when a car alarm
+  goes off within 28 m. The disguise takes 0.7 s to fall: green skin, a big head with lit eyes, long arms, claws.
+- **Shown**, it comes straight at him (walls turn it aside), winds up (arms high: 0.5 s for a Smygare) and strikes.
+  It follows him for the first 60% of the wind-up, then the blow is set: a step aside saves him.
+- **Three kinds**: Smygare (60 health, 4.9 m/s, 12 a blow), Löpare (34, 7.1 m/s: faster than he runs, 8 a blow),
+  Bjässe (170, 3.5 m/s, 28 a blow, a blow does not stop its wind-up). Wave 1 is nearly all Smygare; Bjässe from wave 2.
+- **It gives up** 75 m behind, or after 6 s of getting no nearer out of sight: it is somebody on the nearest
+  pavement again, with at least half its health.
+- **In a car** he is safe; a shown alien strikes a slow or standing car (the car takes it). A car over 11 km/h that
+  runs into one throws it and takes 9 health a m/s over 2: 32 km/h ends a Smygare, 75 km/h a Bjässe.
+
+## The fight
+
+- **The hit button**: punch (14), punch (14), kick (26, knocks back 2.6 m), each within half a second of the last.
+  He turns to an alien within 3.6 m by himself and steps in up to 0.7 m; to anybody beside him within 2.2 m too.
+  A tap during a blow is kept: the next blow follows.
+- **A first hit on a hidden one** counts double and brings it out. **A hit on a real person**: they run, he says
+  sorry and pays 100 kr. Nobody but an alien is hurt.
+- **Health** 100, a bar; it comes back at 7 a second after 6 calm seconds; a snack gives 50. A blow knocks him back
+  a step, the screen's edge goes red, the phone buzzes.
+- **Out of health he faints**: the ambulance costs a tenth of his money (200 to 3 000 kr), he wakes at his start
+  on foot beside his own car, whole, and the aliens that had shown themselves hide again.
+- **The waves**: each map has its own. Wave 1 is 10 aliens, then 14, 18 … up to 42. An alien pays its bounty (200,
+  250, 800 kr). The last of a wave pays 1 500 kr times the wave, then 18 s of calm, then "Våg 2: fler är på väg".
 
 ## Cars
 
-- **He starts on foot beside his own car** (the left door), at his home or the town's start.
-- **The action button** acts on the car within 1.5 m of its body: his own or one he left ("Din bil", "Kliv in"), at
-  once; a car that is not his ("Ta bilen") takes 1.5 s parked and 0.8 s in traffic, the button's rim filling; he
-  must stay by it. In a car it is "Kliv ur", small, under the horn: only under 9 km/h, and not on a test drive, a
-  car delivery or a race's countdown.
-- **A parked car** leaves the street (its instance is shrunk to nothing, `hideParked`; its circles stop nothing,
-  `world.takeParked`) and becomes the car he drives, in its own colour. The alarm goes off 45% of the time: a star.
-- **A car in traffic** must be slower than 1.6 m/s: the traffic stops for him in its lane (25 m look). Its driver
-  runs off; always a star. The car comes back into the traffic as another one a few streets away.
-- **The car he leaves** stands where it is (`standing`, five at most; his own is never dropped). The traffic waits
-  behind one in its lane for 4 s, then eases through it for 7 s (it has no way round).
-- **What he drives** is `ride`: `{ kind: 'own' }` (the rules' active car: fuel, wear, parts) or `{ kind: 'stolen',
-  model, paint, condition }` (no fuel, no wear on his own car; knocks take from `condition`, and so from its price).
-
-## The police
-
-- **Stars** (three at most): an alarm, a car taken with its driver in it, a police car rammed.
-- **Cars**: one a star, the white Volvo estate with two blue lamps, from 110 to 180 m away, along the road graph
-  with a new route every 0.9 s at 59, 74 and 90 km/h; from 28 m (and in sight) straight at the player, stopping 5.4 m
-  off. They are pushed out of houses as the player's car is; a car that gets nowhere for 4 s is replaced.
-- **Sight**: a police car sees the player when no house stands between them, or within 20 m whatever stands there.
-- **Getting away**: once they have found him (a car in sight within 85 m), 12, 16 or 20 s with none in sight within
-  85 m and the stars go (they blink meanwhile; the bar under them fills). If they never find him, they give up after
-  50 s. A respray at Verkstan (800 kr) clears them at once, but not with a police car within 40 m.
-- **Caught**: a police car within 7 m of a car going under 8 km/h, or within 9 m of him on foot, for 2.4 s (the bar
-  turns red). The fine is a tenth of his money, 300 to 5 000 kr; a car that is not his is gone; he is back at his
-  start on foot beside his own car.
+- **He starts on foot beside his own car.** The car button acts on the car within 1.5 m: his own at once; a parked
+  one takes 1.5 s (the alarm goes off 45% of the time and brings the hidden aliens near), one in traffic 0.8 s (it
+  must have stopped: stand in its way). In a car it is "Kliv ur", under 9 km/h.
+- A parked car taken leaves the street; a car he leaves stands where it is (five at most, his own never dropped).
+- What he drives is `ride`: his own (fuel, wear) or a taken one (its `condition` is its worth).
 
 ## The money
 
-- **Skroten** (a made-up place in both towns, kind `scrap`): three orders at a time. A car on the list pays 2.5% of
-  its shop price (1 500 kr at least); any other 0.8% (500 kr at least); both by its condition (40% of the price for
-  a wreck). A filled order is replaced by the next. A Volvo XC90: 13 000 kr on the list, 4 150 kr off it.
-- **New plates** there make the car his own: 30% of its shop price (6 000 kr at least), a place in the garage needed.
-- **His own car brought to him**: 200 kr, at Skroten, Verkstan, the station or his house.
-- Shops and jobs: on foot a place offers only what a walker can use (a snack, the hotel, the houses, the train); in
-  a car that is not his, no fuel, wash, repair, garage or dealer. Jobs are taken in a car, any car.
+- **Skroten** (a made-up place in every map): three orders at a time; a car on the list pays 2.5% of its shop price
+  (1 500 kr at least), another 0.8% (500 kr at least). New plates make it his: 30% (6 000 kr at least).
+- His own car brought to him: 200 kr. A respray at Verkstan: 800 kr.
+
+## The police (off)
+
+Robin, 2026-11-20: "skip the police for now". `STREET.police` is false: no stars, no police cars, crimes are not
+counted. With it true everything of the first round is back (three stars, cars on the road graph, hiding, an
+arrest, the fine); `test\gatan.test.js` plays those rounds with it on.
 
 ## Not there yet
 
-See `..\plan-gatan.md`, "Left out". The figure, the police car, the siren and the alarm are stand-ins.
+See `..\plan-gatan-2.md`, "Left out". The figures and every sound of the fight are stand-ins.

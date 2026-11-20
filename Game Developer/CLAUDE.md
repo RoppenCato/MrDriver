@@ -21,8 +21,8 @@ decisions, each with his name and the date), read first. Undecided ideas go to `
   to do when the app refuses are in `docs\platform.md`, "How it is published" (the template's `GUIDE.md` section 11).
 - **Two branches, two games, two links** (Robin, 2026-11-20: "I want you to do a branch", "The branch is a "gta-style"
   game of the game we have"): `main` is the driving game at `https://mrdriver.pages.dev`; `gatan` is "På gatan" (on
-  foot, taking cars, the police: `docs\plan-gatan.md`, `docs\state\street.md`) at
-  `https://gatan.mrdriver.pages.dev`. Check `git branch` at the start of a session, and ask Robin which game he
+  foot, hidden aliens among the people, fighting, taking cars; the police switched off: `docs\plan-gatan.md`,
+  `docs\plan-gatan-2.md`, `docs\state\street.md`) at `https://gatan.mrdriver.pages.dev`. Check `git branch` at the start of a session, and ask Robin which game he
   means when it is not plain. Each is published from its own branch (`docs\platform.md`).
 
 ## How the game is built
@@ -92,6 +92,7 @@ The rules are in `..\CLAUDE.md`. The ones that bite a developer every day:
 CLAUDE.md                 this brief
 README.md                 the starter's: commands, links, where things live
 docs\platform.md          the platform's rules (from the template)
+docs\map-format.md        the form any map takes, and the three ways to a map (on the branch gatan)
 docs\requests.md          the forms: a request, a delivery note, a morning report, "what's next"
 docs\chapters.md          the chapters; docs\plan-chapter-N.md the checklists
 docs\autonomous.md        what the Game Developer may do alone

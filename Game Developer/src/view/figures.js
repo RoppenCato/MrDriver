@@ -42,7 +42,7 @@ function partGeometries() {
   const g = {};
   // A limb hangs down from its joint, a little thinner at the far end.
   g.limb = colored(lathe([[0, -1], [0.4, -1], [0.5, -0.2], [0.5, 0], [0, 0]], 8));
-  g.ball = colored(new THREE.SphereGeometry(0.5, 8, 6));
+  g.ball = colored(new THREE.SphereGeometry(0.5, 7, 4));
   // The chest: waist, ribs, shoulders; flatter front to back than side to side.
   g.torso = colored(lathe([[0, 0], [0.4, 0], [0.44, 0.3], [0.5, 0.72], [0.46, 0.9], [0.3, 1], [0, 1]]).scale(1, 1, 0.58));
   g.hips = colored(lathe([[0, -1], [0.38, -1], [0.47, -0.55], [0.43, 0], [0, 0]]).scale(1, 1, 0.64));

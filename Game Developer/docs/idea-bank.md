@@ -61,6 +61,11 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
 25. **A roof that fades when the car is under it** (Arthur, GD, 2026-11-10): a petrol station's canopy still takes
     the top of the view from under it; open roofs as their own mesh a tile, faded while the car is under one (half
     a day).
+27. **More of the invasion** ("På gatan", Arthur, GD, 2026-11-20; each waits for Robin's word): things to pick up
+    and hit with (a bat, a pan) and weapons at all; aliens that take cars; a boss or a ship at the end of a wave; nests
+    to clear; people who fight beside him once they have seen one; more of them at night; the horn or the car's
+    lights as a way to make a hidden one flinch; a hidden one's eyes glinting green for a moment as a second tell;
+    a map file opened from the phone (now a map can be tried by a link, `?map=`); the police back beside the aliens.
 26. **More of the street** ("På gatan", Arthur, GD, 2026-11-20; each waits for Robin's word on the branch):
     police on foot, roadblocks, four and five stars, a helicopter; missions with a story (a getaway driver, a car
     to deliver unscratched under a clock); a garage at home that keeps the cars he took; jobs on foot; the traffic

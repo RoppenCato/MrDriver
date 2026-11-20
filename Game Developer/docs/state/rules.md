@@ -64,3 +64,13 @@ condition, paint } (new plates: `keepPrice`, 30%; needs a place in the garage; t
 `busted` (the fine: `bustFine`, a tenth, 300 to 5 000 kr, never more than he has), `escaped` { stars } (40 xp a
 star), `respray` { own, paint } (800 kr; his own car keeps the colour), `fetchCar` (200 kr). The numbers are in
 `src\data\economy.js` (`CRIME`). How the game uses them: `street.md`.
+
+## The aliens (save version 3)
+
+The save gained `fight` ({ down, byCar, waves, sorry, fainted }) and `invasion` (a wave for each map: { [map]:
+{ wave, down } }); a version 2 save is migrated (empty counts, every map at wave 1). `invasionOf(state, map)` gives
+{ wave, down, size, left }. Actions: `alienDown` { kind, town, byCar } (the kind's bounty and xp; the map's wave one
+nearer its end; the last of a wave pays 1 500 kr times the wave and starts the next: events `alienDown`,
+`waveCleared`), `sorry` (a real person hit: 100 kr, never more than he has), `fainted` (the ambulance: a tenth, 200
+to 3 000 kr, never more than he has). The numbers are in `src\data\aliens.js`. A new game names no map: `town` is
+null until the game puts in the map the index marks as the start.

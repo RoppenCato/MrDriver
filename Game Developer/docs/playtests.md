@@ -89,6 +89,24 @@ going on the road all the time."
 | cluttered | the town's name, the level, two gauges, a hint at every start and two big buttons were always up | each shows only when it says something (the level when it moves, the gauges when low, the hint three times); the rest moved up and shrank | a thing on the driving screen earns its place every second, or it shows only when it changes |
 | a navigation switch | one look only: the line on the road and the sign | three looks, Hel, Enkel, Av, on a button at the minimap and in the settings | a help has a dial, not only on and off |
 
-## Round 8, _date_: _…_
+## Round 8, 2026-11-20: the street game on his phone, away from home (the branch `gatan`)
+
+Robin, after his first try of "På gatan" at its link: "The walking is a bit shaky with the camera. Not sure why. Also
+there needs to be some sort of fighting. Im thinking skip the police for now and add some sort of monsters in the
+world. Also the system needs to be separated from the maps so that any maps can be used. And make a nicer character
+model and better models for people walking around. Maybe its a secret alien invasion where some pedestrians are
+hidden aliens"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| shaky camera on foot | the game steps 60 times a second, his phone draws more: the walker stood still one picture and jumped the next; and a house behind him pulled the camera in by steps of 0.9 m | the walker, the car and the camera are drawn between the last two steps; the camera slides in evenly at a wall | what is drawn is blended between steps; a camera's wanted place never changes by a step (lessons 19, 20) |
+| fighting, monsters, hidden aliens | nothing to do on foot but take cars | some of the people are aliens; a hit button, health, three kinds, waves | a tell the player can learn (it stops and watches) beats a marker over a head |
+| skip the police | the stars and police cars took the whole street game | a switch, off; the code and its tests stay | what is "for now" is switched off, not deleted |
+| any map | two towns were named in the code (a street, an address, the start, "the other town") | a map is a file in a written form; a made-up town proves it; a test reads the code for map names | what is special to a map is in the map's file (lesson 21) |
+| nicer figures | the hero and the people were boxes | one body with knees and elbows, many looks | one way of drawing for everybody, instanced by part (lesson 22) |
+
+Not yet judged by Robin: all of the above.
+
+## Round 9, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._
