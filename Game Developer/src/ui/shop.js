@@ -342,7 +342,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     if (ci >= s.cars.length) ci = 0;
     const c = s.cars[ci];
     const m = CAR_BY_ID[c.model];
-    title.textContent = `Dina bilar · ${s.cars.length} av ${garageSlots(s)} platser`;
+    // How many he has, then how many he has room for: "1 av 2 platser" read as two cars (Robin, 2026-11-20).
+    title.textContent = s.cars.length === 1 ? `Din bil · plats för ${garageSlots(s)}` : `Dina bilar · bil ${ci + 1} av ${s.cars.length}`;
     room.show(m, c.look);
     room.car.setDirt(c.dirt);
     room.car.setCondition(c.condition);
@@ -352,7 +353,12 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     panel.innerHTML = `
       <div class="facts"><span>⛽ ${Math.round(c.fuel * 100)}%</span><span>🔧 ${Math.round(c.condition * 100)}%</span><span>🫧 ${c.dirt > 0.3 ? 'smutsig' : 'ren'}</span><span>💰 ${kr(carValue(c))}</span></div>
       ${statBars(m, c.perf)}
-      <div class="btns">${driving ? '<button type="button" class="buy" disabled>Du kör den här</button>' : '<button type="button" class="buy pick">Kör den här</button>'}</div>`;
+      <div class="btns">${driving ? '<button type="button" class="buy" disabled>Du kör den här</button>' : '<button type="button" class="buy pick">Kör den här</button>'}</div>
+      ${s.cars.length === 1 ? `<small class="hint">Du har en bil och plats för ${garageSlots(s) - 1} till. Köp fler i Bilhallen, så byter du mellan dem här med pilarna.</small>` : `<div class="dots">${s.cars.map((x, i) => `<button type="button" class="dot${i === ci ? ' on' : ''}" data-ci="${i}" aria-label="Bil ${i + 1}">${CAR_BY_ID[x.model].name.split(' ').pop()}${x.uid === s.active ? ' ✓' : ''}</button>`).join('')}</div>`}`;
+    panel.querySelectorAll('[data-ci]').forEach((b) => b.addEventListener('click', () => {
+      ci = Number(b.dataset.ci);
+      render();
+    }));
     const pick = panel.querySelector('.pick');
     if (pick) pick.addEventListener('click', () => {
       if (act({ t: 'selectCar', uid: c.uid })) {
@@ -364,7 +370,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   function render() {
     money.textContent = kr(state().money);
-    el.querySelector('.head').classList.toggle('single', mode === 'garage');
+    // No arrows where there is nothing to step to: the garage, and a single car.
+    el.querySelector('.head').classList.toggle('single', mode === 'garage' || (mode === 'cars' && state().cars.length < 2));
     if (mode === 'dealer') renderDealer();
     else if (mode === 'garage') renderGarage();
     else if (mode === 'cars') renderCars();

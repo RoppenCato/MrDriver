@@ -1887,6 +1887,40 @@
         font-weight: 800;
         font-size: 16px;
       }
+      /* "Dina bilar": a button a car, to go straight to one. */
+      #shop .dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      #shop .dots .dot {
+        flex: 1 1 auto;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      #shop .dots .dot.on {
+        background: #2f86ff;
+      }
+      /* The screen to black and back (a race's start). */
+      #fade {
+        position: fixed;
+        inset: 0;
+        background: #000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s;
+        z-index: 12;
+      }
+      #fade.on {
+        opacity: 1;
+      }
     </style>
   </head>
   <body>

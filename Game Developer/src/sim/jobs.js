@@ -217,6 +217,18 @@ export function raceCourses(town, graph) {
   return races;
 }
 
+/**
+ * Where a race starts: on its first checkpoint, facing along the course (Robin, 2026-11-20: "When i entered a race,
+ * the race was actually going the other direction ... it should fade to black, then start me in the right
+ * direction"). The heading is along the route's first stretch of 6 m or more.
+ */
+export function raceStart(race) {
+  const p = race.route.points;
+  let i = 2;
+  while (i + 2 < p.length && Math.hypot(p[i] - p[0], p[i + 1] - p[1]) < 6) i += 2;
+  return { x: p[0], z: p[1], heading: Math.atan2(p[i] - p[0], -(p[i + 1] - p[1])) };
+}
+
 /** The stars for a race: three at par or better, two within 20% over, one within 50%. */
 export function raceStars(race, seconds) {
   const t = seconds / race.par;

@@ -50,6 +50,19 @@ export function stickSteer(dx) {
   return Math.sign(dx) * (0.45 * t + 0.55 * t * t);
 }
 
+/**
+ * The phone's lean to the right, in degrees, whichever way it is held: `beta` (front to back) and `gamma` (left to
+ * right) as the phone gives them, `angle` how the screen is turned (0 upright, 90 and 270 on its side, 180 upside
+ * down). Leaning the top of the picture to the right is positive, always.
+ */
+export function tiltLean(beta, gamma, angle = 0) {
+  const a = ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+  if (a === 90) return beta;
+  if (a === 270) return -beta;
+  if (a === 180) return -gamma;
+  return gamma;
+}
+
 export function createControls(surface, { now = () => performance.now() } = {}) {
   const pointers = new Map();
   const keys = new Set();
@@ -72,10 +85,14 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   const knob = overlay.querySelector('.stick .knob');
   const rowEls = [...overlay.querySelectorAll('.stick .row')].reverse(); // bottom first, as STICK_ROWS
   // Tilt steering (step 10, a setting): the phone's left-right lean, held upright; null until the phone tells it.
+  // The lean is read for the way the phone is held (Robin, 2026-11-20: "it needs to account for the way you're
+  // holding the phone (horizontal or not)"): upright it is the left-right lean, on its side the other axis.
   let tilt = false;
   let gamma = null;
   window.addEventListener('deviceorientation', (e) => {
-    if (e.gamma !== null && e.gamma !== undefined) gamma = e.gamma;
+    if (e.gamma === null || e.gamma === undefined) return;
+    const angle = (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : Number(window.orientation) || 0);
+    gamma = tiltLean(e.beta || 0, e.gamma, angle);
   });
 
   /** The bottom band (the pedals, or the stick): its height in pixels. */

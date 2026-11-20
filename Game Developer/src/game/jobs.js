@@ -2,7 +2,7 @@
 // ring, the load gets in, drive to the drop-off against the clock, stop in its ring), the street races (go to the
 // start, a countdown, the checkpoints in order, the ghost of your best run), and the pay through the rules. What a
 // job is and how many stars it earns is pure (src/sim/jobs.js); this is the part with a clock and a screen.
-import { makeJob, makeBoard, starsFor, tipFor, raceStars, JOB_KINDS, RACE } from '../sim/jobs.js';
+import { makeJob, makeBoard, starsFor, tipFor, raceStars, raceStart, JOB_KINDS, RACE } from '../sim/jobs.js';
 import { jobPay, jobXp } from '../data/economy.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { clock } from '../ui/jobs.js';
@@ -207,13 +207,26 @@ export function createJobs(deps) {
     if (active.phase === 'toStart') {
       ui.card(RACE.icon, race.name, 'Kör till starten och stanna i ringen', null, false);
       if (stoppedAt(cps[0].x, cps[0].z, 7)) {
-        active.phase = 'countdown';
-        active.until = t + 3;
+        // The screen goes black, the car is put on the line facing along the course, and it comes back for the
+        // countdown: he may have driven into the ring from any side.
+        active.phase = 'lineup';
+        active.until = t + 0.45;
+        active.placed = false;
         deps.clearNav();
+        if (deps.fade) deps.fade(true);
+      }
+    } else if (active.phase === 'lineup') {
+      ui.card(RACE.icon, race.name, 'Gör dig redo…', null, false);
+      if (t >= active.until && !active.placed) {
+        active.placed = true;
+        if (deps.place) deps.place(raceStart(race));
+        if (deps.fade) deps.fade(false);
+        active.phase = 'countdown';
+        active.until = t + 3.4;
       }
     } else if (active.phase === 'countdown') {
       const left = active.until - t;
-      const n = left > 0 ? Math.ceil(left) : 0;
+      const n = left > 0 ? Math.min(3, Math.ceil(left)) : 0;
       if (n && n !== active.lastCount) {
         active.lastCount = n;
         beep('countdown');
@@ -299,7 +312,7 @@ export function createJobs(deps) {
         return s && !s.always ? [s] : null;
       }
       const cps = active.race.checkpoints;
-      if (active.phase === 'toStart' || active.phase === 'countdown') return [{ id: 'race:start', kind: 'race', sx: cps[0].x, sz: cps[0].z, road: null, scale: 1.8 }];
+      if (active.phase === 'toStart' || active.phase === 'lineup' || active.phase === 'countdown') return [{ id: 'race:start', kind: 'race', sx: cps[0].x, sz: cps[0].z, road: null, scale: 1.8 }];
       if (active.phase === 'racing') {
         const c = cps[active.cp % cps.length];
         return [{ id: `race:${active.cp}`, kind: 'race', sx: c.x, sz: c.z, road: null, scale: 2.4 }];
@@ -318,7 +331,7 @@ export function createJobs(deps) {
     },
     /** The car must stand still (the race's countdown). */
     get holdCar() {
-      return !!active && active.type === 'race' && active.phase === 'countdown';
+      return !!active && active.type === 'race' && (active.phase === 'countdown' || active.phase === 'lineup');
     },
     get borrowed() {
       return borrowed;

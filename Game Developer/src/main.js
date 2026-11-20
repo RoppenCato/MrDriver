@@ -155,6 +155,9 @@ const jobUi = createJobUi(document.getElementById('hud'), {
   onDoneClose: resume,
   onMore: openBoard,
 });
+const fadeEl = document.createElement('div');
+fadeEl.id = 'fade';
+document.body.appendChild(fadeEl);
 const jobs = createJobs({
   session,
   status,
@@ -167,6 +170,13 @@ const jobs = createJobs({
   navigate: (t, o) => navigateTo(t, o),
   showRoute,
   clearNav,
+  // A race's start: the screen to black and back, and the car put on the line.
+  fade: (on) => fadeEl.classList.toggle('on', on),
+  place: (at) => {
+    state.car = { ...state.car, x: at.x, z: at.z, heading: at.heading, speed: 0, steer: 0, drift: 0, crash: 0, blocked: 0, deck: null };
+    controls.setNotch(0);
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+  },
   pause: (on) => {
     state.running = !on;
     controls.clear();
