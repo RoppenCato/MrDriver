@@ -5,6 +5,18 @@ Step 5 of the plan (`docs\plan-the-game.md`). The rules are one pure function: `
 screen or the storage. The state is copied (`structuredClone`) and never changed in place; a refused action gives
 the same state back with a `refused` event and a reason in Swedish.
 
+## Version 2 (2026-11-20, Robin's second list)
+
+The state gained `clock { hours }` (game hours since the start; `gameDay`, `gameHour`), `rental { on, paidTo, debt }`,
+`parts [{ k, v }]` (rims, spoilers, roof boxes on no car), `buff { kind, by, meal, until }` and `blocket { day, gone,
+counter, sellGone, sellCounter }`; a look gained `decal`. A save of version 1 is migrated. New actions: `tick`
+(hours driven), `sleep { until: 6 | 12 | 18 | 24, rented }`, `payRent`, `endRental`, `meal { id }`, `blocketBuy
+{ id, bid }`, `blocketSell { uid, ask | accept }`, `fitPart { kind, value }`; `jobDone` takes `mode` for a race
+('clock', 'duel', 'pack') and pays a debt of rent first. The day's ads and a buyer's most are pure functions of the
+game day (`src\data\blocket.js`). The numbers now: a job of 2 km pays about 1 800 kr at level 1 and 13.5% more a
+level; levels `300 × (l − 1)^1.4`; the cars 5 000 to 280 000 kr; the rent 1 500 kr a week; a meal 90 to 140 kr for
+ten minutes. `test\life.test.js` holds them to Robin's "2-3 missions ... 10-15 missions".
+
 ## The state (version 1)
 
 `{ v, town, money, xp, level, cars[{ uid, model, look, perf, fuel, dirt, condition, km }], active, nextUid,

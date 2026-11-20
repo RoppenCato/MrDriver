@@ -112,6 +112,12 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     request. Rule: when a thing must be smooth, measure every step of a long run, not the case in mind.
 19. **A light at bumper height does not light the road**: it grazes it. The beam hangs above the roof.
 
+20. **A balance set from the formula was wrong on the first look at the board** (2026-11-20). "Two or three jobs
+    for a simple car" was tuned on a job of 1.5 km; the board offered 2 to 3 km, and a race paid a whole car. Rule:
+    after setting money, open the job board in the game and read three real offers against three real prices.
+21. **Other racers are easiest to trust when their time is set, not their skill**: each rival's speed is scaled so
+    it drives the course in a share of the par, so "the fastest is 10% under par" is a line of data and a test.
+
 ## The balance after the bot (step 16, mine until Robin plays it)
 
 The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,

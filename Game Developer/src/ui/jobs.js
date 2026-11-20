@@ -67,10 +67,12 @@ export function createJobUi(hudRoot, { onOpenBoard, onTake, onRace, onCancel, on
         const what = j.kind === 'taxi' ? `${j.who} till ${j.to.name}` : j.kind === 'cardelivery' ? `En kunds bil till ${j.to.name}` : `Till ${j.to.name}`;
         return `<button type="button" class="row" data-job="${i}"><span class="ri">${K.icon}</span><span class="rt"><b>${K.name}: ${what}</b><small>Från ${j.from.name || ''} · ${String(j.km).replace('.', ',')} km · ${clock(j.limit)}</small></span><span class="rp">≈ ${kr(j.pay)}</span></button>`;
       });
+      // A course in three kinds (Robin, 2026-11-20): against the clock, against one car, against five.
       const raceRows = races.map((r, i) => {
         const b = best[r.id];
         const locked = level < RACE.level;
-        return `<button type="button" class="row" data-race="${i}" ${locked ? 'disabled' : ''}><span class="ri">${RACE.icon}</span><span class="rt"><b>${r.name}</b><small>${String(Math.round(r.length / 100) / 10).replace('.', ',')} km · ${locked ? `öppnas på nivå ${RACE.level}` : b ? `ditt bästa ${clock(b)} · mål ${clock(r.par)}` : `mål ${clock(r.par)}`}</small></span><span class="rp">${locked ? '🔒' : '›'}</span></button>`;
+        const off = locked ? 'disabled' : '';
+        return `<div class="race"><b>${RACE.icon} ${r.name}</b><small>${String(Math.round(r.length / 100) / 10).replace('.', ',')} km · ${locked ? `öppnas på nivå ${RACE.level}` : b ? `ditt bästa ${clock(b)} · mål ${clock(r.par)}` : `mål ${clock(r.par)}`}</small><div class="modes"><button type="button" data-race="${i}" data-mode="clock" ${off}>⏱ Mot klockan<small>ditt spöke</small></button><button type="button" data-race="${i}" data-mode="duel" ${off}>🚗 Duell<small>en bil · lön +30 %</small></button><button type="button" data-race="${i}" data-mode="pack" ${off}>🏁 Fem bilar<small>lön +60 %</small></button></div></div>`;
       });
       const locked = Object.entries(JOB_KINDS).filter(([, K]) => K.level > level).map(([, K]) => `${K.icon} ${K.name} på nivå ${K.level}`);
       const dailyRows = (daily || []).map((d) => `<div class="daily ${d.claimed ? 'done' : ''}"><span>${d.claimed ? '✅' : '🎯'} ${d.text}</span><i><em style="width:${Math.min(100, (d.done / d.n) * 100)}%"></em></i><small>${d.claimed ? 'Klar!' : `+${kr(d.reward)}`}</small></div>`);
@@ -90,7 +92,7 @@ export function createJobUi(hudRoot, { onOpenBoard, onTake, onRace, onCancel, on
       }));
       board.querySelectorAll('[data-race]').forEach((b) => b.addEventListener('click', () => {
         board.hidden = true;
-        if (onRace) onRace(races[Number(b.dataset.race)]);
+        if (onRace) onRace(races[Number(b.dataset.race)], b.dataset.mode || 'clock');
       }));
       board.hidden = false;
     },

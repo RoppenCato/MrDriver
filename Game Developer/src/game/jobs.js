@@ -5,6 +5,7 @@
 import { makeJob, makeBoard, starsFor, tipFor, raceStars, raceStart, JOB_KINDS, RACE } from '../sim/jobs.js';
 import { jobPay, jobXp } from '../data/economy.js';
 import { CAR_BY_ID } from '../data/cars.js';
+import { createRivals } from '../sim/rivals.js';
 import { clock } from '../ui/jobs.js';
 
 const GHOSTS = 'mrdriver.ghosts';
@@ -126,19 +127,52 @@ export function createJobs(deps) {
     ui.showDone({ icon: K.icon, title, stars, amount: paid ? paid.amount : fare + tip, tip, xp: jobXp(j.km, stars), seconds, limit: j.limit, hits, note });
   }
 
-  function startRace(race) {
+  // A race against others is over: the streets fill again.
+  function endRivals() {
+    if (active && active.rivals) {
+      if (deps.setRivals) deps.setRivals(null);
+      if (deps.clearStreets) deps.clearStreets(false);
+      active.rivals = null;
+    }
+  }
+
+  /**
+   * A race in one of three kinds (Robin, 2026-11-20: "against the clock, against one car, against five"): 'clock'
+   * (the par time and his own ghost), 'duel' (one other car), 'pack' (five). For the last two the streets are
+   * cleared of traffic and people from the line-up to the finish.
+   */
+  function startRace(race, mode = 'clock') {
     if (active) cancel(true);
-    active = { type: 'race', race, phase: 'toStart', hits: 0 };
+    active = { type: 'race', race, mode, phase: 'toStart', hits: 0 };
     const s = race.checkpoints[0];
     deps.navigate({ x: s.x, z: s.z, name: `Start: ${race.name}` }, { onArrive: () => {} });
   }
 
   function finishRace(seconds) {
     const race = active.race;
-    const stars = raceStars(race, seconds);
+    const mode = active.mode;
     const km = Math.round(race.length / 100) / 10;
+    if (active.rivals) {
+      // Against others the place is what counts: first is three stars; in a duel the loser still gets one.
+      const place = active.rivals.finish();
+      const n = active.rivals.cars.length + 1;
+      const stars = mode === 'duel' ? (place === 1 ? 3 : 1) : Math.max(0, 4 - place);
+      const r = session.act({ t: 'jobDone', kind: 'race', mode, km, stars, hits: active.hits });
+      const paid = r.events.find((e) => e.t === 'jobPaid');
+      const hits = active.hits;
+      endRivals();
+      active = null;
+      deps.clearNav();
+      ui.hideCard();
+      deps.pause(true);
+      beep('jobDone');
+      const names = ['Seger!', 'Tvåa', 'Trea', 'Fyra', 'Femma', 'Sist'];
+      ui.showDone({ icon: RACE.icon, title: `${race.name}: ${names[Math.min(place, names.length) - 1]}`, stars, amount: paid ? paid.amount : 0, tip: 0, xp: jobXp(km, stars), seconds, limit: null, hits, best: `Plats ${place} av ${n}${mode === 'duel' ? (place === 1 ? ' · du vann duellen' : ' · den andra bilen var före') : ''}` });
+      return;
+    }
+    const stars = raceStars(race, seconds);
     const before = session.state.stats.races[race.id];
-    const r = session.act({ t: 'jobDone', kind: 'race', km, stars, raceId: race.id, seconds: Math.round(seconds * 10) / 10, hits: active.hits });
+    const r = session.act({ t: 'jobDone', kind: 'race', mode: 'clock', km, stars, raceId: race.id, seconds: Math.round(seconds * 10) / 10, hits: active.hits });
     const paid = r.events.find((e) => e.t === 'jobPaid');
     const best = r.events.some((e) => e.t === 'newBest');
     if (best) saveGhost(race.id, { t: seconds, model: deps.modelId(), track: active.track });
@@ -171,6 +205,7 @@ export function createJobs(deps) {
     }
     ghost.hide();
     ui.countdown('');
+    endRivals();
     active = null;
     deps.clearNav();
     ui.hideCard();
@@ -220,6 +255,12 @@ export function createJobs(deps) {
       if (t >= active.until && !active.placed) {
         active.placed = true;
         if (deps.place) deps.place(raceStart(race));
+        // The other cars on the grid ahead of him, and the streets cleared for the race.
+        if (active.mode !== 'clock') {
+          if (deps.clearStreets) deps.clearStreets(true);
+          active.rivals = createRivals(race, { mode: active.mode, seed: ++seed, level: level() });
+          if (deps.setRivals) deps.setRivals(active.rivals);
+        }
         if (deps.fade) deps.fade(false);
         active.phase = 'countdown';
         active.until = t + 3.4;
@@ -243,7 +284,7 @@ export function createJobs(deps) {
         ui.countdown('KÖR!');
         beep('go');
         deps.showRoute(race.route, { x: cps[0].x, z: cps[0].z, name: race.name });
-        const g = loadGhosts()[race.id];
+        const g = active.mode === 'clock' ? loadGhosts()[race.id] : null;
         active.ghost = g && g.track && g.track.length ? g : null;
         if (active.ghost) ghost.show(CAR_BY_ID[active.ghost.model] || CAR_BY_ID.up);
       }
@@ -271,7 +312,11 @@ export function createJobs(deps) {
         ghost.place(tr[i * 4] + (tr[k * 4] - tr[i * 4]) * a, tr[i * 4 + 1] + (tr[k * 4 + 1] - tr[i * 4 + 1]) * a, tr[i * 4 + 2] + (tr[k * 4 + 2] - tr[i * 4 + 2]) * a, tr[i * 4 + 3] + dh * a);
       }
       const n = cps.length;
-      ui.card(RACE.icon, race.name, active.cp < n ? `Kontroll ${active.cp} av ${n}` : 'Mot mål!', el, el > race.par);
+      if (active.rivals) {
+        active.rivals.step(dt, car);
+        const place = active.rivals.place();
+        ui.card(RACE.icon, `Plats ${place} av ${active.rivals.cars.length + 1}`, active.cp < n ? `Kontroll ${active.cp} av ${n}` : 'Mot mål!', el, false);
+      } else ui.card(RACE.icon, race.name, active.cp < n ? `Kontroll ${active.cp} av ${n}` : 'Mot mål!', el, el > race.par);
       const next = cps[active.cp % n];
       if (Math.hypot(car.x - next.x, car.z - next.z) < 12) {
         active.cp++;

@@ -47,20 +47,46 @@ Marks: [x] built, [ ] not yet. "Checked by Robin" is his to say.
 All the numbers in 3 and 4 are mine until Robin has felt them: the lights' clock, the drift's 0.15 s, what each
 thing costs in speed, how far a hit car is sent, the two beams.
 
-## 5. Time and home [ ]
-a. a small clock; b. sleep at home, wake at 06, 12, 18 or 24; c. weekly rent; d. modify vehicles at home.
+## 5. Time and home [x]
+- [x] a. A small clock under the money ("Dag 3 · 14:30"). The game has its own clock in the save; the sky follows it.
+- [x] b. "Sov" at home: wake at 06, 12, 18 or 24. Free at home.
+- [x] c. Rent of 1 500 kr every seventh game day (a week is about five and a half hours of play). Without the
+  money it is owed, comes off the next pay, and the flat will not let him sleep until then. A home of his own lets
+  him give the flat up ("Säg upp hyreslägenheten").
+- [x] d. "Garaget" at home: the parts he owns go on and off for nothing.
 
-## 6. Money that adds up [ ]
-a. prices and pay set together (2 to 3 missions for a simple vehicle, 10 to 15 for a supercar); b. Blocket
-(second-hand cars from the flat, haggling, selling); c. meals with a 10-minute buff.
+## 6. Money that adds up [x]
+- [x] a. Prices and pay set together. A job of two kilometres pays about 1 800 kr at level 1 and 13.5% more a
+  level. The Volvo 240 new is 5 000 (three jobs), the Koenigsegg 280 000 (fourteen jobs at level 20). The levels come
+  three times as fast (level 20 after about seventy-five jobs). `test\life.test.js` holds every car between two
+  and fifteen jobs.
+- [x] b. Blocket, at home: four used cars a day at about half price. Buy, or bid 10, 20 or 30% under: the seller
+  takes it, says his last word, or hangs up on a second low bid. His own cars sell there for more than the dealer
+  gives, by asking one of three prices.
+- [x] c. Four meals at the restaurants, each a buff for ten minutes: more pay, more experience, a quicker car, a
+  tank that lasts.
 
-## 7. Cars and parts [ ]
-a. ten cars, balanced; b. parts owned and moved between cars; c. paint by colour, decals; d. his own plate; e.
-shops for vehicles and parts. (Paint, rims, spoilers and the plate exist in the workshop today.)
+## 7. Cars and parts [x]
+- [x] a. Ten cars (they were there), re-priced together.
+- [x] b. Rims, a spoiler and a roof box are his: taken off, they wait in a store and go onto another car for
+  nothing. A car sold leaves them with him. **Not movable**: paint, tint, lowering and the engine's work (they are
+  work done on one car). Whether engine parts should move too is his to say.
+- [x] c. Any colour of paint from the phone's colour picker; five ready-made decals for the roof (flames, a star,
+  a number 7, checks, a bolt). The rims' colour was there. A spoiler cannot be painted by itself yet.
+- [x] d. His own plate (it was there: "Skylt" in the workshop).
+- [x] e. Shops: the dealer and the workshop were there; home is a third place for cars now.
 
-## 8. Races [ ]
-a. against the clock, against one car, against five, streets cleared for the last two; b. if racing others does not
-drive well, say so and keep the clock.
+## 8. Races [x]
+- [x] a. Each course in three kinds on the job board: against the clock (with his ghost), a duel with one car
+  (pay +30%), five cars (pay +60%). For the last two the traffic and the people are taken off the streets from the
+  line-up to the finish. The others start on a grid ahead of him; his place shows on the card.
+- [x] b. How it drives: the other cars follow the course's line at a set pace (the duel's car in about the par
+  time, the five from 12% slower to 10% faster), move over for him, wait behind him in a narrow street, and are
+  shoved when hit. They do not bump into walls, parked cars or each other by mistake, and they never crash: they
+  are tidy rather than wild. **Arthur, GD cannot feel whether that is fun**; the bot beat the duel's car at 70
+  km/h. The clock race is kept as it was.
+
+All the numbers in 5 to 8 are mine: the rent, the meals, the prices, the pay, Blocket's shares, the rivals' pace.
 
 ## 9. A town worth looking at [ ]
 a. trees, bushes, flowers in the green; b. the harbour by Rådhuset; c. places of interest, statues, local missions,

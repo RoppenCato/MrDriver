@@ -93,7 +93,7 @@ describe('the dealer', () => {
     const r = apply(s, { t: 'buyCar', model: 'v240' });
     expect(r.state.cars).toHaveLength(2);
     expect(activeCar(r.state).model).toBe('v240');
-    expect(r.state.money).toBe(60000 - 6000);
+    expect(r.state.money).toBe(60000 - 5000);
     expect(apply({ ...r.state, money: 99999 }, { t: 'buyCar', model: 'v240' }).events[0].reason).toMatch(/Garaget är fullt/);
   });
 
@@ -101,7 +101,7 @@ describe('the dealer', () => {
     let s = { ...newGame(), money: 30000 };
     const r = apply(s, { t: 'tradeIn', model: 'v240' });
     expect(r.state.cars.map((c) => c.model)).toEqual(['v240']);
-    expect(r.state.money).toBe(30000 + carValue(activeCar(s)) - 6000);
+    expect(r.state.money).toBe(30000 + carValue(activeCar(s)) - 5000);
     s = { ...newGame(), money: 60000 };
     s = apply(s, { t: 'buyCar', model: 'v240' }).state;
     const sold = apply(s, { t: 'sellCar', uid: 'c1' });

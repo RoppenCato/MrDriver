@@ -24,7 +24,7 @@ export const CAR_CLASSES = {
 
 // The prices (Robin, 2026-11-20: "It should take maybe 2-3 missions to buy a simple vehicle, and maybe like 10-15
 // missions to buy a supercar"): set together with the jobs' pay in data/economy.js, each car about so many jobs at
-// the level that opens it: the Volvo 240 two or three, the Saab five, the Porsche thirteen, the Koenigsegg twelve.
+// the level that opens it: the Volvo 240 three, the Saab six, the Porsche and the Koenigsegg fourteen.
 export const CARS = [
   {
     id: 'up', name: 'Volkswagen up!', year: 2012, cls: 'small', price: 0, level: 1, paint: 0xf2f3f0,
@@ -32,7 +32,7 @@ export const CARS = [
     shape: { L: 3.54, W: 1.64, H: 1.49, wb: 2.42, wr: 0.3, sill: 0.24, belt: 0.98, hood: 0.92, nose: 0.66, tail: 0.86, rg: 0.04, rr: 0.16, rf: 0.6, wb0: 0.76, style: 'hatch', p: 3.4 },
   },
   {
-    id: 'v240', name: 'Volvo 240 GL Kombi', year: 1988, cls: 'classic', price: 6000, level: 1, paint: 0x8a1f1f,
+    id: 'v240', name: 'Volvo 240 GL Kombi', year: 1988, cls: 'classic', price: 5000, level: 1, paint: 0x8a1f1f,
     stats: { top: 145, accel: 6.8, brake: 12, grip: 0.92, steer: 0.9, mass: 1.2 },
     shape: { L: 4.79, W: 1.71, H: 1.46, wb: 2.64, wr: 0.31, sill: 0.25, belt: 0.92, hood: 0.86, nose: 0.74, tail: 0.86, rg: 0.02, rr: 0.05, rf: 0.6, wb0: 0.69, style: 'wagon', p: 7 },
   },
@@ -57,7 +57,7 @@ export const CARS = [
     shape: { L: 4.82, W: 1.86, H: 1.55, wb: 2.82, wr: 0.33, sill: 0.25, belt: 1.0, hood: 0.95, nose: 0.72, tail: 0.95, rg: 0.03, rr: 0.08, rf: 0.6, wb0: 0.71, style: 'wagon', p: 3.4 },
   },
   {
-    id: 'xc90', name: 'Volvo XC90', year: 2022, cls: 'suv', price: 75000, level: 9, paint: 0x2b2f36,
+    id: 'xc90', name: 'Volvo XC90', year: 2022, cls: 'suv', price: 70000, level: 9, paint: 0x2b2f36,
     stats: { top: 175, accel: 9.5, brake: 14, grip: 1.0, steer: 0.88, mass: 1.5 },
     shape: { L: 4.95, W: 1.96, H: 1.77, wb: 2.98, wr: 0.38, sill: 0.34, belt: 1.15, hood: 1.1, nose: 0.86, tail: 1.08, rg: 0.04, rr: 0.09, rf: 0.6, wb0: 0.72, style: 'suv', p: 3.6 },
   },
@@ -67,12 +67,12 @@ export const CARS = [
     shape: { L: 4.61, W: 1.86, H: 1.48, wb: 2.74, wr: 0.34, sill: 0.25, belt: 0.98, hood: 0.92, nose: 0.7, tail: 0.95, rg: 0.12, rr: 0.3, rf: 0.6, wb0: 0.73, style: 'fastback', p: 3.2 },
   },
   {
-    id: 'p911', name: 'Porsche 911', year: 2021, cls: 'sports', price: 160000, level: 14, paint: 0xf2b705,
+    id: 'p911', name: 'Porsche 911', year: 2021, cls: 'sports', price: 130000, level: 14, paint: 0xf2b705,
     stats: { top: 250, accel: 17, brake: 19, grip: 1.3, steer: 1.1, mass: 1.0 },
     shape: { L: 4.52, W: 1.85, H: 1.3, wb: 2.45, wr: 0.34, sill: 0.18, belt: 0.86, hood: 0.78, nose: 0.6, tail: 0.84, rg: 0.12, rr: 0.36, rf: 0.6, wb0: 0.7, style: 'sports', p: 2.8 },
   },
   {
-    id: 'jesko', name: 'Koenigsegg Jesko', year: 2022, cls: 'super', price: 320000, level: 20, paint: 0xe8e8e8,
+    id: 'jesko', name: 'Koenigsegg Jesko', year: 2022, cls: 'super', price: 280000, level: 20, paint: 0xe8e8e8,
     stats: { top: 300, accel: 22, brake: 22, grip: 1.45, steer: 1.1, mass: 0.95 },
     shape: { L: 4.61, W: 2.03, H: 1.21, wb: 2.7, wr: 0.36, sill: 0.15, belt: 0.82, hood: 0.72, nose: 0.5, tail: 0.92, rg: 0.22, rr: 0.38, rf: 0.6, wb0: 0.66, style: 'sports', p: 2.6 },
   },

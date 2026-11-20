@@ -38,6 +38,7 @@ import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
+import { withRivals } from './sim/rivals.js';
 import { buildSignals } from './sim/signals.js';
 import { createThingsView } from './view/things.js';
 import { hideLamp } from './view/town/props.js';
@@ -175,9 +176,9 @@ const jobUi = createJobUi(document.getElementById('hud'), {
     resume();
     jobs.begin(j);
   },
-  onRace: (r) => {
+  onRace: (r, mode) => {
     resume();
-    jobs.startRace(r);
+    jobs.startRace(r, mode);
   },
   onCancel: () => (driving.test ? endTestDrive() : jobs.cancel()),
   onCloseBoard: resume,
@@ -209,6 +210,15 @@ const jobs = createJobs({
   pause: (on) => {
     state.running = !on;
     controls.clear();
+  },
+  // A race against others (group 8): the streets cleared of traffic and people, the rivals in the world.
+  clearStreets: (on) => {
+    if (state.traffic) state.traffic.setCount(on ? 0 : QUALITY[level].traffic);
+    if (state.people) state.people.setCount(on ? 0 : QUALITY[level].people);
+  },
+  setRivals: (r) => {
+    state.rivals = r;
+    state.worldR = r ? withRivals(state.worldT || state.world, r) : null;
   },
   borrow: (id) => {
     setDriving(CAR_BY_ID[id], defaultLook(CAR_BY_ID[id]), {});
@@ -492,6 +502,8 @@ async function startTown(id, { at = null } = {}) {
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic, signals: state.signals });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
   state.worldT = withTraffic(state.world, state.traffic);
+  state.rivals = null;
+  state.worldR = null;
   streetLife.clear();
   fx.clear();
   jobs.cancel(true);
@@ -1012,9 +1024,11 @@ function updateStreetLife(dt) {
     state.traffic.step(h, car, state.people.onRoad());
     rem -= h;
   }
-  const carHeight = (c) => roadHeight(c.x, c.z, state.graph.edges[c.e].road);
-  streetLife.cars(state.traffic.cars, carHeight);
-  streetLife.lights(state.traffic.cars, carHeight, view.light() ? view.light().night : 0);
+  // The cars of the traffic, and a race's rivals with them.
+  const carHeight = (c) => (c.rival ? state.world.groundAt(c.x, c.z) : roadHeight(c.x, c.z, state.graph.edges[c.e].road));
+  const onStreet = state.rivals ? state.traffic.cars.concat(state.rivals.cars) : state.traffic.cars;
+  streetLife.cars(onStreet, carHeight);
+  streetLife.lights(onStreet, carHeight, view.light() ? view.light().night : 0);
   thingsView.update(state.things, car.x, car.z, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt);
@@ -1038,7 +1052,7 @@ function step(input) {
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
-  state.car = stepCar(before, input, DT, state.worldT || state.world, driving.P);
+  state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
   // comes down and costs speed; slowly, a post stands and stops the car.
   if (state.things) {
@@ -1300,7 +1314,8 @@ window.dev = {
     if (j) jobs.begin(j);
     return j;
   },
-  race: (i = 0) => jobs.startRace(state.races[i]),
+  race: (i = 0, mode = 'clock') => jobs.startRace(state.races[i], mode),
+  rivals: () => state.rivals,
   /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
   places: () => state.places,
   placeIn: () => state.inPlace,

@@ -84,8 +84,8 @@ describe('the clock, the sleep and the rent', () => {
 });
 
 describe('money that adds up', () => {
-  // An ordinary job: a kilometre and a half, two stars.
-  const job = (level) => jobPay('taxi', 1.5, level, 2);
+  // An ordinary job, as the board offers them: two kilometres, two stars.
+  const job = (level) => jobPay('taxi', 2, level, 2);
 
   it('a simple car is two or three jobs away, every car new at most fifteen at the level that opens it', () => {
     const offers = blocketOffers(3, 1);
@@ -104,7 +104,7 @@ describe('money that adds up', () => {
   });
 
   it('the levels come with the jobs: the supercar opens after some seventy-five, not two hundred', () => {
-    const xp = jobXp(1.5, 2);
+    const xp = jobXp(2, 2);
     expect(xpForLevel(20) / xp).toBeLessThan(90);
     expect(xpForLevel(20) / xp).toBeGreaterThan(55);
     expect(xpForLevel(2) / xp).toBeLessThan(2);

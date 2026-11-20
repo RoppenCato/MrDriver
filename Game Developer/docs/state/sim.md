@@ -174,6 +174,17 @@ now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
   (`round`), cutting the corner where the two pavements meet; a dead end turns him back on the same pavement.
 - `car.js`: the handbrake held takes speed gently (1.5 + 0.2 v), for a long drift.
 
+## A race's other cars (`rivals.js`, 2026-11-20)
+
+`courseLine(race)`: the course's route as a line with a speed for every 4 m (by how much it turns, the brakes, the
+engine) and the time that takes. `createRivals(race, { mode: 'duel' | 'pack', seed, level })`: one car or five,
+each with a pace so that it drives the course in a share of the par (`PACE`), a little gentler under level 6. They
+start on a grid 6 m and on ahead of the player, in two lanes that close up in a narrow street; a rival moves over
+for the player or another rival ahead and brakes in time when it cannot pass; far ahead of the player the pack
+gives 10%, far behind it takes 8%. `withRivals(world, rivals)` puts them in the player's world like the traffic
+(`pushOut`, `shove`). `place()` and `finish()` give his place. `game\jobs.js` runs them in a race of kind 'duel' or
+'pack' and clears the streets (`traffic.setCount(0)`, `people.setCount(0)`) until it ends.
+
 ## Life in the streets (`traffic.js`, `people.js`, step 13 of the plan)
 
 `createTraffic(graph, { seed, count })`: cars of the parked line-up's models and colours on the streets and big roads

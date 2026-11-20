@@ -66,15 +66,16 @@ export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's l
 // Volvo 240) is about two hours of jobs away and a first home a few hours.
 // Then set together with the cars' prices (Robin, 2026-11-20: "The money balance needs to be rebalanced. It should
 // take maybe 2-3 missions to buy a simple vehicle, and maybe like 10-15 missions to buy a supercar"): a first job
-// pays about 2 400 kr and a used car on Blocket costs 3 000 to 5 000; the pay grows 13.5% a level, so at level 20 a
-// job is about 27 000 kr and the Koenigsegg (320 000) twelve of them. Mine.
+// of two kilometres pays about 1 800 kr, a used car on Blocket costs 2 500 to 4 500 and the Volvo 240 new 5 000;
+// the pay grows 13.5% a level, so at level 20 a job is about 19 000 kr and the Koenigsegg (280 000) fourteen of
+// them. Mine.
 export const JOB_PAY = {
-  taxi: { base: 520, perKm: 1200 },
-  delivery: { base: 600, perKm: 1050 },
-  food: { base: 450, perKm: 1350 },
-  pharmacy: { base: 680, perKm: 1120 },
-  race: { base: 1100, perKm: 2450 },
-  cardelivery: { base: 1700, perKm: 1580 },
+  taxi: { base: 310, perKm: 720 },
+  delivery: { base: 360, perKm: 630 },
+  food: { base: 270, perKm: 810 },
+  pharmacy: { base: 410, perKm: 670 },
+  race: { base: 330, perKm: 740 }, // as a taxi fare: a win against five cars pays twice that, never a car in one race
+  cardelivery: { base: 1020, perKm: 950 },
 };
 export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
 export const levelFactor = (level) => 1.135 ** (level - 1);

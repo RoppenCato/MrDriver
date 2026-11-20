@@ -111,7 +111,23 @@ Robin came back to the driving game from the street game with some thirty things
 | "honk button... bottom left... shouldn't make the car drift" | | bottom left; buttons are never drift fingers | |
 | "Car lights... half and full... Other cars more visible in the night" | the beam grazed the road and lit only walls | two beams from above the roof; lamps on the traffic | a light is judged on the road it is for |
 
-Not tried on his phone yet; every number is mine. Groups 5 to 11 wait for his word.
+Published to mrdriver.pages.dev on his word ("Publish, then do your 5-8"). Then groups 5 to 8:
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "a small clock" | the hour lived on the screen only and began again at every start | the game's own clock in the save, shown under the money | what the rules need to count on is in the rules |
+| "go to bed and choose between waking up at 06:00, 12:00, 18:00 or 24:00" | | "Sov" at home, four hours | |
+| "Its a rental, so you need to pay rent every week" | | 1 500 kr every seventh game day; owed when short, off the next pay | |
+| "It should be possible to modify vehicles in your home" | | "Garaget" at home fits what he owns | |
+| "2-3 missions to buy a simple vehicle... 10-15 missions to buy a supercar" | the Koenigsegg was 3 000 000 kr and two hundred jobs of levels away | pay, prices and levels set together; a test holds every car between two and fifteen jobs | a balance asked for as a ratio is kept by a test of that ratio |
+| (the same) | set from a job of 1.5 km, the first board in the pane offered 2 to 3 km and a race paid a car at once | the pay taken down to the board's real jobs; a race pays as a fare | a number is set from what the game offers, looked at, not from the formula |
+| "blocket, where you can buy vehicles second hand... and also haggle... also sell your vehicles" | | four ads a day, three bids, a last word, a hang-up; selling the same way round | |
+| "different meals that give you different buffs for like 10 min" | | four dishes at the restaurants | |
+| "parts should be things you own, so they are swappable" | a part bought was lost when another took its place | rims, spoiler and roof box are kept and moved | |
+| "paint parts, by choosing a color, or adding pre-made decals" | | any colour; five decals for the roof | |
+| "Three race types: against the clock, against one car, against five... clear the streets" | | all three on the board; the streets cleared | |
+
+Not tried on his phone yet; every number is mine. Groups 9 to 11 wait for his word.
 
 ## Round 9, _date_: _…_
 
