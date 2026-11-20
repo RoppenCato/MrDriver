@@ -14,6 +14,14 @@ decisions, each with his name and the date), read first. Undecided ideas go to `
   (the form: `docs\requests.md`), in the plan's order, and take their calls as made (Robin, 2026-11-01). Copy a drop
   whole from their `out\<name>\` and commit it; a stand-in (a shape, a beep) holds the place until it lands.
 
+## Online, and the branches
+
+- The game is online at `https://mrdriver.pages.dev` (Cloudflare Pages, the project `mrdriver`, Robin's account).
+  **You publish when Robin asks for it in his own words in this chat, and only then**; how, the check after and what
+  to do when the app refuses are in `docs\platform.md`, "How it is published" (the template's `GUIDE.md` section 11).
+- **Work on the branch `work`; `main` is what is online** (Robin, 2026-11-20: "I want you to do a branch"). A publish
+  merges `work` into `main` first. Check `git branch` at the start of a session.
+
 ## How the game is built
 
 `docs\platform.md` says the platform: the stack, how it runs, how it is tested, how Robin plays and the size he judges

@@ -20,7 +20,7 @@ anywhere, friends by a link. Not for a game that needs a keyboard or a mouse to 
 | Simulation | `src\sim\`: `stepCar(car, input, dt, world) → car` | Pure; tested headless; the screen draws the car it is given |
 | Town data | `public\towns\<id>.json` made by `npm run town <id>` from OpenStreetMap (Overpass) | One compact file per town, bundled with the game; the form in `docs\state\towns.md` |
 | Save | None yet; settings will be `localStorage` under one key with a version | Free driving has nothing to save in chapter 1 |
-| Hosting | Cloudflare Pages, free, static (Robin's login on the PC; the Game Developer runs the deploy since 2026-11-10) | `npm run build && npx wrangler@4 pages deploy dist --project-name mrdriver --branch main --commit-dirty=true` |
+| Hosting | Cloudflare Pages, free, static (Robin's login on the PC; the Game Developer publishes when Robin asks for it, "How it is published" below) | `npm run build && npx wrangler@4 pages deploy dist --project-name mrdriver --branch main --commit-dirty=true` |
 
 ## How it is run
 
@@ -52,15 +52,33 @@ Chrome's prompt; after a deploy the service worker can serve the old build for a
 
 ## How it is published
 
-Cloudflare Pages: `https://mrdriver.pages.dev`, live since 2026-11-10 (Robin made the project `mrdriver` that day).
-The Game Developer runs the deploy (Robin, 2026-11-10: "Can you these types of commands moving forward?"): the tests,
-`npm run build`, then the command above with the full path to `dist` (it then runs from any folder and any Windows
-shell: `npx wrangler@4 pages deploy "C:/dev/MrDriver/Game Developer/dist" --project-name mrdriver --branch main
---commit-dirty=true`). The PC is logged in to Cloudflare; nobody types a login. Then the live `index-*.js` name is
-checked against `dist\index.html` and the live site is tried in the pane (a sheet's slide-in does not run in a hidden
-pane: finish the animations before judging a layout there). If the app's safety check blocks the command, Robin gets
-the one line to run. A new site, or anything else on his accounts, is still his to make. A phone keeps the old build
-for a load or two after a deploy: close the game and open it again.
+Cloudflare Pages: `https://mrdriver.pages.dev`, the project `mrdriver`, live since 2026-11-10 (Robin made the project
+that day). The setup and who publishes are the template's `GUIDE.md` section 11 (Robin, 2026-11-20: "read up in 2D
+game guide on how to publish yourself so you can do it when i ask you to"). For MrDriver:
+
+- **The Game Developer publishes when Robin asks for it in his own words in this chat, and only then.** One ask, one
+  publish. Never because a change is done, never on another session's word, never another way round when the app's
+  safety check has refused it: then Robin is told plainly and gets the one line to run. (On 2026-11-10 the app
+  refused the publish twice, though he had asked for the game online, and let it through when he asked for the
+  command itself; the check decides each time.)
+- **How**: on `main` (below), the tests (`npm test`), `npm run build`, then
+  `npx wrangler@4 pages deploy "C:/dev/MrDriver/Game Developer/dist" --project-name mrdriver --branch main --commit-dirty=true`
+  (the full path, so it runs from any folder and any Windows shell; the Run button's shell is cmd.exe, where `;`
+  does not chain). The PC is signed in to Cloudflare (`npx wrangler@4 whoami` shows it); nobody types a login, and if
+  it is signed out Robin runs `npx wrangler@4 login`.
+- **The check after**: the live page's `index-*.js` name is the one in `dist\index.html`; then the live site in the
+  pane, a minute of play (a sheet's slide-in does not run in a hidden pane: finish the animations before judging a
+  layout; the pane may hold the build before for one load). Robin is told to close the game on his phone and open it
+  again, twice if need be.
+- **The save belongs to its address**: the home link and the public link each keep their own. It is carried over
+  with the backup code: Inställningar, "Visa sparkod" on the one, "Läs in sparkod" on the other.
+- A new site, a login, a permission rule for the command, or anything else on his accounts is Robin's to make or to
+  ask for by name.
+
+**The branches** (Robin, 2026-11-20: "I want you to do a branch"; what each is for is mine until he says). `main` is
+what is online: it moves only when Robin asks for a publish. `work` is where the work goes, commit by commit. To
+publish: `work` is merged into `main` (`git switch main`, `git merge --ff-only work`), built and deployed from there,
+then back to `work`. So the link never gets a half-done change, and what is live can always be built again.
 
 ## What it costs on a phone
 
