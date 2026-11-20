@@ -152,13 +152,20 @@ export function addPolygon(mb, outer, holes, y, color, want = UP) {
  * `spot(kind, x, z, item)` collects instances the same way. `size` is the tile's side in metres.
  */
 export class Tiles {
-  constructor(size = 200) {
+  /** `accept(tx, tz)`: only these tiles are kept (a chunk of a big town); what falls in another is thrown away. */
+  constructor(size = 200, accept = null) {
     this.size = size;
     this.tiles = new Map();
+    this.accept = accept;
+    this.away = null;
   }
   tile(x, z) {
     const tx = Math.floor(x / this.size);
     const tz = Math.floor(z / this.size);
+    if (this.accept && !this.accept(tx, tz)) {
+      if (!this.away) this.away = { key: 'away', tx: 0, tz: 0, cx: 0, cz: 0, builders: new Map(), spots: new Map() };
+      return this.away;
+    }
     const key = `${tx},${tz}`;
     let t = this.tiles.get(key);
     if (!t) {

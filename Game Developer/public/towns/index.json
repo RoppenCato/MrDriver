@@ -37,23 +37,23 @@
         58.5912,
         16.192
       ],
-      "radius": 1100,
+      "radius": 3600,
       "stats": {
-        "clearedCorners": 488,
-        "roads": 1990,
-        "drivable": 1200,
-        "oneway": 317,
-        "rails": 167,
-        "buildings": 1225,
-        "addresses": 538,
-        "areas": 401,
-        "barriers": 36,
-        "spots": 386,
-        "landmarks": 110,
-        "places": 297
+        "clearedCorners": 2210,
+        "roads": 9455,
+        "drivable": 5808,
+        "oneway": 1427,
+        "rails": 290,
+        "buildings": 10378,
+        "addresses": 4016,
+        "areas": 1849,
+        "barriers": 183,
+        "spots": 1157,
+        "landmarks": 556,
+        "places": 556
       },
-      "kb": 793,
-      "fetched": "2026-11-04"
+      "kb": 4785,
+      "fetched": "2026-11-20"
     }
   ]
 }

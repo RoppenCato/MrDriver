@@ -19,6 +19,9 @@ const NEVER_FOR_SALE = { norrkoping: ['Östra Promenaden 37'] };
  */
 export function housesFor(town, homes, n = 14) {
   const never = new Set(NEVER_FOR_SALE[town.id] || []);
+  // The flat he rents from the start is not for sale.
+  const rental = starterHome(town, homes);
+  if (rental) never.add(rental.name);
   const candidates = homes
     .filter((h) => !never.has(h.name))
     .map((h) => {
@@ -49,6 +52,27 @@ export function housesFor(town, homes, n = 14) {
     add(c);
   }
   return out;
+}
+
+// Where a new player lives (Robin, 2026-11-20: "You should start with a small home (apartment) on lindövägen. Its a
+// rental ... Your parking spot is some public one closeby on the street"): the street, by town. The rent comes with
+// the clock and the week (group 5 of his list); until then the flat is simply his.
+export const START_STREET = { norrkoping: 'Lindövägen' };
+
+/**
+ * The flat a player rents from the start: on the town's start street, in a block of flats (three floors or more)
+ * when there is one, the lowest number of them, so it is the same on every phone. A place of kind 'myhouse' with
+ * `rented`; its spot is on the street by the house (his parking). Null in a town with no start street.
+ */
+export function starterHome(town, homes) {
+  const street = START_STREET[town.id];
+  if (!street) return null;
+  const number = (h) => Number((h.name.match(/(\d+)\s*\w?$/) || [0, 1e9])[1]);
+  const on = homes.filter((h) => h.name.startsWith(`${street} `) && !(NEVER_FOR_SALE[town.id] || []).includes(h.name));
+  if (!on.length) return null;
+  const blocks = on.filter((h) => town.buildings[h.b].h >= 9);
+  const h = (blocks.length ? blocks : on).sort((a, b) => number(a) - number(b) || a.b - b.b)[0];
+  return { id: `rental:${town.id}`, kind: 'myhouse', name: h.name, b: h.b, x: h.x, z: h.z, sx: h.sx, sz: h.sz, heading: h.heading, road: h.road, always: true, services: ['cars'], home: true, rented: true, flat: true };
 }
 
 /** A house the player owns, as a place: kind 'myhouse', start here and switch cars. */

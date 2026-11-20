@@ -65,7 +65,8 @@ describe('the towns', () => {
       console.log(`  ${town.name}: ${town.stats.roads} roads (${town.stats.drivable} drivable), ${town.stats.buildings} buildings, ${town.stats.areas} areas, ${town.stats.rails} rails, ${numbers} coordinates, ${kb} kB, fetched ${town.fetched}; spawn on ${town.spawn.road}`);
       console.log(`    ${marks.length} landmarks: ${marks.slice(0, 12).map((m) => `${m.n} (${m.t})`).join(', ')}${marks.length > 12 ? ', …' : ''}`);
       console.log(`    ground ${town.terrain.min} to ${town.terrain.max} m, the spawn at ${spawnH.toFixed(1)} m; ${(town.barriers || []).length} barriers, ${world.trees.length} trees`);
-      expect(kb).toBeLessThan(2500);
+      // A town of a few km² under 2.5 MB; the whole of a city (its picture is built a chunk at a time) under 6 MB.
+      expect(kb).toBeLessThan(town.radius > 2000 ? 6000 : 2500);
     });
   }
 });

@@ -8,15 +8,17 @@ import { UP, jitter, addPolygon } from './kit.js';
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted in this order
 
 /** The far plane (one mesh, not tiled) and the ground's cells into the tiles. Returns the triangle count. */
-export function addGround(tiles, group, town, terrain, look) {
+export function addGround(tiles, group, town, terrain, look, { far: withFar = true, rect = null } = {}) {
   const b = town.bounds;
-  const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: look.ground }));
-  far.rotation.x = -Math.PI / 2;
-  far.position.set((b.minX + b.maxX) / 2, terrain ? terrain.min - 0.6 : 0, (b.minZ + b.maxZ) / 2);
-  far.receiveShadow = true;
-  far.name = 'far-ground';
-  group.add(far);
+  if (withFar) {
+    const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: look.ground }));
+    far.rotation.x = -Math.PI / 2;
+    far.position.set((b.minX + b.maxX) / 2, terrain ? terrain.min - 0.6 : 0, (b.minZ + b.maxZ) / 2);
+    far.receiveShadow = true;
+    far.name = 'far-ground';
+    group.add(far);
+  }
   if (!terrain) {
     // A flat town: the areas as flat polygons over the plane.
     let n = 0;
@@ -30,16 +32,23 @@ export function addGround(tiles, group, town, terrain, look) {
   }
 
   const { x0, z0, step, cols, rows, y: hy } = terrain;
-  const paint = new Array(cols * rows).fill(null);
+  // `rect` (a chunk of a big town): only the ground's cells that reach into it, with a cell to spare.
+  const I0 = rect ? Math.max(0, Math.floor((rect.minX - x0) / step) - 1) : 0;
+  const I1 = rect ? Math.min(cols - 1, Math.ceil((rect.maxX - x0) / step) + 1) : cols - 1;
+  const J0 = rect ? Math.max(0, Math.floor((rect.minZ - z0) / step) - 1) : 0;
+  const J1 = rect ? Math.min(rows - 1, Math.ceil((rect.maxZ - z0) / step) + 1) : rows - 1;
+  const paint = rect ? new Map() : new Array(cols * rows).fill(null);
+  const setPaint = (k, c) => (rect ? paint.set(k, c) : (paint[k] = c));
+  const getPaint = (k) => (rect ? paint.get(k) || null : paint[k]);
   for (const kind of PAINTED) {
     const color = look.area[kind];
     for (const a of town.areas) {
       if (a.k !== kind) continue;
       const box = bbox(a.p);
-      const i0 = Math.max(0, Math.floor((box.minX - x0) / step));
-      const i1 = Math.min(cols - 1, Math.ceil((box.maxX - x0) / step));
-      const j0 = Math.max(0, Math.floor((box.minZ - z0) / step));
-      const j1 = Math.min(rows - 1, Math.ceil((box.maxZ - z0) / step));
+      const i0 = Math.max(I0, Math.floor((box.minX - x0) / step));
+      const i1 = Math.min(I1, Math.ceil((box.maxX - x0) / step));
+      const j0 = Math.max(J0, Math.floor((box.minZ - z0) / step));
+      const j1 = Math.min(J1, Math.ceil((box.maxZ - z0) / step));
       for (let j = j0; j <= j1; j++) {
         for (let i = i0; i <= i1; i++) {
           const x = x0 + i * step;
@@ -47,16 +56,16 @@ export function addGround(tiles, group, town, terrain, look) {
           if (!pointInRing(x, z, a.p)) continue;
           let inHole = false;
           for (const hole of a.i || []) if (pointInRing(x, z, hole)) inHole = true;
-          if (!inHole) paint[j * cols + i] = color;
+          if (!inHole) setPaint(j * cols + i, color);
         }
       }
     }
   }
   const at = (i, j) => [x0 + i * step, hy[j * cols + i], z0 + j * step];
   let n = 0;
-  for (let j = 0; j < rows - 1; j++) {
-    for (let i = 0; i < cols - 1; i++) {
-      const painted = paint[j * cols + i];
+  for (let j = J0; j < Math.min(rows - 1, J1 + 1); j++) {
+    for (let i = I0; i < Math.min(cols - 1, I1 + 1); i++) {
+      const painted = getPaint(j * cols + i);
       const color = painted ? jitter(painted, 0.04, `a${i},${j}`) : jitter(look.ground, 0.07, `g${i},${j}`);
       const mb = tiles.mb('ground', x0 + (i + 0.5) * step, z0 + (j + 0.5) * step);
       mb.tri(at(i, j), at(i + 1, j), at(i, j + 1), UP, color);

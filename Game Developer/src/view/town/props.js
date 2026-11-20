@@ -16,9 +16,10 @@ import { CAR_BY_ID } from '../../data/cars.js';
 const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'culture']);
 
 /** The spots of every prop into the tiles. */
-export function addPropSpots(tiles, town, hAt, density, roadIdx) {
+export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0 };
-  for (const t of scatterTrees(town)) {
+  // `given.trees` and `given.parked`: the world's own (a chunk of a big town draws the ones a car bumps into).
+  for (const t of given.trees || scatterTrees(town)) {
     const y = hAt(t.x, t.z) - 0.15;
     const r = unit(`tk${t.x},${t.z}`);
     const kind = t.kind === 'wood' ? (r < 0.6 ? 'pine' : 'birch') : r < 0.55 ? 'leafy' : r < 0.85 ? 'birch' : 'pine';
@@ -52,7 +53,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx) {
       });
     }
   }
-  for (const c of scatterParked(town)) {
+  for (const c of given.parked || scatterParked(town)) {
     tiles.spot(`parked:${c.m}`, c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
     counts.parked++;
   }

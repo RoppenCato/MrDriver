@@ -286,10 +286,13 @@ export function buildWorld(town, { terrainScale } = {}) {
     }
   }
 
-  const trees = scatterTrees(town);
+  // A big town has room for more of both: the caps grow with its area (they were set for 5 km²).
+  const bb = town.bounds;
+  const roomy = bb ? Math.max(1, ((bb.maxX - bb.minX) * (bb.maxZ - bb.minZ)) / 5e6) : 1;
+  const trees = scatterTrees(town, Math.round(4000 * roomy));
   for (const t of trees) trunks.insertBox(t.x - 1, t.z - 1, t.x + 1, t.z + 1, { x: t.x, z: t.z, r: 0.35 + 0.3 * t.s });
   // A parked car is two circles, front and back, in the same grid as the trunks.
-  const parked = scatterParked(town);
+  const parked = scatterParked(town, Math.round(1200 * roomy));
   for (const c of parked) {
     const fx = Math.sin(c.heading);
     const fz = -Math.cos(c.heading);

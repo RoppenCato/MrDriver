@@ -6,7 +6,10 @@
 
 export const TOWNS = [
   { id: 'knivsta', name: 'Knivsta', country: 'Sweden', center: [59.7256, 17.7876], radius: 700 },
-  // Norrköping is bigger (Robin, 2026-11-04: "There needs to be more of the Norrköping map"): a 2.2 km square from
-  // the station in the north-west to Lindövägen in the east, so Östra Promenaden is well inside.
-  { id: 'norrkoping', name: 'Norrköping', country: 'Sweden', center: [58.5912, 16.192], radius: 1100 },
+  // Norrköping, the whole town (Robin, 2026-11-20: "we need to expand the map. You should be able to drive all the
+  // way to Haga, Hageby, Ingelsta, stadiumlagret, eneby"): a 7.2 km square round the same centre as before (so
+  // every place keeps its coordinates), from Eneby and Haga in the west to Ingelsta in the north and Hageby in the
+  // south. The game builds its picture a 600 m square at a time (src/view/town/chunks.js). Lindö, further east,
+  // is not in yet. Before: 1 100 m (2026-11-04, "There needs to be more of the Norrköping map").
+  { id: 'norrkoping', name: 'Norrköping', country: 'Sweden', center: [58.5912, 16.192], radius: 3600 },
 ];

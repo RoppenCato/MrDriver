@@ -3,7 +3,8 @@
 // off, ?lite=1 or ?q=low|medium|high sets the quality, ?fps=1 shows the frame log, ?drive=1 stops the clock so a test
 // steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
 import { createScene } from './view/scene.js';
-import { buildTownGroup, disposeGroup, updateTiles, setTownNight } from './view/town/index.js';
+import { setTownNight } from './view/town/index.js';
+import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
@@ -34,7 +35,7 @@ import { createGhost } from './view/ghost.js';
 import { createShop } from './ui/shop.js';
 import { createPauseMenu, createSettings } from './ui/menus.js';
 import { createHowTo } from './ui/howto.js';
-import { housesFor, ownedPlace } from './sim/houses.js';
+import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
@@ -365,16 +366,17 @@ async function boot() {
 
 /** Builds (or rebuilds, after a quality change) the town's meshes. */
 function buildMeshes() {
-  if (state.group) {
+  if (state.chunks) {
     view.scene.remove(state.group);
-    disposeGroup(state.group);
+    state.chunks.dispose();
   }
   const t0 = performance.now();
-  const built = buildTownGroup(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt, look });
-  state.group = built.group;
-  state.kit = built.kit;
-  state.tiles = built.tiles;
+  // The town's picture is made a square of 600 m at a time, near the car (view/town/chunks.js).
+  state.chunks = createTownChunks(state.town, { quality: QUALITY[level], heightAt: state.world.groundAt, look, trees: state.world.trees, parked: state.world.parked });
+  state.group = state.chunks.group;
+  state.kit = state.chunks.kit;
   view.scene.add(state.group);
+  if (state.car) state.shown = state.chunks.ensure(state.car.x, state.car.z, view.drawDistance());
   state.buildMs = Math.round(performance.now() - t0);
 }
 
@@ -410,9 +412,13 @@ async function startTown(id, { at = null } = {}) {
   }
   buildMeshes();
   const free = (x, z) => !state.world.collide(x, z, 2).hit;
-  state.homes = homesOf(town, state.graph, free);
+  // A big town has more homes to drive to and more houses for sale (the numbers were set for 5 km²).
+  const roomy = Math.max(1, ((town.bounds.maxX - town.bounds.minX) * (town.bounds.maxZ - town.bounds.minZ)) / 5e6);
+  state.homes = homesOf(town, state.graph, free, Math.round(500 * roomy));
+  // The flat he rents from the start (Robin, 2026-11-20: a small flat on Lindövägen, parked on the street).
+  state.rental = starterHome(town, state.homes);
   state.races = raceCourses(town, state.graph);
-  state.townHouses = housesFor(town, state.homes);
+  state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
@@ -428,7 +434,7 @@ async function startTown(id, { at = null } = {}) {
   // The player's home, if it stands in this town; else the town's own start.
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
   const station = at === 'station' ? state.places.find((p) => p.kind === 'station') : null;
-  state.car = newCar(station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : town.spawn);
+  state.car = newCar(station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : state.rental ? { x: state.rental.sx, z: state.rental.sz, heading: state.rental.heading } : town.spawn);
   // A ring the car starts in does not open until the car has left it.
   state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
@@ -437,7 +443,7 @@ async function startTown(id, { at = null } = {}) {
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
   view.followLight(state.car.x, state.car.z);
   carMesh.update(state.car, 0, heightAt);
-  state.shown = updateTiles(state.tiles, state.car.x, state.car.z, view.drawDistance());
+  state.shown = state.chunks.ensure(state.car.x, state.car.z, view.drawDistance());
   hud.setTown(town.name);
   menu.say('');
   menu.hide();
@@ -861,7 +867,9 @@ function refreshPlaces() {
     const isHome = session.state.home === h.id;
     return { ...ownedPlace(h, owned.get(h.id), isHome), kindName: isHome ? 'Ditt hem' : `Din ${h.flat ? 'lägenhet' : 'villa'}` };
   });
-  state.places = [...state.basePlaces, ...houses];
+  // His rented flat is his home until he sets another.
+  const rental = state.rental ? [{ ...state.rental, home: !session.state.houses.some((h) => h.id === session.state.home && h.town === id), kindName: 'Din lägenhet · hyrd' }] : [];
+  state.places = [...state.basePlaces, ...rental, ...houses];
   rings.setPlaces(state.places);
   const mapPlaces = [...(state.town.places || state.town.landmarks), ...houses.map((h) => ({ n: h.name, t: h.kind, x: h.x, z: h.z }))];
   minimap.setTown(state.baked, mapPlaces);
@@ -1026,7 +1034,7 @@ function update(dt) {
   updateFx(dt, landed);
   chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt, solidAt);
   view.followLight(state.car.x, state.car.z);
-  state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
+  state.shown = state.chunks.update(view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(state.car, state.world, frames(), controls.notch());
 }
 

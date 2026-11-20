@@ -93,9 +93,21 @@ export function createTraffic(graph, { seed = 1, count = 20 } = {}) {
     return { e: o.e, fwd: o.fwd };
   }
 
+  // The stretches near the player, found again when he has moved a block: in a big town a stretch picked from all
+  // of them is hardly ever near him.
+  let nearBy = { x: Infinity, z: Infinity, list: roads };
+  function nearRoads(player) {
+    if (Math.hypot(player.x - nearBy.x, player.z - nearBy.z) > 120) {
+      const list = roads.filter((e) => Math.hypot((e.pts[0] + e.pts[e.pts.length - 2]) / 2 - player.x, (e.pts[1] + e.pts[e.pts.length - 1]) / 2 - player.z) < NEAR + e.len / 2);
+      nearBy = { x: player.x, z: player.z, list: list.length ? list : roads };
+    }
+    return nearBy.list;
+  }
+
   function spawn(car, player, first) {
+    const from = nearRoads(player);
     for (let tries = 0; tries < 40; tries++) {
-      const e = pick(roads);
+      const e = pick(from);
       const fwd = e.oneway ? true : rng() < 0.5;
       const s = rng() * e.len;
       const [x, z] = pointOn(e, s, fwd);

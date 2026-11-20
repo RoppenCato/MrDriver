@@ -51,9 +51,20 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
     p.heading = p.crossing ? Math.atan2(-dz * -p.side, -(dx * -p.side)) : Math.atan2(dx, -dz);
   }
 
+  // The streets near the player (found again when he has moved a block): see sim/traffic.js.
+  let nearBy = { x: Infinity, z: Infinity, list: streets };
+  function nearStreets(player) {
+    if (Math.hypot(player.x - nearBy.x, player.z - nearBy.z) > 80) {
+      const list = streets.filter((e) => Math.hypot((e.pts[0] + e.pts[e.pts.length - 2]) / 2 - player.x, (e.pts[1] + e.pts[e.pts.length - 1]) / 2 - player.z) < NEAR + e.len / 2);
+      nearBy = { x: player.x, z: player.z, list: list.length ? list : streets };
+    }
+    return nearBy.list;
+  }
+
   function spawn(p, player, first) {
+    const from = nearStreets(player);
     for (let tries = 0; tries < 120; tries++) {
-      const e = streets[Math.floor(rng() * streets.length)];
+      const e = from[Math.floor(rng() * from.length)];
       const s = rng() * e.len;
       const fwd = rng() < 0.5;
       const [x, z] = pointOn(e, s, fwd);

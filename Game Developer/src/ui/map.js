@@ -28,7 +28,9 @@ export function bakeTownMap(town) {
   if (typeof document === 'undefined') return null;
   const b = town.bounds;
   const extent = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
-  const mpp = Math.max(1.2, extent / 1300);
+  // 1.2 m a pixel for a town of a few km²; the whole of a city at 2.8 m a pixel (a canvas of 2 600: sharp enough
+  // to read its streets, light enough for a phone). It was 1 300 for any size, a blur at 7 km.
+  const mpp = Math.max(1.2, extent / 2600);
   const size = Math.ceil(extent / mpp);
   const c = document.createElement('canvas');
   c.width = size;

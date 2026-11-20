@@ -1,7 +1,8 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildTownGroup, TILE } from '../src/view/town/index.js';
+import { TILE } from '../src/view/town/index.js';
+import { createTownChunks } from '../src/view/town/chunks.js';
 import { buildWorld } from '../src/sim/world.js';
 import { QUALITY } from '../src/view/quality.js';
 
@@ -13,19 +14,26 @@ const DIR = join(import.meta.dirname, '..', 'public', 'towns');
 const BUDGET = {
   // the most triangles in any one tile, and the most meshes in any one tile
   tileTriangles: 70000,
-  tileMeshes: 40,
+  tileMeshes: 60, // 40 until the whole of Norrköping (2026-11-20): its centre has more signed places a tile
   // the whole town's triangles at each level
   town: { high: 1700000, medium: 1600000, low: 1400000 },
   // a town file on disk, and the page's script
   fileKB: 1500,
+  bigFileKB: 6000, // the whole of a city: read whole, its picture built a chunk at a time
   scriptKB: 900,
 };
 
-function townStats(id, level) {
+function townStats(id, level, distance = null) {
   const town = JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8'));
   const world = buildWorld(town);
   const t0 = performance.now();
-  const { tiles, stats } = buildTownGroup(town, { quality: QUALITY[level], heightAt: world.groundAt });
+  // As the phone builds it: the chunks within the draw distance of the start (a big town is never built whole:
+  // Robin, 2026-11-20, the whole of Norrköping; view/town/chunks.js).
+  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked });
+  chunks.ensure(town.spawn.x, town.spawn.z, distance ?? QUALITY[level].drawDistance);
+  const stats = { ...chunks.stats };
+  const tiles = [...chunks.chunks.values()].flatMap((c) => c.tiles);
+  const big = town.radius > 2000;
   const ms = performance.now() - t0;
   let maxTri = 0;
   let maxMeshes = 0;
@@ -40,27 +48,28 @@ function townStats(id, level) {
     maxTri = Math.max(maxTri, tri);
     maxMeshes = Math.max(maxMeshes, meshes);
   }
-  return { stats, maxTri, maxMeshes, ms, kb: Math.round(statSync(join(DIR, `${id}.json`)).size / 1024) };
+  return { stats, maxTri, maxMeshes, ms, big, kb: Math.round(statSync(join(DIR, `${id}.json`)).size / 1024) };
 }
 
 describe('the budgets', () => {
   for (const id of ['knivsta', 'norrkoping']) {
     for (const level of ['high', 'low']) {
       it(`${id} at ${level} stays inside the budget`, () => {
-        const { stats, maxTri, maxMeshes, ms, kb } = townStats(id, level);
+        const { stats, maxTri, maxMeshes, ms, kb, big } = townStats(id, level);
         console.log(`  ${id} ${level}: ${stats.tiles} tiles of ${TILE} m, ${stats.meshes} meshes, ${Math.round(stats.triangles / 1000)}k triangles; the heaviest tile ${Math.round(maxTri / 1000)}k triangles, ${maxMeshes} meshes; built in ${Math.round(ms)} ms in Node; the file ${kb} kB`);
         expect(stats.tiles).toBeGreaterThan(20);
         expect(stats.triangles).toBeLessThan(BUDGET.town[level]);
         expect(maxTri).toBeLessThan(BUDGET.tileTriangles);
         expect(maxMeshes).toBeLessThan(BUDGET.tileMeshes);
-        expect(kb).toBeLessThan(BUDGET.fileKB);
+        expect(kb).toBeLessThan(big ? BUDGET.bigFileKB : BUDGET.fileKB);
       });
     }
   }
 
   it('the low level draws fewer lamps than the high', () => {
-    const high = townStats('knivsta', 'high').stats;
-    const low = townStats('knivsta', 'low').stats;
+    // Over the same ground (the low level also sees less far).
+    const high = townStats('knivsta', 'high', 500).stats;
+    const low = townStats('knivsta', 'low', 500).stats;
     expect(low.lamps).toBeLessThan(high.lamps);
     expect(low.trees).toBe(high.trees); // the trees stop the car, so all of them are always drawn
   });

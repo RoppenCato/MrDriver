@@ -582,9 +582,11 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     }
     landmarks.push(m);
   }
-  const kept = landmarks.slice(0, LANDMARK_CAP).map(({ n, t, x, z, b }) => ({ n, t, x, z, b }));
+  const kept = landmarks.slice(0, Math.round(LANDMARK_CAP * Math.max(1, ((cfg.radius * 2) ** 2) / 5e6))).map(({ n, t, x, z, b }) => ({ n, t, x, z, b }));
   // Every named place, signed or not (the jobs start and end at them: a café's food, a shop's parcel), up to 300.
-  const places = landmarks.slice(0, 300).map(({ n, t, x, z }) => ({ n, t, x: round1(x), z: round1(z) }));
+  // A big town has room for more of everything capped below (the caps were set for 5 km²).
+  const roomy = Math.max(1, ((cfg.radius * 2) ** 2) / 5e6);
+  const places = landmarks.slice(0, Math.round(300 * roomy)).map(({ n, t, x, z }) => ({ n, t, x: round1(x), z: round1(z) }));
   const keptBuildings = new Set(kept.filter((m) => m.b >= 0).map((m) => m.b));
   buildings.forEach((b, i) => {
     if (b.n && !keptBuildings.has(i)) {
@@ -611,10 +613,10 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
     buildings,
     areas,
     barriers,
-    spots: spots.slice(0, 600),
+    spots: spots.slice(0, Math.round(600 * roomy)),
     landmarks: kept,
     places,
-    stats: { clearedCorners, roads: roads.length, drivable: roads.filter((r) => r.d).length, oneway: roads.filter((r) => r.o).length, rails: rails.length, buildings: buildings.length, addresses: buildings.filter((b) => b.a).length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, 600), landmarks: kept.length, places: places.length },
+    stats: { clearedCorners, roads: roads.length, drivable: roads.filter((r) => r.d).length, oneway: roads.filter((r) => r.o).length, rails: rails.length, buildings: buildings.length, addresses: buildings.filter((b) => b.a).length, areas: areas.length, barriers: barriers.length, spots: Math.min(spots.length, Math.round(600 * roomy)), landmarks: kept.length, places: places.length },
     source: 'OpenStreetMap via the Overpass API',
     attribution: '© OpenStreetMap contributors (ODbL)',
     fetched,
