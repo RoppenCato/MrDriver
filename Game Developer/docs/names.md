@@ -54,6 +54,8 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
   1 är slagen! +1 500 kr", "Våg 2: fler är på väg …", "Oj, förlåt! Det var en människa. −100 kr", "Du svimmade.
   Ambulansen kostade … kr.", "Den gav upp och gömmer sig igen.", "Larmet går! Kör härifrån."; the snack's note on
   foot "Ger hälsa tillbaka"; the how-to's points "De är redan här", "Hitta dem", "Slå", "Hälsa", "Bilar".
+- The looks of the figures (2026-11-20, mine; the settings' "Figurer"): "Leksak", "Serie", "Kantig", with the note
+  "Hur människorna och utomjordingarna ser ut. Byt och titta direkt."
 - The made-up town (2026-11-20, mine): "Rutstad", its station "Rutstad C", its streets (Storgatan, Kungsgatan,
   Drottninggatan, Skolgatan, Parkgatan, Torggatan, Stationsgatan …) and its places ("Matboden", "Apoteket Svalan",
   "Stadshotellet", "Rutskolan", "Café Kringlan", "Pizzeria Fyrkanten", "Grillen på hörnet", "Biblioteket",

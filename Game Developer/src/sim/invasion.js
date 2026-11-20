@@ -29,6 +29,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
   const rng = mulberry32(seed);
   let refill = 0;
   let first = true;
+  let crowd = null; // the first of the people when the aliens were last topped up: another one means a new crowd
 
   const isUp = (p) => !!p.al && p.al.state !== 'hidden' && p.al.state !== 'dead';
   const alive = () => people.people.reduce((n, p) => n + (p.al && p.al.state !== 'dead' ? 1 : 0), 0);
@@ -85,6 +86,12 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     const events = [];
     // The wave's aliens, topped up from the people who are not near (nobody turns alien in front of him).
     refill -= dt;
+    // A new crowd (the town's people made again: another number of them): its aliens at once, as at a start.
+    if (people.people.length && people.people[0] !== crowd) {
+      crowd = people.people[0];
+      first = true;
+      refill = 0;
+    }
     if (refill <= 0) {
       refill = 1;
       const w = wave();

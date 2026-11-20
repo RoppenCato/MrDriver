@@ -1,26 +1,58 @@
 // Everybody on foot ("På gatan"; Robin, 2026-11-20: "make a nicer character model and better models for people
 // walking around"): the hero, the people of the town and the aliens are one kind of figure, a body with knees and
 // elbows, drawn from a look (data/looks.js) and a pose. A figure is some twenty parts; each kind of part is one
-// instanced mesh for everybody, so forty people cost sixteen draws, not eight hundred. The pose is plain sums: a
+// instanced mesh for everybody, so forty people cost a draw a part, not eight hundred. The pose is plain sums: a
 // stride for walking and running, and on top of it a punch, a kick, a blow taken, a fall, an alien's wind-up.
-// A stand-in in the game's own shapes until Walter, AD has drawn the hero (docs/requests).
+//
+// The art direction is a style (Robin, same day, of the first figures: "Can you choose some more interesting art
+// direction for characters? It looks very old time computer graphics now"). Three, each with its own measures,
+// shapes and way of shading; the first is my pick (Arthur, GD) and the one the game starts with:
+//   toy    "Leksak": a big round head, a small body, mitten hands and big shoes; shaded in flat steps with a dark
+//          line round it, like a vinyl toy or a drawn cartoon. It reads at 30 px and has a face.
+//   comic  "Serie": a man's measures made bolder (wide shoulders, big fists and shoes), the same steps and an ink line.
+//   facet  "Kantig": long and angular, every face flat, no line: cut paper.
+// Stand-ins until Walter, AD has drawn the hero and the look (docs/requests): big work, Robin picks.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ALIENS } from '../data/aliens.js';
 
 const CAP = 72; // figures at once
+const OUTLINE_REACH = 46; // metres from the camera a figure still gets its line (further off it is a few pixels)
 
-// The body's measures, metres, for a person of 1.75 m.
-const HIP_Y = 0.93;
-const HIP_X = 0.095;
-const THIGH = 0.43;
-const SHIN = 0.42;
-const WAIST = 0.05; // from the hips' joint up to where the chest starts
-const CHEST = 0.5;
-const SHOULDER_X = 0.2;
-const SHOULDER_Y = 0.43;
-const UPPER = 0.28;
-const FORE = 0.25;
+export const FIGURE_STYLES = ['toy', 'comic', 'facet'];
+export const FIGURE_STYLE_NAMES = { toy: 'Leksak', comic: 'Serie', facet: 'Kantig' };
+
+/**
+ * A style's measures, metres. Joints: the hips' height and half width, the thigh, the shin, how far the chest
+ * starts over the hips and how long it is, the shoulders, the upper arm and the forearm. Then the parts' sizes
+ * ([x, z] for a limb's thickness, [x, y, z] for the rest; null: the style has no such part).
+ */
+const MEASURES = {
+  toy: {
+    hipY: 0.5, hipX: 0.09, thigh: 0.22, shin: 0.2, ankle: 0.035, waist: 0, chest: 0.47, shX: 0.215, shY: 0.345, upper: 0.19, fore: 0.17,
+    thighW: [0.17, 0.18], shinW: [0.15, 0.16], knee: null, foot: [0.16, 0.115, 0.28],
+    shoulder: null, upperW: [0.125, 0.13], elbow: null, foreW: [0.115, 0.12], hand: [0.14, 0.15, 0.14], handY: 0.02, claw: [0.17, 0.2, 0.17],
+    torso: [0.46, 0.46], hips: null, hipsY: 0, skirt: [0.5, 0.3, 0.5], skirtY: 0.13, pack: [0.27, 0.3, 0.15], packAt: [0.2, 0.215],
+    head: [0.6, 0.6, 0.58], headY: -0.035, beanie: 1.03, alien: 0.6, shadow: 0.9, stride: [0.95, 1.7],
+    shade: 'toon', line: 0.02, ink: 0x241a2e,
+  },
+  comic: {
+    hipY: 0.93, hipX: 0.105, thigh: 0.44, shin: 0.42, ankle: 0.04, waist: 0.05, chest: 0.5, shX: 0.275, shY: 0.42, upper: 0.28, fore: 0.26,
+    thighW: [0.21, 0.215], shinW: [0.165, 0.17], knee: [0.165, 0.16, 0.17], foot: [0.15, 0.11, 0.36],
+    shoulder: [0.16, 0.16, 0.16], upperW: [0.135, 0.14], elbow: [0.125, 0.125, 0.125], foreW: [0.135, 0.14], hand: [0.145, 0.165, 0.15], handY: 0.05, claw: [0.17, 0.24, 0.17],
+    torso: [0.62, 0.54], hips: [0.4, 0.21, 0.4], hipsY: 0.07, skirt: [0.4, 0.46, 0.4], skirtY: 0, pack: [0.3, 0.36, 0.14], packAt: [0.26, 0.2],
+    head: [0.33, 0.33, 0.335], headY: 0, beanie: 1.03, alien: 0.38, shadow: 0.9, stride: [1.45, 2.5],
+    shade: 'toon', line: 0.019, ink: 0x0e0e14,
+  },
+  facet: {
+    hipY: 0.99, hipX: 0.085, thigh: 0.48, shin: 0.46, ankle: 0.025, waist: 0.04, chest: 0.5, shX: 0.29, shY: 0.455, upper: 0.3, fore: 0.28,
+    thighW: [0.19, 0.19], shinW: [0.14, 0.14], knee: null, foot: [0.11, 0.075, 0.3],
+    shoulder: null, upperW: [0.12, 0.12], elbow: null, foreW: [0.1, 0.1], hand: [0.1, 0.13, 0.1], handY: 0.05, claw: [0.14, 0.22, 0.14],
+    torso: [0.6, 0.56], hips: [0.34, 0.17, 0.34], hipsY: 0.05, skirt: [0.36, 0.5, 0.36], skirtY: 0, pack: [0.26, 0.34, 0.12], packAt: [0.27, 0.17],
+    head: [0.26, 0.29, 0.27], headY: 0.02, beanie: 1.04, alien: 0.36, shadow: 0.75, stride: [1.5, 2.6],
+    shade: 'flat', line: 0, ink: 0,
+  },
+};
 
 function colored(g, r = 1, gr = 1, b = 1) {
   const src = g.index ? g.toNonIndexed() : g;
@@ -36,56 +68,132 @@ function colored(g, r = 1, gr = 1, b = 1) {
   return src;
 }
 const lathe = (pts, segs = 10) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), segs);
+const ball = (w = 10, h = 8) => new THREE.SphereGeometry(0.5, w, h);
+const DARK = [0.05, 0.04, 0.07];
 
-/** The parts, each in a unit size with its joint at the origin; white, so the instance's colour paints it. */
-function partGeometries() {
+/** A box with rounded edges and corners: a ball blown up and cut to the box. */
+function roundBox(k = 1.4) {
+  const g = ball(10, 8);
+  const p = g.attributes.position;
+  const cut = (v) => Math.max(-0.5, Math.min(0.5, v * k));
+  for (let i = 0; i < p.count; i++) p.setXYZ(i, cut(p.getX(i)), cut(p.getY(i)), cut(p.getZ(i)));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A shoe as a rounded lump with a flat sole: the ankle at the origin, the sole one down, the toe forward (-z). */
+function sneaker() {
+  const g = ball(9, 7);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = Math.max(-0.28, p.getY(i));
+    // The toe is lower than the instep.
+    const z = p.getZ(i);
+    p.setXYZ(i, p.getX(i), ((y + 0.28) / 0.78) * (z < -0.1 ? 0.78 : 1) - 1, z * 1.0 - 0.2);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** An alien's head: wide at the top, a narrow chin, on a thin neck; `sharp` makes it of few flat faces. */
+function alienHead(sharp) {
+  const g = sharp ? new THREE.IcosahedronGeometry(0.5, 1) : ball(12, 10);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) / 0.5;
+    const k = y > 0 ? 1 + 0.42 * y : 1 + 0.45 * y;
+    p.setXYZ(i, p.getX(i) * k, p.getY(i) * 1.3, p.getZ(i) * k * 0.95);
+  }
+  g.computeVertexNormals();
+  return mergeGeometries([colored(g.translate(0, 0.6, 0)), colored(new THREE.CylinderGeometry(0.13, 0.17, 0.4, 6).translate(0, -0.1, 0))]);
+}
+
+/** The parts of a style, each in a unit size with its joint at the origin; white, so the instance's colour paints it. */
+function partGeometries(style) {
   const g = {};
-  // A limb hangs down from its joint, a little thinner at the far end.
-  g.limb = colored(lathe([[0, -1], [0.4, -1], [0.5, -0.2], [0.5, 0], [0, 0]], 8));
-  g.ball = colored(new THREE.SphereGeometry(0.5, 7, 4));
-  // The chest: waist, ribs, shoulders; flatter front to back than side to side.
-  g.torso = colored(lathe([[0, 0], [0.4, 0], [0.44, 0.3], [0.5, 0.72], [0.46, 0.9], [0.3, 1], [0, 1]]).scale(1, 1, 0.58));
+  g.shadow = colored(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2));
+  if (style === 'facet') {
+    // Cut paper: few faces, every one flat.
+    g.limb = colored(new THREE.CylinderGeometry(0.5, 0.3, 1, 4).rotateY(Math.PI / 4).translate(0, -0.5, 0));
+    g.ball = colored(new THREE.OctahedronGeometry(0.5, 0));
+    g.torso = colored(new THREE.CylinderGeometry(0.5, 0.29, 1, 6).translate(0, 0.5, 0).scale(1, 1, 0.52));
+    g.hips = colored(new THREE.CylinderGeometry(0.42, 0.5, 1, 6).translate(0, -0.5, 0).scale(1, 1, 0.58));
+    g.skirt = colored(new THREE.CylinderGeometry(0.42, 0.85, 1, 6).translate(0, -0.5, 0).scale(1, 1, 0.72));
+    g.head = mergeGeometries([
+      colored(new THREE.IcosahedronGeometry(0.5, 0).scale(0.92, 1.15, 0.96).translate(0, 0.575, 0)),
+      colored(new THREE.CylinderGeometry(0.17, 0.2, 0.4, 4).translate(0, -0.1, 0)),
+    ]);
+    const eye = (s) => colored(new THREE.OctahedronGeometry(0.5, 0).scale(0.2, 0.08, 0.05).rotateZ(s * -0.2).translate(s * 0.19, 0.62, -0.43), ...DARK);
+    g.face = mergeGeometries([eye(-1), eye(1)]);
+    const top = () => new THREE.CylinderGeometry(0.4, 0.56, 0.42, 6).translate(0, 0.99, 0.07);
+    g.hairShort = colored(top());
+    g.hairLong = mergeGeometries([colored(top()), colored(new THREE.BoxGeometry(0.96, 0.85, 0.3).translate(0, 0.5, 0.43))]);
+    g.cap = mergeGeometries([colored(new THREE.CylinderGeometry(0.44, 0.55, 0.32, 6).translate(0, 1.0, 0.02)), colored(new THREE.BoxGeometry(0.62, 0.05, 0.46).translate(0, 0.88, -0.66))]);
+    const shoe = new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, -0.22);
+    const sp = shoe.attributes.position;
+    for (let i = 0; i < sp.count; i++) if (sp.getZ(i) < -0.5 && sp.getY(i) > -0.5) sp.setY(i, -0.6);
+    g.foot = colored(shoe);
+    g.pack = colored(new THREE.BoxGeometry(1, 1, 1));
+    g.alienHead = alienHead(true);
+    const alienEye = (s) => colored(new THREE.OctahedronGeometry(0.5, 0).scale(0.4, 0.18, 0.12).rotateZ(s * -0.5).rotateY(s * -0.45).translate(s * 0.26, 0.64, -0.42));
+    g.alienEyes = mergeGeometries([alienEye(-1), alienEye(1)]);
+    const spike = (x) => colored(new THREE.ConeGeometry(0.16, 1, 3).rotateX(Math.PI).translate(x, -0.5, 0).rotateZ(x * 0.9));
+    g.claw = mergeGeometries([spike(-0.32), spike(0), spike(0.32)]);
+    return g;
+  }
+  const toy = style === 'toy';
+  g.ball = colored(ball(8, 6));
+  g.pack = colored(roundBox());
+  g.foot = colored(sneaker());
+  g.alienHead = alienHead(false);
+  const alienEye = (s) => colored(ball(8, 6).scale(toy ? 0.42 : 0.36, toy ? 0.27 : 0.2, 0.14).rotateZ(s * -0.5).rotateY(s * -0.45).translate(s * 0.26, 0.64, -0.42));
+  g.alienEyes = mergeGeometries([alienEye(-1), alienEye(1)]);
+  const spike = (x) => colored(new THREE.ConeGeometry(toy ? 0.2 : 0.16, 1, 5).rotateX(Math.PI).translate(x, -0.5, 0).rotateZ(x * 0.9));
+  g.claw = mergeGeometries([spike(-0.32), spike(0), spike(0.32)]);
+  if (toy) {
+    // A vinyl toy: every limb a little sausage with round ends, the body a pear, the head a big ball.
+    g.limb = colored(lathe([[0, -1.03], [0.28, -1.0], [0.45, -0.9], [0.5, -0.72], [0.5, -0.14], [0.44, -0.03], [0.28, 0.04], [0, 0.06]], 6));
+    g.torso = colored(lathe([[0, -0.07], [0.3, -0.05], [0.45, 0.05], [0.5, 0.28], [0.47, 0.6], [0.38, 0.86], [0.22, 0.98], [0, 1]], 8).scale(1, 1, 0.78));
+    g.hips = colored(ball(6, 4));
+    g.skirt = colored(lathe([[0, -1], [0.72, -1], [0.68, -0.88], [0.42, -0.02], [0, 0]], 10).scale(1, 1, 0.84));
+    g.head = colored(ball(12, 8).scale(1, 0.92, 0.95).translate(0, 0.46, 0));
+    // Two tall dark eyes with a glint each, set wide and low: that is the face.
+    const eye = (s) => colored(ball(8, 6).scale(0.15, 0.235, 0.06).rotateY(s * -0.42).translate(s * 0.2, 0.41, -0.44), ...DARK);
+    const glint = (s) => colored(ball(6, 4).scale(0.05, 0.07, 0.025).rotateY(s * -0.42).translate(s * 0.2 + 0.035, 0.48, -0.47));
+    g.face = mergeGeometries([eye(-1), eye(1), glint(-1), glint(1)]);
+    const hairCap = () => new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, 1.75).scale(1.08, 1.02, 1.05).rotateX(0.5).translate(0, 0.48, 0.035);
+    g.hairShort = mergeGeometries([colored(hairCap()), colored(ball(8, 6).scale(0.42, 0.2, 0.34).rotateX(-0.3).translate(0.1, 0.9, -0.24))]);
+    g.hairLong = mergeGeometries([colored(hairCap()), colored(ball(10, 7).scale(1.16, 0.8, 0.72).translate(0, 0.3, 0.2))]);
+    g.cap = mergeGeometries([
+      colored(new THREE.SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, 1.42).scale(1.07, 1.02, 1.05).translate(0, 0.5, 0)),
+      colored(ball(8, 5).scale(0.62, 0.07, 0.46).translate(0, 0.6, -0.58)),
+    ]);
+    return g;
+  }
+  // The comic: a man's shapes made bolder; a chest like a wedge, limbs that taper, a chin.
+  g.limb = colored(lathe([[0, -1], [0.34, -1], [0.4, -0.9], [0.5, -0.3], [0.5, -0.05], [0.4, 0.03], [0, 0.05]], 6));
+  g.torso = colored(lathe([[0, 0], [0.3, 0], [0.33, 0.22], [0.44, 0.62], [0.5, 0.82], [0.44, 0.95], [0.26, 1], [0, 1]]).scale(1, 1, 0.56));
   g.hips = colored(lathe([[0, -1], [0.38, -1], [0.47, -0.55], [0.43, 0], [0, 0]]).scale(1, 1, 0.64));
   g.skirt = colored(lathe([[0, -1], [0.68, -1], [0.44, 0], [0, 0]]).scale(1, 1, 0.74));
-  // The head, chin at the origin, with a neck under it and two dark eyes at the front (-z).
-  const eye = (s) => colored(new THREE.SphereGeometry(0.07, 6, 4).scale(1, 1.25, 0.5).translate(s * 0.18, 0.62, -0.47), 0.1, 0.08, 0.08);
-  g.head = mergeGeometries([
-    colored(new THREE.SphereGeometry(0.5, 10, 8).scale(0.92, 1.1, 1).translate(0, 0.55, 0)),
-    colored(new THREE.CylinderGeometry(0.2, 0.23, 0.4, 8).translate(0, -0.1, 0)),
-    eye(-1),
-    eye(1),
-  ]);
-  // Hair as a cap of the head's ball, tipped back so the forehead shows; long hair has more down the neck.
+  const skull = ball(12, 9);
+  const kp = skull.attributes.position;
+  // A jaw: narrower towards the chin.
+  for (let i = 0; i < kp.count; i++) {
+    const y = kp.getY(i) / 0.5;
+    if (y < 0) kp.setX(i, kp.getX(i) * (1 + 0.28 * y));
+  }
+  skull.computeVertexNormals();
+  g.head = mergeGeometries([colored(skull.scale(0.92, 1.1, 1).translate(0, 0.55, 0)), colored(new THREE.CylinderGeometry(0.2, 0.24, 0.4, 8).translate(0, -0.1, 0))]);
+  const eye = (s) => colored(ball(8, 6).scale(0.13, 0.13, 0.05).rotateY(s * -0.4).translate(s * 0.18, 0.6, -0.455), ...DARK);
+  const brow = (s) => colored(new THREE.BoxGeometry(0.26, 0.055, 0.05).rotateZ(s * -0.22).rotateY(s * -0.4).translate(s * 0.185, 0.76, -0.45), ...DARK);
+  g.face = mergeGeometries([eye(-1), eye(1), brow(-1), brow(1)]);
   const cap = () => new THREE.SphereGeometry(0.5, 12, 7, 0, Math.PI * 2, 0, 1.85).scale(1.06, 1.2, 1.14).rotateX(0.42).translate(0, 0.57, 0.03);
-  g.hairShort = colored(cap());
-  g.hairLong = mergeGeometries([colored(cap()), colored(new THREE.SphereGeometry(0.5, 8, 6).scale(0.98, 1.0, 0.5).translate(0, 0.2, 0.34))]);
+  g.hairShort = mergeGeometries([colored(cap()), colored(ball(8, 6).scale(0.5, 0.26, 0.4).rotateX(-0.4).translate(0.08, 1.06, -0.28))]);
+  g.hairLong = mergeGeometries([colored(cap()), colored(ball(8, 6).scale(1.02, 1.0, 0.52).translate(0, 0.2, 0.34))]);
   g.cap = mergeGeometries([
     colored(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, 1.5).scale(1.07, 1.16, 1.15).translate(0, 0.6, 0)),
-    colored(new THREE.BoxGeometry(0.66, 0.05, 0.46).translate(0, 0.7, -0.66)),
+    colored(ball(8, 5).scale(0.66, 0.07, 0.5).translate(0, 0.72, -0.64)),
   ]);
-  // A shoe: the ankle at the origin, the toe forward and lower.
-  const shoe = new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, -0.22);
-  const sp = shoe.attributes.position;
-  for (let i = 0; i < sp.count; i++) if (sp.getZ(i) < -0.5 && sp.getY(i) > -0.5) sp.setY(i, -0.45);
-  shoe.computeVertexNormals();
-  g.foot = colored(shoe);
-  g.pack = colored(new THREE.BoxGeometry(1, 1, 1));
-  // An alien's head: wide at the top, a narrow chin; its eyes are their own part, so they can glow.
-  const ah = new THREE.SphereGeometry(0.5, 12, 10);
-  const ap = ah.attributes.position;
-  for (let i = 0; i < ap.count; i++) {
-    const y = ap.getY(i) / 0.5;
-    const k = y > 0 ? 1 + 0.38 * y : 1 + 0.4 * y;
-    ap.setXYZ(i, ap.getX(i) * k, ap.getY(i) * 1.3, ap.getZ(i) * k * 0.95);
-  }
-  ah.computeVertexNormals();
-  g.alienHead = mergeGeometries([colored(ah.translate(0, 0.6, 0)), colored(new THREE.CylinderGeometry(0.14, 0.18, 0.4, 6).translate(0, -0.1, 0))]);
-  const alienEye = (s) => colored(new THREE.SphereGeometry(0.5, 8, 6).scale(0.36, 0.2, 0.14).rotateZ(s * -0.5).rotateY(s * -0.45).translate(s * 0.25, 0.64, -0.42));
-  g.alienEyes = mergeGeometries([alienEye(-1), alienEye(1)]);
-  // Claws: three spikes down from the wrist.
-  const spike = (x) => colored(new THREE.ConeGeometry(0.16, 1, 5).rotateX(Math.PI).translate(x, -0.5, 0).rotateZ(x * 0.9));
-  g.claw = mergeGeometries([spike(-0.32), spike(0), spike(0.32)]);
-  g.shadow = colored(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2));
   return g;
 }
 
@@ -198,24 +306,103 @@ export function poseOf(st, f = {}, out = {}) {
   return P;
 }
 
-export function createFigures(scene, { shadows = false } = {}) {
-  const geoms = partGeometries();
-  const body = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-  const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+/** The line round a figure: each part drawn once more a little bigger, dark, only its inside faces. */
+function outlineMaterial(thickness, ink) {
+  return new THREE.ShaderMaterial({
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { thickness: { value: thickness }, ink: { value: new THREE.Color(ink) } }]),
+    vertexShader: `
+      uniform float thickness;
+      #include <fog_pars_vertex>
+      void main() {
+        vec3 n = normal;
+        vec4 p = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          mat3 im = mat3(instanceMatrix);
+          n /= vec3(dot(im[0], im[0]), dot(im[1], im[1]), dot(im[2], im[2]));
+          n = im * n;
+          p = instanceMatrix * p;
+        #endif
+        vec4 mvPosition = modelViewMatrix * p;
+        // Pushed out along its own way by the line's width, a little more far off so the line stays a line.
+        mvPosition.xyz += normalize(normalMatrix * n) * thickness * (0.75 + 0.035 * -mvPosition.z);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform vec3 ink;
+      #include <fog_pars_fragment>
+      void main() {
+        gl_FragColor = vec4(ink, 1.0);
+        #include <fog_fragment>
+      }`,
+    side: THREE.BackSide,
+    fog: true,
+  });
+}
+
+/** Light in three flat steps (a drawn look) for MeshToonMaterial. */
+function toonSteps() {
+  const t = new THREE.DataTexture(Uint8Array.from([150, 205, 255]), 3, 1, THREE.RedFormat);
+  t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+const PER = { limb: 8, ball: 8, torso: 1, hips: 1, skirt: 1, head: 1, face: 1, hairShort: 1, hairLong: 1, cap: 1, foot: 2, pack: 1, alienHead: 1, alienEyes: 1, claw: 2, shadow: 1 };
+const NO_LINE = new Set(['face', 'alienEyes', 'shadow']);
+
+/**
+ * `style`: 'toy' | 'comic' | 'facet'. `outline`: false leaves the dark line out (the lowest quality).
+ */
+export function createFigures(scene, { shadows = false, style = 'toy', outline = true } = {}) {
   const white = new THREE.Color(0xffffff);
-  const per = { limb: 8, ball: 8, torso: 1, hips: 1, skirt: 1, head: 1, hairShort: 1, hairLong: 1, cap: 1, foot: 2, pack: 1, alienHead: 1, alienEyes: 1, claw: 2, shadow: 1 };
-  const parts = {};
-  for (const [name, n] of Object.entries(per)) {
-    const mesh = new THREE.InstancedMesh(geoms[name], name === 'alienEyes' ? glow : name === 'shadow' ? dark : body, CAP * n);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.setColorAt(0, white);
-    mesh.frustumCulled = false;
-    mesh.castShadow = shadows && name !== 'shadow' && name !== 'alienEyes';
-    mesh.count = 0;
-    scene.add(mesh);
-    parts[name] = { mesh, n: 0, cap: CAP * n };
+  const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const faceMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  const dark = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  let parts = {};
+  let Ms = MEASURES.toy;
+  let now = null;
+  let lines = outline;
+  let owned = [];
+
+  function build(name) {
+    for (const p of Object.values(parts)) {
+      scene.remove(p.mesh);
+      if (p.line) scene.remove(p.line);
+      p.mesh.dispose();
+      if (p.line) p.line.dispose();
+    }
+    for (const o of owned) o.dispose();
+    owned = [];
+    now = MEASURES[name] ? name : 'toy';
+    Ms = MEASURES[now];
+    const geoms = partGeometries(now);
+    const steps = Ms.shade === 'toon' ? toonSteps() : null;
+    const body = Ms.shade === 'toon' ? new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: steps }) : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    const ink = lines && Ms.line > 0 ? outlineMaterial(Ms.line, Ms.ink) : null;
+    owned.push(body, ...Object.values(geoms));
+    if (steps) owned.push(steps);
+    if (ink) owned.push(ink);
+    parts = {};
+    const make = (geometry, material, count) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, count);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      scene.add(mesh);
+      return mesh;
+    };
+    for (const [part, n] of Object.entries(PER)) {
+      const mesh = make(geoms[part], part === 'alienEyes' ? glow : part === 'face' ? faceMat : part === 'shadow' ? dark : body, CAP * n);
+      mesh.setColorAt(0, white);
+      mesh.castShadow = shadows && !NO_LINE.has(part);
+      // The line is drawn after the bodies, so it never shows through a nearer part.
+      const line = ink && !NO_LINE.has(part) ? make(geoms[part], ink, CAP * n) : null;
+      parts[part] = { mesh, line, n: 0, ln: 0, cap: CAP * n };
+    }
   }
+  build(style);
 
   // The working matrices.
   const E = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -233,6 +420,7 @@ export function createFigures(scene, { shadows = false } = {}) {
   const j1 = new THREE.Matrix4();
   const j2 = new THREE.Matrix4();
   const j3 = new THREE.Matrix4();
+  let lined = true; // whether the figure being drawn is near enough for its line
   /** out = parent · move(x, y, z) · turn(rx about x, ry about y, rz about z) */
   const joint = (out, parent, x, y, z, rx = 0, ry = 0, rz = 0) => {
     Q.setFromEuler(E.set(rx, ry, rz));
@@ -248,6 +436,7 @@ export function createFigures(scene, { shadows = false } = {}) {
     part.mesh.setMatrixAt(part.n, M);
     part.mesh.setColorAt(part.n, color);
     part.n++;
+    if (part.line && lined) part.line.setMatrixAt(part.ln++, M);
   };
 
   // A look's colours as THREE colours, made once.
@@ -287,7 +476,8 @@ export function createFigures(scene, { shadows = false } = {}) {
     st.amt += ((speed > 0.15 ? 1 : 0) - st.amt) * k;
     st.run += ((speed > 3.2 ? 1 : 0) - st.run) * Math.min(1, dt * 8);
     const h = look.h || 1;
-    st.phase += ((speed * dt) / ((1.45 + 1.05 * st.run) * h)) * Math.PI * 2;
+    // Short legs take more steps for the same way.
+    st.phase += ((speed * dt) / ((Ms.stride[0] + (Ms.stride[1] - Ms.stride[0]) * st.run) * h)) * Math.PI * 2;
     st.breath += dt * 1.7;
     // The kerb is stepped up and down, not jumped.
     st.lift += ((f.lift ?? 0.02) - st.lift) * Math.min(1, dt * 14);
@@ -326,17 +516,17 @@ export function createFigures(scene, { shadows = false } = {}) {
       bottomC.lerp(GOO, melt);
     }
 
-    put('shadow', I, 0.85 * w, 1, 0.85 * w, white, f.x, ground + 0.03, f.z);
+    put('shadow', I, Ms.shadow * w, 1, Ms.shadow * w, white, f.x, ground + 0.03, f.z);
     // The whole body: at its place, turned to its heading, fallen on its back by `down`.
     Q.setFromEuler(E.set(down * 1.5, -f.heading, 0));
     root.compose(V.set(f.x, y, f.z), Q, S.set(w, tall, w));
-    joint(pelvis, root, 0, HIP_Y, 0);
-    joint(chest, pelvis, 0, WAIST, 0, -P.spine, P.twist, 0);
+    joint(pelvis, root, 0, Ms.hipY, 0);
+    joint(chest, pelvis, 0, Ms.waist, 0, -P.spine, P.twist, 0);
 
-    put('hips', pelvis, 0.39, 0.2, 0.39, bottomC, 0, WAIST + 0.02, 0);
-    if (look.legs === 'skirt' && m < 0.5) put('skirt', pelvis, 0.38, 0.44, 0.38, bottomC, 0, 0, 0);
-    put('torso', chest, 0.43, CHEST, 0.43, topC);
-    if (look.pack && m < 0.5) put('pack', chest, 0.27, 0.34, 0.13, pal.pack, 0, 0.25, 0.185);
+    if (Ms.hips) put('hips', pelvis, Ms.hips[0], Ms.hips[1], Ms.hips[2], bottomC, 0, Ms.hipsY, 0);
+    if (look.legs === 'skirt' && m < 0.5) put('skirt', pelvis, Ms.skirt[0], Ms.skirt[1], Ms.skirt[2], bottomC, 0, Ms.skirtY, 0);
+    put('torso', chest, Ms.torso[0], Ms.chest, Ms.torso[1], topC);
+    if (look.pack && m < 0.5) put('pack', chest, Ms.pack[0], Ms.pack[1], Ms.pack[2], pal.pack, 0, Ms.packAt[0], Ms.packAt[1]);
 
     // The legs.
     const thighC = look.legs === 'skirt' && m < 0.5 ? skinC : bottomC;
@@ -344,14 +534,14 @@ export function createFigures(scene, { shadows = false } = {}) {
     for (const side of [-1, 1]) {
       const hip = side < 0 ? P.hipL : P.hipR;
       const knee = side < 0 ? P.kneeL : P.kneeR;
-      joint(j1, pelvis, side * HIP_X, 0, 0, hip, 0, 0);
-      put('limb', j1, 0.175, THIGH, 0.18, thighC);
-      joint(j2, j1, 0, -THIGH, 0, -knee, 0, 0);
-      put('ball', j2, 0.135, 0.135, 0.14, thighC);
-      put('limb', j2, 0.135, SHIN, 0.14, shinC);
+      joint(j1, pelvis, side * Ms.hipX, 0, 0, hip, 0, 0);
+      put('limb', j1, Ms.thighW[0], Ms.thigh, Ms.thighW[1], thighC);
+      joint(j2, j1, 0, -Ms.thigh, 0, -knee, 0, 0);
+      if (Ms.knee) put('ball', j2, Ms.knee[0], Ms.knee[1], Ms.knee[2], thighC);
+      put('limb', j2, Ms.shinW[0], Ms.shin, Ms.shinW[1], shinC);
       // The foot stays near flat whatever the leg does.
-      joint(j3, j2, 0, -SHIN + 0.02, 0, (knee - hip) * 0.75, 0, 0);
-      put('foot', j3, 0.105, 0.085, 0.26, pal.shoes);
+      joint(j3, j2, 0, -Ms.shin + Ms.ankle, 0, (knee - hip) * 0.75, 0, 0);
+      put('foot', j3, Ms.foot[0], Ms.foot[1], Ms.foot[2], pal.shoes);
     }
 
     // The arms.
@@ -360,14 +550,14 @@ export function createFigures(scene, { shadows = false } = {}) {
       const sh = side < 0 ? P.shL : P.shR;
       const ab = side < 0 ? P.abL : P.abR;
       const el = side < 0 ? P.elL : P.elR;
-      joint(j1, chest, side * SHOULDER_X, SHOULDER_Y, 0, sh, 0, side * ab);
-      put('ball', j1, 0.112, 0.112, 0.112, topC);
-      put('limb', j1, 0.105, UPPER * arm, 0.11, topC);
-      joint(j2, j1, 0, -UPPER * arm, 0, el, 0, 0);
-      put('ball', j2, 0.088, 0.088, 0.088, sleeveC);
-      put('limb', j2, 0.082, FORE * arm, 0.088, sleeveC);
-      if (m < 1) put('ball', j2, 0.075 * (1 - m), 0.1 * (1 - m), 0.085 * (1 - m), skinC, 0, -FORE * arm - 0.03, 0);
-      if (m > 0) put('claw', j2, 0.13 * m, 0.2 * m, 0.13 * m, skinC, 0, -FORE * arm, 0);
+      joint(j1, chest, side * Ms.shX, Ms.shY, 0, sh, 0, side * ab);
+      if (Ms.shoulder) put('ball', j1, Ms.shoulder[0], Ms.shoulder[1], Ms.shoulder[2], topC);
+      put('limb', j1, Ms.upperW[0], Ms.upper * arm, Ms.upperW[1], topC);
+      joint(j2, j1, 0, -Ms.upper * arm, 0, el, 0, 0);
+      if (Ms.elbow) put('ball', j2, Ms.elbow[0], Ms.elbow[1], Ms.elbow[2], sleeveC);
+      put('limb', j2, Ms.foreW[0], Ms.fore * arm, Ms.foreW[1], sleeveC);
+      if (m < 1) put('ball', j2, Ms.hand[0] * (1 - m), Ms.hand[1] * (1 - m), Ms.hand[2] * (1 - m), skinC, 0, -Ms.fore * arm - Ms.handY, 0);
+      if (m > 0) put('claw', j2, Ms.claw[0] * m, Ms.claw[1] * m, Ms.claw[2] * m, skinC, 0, -Ms.fore * arm, 0);
     }
 
     // The head: it may look at somebody (`headTo`, a bearing in the world), a little way round.
@@ -378,47 +568,74 @@ export function createFigures(scene, { shadows = false } = {}) {
       while (d < -Math.PI) d += Math.PI * 2;
       yaw = -Math.max(-1.25, Math.min(1.25, d));
     }
-    joint(headM, chest, 0, CHEST, 0, P.spine * 0.6 - P.headPitch, yaw - P.twist, 0);
+    joint(headM, chest, 0, Ms.chest + Ms.headY, 0, P.spine * 0.6 - P.headPitch, yaw - P.twist, 0);
     if (m < 0.999) {
       const s = 1 - m;
-      put('head', headM, 0.245 * s, 0.265 * s, 0.255 * s, skinC);
-      if (look.hairStyle === 'short') put('hairShort', headM, 0.245 * s, 0.265 * s, 0.255 * s, pal.hair);
-      else if (look.hairStyle === 'long') put('hairLong', headM, 0.245 * s, 0.265 * s, 0.255 * s, pal.hair);
-      else if (look.hairStyle === 'cap') put('cap', headM, 0.245 * s, 0.265 * s, 0.255 * s, pal.hat);
-      else if (look.hairStyle === 'beanie') put('hairShort', headM, 0.252 * s, 0.27 * s, 0.262 * s, pal.hat);
+      const [hx, hy, hz] = Ms.head;
+      put('head', headM, hx * s, hy * s, hz * s, skinC);
+      if (m < 0.5) put('face', headM, hx * s, hy * s, hz * s, white);
+      if (look.hairStyle === 'short') put('hairShort', headM, hx * s, hy * s, hz * s, pal.hair);
+      else if (look.hairStyle === 'long') put('hairLong', headM, hx * s, hy * s, hz * s, pal.hair);
+      else if (look.hairStyle === 'cap') put('cap', headM, hx * s, hy * s, hz * s, pal.hat);
+      else if (look.hairStyle === 'beanie') put('hairShort', headM, hx * s * Ms.beanie, hy * s * Ms.beanie, hz * s * Ms.beanie, pal.hat);
     }
     if (m > 0) {
-      put('alienHead', headM, 0.3 * m, 0.3 * m, 0.3 * m, skinC);
-      put('alienEyes', headM, 0.3 * m, 0.3 * m, 0.3 * m, melt > 0 ? tmpC.copy(EYES).multiplyScalar(1 - melt) : EYES);
+      const a = Ms.alien * m;
+      put('alienHead', headM, a, a, a, skinC);
+      put('alienEyes', headM, a, a, a, melt > 0 ? tmpC.copy(EYES).multiplyScalar(1 - melt) : EYES);
     }
   }
 
   return {
     /**
      * Draws the figures of `list` this picture. Each: { id, x, z, heading, speed, look, lift (metres over the
-     * ground: a pavement's height), ground (its own ground's height, when it is not `groundAt`'s), hop, act, actT, guard, panic, headTo, kind, morph, down, melt, flash, phase }.
+     * ground: a pavement's height), ground (its own ground's height, when it is not `groundAt`'s), hop, act, actT,
+     * guard, panic, headTo, kind, morph, down, melt, flash, phase }. `eye` is where the camera is ({ x, z }): a
+     * figure far from it is drawn without its line.
      */
-    draw(list, dt, groundAt) {
+    draw(list, dt, groundAt, eye = null) {
       stamp++;
-      for (const p of Object.values(parts)) p.n = 0;
+      for (const p of Object.values(parts)) {
+        p.n = 0;
+        p.ln = 0;
+      }
       let n = 0;
       for (const f of list) {
         if (n++ >= CAP) break;
+        lined = !eye || Math.hypot(f.x - eye.x, f.z - eye.z) < OUTLINE_REACH;
         one(f, dt, groundAt);
       }
       for (const p of Object.values(parts)) {
         p.mesh.count = p.n;
         p.mesh.instanceMatrix.needsUpdate = true;
         if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+        if (p.line) {
+          p.line.count = p.ln;
+          p.line.instanceMatrix.needsUpdate = true;
+        }
       }
       // A figure not drawn for a while forgets its stride.
       if (stamp % 240 === 0) for (const [id, st] of strides) if (stamp - st.seen > 240) strides.delete(id);
     },
     clear() {
-      for (const p of Object.values(parts)) p.mesh.count = 0;
+      for (const p of Object.values(parts)) {
+        p.mesh.count = 0;
+        if (p.line) p.line.count = 0;
+      }
       strides.clear();
     },
+    /** Another art direction, at once ('toy', 'comic', 'facet'); `withLine` false leaves the dark line out. */
+    setStyle(name, withLine = lines) {
+      if (name === now && withLine === lines) return;
+      lines = withLine;
+      build(name);
+    },
+    get style() {
+      return now;
+    },
     /** For the tests and the pane: the meshes by part. */
-    parts,
+    get parts() {
+      return parts;
+    },
   };
 }

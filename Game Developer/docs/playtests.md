@@ -107,6 +107,17 @@ hidden aliens"
 
 Not yet judged by Robin: all of the above.
 
-## Round 9, _date_: _…_
+## Round 9, 2026-11-20: the pictures of the new figures (before he had played them)
+
+Robin, of the pictures of the first new figures: "Can you choose some more interesting art direction for
+characters? It looks very old time computer graphics now"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| old-time computer graphics | smooth grey-lit dolls of a man's true measures, balls for joints, no face: the look of 3D from the nineties | three looks in the game's own figure, switched in the settings: Leksak (big head, a dark line, light in flat steps; my pick and the default), Serie, Kantig; three stills on one page | a figure needs a direction before it needs joints: bold measures, a line or flat faces, a face (lesson 24) |
+
+Not yet judged by Robin: the three looks, and my pick.
+
+## Round 10, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

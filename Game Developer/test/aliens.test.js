@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { lookOf, HERO_LOOK, HAIR_STYLES, LEGS } from '../src/data/looks.js';
 import { ALIENS, INVASION, FIGHT, FIGHT_MONEY, waveSize, waveMix, faintBill } from '../src/data/aliens.js';
-import { poseOf, createFigures } from '../src/view/figures.js';
+import { poseOf, createFigures, FIGURE_STYLES, FIGURE_STYLE_NAMES } from '../src/view/figures.js';
 import { createInvasion } from '../src/sim/invasion.js';
 import { createPeople } from '../src/sim/people.js';
 import { createTraffic } from '../src/sim/traffic.js';
@@ -99,29 +99,85 @@ describe('the figure’s pose', () => {
     expect(s.shL).toBeGreaterThan(2);
   });
 
-  it('draws forty people, the hero and three aliens in sixteen draws, every part in its place', () => {
-    const scene = new THREE.Scene();
-    const figures = createFigures(scene);
+  // Robin, 2026-11-20, of the first figures: "Can you choose some more interesting art direction for characters?
+  // It looks very old time computer graphics now". Three looks; the toy is the pick the game starts with.
+  const crowdOf = () => {
     const list = [];
     for (let i = 0; i < 40; i++) list.push({ id: i, x: i * 2, z: 0, heading: i, speed: i % 3 ? 1.4 : 0, look: lookOf(i), lift: 0.15, panic: i === 7 });
     list.push({ id: 'hero', x: 0, z: 5, heading: 0, speed: 6, look: HERO_LOOK, act: 'jabR', actT: 0.4, guard: true });
     for (const [i, kind] of Object.keys(ALIENS).entries()) list.push({ id: `a${i}`, x: 5 + i, z: 5, heading: 1, speed: 3, look: lookOf(90 + i), kind, morph: 1, act: 'windup', actT: 0.5 });
     list.push({ id: 'down', x: 9, z: 9, heading: 1, speed: 0, look: lookOf(5), kind: 'sneak', morph: 1, down: 1, melt: 0.6 });
-    for (let k = 0; k < 5; k++) figures.draw(list, 1 / 60, () => 3);
-    expect(scene.children.length).toBe(15);
-    expect(figures.parts.torso.mesh.count).toBe(list.length);
-    expect(figures.parts.limb.mesh.count).toBe(list.length * 8);
-    expect(figures.parts.alienHead.mesh.count).toBe(4);
-    const m = new THREE.Matrix4();
-    for (const part of Object.values(figures.parts)) {
-      for (let i = 0; i < part.mesh.count; i++) {
-        part.mesh.getMatrixAt(i, m);
-        for (const v of m.elements) expect(Number.isFinite(v)).toBe(true);
-        // Nothing is drawn under the ground or over a tall alien's head.
-        expect(m.elements[13]).toBeGreaterThan(2.9);
-        expect(m.elements[13]).toBeLessThan(3 + 3.6);
+    return list;
+  };
+
+  for (const style of FIGURE_STYLES) {
+    it(`the look "${FIGURE_STYLE_NAMES[style]}" draws forty people, the hero and the aliens with a draw a part, every part in its place`, () => {
+      const scene = new THREE.Scene();
+      const figures = createFigures(scene, { style });
+      const list = crowdOf();
+      for (let k = 0; k < 5; k++) figures.draw(list, 1 / 60, () => 3);
+      expect(figures.style).toBe(style);
+      // Sixteen kinds of part; the looks with a dark line draw thirteen of them once more.
+      expect(scene.children.length).toBe(style === 'facet' ? 16 : 29);
+      expect(figures.parts.torso.mesh.count).toBe(list.length);
+      expect(figures.parts.limb.mesh.count).toBe(list.length * 8);
+      expect(figures.parts.alienHead.mesh.count).toBe(4);
+      // A face for everybody who is not an alien.
+      expect(figures.parts.face.mesh.count).toBe(list.length - 4);
+      const m = new THREE.Matrix4();
+      let top = 0;
+      for (const part of Object.values(figures.parts)) {
+        for (let i = 0; i < part.mesh.count; i++) {
+          part.mesh.getMatrixAt(i, m);
+          for (const v of m.elements) expect(Number.isFinite(v)).toBe(true);
+          // Nothing is drawn under the ground or over a tall alien's head.
+          expect(m.elements[13]).toBeGreaterThan(2.9);
+          expect(m.elements[13]).toBeLessThan(3 + 3.6);
+          top = Math.max(top, m.elements[13]);
+        }
       }
-    }
+      expect(top).toBeGreaterThan(3 + 1.2);
+    });
+  }
+
+  it('the toy is small with a big head; the comic and the angular are a man’s height', () => {
+    const height = (style) => {
+      const scene = new THREE.Scene();
+      const figures = createFigures(scene, { style });
+      figures.draw([{ id: 1, x: 0, z: 0, heading: 0, speed: 0, look: { ...HERO_LOOK, h: 1, w: 1 } }], 1 / 60, () => 0);
+      // The head's joint is the chin; its part is as tall as its scale says.
+      const m = new THREE.Matrix4();
+      figures.parts.head.mesh.getMatrixAt(0, m);
+      return { chin: m.elements[13], head: m.elements[5] };
+    };
+    const toy = height('toy');
+    const comic = height('comic');
+    expect(toy.chin).toBeLessThan(1.05);
+    expect(comic.chin).toBeGreaterThan(1.4);
+    expect(toy.head / toy.chin).toBeGreaterThan(0.5);
+    expect(comic.head / comic.chin).toBeLessThan(0.3);
+  });
+
+  it('changes its look at once, leaves the line out when asked, and draws far figures without it', () => {
+    const scene = new THREE.Scene();
+    const figures = createFigures(scene, { style: 'toy' });
+    const near = { id: 'n', x: 0, z: 0, heading: 0, speed: 0, look: lookOf(1) };
+    const far = { id: 'f', x: 200, z: 0, heading: 0, speed: 0, look: lookOf(2) };
+    figures.draw([near, far], 1 / 60, () => 0, { x: 0, z: 0 });
+    expect(figures.parts.torso.mesh.count).toBe(2);
+    expect(figures.parts.torso.line.count).toBe(1);
+    figures.setStyle('facet');
+    expect(figures.style).toBe('facet');
+    expect(scene.children.length).toBe(16);
+    expect(figures.parts.torso.line).toBe(null);
+    figures.draw([near, far], 1 / 60, () => 0, { x: 0, z: 0 });
+    expect(figures.parts.torso.mesh.count).toBe(2);
+    figures.setStyle('comic', false);
+    expect(scene.children.length).toBe(16);
+    figures.setStyle('nonsense');
+    expect(figures.style).toBe('toy');
+    figures.clear();
+    expect(figures.parts.torso.mesh.count).toBe(0);
   });
 });
 

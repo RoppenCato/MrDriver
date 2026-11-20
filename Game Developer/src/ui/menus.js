@@ -70,6 +70,9 @@ export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
       <p class="note">Spak: en tumme på spaken längst ner. Högre upp kör fortare, längst ner backar du, åt sidan svänger du. Pedaler: tryck GAS och BROMS, styr med resten av skärmen.</p>
       <p class="note">Spakens plats:</p>
       ${seg('stickSide', [['left', 'Vänster'], ['middle', 'Mitten'], ['right', 'Höger']], s.stickSide)}
+      <h4>Figurer</h4>
+      ${seg('figures', [['toy', 'Leksak'], ['comic', 'Serie'], ['facet', 'Kantig']], s.figures)}
+      <p class="note">Hur människorna och utomjordingarna ser ut. Byt och titta direkt.</p>
       <h4>Navigering</h4>
       ${seg('navMode', [['full', 'Hel'], ['simple', 'Enkel'], ['off', 'Av']], s.navMode)}
       <p class="note">Hel: blå linje på vägen och svängskylt. Enkel: bara skylten när du ska svänga. Av: ingen hjälp, målet lyser ändå.</p>

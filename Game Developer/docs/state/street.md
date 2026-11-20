@@ -45,9 +45,19 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
 - **One figure for everybody** (`figures.js`): hips, chest, head, upper and lower arms and legs, hands, feet. A
   stride with knees that bend on the swing and arms against the legs; a run is longer, leaning, arms bent. On top:
   a punch (either arm), a kick, fists up, a blow taken, hands in the air, a fall, an alien's wind-up and blow.
-  Fifteen instanced meshes draw everybody (a draw each), a blob of shadow under each.
-- **The hero**: a yellow jacket, jeans, a red cap, white shoes, a dark bag. A stand-in of mine; the hero is big
-  work for Walter, AD (three concepts, Robin picks).
+  Sixteen instanced meshes draw everybody (a draw each), a blob of shadow under each.
+- **Three looks** (Robin, 2026-11-20, of the first figures: "Can you choose some more interesting art direction for
+  characters? It looks very old time computer graphics now"). A look is its own measures, shapes and shading
+  (`MEASURES`, `partGeometries`), changed at once in the settings ("Figurer") or with `?fig=`:
+  - **Leksak** (`toy`, my pick, the one the game starts with): 1.5 m tall with a head a third of it, a pear of a
+    body, sausage limbs, mitten hands, big shoes, two tall dark eyes with a glint; light in three flat steps and a
+    dark line round every part. It reads at 30 px and has a face.
+  - **Serie** (`comic`): a man's height, a wide chest, big fists and shoes, brows; the same steps and an ink line.
+  - **Kantig** (`facet`): long and angular, every face flat, no line.
+  The line is each part drawn once more, a little bigger, dark, inside out; only for figures within 46 m of the
+  camera, and not at all at the lowest quality. Picture: `..\pictures\gatan2-three-looks.jpg`.
+- **The hero**: a yellow jacket, jeans, a red cap, white shoes, a dark bag. A stand-in of mine; the hero and the
+  look are big work for Walter, AD (three concepts, Robin picks).
 
 ## The aliens
 

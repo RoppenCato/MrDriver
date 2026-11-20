@@ -52,7 +52,7 @@ import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 
 const q = new URLSearchParams(location.search);
-const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look'), map: q.get('map') };
+const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look'), map: q.get('map'), fig: q.get('fig') };
 const DT = 1 / 60;
 
 const errors = [];
@@ -359,7 +359,8 @@ const solidAt = (x, z) => (state.world ? state.world.solidAt(x, z) : null);
 
 // "På gatan" (Robin, 2026-11-20): the player on foot, the cars he takes, the police (game/street.js).
 // Everybody on foot: the hero, the people, the aliens (view/figures.js).
-const figures = createFigures(view.scene);
+// Its look is a setting (`?fig=toy|comic|facet` for a picture); the dark line is left out at the lowest quality.
+const figures = createFigures(view.scene, { style: flags.fig || settings.figures, outline: level !== 'low' });
 const footHeight = (x, z) => (state.world ? state.world.heightAt(x, z, street.foot ? street.foot.deck : null) : 0);
 const actBtn = document.createElement('button');
 actBtn.id = 'actBtn';
@@ -768,6 +769,7 @@ function applySetting(patch) {
   if ('steering' in patch) controls.setTilt(settings.steering === 'tilt');
   if ('controls' in patch) controls.setMode(settings.controls);
   if ('navMode' in patch) setNavMode(settings.navMode);
+  if ('figures' in patch) figures.setStyle(settings.figures);
   if ('stickSide' in patch) controls.setStickSide(settings.stickSide);
   if ('quality' in patch) {
     const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
@@ -777,6 +779,7 @@ function applySetting(patch) {
       if (state.town) buildMeshes();
       if (state.traffic) state.traffic.setCount(QUALITY[level].traffic);
       if (state.people) state.people.setCount(QUALITY[level].people);
+      figures.setStyle(figures.style, level !== 'low');
     }
   }
   if ('fuelWear' in patch) effectivePhysics();
@@ -799,6 +802,7 @@ function stepDown() {
   if (state.town) buildMeshes();
   if (state.traffic) state.traffic.setCount(QUALITY[level].traffic);
   if (state.people) state.people.setCount(QUALITY[level].people);
+  figures.setStyle(figures.style, level !== 'low');
   errors.push(`kvalitet sänkt till ${QUALITY[level].name}`);
 }
 
@@ -1159,7 +1163,7 @@ function drawFigures(dt, alpha) {
     }
   }
   for (const v of street.victims) figureList.push({ id: v.id, x: v.x, z: v.z, heading: v.heading, speed: v.speed || 0, look: v.look, lift: 0.05, hop: v.hop || 0, panic: true });
-  figures.draw(figureList, dt, state.world.groundAt);
+  figures.draw(figureList, dt, state.world.groundAt, view.camera.position);
 }
 
 function openMap() {

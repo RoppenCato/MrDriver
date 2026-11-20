@@ -40,6 +40,12 @@ What is his is quoted. Everything else below is mine (Arthur, GD) until he has p
   from Walter, AD, Robin picks): the request is in `requests\`.
 - The made-up town's name, "Rutstad", and every name in it.
 
+## After the list: the look of the figures
+
+Robin, 2026-11-20, of the pictures: "Can you choose some more interesting art direction for characters? It looks
+very old time computer graphics now". Three looks built into the game's figure and switched in the settings:
+"Leksak" (my pick, the default), "Serie", "Kantig". How they stand: `state\street.md`.
+
 ## Left out (the idea bank, 27)
 
 Weapons and things to pick up; aliens in cars; a mothership or a boss; nests; people who fight beside you; night

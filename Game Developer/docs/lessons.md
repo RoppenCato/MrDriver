@@ -135,6 +135,12 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 23. **A docs line with Windows paths in a script again** (`\v`, `\f` and `\t` in `src\view\figures.js` became a tab
     and worse; lesson 4, the second time). Rule, firmer: a doc is edited with the Edit tool, always.
 
+24. **"It looks very old time computer graphics now"** (Robin, 2026-11-20, of the first new figures). They had
+    knees, elbows, a real walk and forty looks, and none of it mattered: smooth dolls of true measures with balls
+    for joints and no face are the 3D of the nineties. Rule: a figure gets its art direction first (bold measures,
+    a line or flat faces, light in steps, a face), then its joints; and a look is shown as three real stills of
+    the game's own figure before anything else is built on it (the template's rule for big work, skipped here).
+
 ## The balance after the bot (step 16, mine until Robin plays it)
 
 The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,

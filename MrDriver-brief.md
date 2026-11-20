@@ -120,6 +120,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   pedestrians are hidden aliens". What Arthur, GD chose where he did not say (fists and feet only, a real person is
   never hurt, the tell and the finder, three kinds, waves, fainting, the made-up town "Rutstad") is in
   `Game Developer\docs\plan-gatan-2.md` and is his to change. The form of a map: `Game Developer\docs\map-format.md`.
+- **The characters are not to look like old computer graphics** (Robin, 2026-11-20, of the first new figures): "Can
+  you choose some more interesting art direction for characters? It looks very old time computer graphics now".
+  Arthur, GD chose a toy look ("Leksak": big heads, a dark line, flat steps of light) and left two more to switch
+  to ("Serie", "Kantig"); which one stays is his to say.
 
 ## Open questions
 
