@@ -266,6 +266,29 @@ describe('parts he owns', () => {
     expect(s.cars[0].look.roofbox).toBe(true);
   });
 
+  it('tyres and brakes are sets he owns and moves; the engine and the weight stay with the car', () => {
+    let s = { ...newGame(), money: 200000, level: 12, xp: 99999 };
+    s = act(s, { t: 'upgrade', part: 'tyres' }).state;
+    s = act(s, { t: 'upgrade', part: 'tyres' }).state; // level 2 on; level 1 in the store
+    s = act(s, { t: 'upgrade', part: 'engine' }).state;
+    expect(s.parts).toEqual([{ k: 'tyres', v: 1 }]);
+    s = act(s, { t: 'buyCar', model: 'v240' }).state;
+    const money = s.money;
+    let r = act(s, { t: 'fitPart', kind: 'tyres', value: 1 });
+    expect(r.state.cars[1].perf.tyres).toBe(1);
+    expect(r.state.parts).toEqual([]);
+    expect(r.state.money).toBe(money);
+    // The level 2 set is on the Up, not in the store; the engine's work cannot be moved at all.
+    expect(act(r.state, { t: 'fitPart', kind: 'tyres', value: 2 }).events[0].reason).toMatch(/äger inte/);
+    expect(act(r.state, { t: 'fitPart', kind: 'engine', value: 1 }).events[0].reason).toMatch(/flytta/);
+    // Taken off again: back in the store.
+    r = act(r.state, { t: 'fitPart', kind: 'tyres', value: 0 });
+    expect(r.state.parts).toEqual([{ k: 'tyres', v: 1 }]);
+    // The Up sold: its level 2 tyres come home, its engine's work is gone with it.
+    r = act(r.state, { t: 'sellCar', uid: 'c1' });
+    expect(r.state.parts).toEqual([{ k: 'tyres', v: 1 }, { k: 'tyres', v: 2 }]);
+  });
+
   it('paint is any colour he picks; a decal is one of the ready-made', () => {
     expect(partPrice('paint', { color: 0x12ab9f, finish: 'gloss' })).toBe(4000);
     expect(partPrice('decal', 'flames')).toBe(1200);

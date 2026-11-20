@@ -129,6 +129,10 @@ export const DECALS = ['flames', 'star', 'seven', 'checker', 'bolt'];
 // are swappable between vehicles"): a set of rims, a spoiler, a roof box. Paint, tint, lowering and the engine's
 // work stay with the car they were done on.
 export const OWNED_PARTS = ['rim', 'spoiler', 'roofbox'];
+// And of the engine's tab, what is a thing and not work (Robin, 2026-11-21, asked whether these should move too:
+// "That which makes sense i guess"): a set of tyres and a set of brakes, by their level. The engine's tune and the
+// weight taken out are work done on one car and stay with it. Mine.
+export const OWNED_PERF = ['tyres', 'brakes'];
 /** True when a car's part of an owned kind is the one it came with (or none): nothing to take off and keep. */
 export function stockPart(model, kind, value) {
   if (kind === 'spoiler') return value === 'none' || !value;

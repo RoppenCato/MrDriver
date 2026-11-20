@@ -7,7 +7,7 @@
 // - Your cars: swipe between them, pick the one to drive, sell one.
 // The money moves only through the rules (`session.act`). The words are Swedish.
 import { createShowroom } from '../view/showroom.js';
-import { CARS, RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, stockPart, defaultLook, physicsOf } from '../data/cars.js';
+import { CARS, RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
 import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
 import { carValue } from '../data/economy.js';
@@ -267,7 +267,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     nameB.textContent = m.name;
     nameS.textContent = `${c.look.plate} · skick ${Math.round(c.condition * 100)}%`;
     // A bicycle, a board or a moped is only painted: no rims, no spoiler, no engine work.
-    const tabs = m.ride ? { paint: 'Färg' } : atHome ? { rims: 'Fälgar', body: 'Delar' } : { paint: 'Lack', rims: 'Fälgar', body: 'Kaross', plate: 'Skylt', perf: 'Motor' };
+    const tabs = m.ride ? { paint: 'Färg' } : atHome ? { rims: 'Fälgar', body: 'Delar', perf: 'Däck & bromsar' } : { paint: 'Lack', rims: 'Fälgar', body: 'Kaross', plate: 'Skylt', perf: 'Motor' };
     if (!tabs[tab]) tab = Object.keys(tabs)[0];
     if (m.ride && atHome) {
       panel.innerHTML = '<small class="hint">Här finns inget att skruva på. Måla om den i en verkstad om du vill.</small>';
@@ -284,7 +284,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
         <div class="swatches small">${RIM_COLORS.map((p) => `<button type="button" data-rimcolor="${p}" style="background:${hex(p)}" class="${draft.rimColor === p ? 'on' : ''}"></button>`).join('')}</div>`);
     } else if (tab === 'body') {
       const row = (label, kind, values, names) => `<h5>${label}</h5><div class="opts">${values.map((v, i) => `<button type="button" data-kind="${kind}" data-i="${i}" class="${draft[kind] === v ? 'on' : ''}">${names[i]}<small>${tag(kind, v)}</small></button>`).join('')}</div>`;
-      if (atHome) body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s])) + row('Takbox', 'roofbox', [false, true], ['Nej', 'Ja']) + `<small class="hint">${state().parts.length ? `I förrådet: ${state().parts.map((p) => (p.k === 'rim' ? `${RIM_NAMES[p.v]}-fälgar` : p.k === 'spoiler' ? SPOILER_NAMES[p.v].toLowerCase() : 'takbox')).join(', ')}.` : 'Förrådet är tomt. Delar du köper i en verkstad och sedan tar av hamnar här.'}</small>`;
+      if (atHome) body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s])) + row('Takbox', 'roofbox', [false, true], ['Nej', 'Ja']) + `<small class="hint">${state().parts.length ? `I förrådet: ${state().parts.map((p) => (p.k === 'rim' ? `${RIM_NAMES[p.v]}-fälgar` : p.k === 'spoiler' ? SPOILER_NAMES[p.v].toLowerCase() : p.k === 'tyres' ? `däck nivå ${p.v}` : p.k === 'brakes' ? `bromsar nivå ${p.v}` : 'takbox')).join(', ')}.` : 'Förrådet är tomt. Delar du köper i en verkstad och sedan tar av hamnar här.'}</small>`;
       else body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s]))
         + row('Dekal på taket', 'decal', [null, ...DECALS], ['Ingen', ...DECALS.map((d) => DECAL_NAMES[d])])
         + row('Sänkning', 'lower', [0, 1, 2, 3], ['Ingen', 'Lite', 'Mer', 'Mest'])
@@ -297,16 +297,26 @@ export function createShop({ view, session, onClose, onTestDrive }) {
         <small class="hint">2 till 7 tecken: A–Ö, 0–9 och mellanslag.</small>`;
     } else if (tab === 'perf') {
       const s = state();
-      body = `${statBars(m, c.perf, pendingPerf(c))}<div class="perf">${Object.entries(PERF).map(([k, p]) => {
+      // The sets of tyres and brakes in his store (and the car's own back on): fitted for nothing, here and at home.
+      const store = (k) => {
+        if (!OWNED_PERF.includes(k)) return '';
+        const lvl = c.perf[k] || 0;
+        const levels = [...new Set(s.parts.filter((x) => x.k === k).map((x) => x.v))].sort();
+        const btns = levels.map((v) => `<button type="button" data-fit="${k}:${v}">Montera nivå ${v} <small>äger</small></button>`);
+        if (lvl > 0) btns.push(`<button type="button" data-fit="${k}:0">Ta av <small>till förrådet</small></button>`);
+        return btns.length ? `<div class="prow fit">${btns.join('')}</div>` : '';
+      };
+      body = `${statBars(m, c.perf, atHome ? null : pendingPerf(c))}<div class="perf">${Object.entries(PERF).filter(([k]) => !atHome || OWNED_PERF.includes(k)).map(([k, p]) => {
         const u = upgradePrice(s, k);
         const lvl = c.perf[k] || 0;
         const pips = [1, 2, 3].map((i) => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
         let btn;
-        if (u.next > 3) btn = '<button type="button" disabled>Max</button>';
+        if (atHome) btn = '<button type="button" disabled>köps i verkstan</button>';
+        else if (u.next > 3) btn = '<button type="button" disabled>Max</button>';
         else if (s.level < u.need) btn = `<button type="button" disabled>🔒 nivå ${u.need}</button>`;
         else btn = `<button type="button" data-up="${k}" ${s.money < u.price ? 'disabled' : ''}>${kr(u.price)}</button>`;
-        return `<div class="prow" data-hover="${k}"><span>${p.icon} ${p.name}</span><span class="pips">${pips}</span>${btn}</div>`;
-      }).join('')}</div>`;
+        return `<div class="prow" data-hover="${k}"><span>${p.icon} ${p.name}</span><span class="pips">${pips}</span>${btn}</div>${store(k)}`;
+      }).join('')}</div><small class="hint">Däck och bromsar är dina: de flyttar du mellan bilarna. Motorns trim och viktminskningen sitter kvar i bilen.</small>`;
     }
     const bar = pending
       ? `<div class="pay"><span>${pending.label}</span><button type="button" class="undo">Ångra</button><button type="button" class="paybtn" ${state().money < pending.price ? 'disabled' : ''}>${pending.own ? 'Montera (gratis)' : pending.price ? `Köp ${kr(pending.price)}` : 'Ta bort'}</button></div>`
@@ -342,6 +352,13 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       if (partPrice('plate', v) === null) toast('2 till 7 tecken: A–Ö, 0–9 och mellanslag', 'warn');
       else preview('plate', v, `Skylt: ${v}`);
     });
+    panel.querySelectorAll('[data-fit]').forEach((b) => b.addEventListener('click', () => {
+      const [k, v] = b.dataset.fit.split(':');
+      if (act({ t: 'fitPart', kind: k, value: Number(v) })) {
+        toast(Number(v) ? `${PERF[k].name} nivå ${v} monterade.` : `${PERF[k].name} avtagna.`);
+        render();
+      }
+    }));
     panel.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
       const k = b.dataset.up;
       if (act({ t: 'upgrade', part: k })) {

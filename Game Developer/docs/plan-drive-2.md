@@ -69,8 +69,9 @@ thing costs in speed, how far a hit car is sent, the two beams.
 ## 7. Cars and parts [x]
 - [x] a. Ten cars (they were there), re-priced together.
 - [x] b. Rims, a spoiler and a roof box are his: taken off, they wait in a store and go onto another car for
-  nothing. A car sold leaves them with him. **Not movable**: paint, tint, lowering and the engine's work (they are
-  work done on one car). Whether engine parts should move too is his to say.
+  nothing. A car sold leaves them with him. Asked whether the engine tab's parts should move too, Robin said
+  "That which makes sense i guess" (2026-11-21): so a set of tyres and a set of brakes move, by their level
+  (mine); the engine's tune and the weight taken out are work on one car and stay, as do paint, tint and lowering.
 - [x] c. Any colour of paint from the phone's colour picker; five ready-made decals for the roof (flames, a star,
   a number 7, checks, a bolt). The rims' colour was there. A spoiler cannot be painted by itself yet.
 - [x] d. His own plate (it was there: "Skylt" in the workshop).
@@ -118,7 +119,8 @@ All the numbers in 5 to 8 are mine: the rent, the meals, the prices, the pay, Bl
   Östergötland in Norrköping, P4 Uppland in Knivsta), found through their open API. What their page says: the
   API "underhålls inte längre men går att använda tillsvidare", and the material may not be used to harm their
   independence or credibility. **The full terms' page gave an error and was not read.** The stream is played
-  straight from their servers, nothing is copied. Whether the radio stays is Robin's to say. Not heard.
+  straight from their servers, nothing is copied. Robin, 2026-11-21, told the terms were not read in full and
+  asked whether it stays: "Yeah". Not heard.
 
 ## What the big town changed, and what is open
 

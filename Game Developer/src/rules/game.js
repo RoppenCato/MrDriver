@@ -3,7 +3,7 @@
 // changed in place; a refused action gives the same state and a `refused` event with its reason (in Swedish, for the
 // screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
 // The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
-import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, OWNED_PARTS, stockPart } from '../data/cars.js';
+import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart } from '../data/cars.js';
 import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR } from '../data/economy.js';
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
@@ -160,6 +160,7 @@ function blocketDay(s) {
 function keepParts(s, car) {
   const model = CAR_BY_ID[car.model];
   for (const kind of OWNED_PARTS) if (!stockPart(model, kind, car.look[kind])) s.parts.push({ k: kind, v: car.look[kind] });
+  for (const kind of OWNED_PERF) if (car.perf[kind] > 0) s.parts.push({ k: kind, v: car.perf[kind] });
 }
 
 const newCar = (uid, m, plate) => ({ uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
@@ -255,6 +256,18 @@ export function apply(state, action, ctx = {}) {
     // A part he owns onto this car, or the car's own part back on (free; at home or in the workshop).
     case 'fitPart': {
       const { kind, value } = action;
+      // A set of tyres or brakes he owns (by its level; 0 is the car's own back on).
+      if (OWNED_PERF.includes(kind)) {
+        const lvl = value | 0;
+        if ((car.perf[kind] || 0) === lvl) return refuse(state, 'Den sitter redan på');
+        const j = s.parts.findIndex((p) => p.k === kind && p.v === lvl);
+        if (lvl !== 0 && j < 0) return refuse(state, 'Du äger inte den delen');
+        if (lvl !== 0) s.parts.splice(j, 1);
+        if (car.perf[kind] > 0) s.parts.push({ k: kind, v: car.perf[kind] });
+        car.perf[kind] = lvl;
+        ev.push({ t: 'upgraded', part: kind, level: lvl, moved: true });
+        return { state: s, events: ev };
+      }
       if (!OWNED_PARTS.includes(kind)) return refuse(state, 'Den delen går inte att flytta');
       if (car.look[kind] === value) return refuse(state, 'Den sitter redan på');
       const stock = stockPart(model, kind, value);
@@ -274,6 +287,8 @@ export function apply(state, action, ctx = {}) {
       if (s.level < need) return refuse(state, `Kräver nivå ${need}`);
       if (s.money < price) return refuse(state, `Det kostar ${kr(price)}`);
       pay(s, price, ev, `upgrade:${part}`);
+      // The tyres or brakes that come off are his to keep.
+      if (OWNED_PERF.includes(part) && car.perf[part] > 0) s.parts.push({ k: part, v: car.perf[part] });
       car.perf[part] = next;
       car.partsValue += price;
       ev.push({ t: 'upgraded', part, level: next });
