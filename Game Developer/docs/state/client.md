@@ -106,6 +106,19 @@ and its meshes, and runs the loop.
 - **On foot** ("På gatan", the branch `gatan`): the foot stick, the car button, the hit button, the health and the
   finder, the figures (`src\view\figures.js`: everybody on foot, instanced by part), the camera on foot, what shows
   and hides on foot: `street.md`.
+- **The screen's layout: two flows** (Robin, 2026-11-20: "make sure that nothing on the screen overlaps with others,
+  ive seen some of that happening"). Things that come and go were each placed by their own distance from the top
+  and met on a small phone: the level's bar over the health, "+250 kr" over the money, the street's name into the
+  money, a job's card over the finder, a message over the minimap. Now: the top row (the menu, the street's name
+  cut short between them, the money); the **right column** under the money, each under the one before (the level,
+  the stars, the health, the finder, the task, the gauges, "+250 kr" in a row of their own); the minimap with the
+  Jobb button under it on the left; and the **middle stack** under that row (`#stack`: a race's countdown, the turn
+  sign, the metres left, a job's card, messages, the hint), which ends above the rescue button and the pedals and
+  cuts what does not fit. A panel or a sheet that is open hides the hit and car buttons. `main.js` moves the parts
+  into the two flows at the start; the styles are the last block of `index.html`.
+- **The overlap check**: `dev.overlaps()` lists every pair of showing parts that share pixels; `dev.audit()` plays
+  through on foot and in a car with everything showing at once, for the stick on each side and the pedals. Clean
+  at 320×568, 360×640, 393×852 and 412×915 (2026-11-20). Run it after any change to the screen (`tests.md`).
 - **Drawn between the steps**: the loop steps the game 60 times a second and gives `update(dt, alpha)` how far the
   picture falls between the last two steps; the car, the walker and the camera are drawn there (`sim\blend.js`).
 - **Maps**: `src\towns.js` loads the list and a map through `readMap`; `?map=<link>` tries a map file from anywhere.

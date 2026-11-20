@@ -23,6 +23,7 @@ export function createStatus(root) {
   const cond = el.querySelector('.cond em');
   const toasts = el.querySelector('.toasts');
   let shownMoney = null;
+  let moneyWidth = 0;
   let shownXp = null;
   let lvlTimer = 0;
   const lvlRow = el.querySelector('.lvl');
@@ -31,7 +32,8 @@ export function createStatus(root) {
     const p = document.createElement('div');
     p.className = `pop ${kind}`;
     p.textContent = text;
-    el.querySelector('.wallet').appendChild(p);
+    // Into the row kept for them at the foot of the right column, so a pop never lies over the money or the gauges.
+    (el.querySelector('.pops') || el.querySelector('.wallet')).appendChild(p);
     setTimeout(() => p.remove(), 1600);
   }
 
@@ -41,6 +43,13 @@ export function createStatus(root) {
       if (shownMoney !== state.money) {
         money.textContent = kr(state.money);
         shownMoney = state.money;
+      }
+      // The street's name at the top keeps clear of the money, however many digits it has (measured while it
+      // shows: hidden it has no width).
+      const w = money.offsetWidth;
+      if (w && w !== moneyWidth) {
+        moneyWidth = w;
+        document.documentElement.style.setProperty('--money-w', `${w}px`);
       }
       lvl.textContent = `Nivå ${state.level}`;
       const a = xpForLevel(state.level);

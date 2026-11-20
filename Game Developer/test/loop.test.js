@@ -17,6 +17,9 @@ import { buildRoadGraph, liftSpot } from '../src/sim/roads.js';
 import { newCar } from '../src/sim/car.js';
 import { createStreet } from '../src/game/street.js';
 import { nearestGoal } from '../src/ui/store.js';
+import { CASH, cashSpots, createCash } from '../src/sim/cash.js';
+import { poseOf } from '../src/view/figures.js';
+import { readMap } from '../src/sim/mapfile.js';
 
 const ctx = { now: 0, day: 1 };
 const DT = 1 / 60;
@@ -169,12 +172,13 @@ describe('the loop turns', () => {
       all.push(...r.events);
     }
     const goals = all.filter((e) => e.t === 'goalDone');
-    expect(goals.length).toBeGreaterThanOrEqual(3);
+    // The two fighting tasks; the ones that follow ask for other things (a job, hidden cash, a taxi fare).
+    expect(goals.length).toBeGreaterThanOrEqual(2);
     expect(all.some((e) => e.t === 'waveCleared')).toBe(true);
     const earned = s.money - start;
     console.log(`  wave 1: +${earned} kr (bounties ${9 * 250 + 200}, the wave ${FIGHT_MONEY.waveBonus}, ${goals.length} tasks ${goals.reduce((t, g) => t + g.reward, 0)}), level ${s.level} at ${s.xp} xp`);
-    // Bounties 2 450, the wave 1 500, three tasks or more: over 6 000 kr.
-    expect(earned).toBeGreaterThanOrEqual(6000);
+    // Bounties 2 450, the wave 1 500, two tasks: over 5 000 kr.
+    expect(earned).toBeGreaterThanOrEqual(5000);
     expect(s.level).toBeGreaterThanOrEqual(PERF_LEVEL_NEEDED[1]);
     expect(levelOf(s.xp)).toBe(s.level);
     // A first part is within reach: the bull bar, or brakes, or tyres.
@@ -323,5 +327,126 @@ describe('the loop on the street, with no screen', () => {
     expect(g.street.deliver(g.spot, { model: 'v240', paint: 0x8a1f1f, length: CAR_BY_ID.v240.shape.L })).toBe(true);
     expect(own.model).toBe('v240');
     expect(Math.hypot(own.x - g.state.car.x, own.z - g.state.car.z)).toBeLessThan(45);
+  });
+});
+
+// ---- Robin, 2026-11-20: "money could made from things like: taking driving missions ... like an uber, timed races,
+// finding hidden cash at random areas when walking, finding aliens and beating them (needs to be ways to figure out
+// if someone is an alien)" ------------------------------------------------------------------------------------
+
+describe('hidden cash', () => {
+  it('lies where a walker goes and a car does not: many spots in a real town, none on a road or in a wall', () => {
+    const spots = cashSpots(town, world, 11);
+    expect(spots.length).toBeGreaterThan(80);
+    expect(cashSpots(town, world, 11)).toEqual(spots);
+    for (const s of spots) {
+      expect(world.onRoad(s.x, s.z)).toBe(false);
+      expect(world.collide(s.x, s.z, 0.6).hit).toBe(false);
+    }
+  });
+
+  it('a map with neither paths nor parks still has some, beside its streets', () => {
+    const { map } = readMap({ v: 1, name: 'x', roads: [{ k: 'street', p: [-200, 0, 0, 0, 200, 0] }, { k: 'street', p: [0, -200, 0, 0, 0, 200] }] }, { id: 'x' });
+    const w = buildWorld(map);
+    const spots = cashSpots(map, w, 3);
+    expect(spots.length).toBeGreaterThanOrEqual(6);
+    for (const s of spots) expect(w.onRoad(s.x, s.z)).toBe(false);
+  });
+
+  it('some lie within a walk of the player, apart from each other and never at his feet; one is found on foot, not from a car; another turns up after a while', () => {
+    const cash = createCash(town, world, { seed: 11 });
+    const me = { x: town.spawn.x, z: town.spawn.z, onFoot: true };
+    expect(cash.step(0.1, me)).toEqual([]);
+    expect(cash.lying.length).toBe(CASH.near);
+    for (const c of cash.lying) {
+      const d = Math.hypot(c.x - me.x, c.z - me.z);
+      expect(d).toBeGreaterThan(18);
+      expect(d).toBeLessThanOrEqual(CASH.reach);
+      expect(CASH.amounts.map(([kr]) => kr)).toContain(c.amount);
+      for (const o of cash.lying) if (o !== c) expect(Math.hypot(o.x - c.x, o.z - c.z)).toBeGreaterThanOrEqual(CASH.apart);
+    }
+    const one = cash.lying[0];
+    // How many lie within a walk of where that one lay (he goes there now, so "near" is from there).
+    const near = () => cash.lying.filter((c) => Math.hypot(c.x - one.x, c.z - one.z) <= CASH.reach).length;
+    expect(cash.step(0.1, { x: one.x, z: one.z, onFoot: false })).toEqual([]);
+    expect(cash.lying.includes(one)).toBe(true);
+    const found = cash.step(0.1, { x: one.x + 0.5, z: one.z, onFoot: true });
+    expect(found).toEqual([{ t: 'found', amount: one.amount, x: one.x, z: one.z }]);
+    expect(cash.lying.includes(one)).toBe(false);
+    // Standing there, nothing new for a while; then more, until there are as many as there should be, none at his feet.
+    const after = near();
+    for (let i = 0; i < 20; i++) cash.step(1, { x: one.x, z: one.z, onFoot: true });
+    expect(near()).toBe(after);
+    for (let i = 0; i < 240; i++) cash.step(1, { x: one.x, z: one.z, onFoot: true });
+    expect(near()).toBe(CASH.near);
+    expect(cash.nearest(one.x, one.z)).toBeGreaterThanOrEqual(CASH.away);
+  });
+
+  it('is paid by the rules, never more than the fattest bundle, and counts for its task', () => {
+    const s = { ...newGame({ town: 'here' }), goals: [{ id: 9, kind: 'cash', n: 2, reward: 500, text: 'x', done: 0 }] };
+    const a = apply(s, { t: 'foundCash', amount: 300 }, ctx);
+    expect(a.state.money).toBe(s.money + 300);
+    expect(a.state.fight.cash).toBe(1);
+    expect(a.state.goals[0].done).toBe(1);
+    const b = apply(a.state, { t: 'foundCash', amount: 999999 }, ctx);
+    expect(b.state.money).toBe(a.state.money + CASH.max + 500);
+    expect(b.events.some((e) => e.t === 'goalDone')).toBe(true);
+    expect(apply(s, { t: 'foundCash', amount: 0 }, ctx).events[0].t).toBe('refused');
+  });
+
+  it('on the street: walking onto a bundle pays it and says so', () => {
+    const g = game();
+    const c = g.street.cash.lying[0];
+    const money = g.session.state.money;
+    g.street.place(c.x, c.z);
+    g.tick(2);
+    expect(g.session.state.money).toBe(money + c.amount);
+    expect(g.said.some((t) => t.startsWith('Du hittade en sedelbunt'))).toBe(true);
+  });
+});
+
+describe('telling an alien from a person', () => {
+  it('its arms hang still as it walks, while its legs go as anybody does', () => {
+    for (let phase = 0.3; phase < 6; phase += 0.7) {
+      const person = poseOf({ phase, amt: 1, run: 0, breath: 0 }, {}, {});
+      const alien = poseOf({ phase, amt: 1, run: 0, breath: 0 }, { stiff: true }, {});
+      expect(alien.hipL).toBe(person.hipL);
+      expect(Math.abs(alien.shL)).toBeLessThan(0.05);
+      expect(Math.abs(alien.shR)).toBeLessThan(0.05);
+      expect(alien.twist).toBe(0);
+    }
+    const p = poseOf({ phase: Math.PI / 2, amt: 1, run: 0, breath: 0 }, {}, {});
+    expect(Math.abs(p.shL)).toBeGreaterThan(0.3);
+  });
+
+  it('at a horn people jump; one that hides only stands and looks', () => {
+    const people = createPeople(graph, town.spots, { seed: 4, count: 20 });
+    const me = { x: town.spawn.x, z: town.spawn.z, speed: 0, onFoot: true };
+    people.step(DT, me);
+    const inv = createInvasion(people, { wave: () => ({ n: 1, left: 0 }) });
+    const [a, b] = people.people;
+    inv.plant(a);
+    expect(a.calm).toBe(true);
+    expect(b.calm).toBe(false);
+    b.x = a.x + 3;
+    b.z = a.z;
+    people.honk(a.x + 5, a.z);
+    expect(a.hop || 0).toBe(0);
+    expect(a.stand).toBeGreaterThan(1);
+    expect(a.headTo).toBeCloseTo(Math.PI / 2, 5);
+    expect(b.hop).toBeGreaterThan(0);
+  });
+});
+
+describe('driving for money', () => {
+  it('a taxi fare and a timed race are tasks of their own', () => {
+    const with_ = (kind) => ({ ...newGame({ town: 'here' }), goals: [{ id: 9, kind, n: 1, reward: 600, text: 'x', done: 0 }] });
+    const done = (kind, action) => apply(with_(kind), action, ctx).events.some((e) => e.t === 'goalDone');
+    expect(done('taxi', { t: 'jobDone', kind: 'taxi', km: 1.2, stars: 2 })).toBe(true);
+    expect(done('taxi', { t: 'jobDone', kind: 'food', km: 1.2, stars: 2 })).toBe(false);
+    expect(done('race', { t: 'jobDone', kind: 'race', km: 1, stars: 3, raceId: 'r1', seconds: 40 })).toBe(true);
+    expect(done('job', { t: 'jobDone', kind: 'food', km: 1, stars: 1 })).toBe(true);
+    const kinds = GOAL_KINDS.map((k) => k.kind);
+    for (const k of ['taxi', 'race', 'cash', 'aliens', 'surprise', 'ram', 'scrap']) expect(kinds).toContain(k);
   });
 });

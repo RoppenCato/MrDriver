@@ -60,6 +60,10 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
   "Sälj en bil på Skroten", "Gör ett jobb med bil", "Lämna en efterlyst bil på Skroten", "Fäll 2 Löpare", "Fäll en
   Bjässe"; "Uppdrag klart: … +700 kr"; the part "Kofångare"; "Din … står här bredvid."; "Sätt dig i din egen bil
   för att provköra."; the how-to's points "Uppdrag och pengar" and "Butiken".
+- More of the money (2026-11-20, mine): the shop's fourth door "Jobb och lopp"; the tasks "Hitta 2 gömda
+  sedelbuntar", "Kör en taxiresa", "Kör ett gatulopp på tid"; "Du hittade en sedelbunt! +300 kr"; the how-to's
+  point "Gömda pengar" and the four signs under "Hitta dem" (stela armar, stannar och stirrar, ögonen blinkar
+  grönt, hoppar inte till när du tutar).
 - The looks of the figures (2026-11-20, mine; the settings' "Figurer"): "Leksak", "Serie", "Kantig", with the note
   "Hur människorna och utomjordingarna ser ut. Byt och titta direkt."
 - The made-up town (2026-11-20, mine): "Rutstad", its station "Rutstad C", its streets (Storgatan, Kungsgatan,

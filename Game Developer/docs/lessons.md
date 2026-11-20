@@ -26,7 +26,7 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | the scrapyard | 2.5% of the shop price on the list (1 500 kr at least), 0.8% off it (500); new plates 30% (6 000); a respray 800 kr; the car brought round 200 kr | pending | 2026-11-20 |
 | the fight ("På gatan") | health 100, back at 7 a second after 6 calm seconds; punch 14, punch 14, kick 26 (0.26, 0.26, 0.44 s), half a second to chain; he turns to an alien within 3.6 m and steps in 0.7 m; reach 1.7 m, 60° either side | "there needs to be some sort of fighting" (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
 | the aliens | a quarter of the people; the tell from 7 m; an ambush after 2.4 s within 3.4 m; Smygare 60 health, 4.9 m/s, 12 a blow, 0.5 s wind-up; Löpare 34, 7.1 m/s, 8; Bjässe 170, 3.5 m/s, 28, 0.85 s; the finder 45 m; a wave 10, 14, 18 …; bounties 250, 200, 800 kr; a wrong hit 100 kr; fainting a tenth (200 to 3 000 kr) | "a secret alien invasion where some pedestrians are hidden aliens" (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
-| the loop ("På gatan") | three tasks at a time, 600 to 1 300 kr each; an alien 200 to 800 kr and 70 to 220 experience; a wave 1 500 kr and 300 experience times its number; the first wave with its tasks about 6 650 kr and level 3; the first car after about four waves; the bull bar 3 000, 8 000, 16 000 kr for 1.3, 1.65, 2.1 times the hit | "There needs to be a good gameloop. That you get money doing things." (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
+| the loop ("På gatan") | three tasks at a time, 600 to 1 300 kr each; an alien 200 to 800 kr and 70 to 220 experience; a wave 1 500 kr and 300 experience times its number; the first wave with its tasks about 5 350 kr and level 3; the first car after about four waves; hidden cash 100 to 1 000 kr a bundle, eight within 260 m, seen from 30 m; the bull bar 3 000, 8 000, 16 000 kr for 1.3, 1.65, 2.1 times the hit | "There needs to be a good gameloop. That you get money doing things." (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
 | the stick | a pad 28% high and 48% wide (170 to 240 px) at the right, the middle or the left; seven rows (back, stop, 15, 30, 50, 70, 90), a third of a row past the edge to change; straight within 12% of the way to the pad's edge, full lock at 85% (84 px on a 412 px phone); a 12 ms buzz and a click a row | Robin's idea, "it needs to have some help", and "too big area to steer" with the whole width (2026-11-05); the pad pending | 2026-11-05 |
 | the grass | 35% of the top speed, 2 m/s² lost a second (5 held the reverse: lesson 6) | pending (Robin asked for it to be felt) | 2026-11-05 |
 | the handbrake | two taps on BRAKE within 0.3 s; 0.65 s; the turn 1.6 times tighter, the slide up to 50° | pending | 2026-11-05 |
@@ -141,6 +141,13 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     for joints and no face are the 3D of the nineties. Rule: a figure gets its art direction first (bold measures,
     a line or flat faces, light in steps, a face), then its joints; and a look is shown as three real stills of
     the game's own figure before anything else is built on it (the template's rule for big work, skipped here).
+
+25. **"Nothing on the screen overlaps with others, ive seen some of that happening"** (Robin, 2026-11-20). Every
+    part of the screen had been placed by its own distance from the top, and judged at 412 px in the pane; on a
+    360 px phone, with a level bar, a message and a job's card up at once, five pairs met. Rule: what comes and
+    goes is laid out in a flow (a column, a stack) where a part can only lie under its neighbour; the screen is
+    checked by a tool that lists every pair sharing pixels (`dev.audit()`), at the smallest phone as well as the
+    judging size, with everything showing at once.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

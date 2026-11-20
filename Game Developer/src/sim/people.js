@@ -68,7 +68,7 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
       const d = Math.hypot(x - player.x, z - player.z);
       if (first ? d < NEAR && d > 15 : d < NEAR && d > 90) {
         born++;
-        Object.assign(p, { e: e.id, s, fwd, side: rng() < 0.5 ? 1 : -1, crossing: false, cross: 0, ax: 0, az: 0, hop: 0, gen: born, look: lookOf(Math.floor(rng() * 1e9)), speed: p.v, flee: 0, stand: 0, free: false, headTo: null });
+        Object.assign(p, { e: e.id, s, fwd, side: rng() < 0.5 ? 1 : -1, crossing: false, cross: 0, ax: 0, az: 0, hop: 0, gen: born, look: lookOf(Math.floor(rng() * 1e9)), speed: p.v, flee: 0, stand: 0, free: false, headTo: null, calm: false });
         pose(p);
         return true;
       }
@@ -169,7 +169,14 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
     step,
     /** A horn at (x, z): everyone within 30 m jumps. */
     honk(x, z) {
-      for (const p of people) if (Math.hypot(p.x - x, p.z - z) < 30) p.hop = 0.35;
+      for (const p of people) {
+        if (Math.hypot(p.x - x, p.z - z) >= 30) continue;
+        // People jump at a horn. One that only stands and looks (`calm`: a hidden alien) gives itself away.
+        if (p.calm && !p.free) {
+          p.stand = 1.4;
+          p.headTo = Math.atan2(x - p.x, -(z - p.z));
+        } else p.hop = 0.35;
+      }
     },
     /** The people on the road (crossing), for the traffic to stop for. */
     onRoad: () => people.filter((p) => p.crossing && !p.free),

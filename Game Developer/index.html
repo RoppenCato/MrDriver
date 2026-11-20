@@ -2275,6 +2275,140 @@
         font-weight: 800;
         font-size: 16px;
       }
+
+      /* ---- The screen's layout: two flows (Robin, 2026-11-20: "make sure that nothing on the screen overlaps").
+         The right column: the money, then whatever shows under it, each under the one before. The middle stack:
+         what comes and goes in the middle, each under the one before. Kept last in this sheet, so these places
+         win over the old ones each part had by itself. ---- */
+      #wallet .wallet {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        pointer-events: none;
+        cursor: auto;
+      }
+      #wallet .money {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      #wallet .wallet .lvl {
+        margin-top: 0;
+      }
+      /* The level's bar shows for a few seconds when it moves: the task's line gives it its place meanwhile. */
+      #wallet .wallet:has(.lvl.show) #goal {
+        display: none;
+      }
+      #wallet .wallet #vitals,
+      #wallet .wallet #wanted,
+      #wallet .wallet .gauges {
+        position: static;
+        width: auto;
+      }
+      #wallet .wallet .gauges {
+        display: flex;
+        gap: 8px;
+      }
+      #wallet .wallet .gauges .g {
+        width: 60px;
+      }
+      /* "+250 kr": side by side in their own row at the column's foot, fading in and out where they stand. */
+      #wallet .pops {
+        display: flex;
+        flex-direction: row-reverse;
+        gap: 8px;
+        height: 22px;
+      }
+      #wallet .pops .pop {
+        position: static;
+        animation: popIn 1.6s ease-out forwards;
+      }
+      @keyframes popIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.8);
+        }
+        15% {
+          opacity: 1;
+          transform: none;
+        }
+        75% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+      /* The street's name and the place under it: between the menu's button and the money, cut short when long. */
+      #street,
+      #place {
+        left: 66px;
+        right: calc(var(--money-w, 118px) + 22px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* The middle stack: under the minimap's row, between the Jobb button and the horn. */
+      #stack {
+        position: absolute;
+        top: calc(max(10px, env(safe-area-inset-top)) + 192px);
+        left: 68px;
+        right: 64px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        /* It ends over the rescue button and the pedals' band: on the smallest phones what does not fit is cut, never laid over them. */
+        bottom: calc(max(110px, 28%) + 66px);
+        overflow: hidden;
+      }
+      body.onFoot #stack {
+        left: 16px;
+        right: 16px;
+        bottom: calc(19% + 190px);
+      }
+      #stack > * {
+        position: static;
+        transform: none;
+        left: auto;
+        right: auto;
+        top: auto;
+        margin: 0;
+        max-width: 100%;
+        box-sizing: border-box;
+      }
+      #stack > #hint:not(.on) {
+        display: none;
+      }
+      #stack > .toasts,
+      #stack > #jobCard {
+        position: static;
+        width: 100%;
+        max-width: 340px;
+      }
+      #stack > #countdown {
+        position: static;
+        font-size: 64px;
+        line-height: 1;
+        order: -1; /* first in the stack: a race's start is never the thing cut */
+      }
+      /* The horn and the car's button start under the right column, whatever it shows. */
+      #hornBtn {
+        top: calc(max(10px, env(safe-area-inset-top)) + 192px);
+      }
+      body:not(.onFoot) #actBtn {
+        top: calc(max(10px, env(safe-area-inset-top)) + 246px);
+      }
+      /* A panel or a sheet that is open has the screen: the game's own buttons step aside. */
+      body:has(#placePanel:not([hidden])) #hitBtn,
+      body:has(#placePanel:not([hidden])) #actBtn,
+      body:has(.sheet:not([hidden])) #hitBtn,
+      body:has(.sheet:not([hidden])) #actBtn,
+      body:has(#houseList:not([hidden])) #hitBtn,
+      body:has(#houseList:not([hidden])) #actBtn {
+        display: none;
+      }
     </style>
   </head>
   <body>

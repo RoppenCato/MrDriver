@@ -20,10 +20,11 @@ const PEDALS = [
 const STREET = [
   ['👽', 'De är redan här', 'Några av människorna på gatan är utomjordingar i förklädnad. Hitta dem och slå dem. Varje en ger pengar, och när stadens våg är slagen får du en bonus.'],
   ['🚶', 'Gå och spring', 'Dra med tummen var som helst på skärmen. En liten bit går han, längre ut springer han. Släpp så står han still.'],
-  ['📡', 'Hitta dem', 'Pejlen uppe till höger visar fler staplar ju närmare en gömd utomjording är. En som stannar och stirrar på dig är ingen människa: då blir staplarna röda. Står du kvar nära den för länge anfaller den.'],
+  ['📡', 'Hitta dem', 'Pejlen uppe till höger visar fler staplar ju närmare en gömd utomjording är. Sedan gäller det att se vem det är. Fyra tecken: 1) den går med stela armar som inte svänger, 2) den stannar och stirrar på dig när du kommer nära, 3) då blinkar ögonen grönt, 4) den hoppar inte till när du tutar. Står du kvar nära den för länge anfaller den.'],
   ['👊', 'Slå', 'Tryck på den röda knappen: slag, slag, spark. Han vänder sig själv mot den närmaste. Slår du först får du in ett dubbelt slag. Slår du en riktig människa ber du om ursäkt och betalar 100 kr.'],
   ['❤', 'Hälsa', 'När en utomjording lyfter armarna kommer slaget: kliv åt sidan. Hälsan kommer tillbaka när det är lugnt, och något att äta på macken eller i affären hjälper. Tar hälsan slut svimmar du och vaknar där du började.'],
-  ['🎯', 'Uppdrag och pengar', 'Under pejlen står ett uppdrag, till exempel "Slå 3 utomjordingar". När det är klart får du pengar direkt och ett nytt kommer. Utomjordingar, vågor, Skroten och jobb med bil ger också pengar.'],
+  ['🎯', 'Uppdrag och pengar', 'Under pejlen står ett uppdrag, till exempel "Slå 3 utomjordingar". När det är klart får du pengar direkt och ett nytt kommer. Pengar får du också för varje utomjording, för taxi och bud (Jobb, när du sitter i en bil), för gatulopp på tid och på Skroten.'],
+  ['💵', 'Gömda pengar', 'Till fots hittar du sedelbuntar i parker, på torg och längs gångvägar. De syns först när du är nära: en grön bunt med ett ljus över. Gå på den så är den din.'],
   ['🛒', 'Butiken', 'Tryck på pengarna uppe till höger, var du än är. Där köper du bilar (den nya ställs bredvid dig) och delar till din egen bil: motor, däck, bromsar och en kofångare som kör ner utomjordingar hårdare. Delar och bilar kräver en viss nivå.'],
   ['🚗', 'Bilar', 'Gå fram till en bil och tryck på den blå knappen. Din egen kliver du in i direkt, en annan tar en stund att öppna. Går larmet lockar det dit dem. I fart kör bilen ner en utomjording: bäst mot de stora.'],
   ['♻️', 'Skroten', 'Skroten köper bilar som inte är dina. De tre bilarna på listan betalar bäst. Med nya skyltar kan du behålla en bil.'],

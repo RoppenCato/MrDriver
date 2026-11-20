@@ -29,7 +29,8 @@ function firstOrders() {
 }
 const newCrime = () => ({ stolen: 0, sold: 0, kept: 0, busted: 0, escaped: 0 });
 // The fight with the aliens ("På gatan", save version 3): what has been done, and each map's wave.
-const newFight = () => ({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0 });
+const newFight = () => ({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0 });
+const CASH_MAX = 1000; // the fattest bundle (sim/cash.js `CASH.max`; the rules take nothing from the simulation)
 
 /** The invasion in a map: { wave, down (beaten in this wave), size, left }. A map never fought in is at wave 1. */
 export function invasionOf(state, town = state.town) {
@@ -302,6 +303,8 @@ export function apply(state, action, ctx = {}) {
       earn(s, amount, jobXp(km, stars), ev, `job:${action.kind}`);
       ev.push({ t: 'jobPaid', kind: action.kind, amount, stars });
       progressGoals(s, ev, 'job');
+      // A taxi fare and a race are tasks of their own, too.
+      if (action.kind === 'taxi' || action.kind === 'race') progressGoals(s, ev, action.kind);
       progressDaily(s, ev, 'jobs');
       progressDaily(s, ev, action.kind);
       // Medicine and a customer's car are deliveries too.
@@ -433,6 +436,16 @@ export function apply(state, action, ctx = {}) {
         inv.down = 0;
       }
       s.invasion = { ...(s.invasion || {}), [town]: inv };
+      return { state: s, events: ev };
+    }
+    case 'foundCash': {
+      // A bundle of notes found on foot (sim/cash.js): never more than the fattest one there is.
+      const amount = Math.max(0, Math.min(CASH_MAX, Math.round(action.amount || 0)));
+      if (!amount) return refuse(state, 'Ingenting där');
+      s.fight.cash = (s.fight.cash || 0) + 1;
+      earn(s, amount, 15, ev, 'cash');
+      ev.push({ t: 'cashFound', amount });
+      progressGoals(s, ev, 'cash');
       return { state: s, events: ev };
     }
     case 'sorry': {

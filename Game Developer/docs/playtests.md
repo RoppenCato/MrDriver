@@ -132,6 +132,22 @@ Then you have a shop you can always access to buy cars, or upgrade parts of the 
 
 Not yet judged by Robin: all of it.
 
-## Round 11, _date_: _…_
+## Round 11, 2026-11-20: more of the money, and the screen
+
+Robin: "I think money could made from things like: Taking driving missions, driving people to places like an uber.
+Timed races. Finding hidden cash at random areas when walking. Finding aliens and beating them (needs to be ways to
+figure out if someone is an alien). other ways? Also make sure that nothing on the screen overlaps with others, ive
+seen some of that happening"
+
+| Note | Found | Done | Rule |
+| --- | --- | --- | --- |
+| things on the screen overlap | on a 360 px phone: the street's name ran into the money, "+250 kr" lay on the money, the level's bar on the health and the finder, a job's card on the finder, a message on the minimap | two flows (a right column, a middle stack) where a part can only lie under the one before; a check that lists every pair that shares pixels, run at four phone sizes | what comes and goes is laid out in a flow, never by its own distance from an edge; the screen is checked at the smallest phone, with everything showing (lesson 25) |
+| driving missions like an uber, timed races | both were there (the job board, in a car) and he had not found them | a door "Jobb och lopp" in the shop; a taxi fare and a race are tasks that pay extra; the how-to says it | what pays is listed where the money is spent |
+| hidden cash when walking | nothing to find on foot but aliens | bundles of notes on footpaths, in parks and on squares, seen from near | a reason to walk where cars cannot go |
+| ways to figure out an alien | one tell (it stops and stares) and the finder, neither told plainly | four signs: stiff arms, the stare, green blinking eyes, no jump at the horn; all in the how-to | a hidden thing has signs the player can learn, and the game names them |
+
+His "other ways?" is answered with a short list for him to pick from (idea bank 29). Not yet judged by Robin: all of it.
+
+## Round 12, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

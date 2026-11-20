@@ -28,6 +28,7 @@ export function createStore({ onPick, onClose } = {}) {
         ['dealer', '🚗', 'Bilhallen', 'Köp en ny bil'],
         ['garage', '🔧', 'Verkstan', `Motor, däck, bromsar, kofångare, lack och fälgar${car ? ` till din ${car}` : ''}`],
         ['cars', '🅿️', 'Dina bilar', `Byt bil eller sälj · du har ${state.cars.length}`],
+        ['jobs', '💼', 'Jobb och lopp', 'Kör taxi och bud som betalar per resa, och gatulopp på tid. Du behöver sitta i en bil'],
       ];
       el.innerHTML = `
         <div class="sh"><b>Butik</b><button type="button" class="x">Tillbaka</button></div>
@@ -36,7 +37,7 @@ export function createStore({ onPick, onClose } = {}) {
         ${note ? `<p class="note">${note}</p>` : ''}
         <h4>Uppdrag som ger pengar</h4>
         <div class="goals">${(state.goals || []).map((g) => `<div class="goal"><div class="gl"><span>${g.text}</span><b>+${kr(g.reward)}</b></div><i><em style="width:${Math.round((g.done / g.n) * 100)}%"></em></i><small>${g.done} av ${g.n}</small></div>`).join('')}</div>
-        <p class="note">Varje utomjording ger pengar, och en slagen våg ger en bonus. Skroten köper bilar som inte är dina. I en bil finns fler jobb under Jobb.</p>`;
+        <p class="note">Så tjänar du pengar: slå utomjordingar (en slagen våg ger bonus), kör taxi och bud, vinn gatulopp på tid, hitta gömda sedelbuntar till fots i parker och på gångvägar, och sälj bilar på Skroten.</p>`;
       el.querySelector('.x').addEventListener('click', close);
       el.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
         el.hidden = true;

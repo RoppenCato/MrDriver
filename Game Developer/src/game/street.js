@@ -26,6 +26,7 @@ import { createInvasion } from '../sim/invasion.js';
 import { ALIENS, FIGHT, INVASION, BUMPER } from '../data/aliens.js';
 import { invasionOf } from '../rules/game.js';
 import { lookOf } from '../data/looks.js';
+import { createCash } from '../sim/cash.js';
 
 export const STREET = {
   police: false, // Robin, 2026-11-20: "skip the police for now". True brings the stars and the police cars back.
@@ -47,6 +48,8 @@ export function createStreet(deps) {
   // The aliens and the fight.
   let invasion = null;
   let invasionFor = null; // the people the invasion was made for
+  let cash = null; // the hidden bundles of notes of this town
+  let cashFor = null;
   let hp = FIGHT.health;
   let sinceHurt = 99;
   let hurtFlash = 0;
@@ -389,6 +392,11 @@ export function createStreet(deps) {
         calmUntil = 0;
         nextWaveSaid = true;
       }
+      // The hidden cash of this town (Robin, 2026-11-20: "Finding hidden cash at random areas when walking").
+      if (state.town && state.town.roads && cashFor !== state.town) {
+        cashFor = state.town;
+        cash = createCash(state.town, state.world, { seed: 11 });
+      }
       hp = FIGHT.health;
       swing = null;
       ride = { kind: 'own' };
@@ -480,6 +488,14 @@ export function createStreet(deps) {
             steal = null;
             getIn(c);
           }
+        }
+      }
+      // The hidden cash: found by walking onto it.
+      if (cash) {
+        for (const e of cash.step(dt, { x: p.x, z: p.z, onFoot: !!foot })) {
+          session.act({ t: 'foundCash', amount: e.amount });
+          deps.sound('cash');
+          deps.say(`Du hittade en sedelbunt! +${e.amount.toLocaleString('sv-SE')} kr`, 'level', 2600);
         }
       }
       // The aliens: they move, he fights, a car runs them down.
@@ -590,6 +606,10 @@ export function createStreet(deps) {
     attack,
     get invasion() {
       return invasion;
+    },
+    /** The hidden bundles of notes (sim/cash.js), for the screen. */
+    get cash() {
+      return cash;
     },
     /** His health: { hp, max, hurt (0..1, just hit) }. */
     get health() {

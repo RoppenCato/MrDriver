@@ -125,6 +125,12 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   upgrade parts of the cars you own." What Arthur, GD chose where he did not say (three tasks that pay, the shop
   behind the money, a bought car brought to him, a bull bar as a part against the aliens, the sums) is in
   `Game Developer\docs\state\street.md`, "The loop", and is his to change.
+- **What pays, and a clean screen** (Robin, 2026-11-20): "I think money could made from things like: Taking driving
+  missions, driving people to places like an uber. Timed races. Finding hidden cash at random areas when walking.
+  Finding aliens and beating them (needs to be ways to figure out if someone is an alien). other ways?" and "make
+  sure that nothing on the screen overlaps with others". The first two were in the game (the job board) and are
+  now in the shop and the tasks; hidden cash and four signs of an alien are new; the screen is laid out in two
+  flows and checked by a tool. Which signs, the sums and the list of "other ways" (idea bank 29) are Arthur, GD's.
 - **The characters are not to look like old computer graphics** (Robin, 2026-11-20, of the first new figures): "Can
   you choose some more interesting art direction for characters? It looks very old time computer graphics now".
   Arthur, GD chose a toy look ("Leksak": big heads, a dark line, flat steps of light) and showed two more ("Serie",

@@ -113,6 +113,11 @@ function alienHead(sharp) {
 function partGeometries(style) {
   const g = {};
   g.shadow = colored(new THREE.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2));
+  // The eyes once more, white and a hair in front of the face: lit green when a hidden alien watches him.
+  const lit = (s, w, h, x, y, z) => colored(ball(8, 6).scale(w, h, 0.05).rotateY(s * -0.42).translate(s * x, y, z));
+  g.glint = style === 'toy' ? mergeGeometries([lit(-1, 0.17, 0.26, 0.2, 0.41, -0.455), lit(1, 0.17, 0.26, 0.2, 0.41, -0.455)])
+    : style === 'comic' ? mergeGeometries([lit(-1, 0.15, 0.15, 0.18, 0.6, -0.47), lit(1, 0.15, 0.15, 0.18, 0.6, -0.47)])
+    : mergeGeometries([lit(-1, 0.22, 0.1, 0.19, 0.62, -0.45), lit(1, 0.22, 0.1, 0.19, 0.62, -0.45)]);
   if (style === 'facet') {
     // Cut paper: few faces, every one flat.
     g.limb = colored(new THREE.CylinderGeometry(0.5, 0.3, 1, 4).rotateY(Math.PI / 4).translate(0, -0.5, 0));
@@ -232,6 +237,14 @@ export function poseOf(st, f = {}, out = {}) {
   P.headPitch = 0;
   // Up at mid stance, down as the foot lands.
   P.bob = (Math.abs(c) - 0.6) * (0.025 + 0.04 * run) * a;
+  if (f.stiff) {
+    // A hidden alien has not learnt to swing its arms: they hang still as it walks, and its shoulders do not turn.
+    P.shL = 0.03;
+    P.shR = 0.03;
+    P.elL = 0.08;
+    P.elR = 0.08;
+    P.twist = 0;
+  }
   const m = f.morph || 0;
   if (m > 0) {
     // An alien goes hunched, its long arms hanging forward.
@@ -350,8 +363,8 @@ function toonSteps() {
   return t;
 }
 
-const PER = { limb: 8, ball: 8, torso: 1, hips: 1, skirt: 1, head: 1, face: 1, hairShort: 1, hairLong: 1, cap: 1, foot: 2, pack: 1, alienHead: 1, alienEyes: 1, claw: 2, shadow: 1 };
-const NO_LINE = new Set(['face', 'alienEyes', 'shadow']);
+const PER = { limb: 8, ball: 8, torso: 1, hips: 1, skirt: 1, head: 1, face: 1, glint: 1, hairShort: 1, hairLong: 1, cap: 1, foot: 2, pack: 1, alienHead: 1, alienEyes: 1, claw: 2, shadow: 1 };
+const NO_LINE = new Set(['face', 'glint', 'alienEyes', 'shadow']);
 
 /**
  * `style`: 'toy' | 'comic' | 'facet'. `outline`: false leaves the dark line out (the lowest quality).
@@ -395,7 +408,7 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
       return mesh;
     };
     for (const [part, n] of Object.entries(PER)) {
-      const mesh = make(geoms[part], part === 'alienEyes' ? glow : part === 'face' ? faceMat : part === 'shadow' ? dark : body, CAP * n);
+      const mesh = make(geoms[part], part === 'alienEyes' || part === 'glint' ? glow : part === 'face' ? faceMat : part === 'shadow' ? dark : body, CAP * n);
       mesh.setColorAt(0, white);
       mesh.castShadow = shadows && !NO_LINE.has(part);
       // The line is drawn after the bodies, so it never shows through a nearer part.
@@ -575,6 +588,8 @@ export function createFigures(scene, { shadows = false, style = 'toy', outline =
       const [hx, hy, hz] = Ms.head;
       put('head', headM, hx * s, hy * s, hz * s, skinC);
       if (m < 0.5) put('face', headM, hx * s, hy * s, hz * s, white);
+      // A hidden alien's eyes light green for a moment when it watches him: a tell seen from near.
+      if (f.glint > 0.02 && m < 0.5) put('glint', headM, hx * s, hy * s, hz * s, tmpC.copy(EYES).multiplyScalar(f.glint));
       if (look.hairStyle === 'short') put('hairShort', headM, hx * s, hy * s, hz * s, pal.hair);
       else if (look.hairStyle === 'long') put('hairLong', headM, hx * s, hy * s, hz * s, pal.hair);
       else if (look.hairStyle === 'cap') put('cap', headM, hx * s, hy * s, hz * s, pal.hat);

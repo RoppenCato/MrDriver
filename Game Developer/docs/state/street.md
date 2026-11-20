@@ -65,9 +65,12 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
 
 - **About a quarter of the people** (24%) are aliens while the wave has them left; a new one only among people more
   than 38 m from the player, one a second.
-- **Hidden**, one walks like anybody and hops aside for cars. **The tell**: within 7 m of a player on foot, in
-  sight, it stops and turns its head to him. **The finder** ("Pejlen") shows one to four bars for a hidden one
-  within 45, 30, 18 and 9 m, ticks faster from two bars, and goes red while one is watching.
+- **Hidden**, one walks like anybody and hops aside for cars. **The finder** ("Pejlen") shows one to four bars for
+  a hidden one within 45, 30, 18 and 9 m, ticks faster from two bars, and goes red while one is watching.
+- **Four signs of who it is** (Robin, 2026-11-20: "needs to be ways to figure out if someone is an alien"; which
+  signs is mine): (1) its arms hang still as it walks (a person's swing), seen from across a street; (2) within 7 m
+  of a player on foot, in sight, it stops and turns its head to him; (3) while it watches, its eyes blink green;
+  (4) at a car's horn people jump, and it only stands and looks.
 - **It shows itself** when he stays within 3.4 m of a watching one for 2.4 s, when it is hit, or when a car alarm
   goes off within 28 m. The disguise takes 0.7 s to fall: green skin, a big head with lit eyes, long arms, claws.
 - **Shown**, it comes straight at him (walls turn it aside), winds up (arms high: 0.5 s for a Smygare) and strikes.
@@ -98,10 +101,20 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
 Robin, 2026-11-20: "There needs to be a good gameloop. That you get money doing things. Then you have a shop you
 can always access to buy cars, or upgrade parts of the cars you own."
 
-- **What pays**: an alien (200, 250, 800 kr), a wave beaten (1 500 kr times the wave), a car at Skroten, a job in
-  a car, and **the tasks** ("Uppdrag", `src\data\goals.js`): three run at a time ("Slå 3 utomjordingar", "Överraska
-  2 gömda: slå först", "Kör ner 2 utomjordingar med bil", "Sälj en bil på Skroten", "Gör ett jobb med bil", "Lämna
-  en efterlyst bil på Skroten"; "Fäll 2 Löpare" and "Fäll en Bjässe" from the second wave). One done pays 600 to
+- **What pays** (Robin, 2026-11-20: "money could made from things like: taking driving missions, driving people to
+  places like an uber; timed races; finding hidden cash at random areas when walking; finding aliens and beating
+  them"): an alien (200, 250, 800 kr) and a wave beaten (1 500 kr times the wave); taxi fares and deliveries (the
+  job board, in any car: the driving game's own jobs) and street races against the clock; **hidden cash**; a car at
+  Skroten; and **the tasks** ("Uppdrag", `src\data\goals.js`): three run at a time ("Slå 3 utomjordingar",
+  "Överraska 2 gömda: slå först", "Kör ner 2 utomjordingar med bil", "Sälj en bil på Skroten", "Gör ett jobb med
+  bil", "Hitta 2 gömda sedelbuntar", "Kör en taxiresa", "Kör ett gatulopp på tid", "Lämna en efterlyst bil på
+  Skroten"; "Fäll 2 Löpare" and "Fäll en Bjässe" from the second wave).
+- **Hidden cash** (`src\sim\cash.js`, `src\view\cash.js`): bundles of notes where a walker goes and a car does not
+  (along footpaths, in parks, on squares and pitches: 1 785 spots in Norrköping). Eight lie within 260 m of him,
+  45 m apart or more; one shows only from 30 m (a green bundle under a column of light) and is his when he walks
+  onto it: 100 to 1 000 kr, mostly small. 25 s after one is taken another turns up, never nearer than 35 m.
+- **The jobs' door**: "Butik" has a fourth door, "Jobb och lopp", which opens the job board (in a car; on foot it
+  says to get into one). One done pays 600 to
   1 300 kr at once and the next of the list takes its place, never a kind already running. The one nearest done is
   a line under the finder: "🎯 Slå 3 utomjordingar 2/3 · 700 kr".
 - **Butik** (`src\ui\store.js`): a tap on the money top right (it has a cart), ☰ "Butik och uppdrag", or B; on foot
@@ -112,7 +125,7 @@ can always access to buy cars, or upgrade parts of the cars you own."
 - **The bull bar** ("Kofångare", mine): a part of his own car in three levels (3 000, 8 000, 16 000 kr for a small
   car; the driver's level 2, 6, 12 as every part): the car hits an alien 1.3, 1.65, 2.1 times harder and keeps 88,
   93, 97% of its speed through the bump (82% without). It changes nothing in how the car drives.
-- **How fast it turns** (mine): the first wave with its tasks is about 6 500 kr and level 3: a first part. The first
+- **How fast it turns** (mine): the first wave with its tasks is about 5 350 kr and level 3: a first part. The first
   car (38 000 kr) is about four waves of fists alone, sooner with Skroten and jobs. Parts and cars need levels;
   an alien gives 70 to 220 experience, a wave 300 times its number, a task 150.
 

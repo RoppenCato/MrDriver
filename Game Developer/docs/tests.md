@@ -61,6 +61,15 @@ earlier games made, so the pane and Robin's device are part of the check.
 Tests green, the build green, the pane looked at when the screen changed, `docs\state\` updated for the system
 touched, the commit message says what and why.
 
+**When anything on the screen changed: the overlap check** (Robin, 2026-11-20: "make sure that nothing on the
+screen overlaps with others"). In the pane, at 320 by 568, 360 by 640 and 412 by 915, each on a fresh load
+(`?mute=1&town=norrkoping&fresh=1&q=high`): `window.dev.audit()`. It plays through on foot and in a car with
+everything showing at once (the hint, a message, "+250 kr", the level, the gauges, the turn sign, a job's card, the
+rescue button, a countdown; the stick on each side, the pedals) and returns, for each state, the pairs of parts
+that share pixels. Every list must be empty. `window.dev.overlaps()` is the same for the screen as it is now; open
+a place's panel and the shop's sheet and run it there too. A part added to the screen is added to its list of
+names in `main.js`.
+
 ## Before a chapter closes
 
 Every item of the plan Checked by Robin; the frame log on the weakest device; the alpha link opened cold on a device

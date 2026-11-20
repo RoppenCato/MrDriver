@@ -117,8 +117,8 @@ describe('the figure’s pose', () => {
       const list = crowdOf();
       for (let k = 0; k < 5; k++) figures.draw(list, 1 / 60, () => 3);
       expect(figures.style).toBe(style);
-      // Sixteen kinds of part; the looks with a dark line draw thirteen of them once more.
-      expect(scene.children.length).toBe(style === 'facet' ? 16 : 29);
+      // Seventeen kinds of part; the looks with a dark line draw thirteen of them once more.
+      expect(scene.children.length).toBe(style === 'facet' ? 17 : 30);
       expect(figures.parts.torso.mesh.count).toBe(list.length);
       expect(figures.parts.limb.mesh.count).toBe(list.length * 8);
       expect(figures.parts.alienHead.mesh.count).toBe(4);
@@ -168,12 +168,12 @@ describe('the figure’s pose', () => {
     expect(figures.parts.torso.line.count).toBe(1);
     figures.setStyle('facet');
     expect(figures.style).toBe('facet');
-    expect(scene.children.length).toBe(16);
+    expect(scene.children.length).toBe(17);
     expect(figures.parts.torso.line).toBe(null);
     figures.draw([near, far], 1 / 60, () => 0, { x: 0, z: 0 });
     expect(figures.parts.torso.mesh.count).toBe(2);
     figures.setStyle('comic', false);
-    expect(scene.children.length).toBe(16);
+    expect(scene.children.length).toBe(17);
     figures.setStyle('nonsense');
     expect(figures.style).toBe('toy');
     figures.clear();
@@ -480,7 +480,7 @@ describe('the rules of the fight', () => {
     const s = readSave(JSON.stringify(old));
     expect(s.v).toBe(4);
     expect(s.money).toBe(4321);
-    expect(s.fight).toEqual({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0 });
+    expect(s.fight).toEqual({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0, cash: 0 });
     expect(s.invasion).toEqual({});
     expect(readSave(JSON.stringify({ ...newGame(), v: 1 })).v).toBe(4);
   });

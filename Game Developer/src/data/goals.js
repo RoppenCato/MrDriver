@@ -11,7 +11,10 @@ export const GOAL_KINDS = [
   { kind: 'ram', n: 2, reward: 800, text: 'Kör ner 2 utomjordingar med bil' },
   { kind: 'scrap', n: 1, reward: 600, text: 'Sälj en bil på Skroten' },
   { kind: 'job', n: 1, reward: 600, text: 'Gör ett jobb med bil' },
+  { kind: 'cash', n: 2, reward: 500, text: 'Hitta 2 gömda sedelbuntar' },
+  { kind: 'taxi', n: 1, reward: 600, text: 'Kör en taxiresa' },
   { kind: 'aliens', n: 5, reward: 1300, text: 'Slå 5 utomjordingar' },
+  { kind: 'race', n: 1, reward: 700, text: 'Kör ett gatulopp på tid' },
   { kind: 'order', n: 1, reward: 1200, text: 'Lämna en efterlyst bil på Skroten' },
   // From the second wave, when there are enough of them.
   { kind: 'runner', n: 2, reward: 800, text: 'Fäll 2 Löpare', wave: 2 },

@@ -103,6 +103,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
       while (have < want && pool.length) {
         const p = pool.splice(Math.floor(rng() * pool.length), 1)[0];
         p.al = newAlien(pickKind(w.n));
+        p.calm = true; // it does not jump at a horn as people do
         p.roleGen = p.gen;
         have++;
         if (!first) break; // one a second after the start
@@ -111,7 +112,10 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     }
     for (const p of people.people) {
       // Somebody new in this one's place is a person again.
-      if (p.al && p.roleGen !== p.gen) p.al = null;
+      if (p.al && p.roleGen !== p.gen) {
+        p.al = null;
+        p.calm = false;
+      }
       const a = p.al;
       if (!a) continue;
       const K = ALIENS[a.kind];
@@ -361,6 +365,7 @@ export function createInvasion(people, { seed = 5, wave = () => ({ n: 1, left: 1
     /** This person is an alien (hidden) from now on: for the tests and the pane. */
     plant(p, kind = 'sneak') {
       p.al = newAlien(kind);
+      p.calm = true;
       p.roleGen = p.gen;
       return p;
     },

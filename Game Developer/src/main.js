@@ -43,6 +43,7 @@ import { createStreet } from './game/street.js';
 import { blendPose } from './sim/blend.js';
 import { createFigures } from './view/figures.js';
 import { createStore, nearestGoal } from './ui/store.js';
+import { createCashView } from './view/cash.js';
 import { HERO_LOOK } from './data/looks.js';
 import { ALIENS, FIGHT, INVASION } from './data/aliens.js';
 import { hash } from './sim/rand.js';
@@ -454,7 +455,9 @@ let goalShown = '';
 
 // "Butik": the shop that is always there, and the tasks that pay (Robin, 2026-11-20). Opened from the money top
 // right, from ☰ and with B, on foot or in any car.
-const store = createStore({ onPick: (kind) => openShop(kind), onClose: () => resume() });
+const store = createStore({ onPick: (kind) => (kind === 'jobs' ? openBoard() : openShop(kind)), onClose: () => resume() });
+// The hidden bundles of notes, seen from near.
+const cashView = createCashView(view.scene);
 function openStore() {
   if (!state.car || !state.town) return;
   state.running = false;
@@ -462,12 +465,32 @@ function openStore() {
   const own = CAR_BY_ID[session.car.model];
   store.show(session.state, own ? own.name : '', street.onFoot || rideKind !== 'own' ? 'En bil du köper eller byter till ställs bredvid dig.' : '');
 }
-const walletEl = document.querySelector('#wallet .wallet');
+const walletEl = document.querySelector('#wallet .money');
 walletEl.dataset.ui = '';
 walletEl.addEventListener('pointerdown', (e) => e.stopPropagation());
 walletEl.addEventListener('click', () => {
   if (state.running) openStore();
 });
+
+// The screen's layout (Robin, 2026-11-20: "make sure that nothing on the screen overlaps with others, ive seen some
+// of that happening"). Things that come and go were each placed by their own distance from the top, and met: the
+// level's bar over the health, "+250 kr" over the money, a job's card over the finder, a message over the minimap.
+// Now there are two flows, and what is in a flow cannot lie over its neighbour: the right column under the money
+// (the level, the stars, the health, the finder, the task, the gauges, the "+250 kr"), and the middle stack under
+// the minimap's row (the turn sign, the metres left, a job's card, messages, the hint, a race's countdown).
+{
+  const column = document.querySelector('#wallet .wallet');
+  const pops = document.createElement('div');
+  pops.className = 'pops';
+  column.append(wantedEl, vitals, document.querySelector('#wallet .gauges'), pops);
+  const stack = document.createElement('div');
+  stack.id = 'stack';
+  document.getElementById('hud').appendChild(stack);
+  for (const sel of ['#nav', '#navLeft', '#jobCard', '#wallet .toasts', '#hint', '#countdown']) {
+    const part = document.querySelector(sel);
+    if (part) stack.appendChild(part);
+  }
+}
 const hurtEl = document.createElement('div');
 hurtEl.id = 'hurt';
 document.body.appendChild(hurtEl);
@@ -644,6 +667,7 @@ async function startTown(id, { at = null } = {}) {
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
   streetLife.clear();
   figures.clear();
+  cashView.clear();
   fx.clear();
   jobs.cancel(true);
   state.leftPlace = null;
@@ -1209,11 +1233,22 @@ function drawFigures(dt, alpha) {
     for (const p of state.people.people) {
       const item = { id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.speed ?? p.v, look: p.look, lift: p.free ? 0.03 : 0.15, hop: p.hop || 0, headTo: p.headTo, phase: p.phase, panic: p.flee > 0 };
       if (p.al && p.al.state !== 'hidden') Object.assign(item, alienPose(p.al));
+      else if (p.al) {
+        // The tells of one that hides: its arms hang still as it walks, and its eyes light green in blinks while it
+        // watches him.
+        item.stiff = true;
+        if (p.al.watching) item.glint = Math.sin(state.time * 7 + p.id) > 0.1 ? 1 : 0;
+      }
       figureList.push(item);
     }
   }
   for (const v of street.victims) figureList.push({ id: v.id, x: v.x, z: v.z, heading: v.heading, speed: v.speed || 0, look: v.look, lift: 0.05, hop: v.hop || 0, panic: true });
   figures.draw(figureList, dt, state.world.groundAt, view.camera.position);
+  // The hidden cash within sight of him.
+  if (street.cash) {
+    const who = street.me();
+    cashView.draw(street.cash.lying, who.x, who.z, dt, state.world.groundAt);
+  }
 }
 
 function openMap() {
@@ -1442,6 +1477,135 @@ window.dev = {
   camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 10) / 10), fov: Math.round(view.camera.fov), figures: figures.parts.torso.mesh.count }),
   figures,
   people: () => state.people,
+  /** A setting changed as the settings screen does it (the controls, the pad's side, the figures' look …). */
+  set: applySetting,
+  /**
+   * The overlap check played through: on foot and in a car, with everything that comes and goes showing at once
+   * (the hint, "+250 kr", the level, the gauges, the turn sign, a job's card, the rescue button, a countdown),
+   * for the stick on each side and for the pedals. Returns, for each state, what lies over what (empty lists when
+   * the screen is clean). Run it in the pane at each phone size (docs/tests.md); it spends the pane's own save.
+   */
+  audit() {
+    const d = window.dev;
+    const out = { size: [innerWidth, innerHeight] };
+    const ov = () => {
+      const r = d.overlaps();
+      return r.overlaps.map((o) => `${o.a} x ${o.b} ${o.px}`).concat(r.off.map((o) => `OFF ${o}`));
+    };
+    const show = (id, text) => {
+      const el = document.getElementById(id);
+      el.hidden = false;
+      if (text !== undefined) el.textContent = text;
+    };
+    d.walk(0, 0, 3);
+    out.footIdle = ov();
+    street.place(state.car.x + 1.6, state.car.z + 0.3);
+    d.walk(0, 0, 12);
+    const hintEl = document.getElementById('hint');
+    hintEl.textContent = 'Dra med tummen för att gå. Röd knapp slår. Några på gatan är inte människor: titta på pejlen uppe till höger.';
+    hintEl.classList.add('on');
+    session.act({ t: 'alienDown', kind: 'sneak' });
+    session.act({ t: 'alienDown', kind: 'brute' });
+    status.toast('Uppdrag klart: Slå 3 utomjordingar. +700 kr', 'level', 60000);
+    d.walk(0, 0, 2);
+    const popsEl = document.querySelector('#wallet .pops');
+    for (const text of ['+250 kr', '+1 300 kr']) {
+      const p = document.createElement('div');
+      p.className = 'pop';
+      p.textContent = text;
+      popsEl.appendChild(p);
+    }
+    document.querySelector('#wallet .lvl').classList.add('show');
+    out.footBusy = ov();
+    hintEl.classList.remove('on');
+    street.action();
+    d.walk(0, 0, 3);
+    d.step(20, { cruise: 8, steer: 0 });
+    d.navigateKind('fuel');
+    d.walk(0, 0, 2);
+    d.step(4, { cruise: 8, steer: 0 });
+    jobUi.card('🚕', 'Taxi till Centralstationen', '1,2 km kvar · 640 kr', 42, false);
+    show('rescue');
+    document.querySelectorAll('#wallet .g').forEach((g) => g.classList.add('need', 'low'));
+    d.walk(0, 0, 1);
+    show('rescue');
+    out.carStickRight = ov();
+    for (const side of ['left', 'middle']) {
+      applySetting({ stickSide: side });
+      d.walk(0, 0, 1);
+      show('rescue');
+      out[`carStick${side[0].toUpperCase()}${side.slice(1)}`] = ov();
+    }
+    applySetting({ controls: 'pedals' });
+    d.walk(0, 0, 1);
+    show('rescue');
+    out.carPedals = ov();
+    applySetting({ controls: 'stick', stickSide: 'right' });
+    document.getElementById('rescue').hidden = true;
+    show('countdown', '3');
+    out.carCountdown = ov();
+    document.getElementById('countdown').hidden = true;
+    return out;
+  },
+  /**
+   * What lies over what on the screen now (Robin, 2026-11-20: "make sure that nothing on the screen overlaps with
+   * others, ive seen some of that happening"): every part of the screen while playing that shows, as boxes, and
+   * each pair of them that shares more than a few pixels: [{ a, b, px }]. Run at every phone size, on foot and in
+   * a car, with a hint, a toast and a job's card up (docs/tests.md).
+   */
+  overlaps() {
+    const names = ['#menuBtn', '#townName', '#street', '#place', '#speed > b', '#speed > span', '#notch', '#hint', '#navBtn', '#fps', '#minimap', '#nav', '#navLeft', '#jobBtn', '#jobCard', '#countdown', '#rescue', '#hornBtn', '#actBtn', '#hitBtn', '#wanted', '#health', '#scan', '#goal', '#wallet .money', '#wallet .lvl', '#wallet .g', '#wallet .pop', '#stack .toasts > *', '#touch .zone.stick .rows', '#touch .zone.brake > span', '#touch .zone.gas > span'];
+    // The navigation's button sits on the minimap's corner on purpose.
+    const meant = new Set(['#navBtn|#minimap', '#minimap|#navBtn']);
+    const boxes = [];
+    for (const sel of names) {
+      document.querySelectorAll(sel).forEach((el, i) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        if (el.closest('[hidden]') || cs.display === 'none' || cs.visibility === 'hidden' || Number(cs.opacity) < 0.05 || r.width < 2 || r.height < 2) return;
+        if (!el.textContent.trim() && !el.querySelector('canvas, i, em, b, span') && el.tagName !== 'CANVAS' && el.tagName !== 'BUTTON') return;
+        if (r.width > innerWidth * 0.95 && r.height > innerHeight * 0.5) return;
+        const box = { name: sel + (i ? `[${i}]` : ''), l: r.left, t: r.top, r: r.right, b: r.bottom };
+        // Inside the middle stack only what the stack shows counts: what does not fit there is cut off.
+        const cut = el.closest('#stack');
+        if (cut) {
+          const c = cut.getBoundingClientRect();
+          box.l = Math.max(box.l, c.left);
+          box.t = Math.max(box.t, c.top);
+          box.r = Math.min(box.r, c.right);
+          box.b = Math.min(box.b, c.bottom);
+          if (box.r - box.l < 2 || box.b - box.t < 2) return;
+        }
+        boxes.push(box);
+      });
+    }
+    const out = [];
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const A = boxes[i];
+        const B = boxes[j];
+        const w = Math.min(A.r, B.r) - Math.max(A.l, B.l);
+        const h = Math.min(A.b, B.b) - Math.max(A.t, B.t);
+        if (w > 2 && h > 2 && !meant.has(`${A.name}|${B.name}`)) out.push({ a: A.name, b: B.name, px: Math.round(w * h) });
+      }
+    }
+    // A panel or a sheet that is open lies over the game on purpose; a button of the game must not show on top of it.
+    for (const modal of document.querySelectorAll('#placePanel, .sheet, #houseList, #mapScreen')) {
+      if (modal.hidden || getComputedStyle(modal).display === 'none') continue;
+      const m = modal.getBoundingClientRect();
+      for (const sel of ['#hitBtn', '#actBtn', '#hornBtn', '#jobBtn', '#rescue', '#navBtn']) {
+        const el = document.querySelector(sel);
+        if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        if (x < m.left || x > m.right || y < m.top || y > m.bottom) continue;
+        const top = document.elementFromPoint(x, y);
+        if (top === el || el.contains(top)) out.push({ a: `#${modal.id || 'sheet'}`, b: sel, px: Math.round(r.width * r.height) });
+      }
+    }
+    return { overlaps: out, boxes: boxes.map((x) => `${x.name} ${Math.round(x.l)},${Math.round(x.t)} ${Math.round(x.r - x.l)}x${Math.round(x.b - x.t)}`), off: boxes.filter((x) => x.l < -1 || x.t < -1 || x.r > innerWidth + 1 || x.b > innerHeight + 1).map((x) => x.name) };
+  },
   resume,
   /** A still for a picture: the camera `dist` metres from (x, z) on the bearing `from`, `up` metres over the ground. */
   photo(x, z, from = 0, dist = 5, up = 2) {
