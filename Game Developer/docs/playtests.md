@@ -116,7 +116,8 @@ characters? It looks very old time computer graphics now"
 | --- | --- | --- | --- |
 | old-time computer graphics | smooth grey-lit dolls of a man's true measures, balls for joints, no face: the look of 3D from the nineties | three looks in the game's own figure, switched in the settings: Leksak (big head, a dark line, light in flat steps; my pick and the default), Serie, Kantig; three stills on one page | a figure needs a direction before it needs joints: bold measures, a line or flat faces, a face (lesson 24) |
 
-Not yet judged by Robin: the three looks, and my pick.
+Robin, of the three stills, the same day: "Yeah 1 seems easier to play with also". So "Leksak" it is (his pick;
+it was mine too). Not yet judged by him in play: how it looks and runs on his phone.
 
 ## Round 10, _date_: _…_
 

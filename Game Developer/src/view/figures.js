@@ -6,7 +6,8 @@
 //
 // The art direction is a style (Robin, same day, of the first figures: "Can you choose some more interesting art
 // direction for characters? It looks very old time computer graphics now"). Three, each with its own measures,
-// shapes and way of shading; the first is my pick (Arthur, GD) and the one the game starts with:
+// shapes and way of shading; the first is the one the game starts with (my pick, and Robin's when he saw the three:
+// "Yeah 1 seems easier to play with also"):
 //   toy    "Leksak": a big round head, a small body, mitten hands and big shoes; shaded in flat steps with a dark
 //          line round it, like a vinyl toy or a drawn cartoon. It reads at 30 px and has a face.
 //   comic  "Serie": a man's measures made bolder (wide shoulders, big fists and shoes), the same steps and an ink line.

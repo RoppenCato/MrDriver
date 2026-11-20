@@ -65,7 +65,9 @@ game guide on how to publish yourself so you can do it when i ask you to"). For 
   `npx wrangler@4 pages deploy "C:/dev/MrDriver/Game Developer/dist" --project-name mrdriver --branch main --commit-dirty=true`
   (the full path, so it runs from any folder and any Windows shell; the Run button's shell is cmd.exe, where `;`
   does not chain). The PC is signed in to Cloudflare (`npx wrangler@4 whoami` shows it); nobody types a login, and if
-  it is signed out Robin runs `npx wrangler@4 login`.
+  it is signed out Robin runs `npx wrangler@4 login`. If `npx wrangler@4` answers "No matching version found" (a new
+  release named before it can be fetched: 2026-11-20, 4.166.0), run the same line with the version that worked
+  last, `npx wrangler@4.165.0 …`.
 - **The check after**: the live page's `index-*.js` name is the one in `dist\index.html`; then the live site in the
   pane, a minute of play (a sheet's slide-in does not run in a hidden pane: finish the animations before judging a
   layout; the pane may hold the build before for one load). Robin is told to close the game on his phone and open it

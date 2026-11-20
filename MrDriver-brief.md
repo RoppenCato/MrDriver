@@ -122,8 +122,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   `Game Developer\docs\plan-gatan-2.md` and is his to change. The form of a map: `Game Developer\docs\map-format.md`.
 - **The characters are not to look like old computer graphics** (Robin, 2026-11-20, of the first new figures): "Can
   you choose some more interesting art direction for characters? It looks very old time computer graphics now".
-  Arthur, GD chose a toy look ("Leksak": big heads, a dark line, flat steps of light) and left two more to switch
-  to ("Serie", "Kantig"); which one stays is his to say.
+  Arthur, GD chose a toy look ("Leksak": big heads, a dark line, flat steps of light) and showed two more ("Serie",
+  "Kantig"). **Robin picked the first** (2026-11-20, of the three stills): "Yeah 1 seems easier to play with also".
+  The other two stay as a switch in the settings until he says otherwise.
 
 ## Open questions
 

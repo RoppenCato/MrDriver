@@ -49,7 +49,8 @@ around. Maybe its a secret alien invasion where some pedestrians are hidden alie
 - **Three looks** (Robin, 2026-11-20, of the first figures: "Can you choose some more interesting art direction for
   characters? It looks very old time computer graphics now"). A look is its own measures, shapes and shading
   (`MEASURES`, `partGeometries`), changed at once in the settings ("Figurer") or with `?fig=`:
-  - **Leksak** (`toy`, my pick, the one the game starts with): 1.5 m tall with a head a third of it, a pear of a
+  - **Leksak** (`toy`, the one the game starts with; my pick, and Robin's on seeing the three, 2026-11-20: "Yeah 1
+    seems easier to play with also"): 1.5 m tall with a head a third of it, a pear of a
     body, sausage limbs, mitten hands, big shoes, two tall dark eyes with a glint; light in three flat steps and a
     dark line round every part. It reads at 30 px and has a face.
   - **Serie** (`comic`): a man's height, a wide chest, big fists and shoes, brows; the same steps and an ink line.
