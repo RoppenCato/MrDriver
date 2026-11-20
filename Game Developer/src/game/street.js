@@ -7,6 +7,12 @@
 //   - a parked car takes a moment to open and its alarm goes off about every other time (a star);
 //   - a car in traffic must have stopped (stand in its way); its driver calls the police (a star);
 //   - the police catch a player who stands still beside them, or is within their reach on foot.
+//
+// The second round (Robin, same day: "there needs to be some sort of fighting. Im thinking skip the police for now
+// and add some sort of monsters in the world ... Maybe its a secret alien invasion where some pedestrians are hidden
+// aliens"): the police are switched off (`STREET.police`; their code and tests stay), some of the people are aliens
+// (sim/invasion.js), and the player has fists, feet and health. Mine: a hit on a real person only costs money, a
+// car alarm brings the aliens, and out of health he faints and wakes at his start.
 import { newWalker, stepWalker, WALK } from '../sim/walker.js';
 import { blendPose, blendAngle } from '../sim/blend.js';
 import { newWanted, addCrime, stepWanted, fading, WANTED } from '../sim/wanted.js';
@@ -16,8 +22,13 @@ import { withTraffic } from '../sim/traffic.js';
 import { newCar } from '../sim/car.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { CRIME, stolenValue, keepPrice } from '../data/economy.js';
+import { createInvasion } from '../sim/invasion.js';
+import { ALIENS, FIGHT, INVASION } from '../data/aliens.js';
+import { invasionOf } from '../rules/game.js';
+import { lookOf } from '../data/looks.js';
 
 export const STREET = {
+  police: false, // Robin, 2026-11-20: "skip the police for now". True brings the stars and the police cars back.
   reach: 1.5, // metres from a car's body the player can get into it from
   exitSpeed: 2.5, // m/s: slower than this the player can get out
   steal: { parked: 1.5, traffic: 0.8 }, // seconds to open a parked car, to pull a driver out
@@ -30,8 +41,23 @@ export const STREET = {
 
 export function createStreet(deps) {
   const { state, session } = deps;
+  const withPolice = deps.police ?? STREET.police;
   const standing = createStanding();
   let police = null;
+  // The aliens and the fight.
+  let invasion = null;
+  let invasionFor = null; // the people the invasion was made for
+  let hp = FIGHT.health;
+  let sinceHurt = 99;
+  let hurtFlash = 0;
+  let swing = null; // a blow under way: { n (0, 1 punches, 2 the kick), t, landed }
+  let chain = 0; // seconds left in which the next blow of the three may follow
+  let lastN = -1;
+  let guard = 0; // seconds his fists stay up after a blow
+  let clock = 0;
+  let calmUntil = 0; // no new aliens before this (a wave was just beaten)
+  let nextWaveSaid = true;
+  let hints = 0;
   let foot = null;
   let camYaw = 0;
   // The walker and the camera's bearing one step back: the picture is drawn between the two (sim/blend.js).
@@ -67,7 +93,7 @@ export function createStreet(deps) {
   let carWorld = null;
   let walkWorld = null;
 
-  const me = () => (foot ? { x: foot.x, z: foot.z, heading: camYaw, speed: foot.speed, steer: 0, onRoad: foot.onRoad, deck: foot.deck } : state.car);
+  const me = () => (foot ? { x: foot.x, z: foot.z, heading: camYaw, speed: foot.speed, steer: 0, onRoad: foot.onRoad, deck: foot.deck, onFoot: true } : state.car);
 
   /** The metres from (x, z) to a car's body: its middle line `half` long each way from (cx, cz) along `heading`. */
   function toBody(x, z, cx, cz, heading, half) {
@@ -161,25 +187,165 @@ export function createStreet(deps) {
       if (deps.rng() < STREET.alarm) {
         crime('alarm');
         deps.sound('alarm');
-        deps.say('Larmet går! Polisen är på väg.', 'warn', 3500);
+        // The noise brings the hidden aliens near; with the police on, them too.
+        const came = invasion ? invasion.noise(p.x, p.z) : [];
+        deps.say(withPolice ? 'Larmet går! Polisen är på väg.' : came.length ? 'Larmet går! Det lockar hit dem.' : 'Larmet går! Kör härifrån.', 'warn', 3500);
+        hints = Math.max(hints, came.length ? 3 : hints);
+        onAliens(came);
       } else deps.say(`Du tog en ${CAR_BY_ID[p.m].name}. Ingen såg dig.`, 'info', 3000);
     } else if (c.type === 'traffic') {
       const was = state.traffic.take(c.car, me());
       // The driver stands in the street a moment, then runs off.
       const rx = Math.cos(was.heading);
       const rz = Math.sin(was.heading);
-      victims.push({ x: was.x - rx * 1.6, z: was.z - rz * 1.6, heading: was.heading - Math.PI / 2, dx: -rx, dz: -rz, shirt: Math.floor(deps.rng() * 10), walking: true, phase: 0, hop: 0.3, life: 9 });
+      victims.push({ id: `v${Math.floor(deps.rng() * 1e6)}`, look: lookOf(Math.floor(deps.rng() * 1e9)), speed: 0, x: was.x - rx * 1.6, z: was.z - rz * 1.6, heading: was.heading - Math.PI / 2, dx: -rx, dz: -rz, shirt: Math.floor(deps.rng() * 10), walking: true, phase: 0, hop: 0.3, life: 9 });
       swap({ x: was.x, z: was.z, heading: was.heading }, { kind: 'stolen', model: was.model, paint: deps.paintOf(was.color), condition: 1 });
       session.act({ t: 'stole', from: 'traffic' });
       crime('carjack');
-      deps.say('Du tog bilen! Föraren ringer polisen.', 'warn', 3500);
+      deps.say(withPolice ? 'Du tog bilen! Föraren ringer polisen.' : 'Du tog bilen! Föraren springer.', 'warn', 3000);
     }
     setFoot(null);
     deps.sound('door');
     return true;
   }
 
+  /** What the invasion's events mean for the player: his health, the screen's words, the sounds. */
+  function onAliens(events) {
+    for (const e of events) {
+      if (e.t === 'reveal') {
+        deps.sound('reveal');
+        if (deps.fx) deps.fx('reveal', e.p);
+        if (hints < 3 && e.why !== 'hit') {
+          hints++;
+          deps.say(e.why === 'noise' ? 'Larmet lockar hit dem! Slå eller spring.' : 'En utomjording! Slå den, eller spring.', 'warn', 3500);
+        }
+      } else if (e.t === 'windup') deps.sound('growl');
+      else if (e.t === 'strike') {
+        deps.sound('swipe');
+        if (!e.hit) continue;
+        if (foot) {
+          hp -= e.dmg;
+          sinceHurt = 0;
+          hurtFlash = 1;
+          // Knocked back a step, never into a wall.
+          const c = walkWorld.collide(foot.x + e.kx * 0.9, foot.z + e.kz * 0.9, WALK.radius);
+          foot = { ...foot, x: c.x, z: c.z };
+          deps.sound('hurt');
+          if (deps.fx) deps.fx('hurt', e);
+          if (hp <= 0) faint();
+        } else {
+          // In a car the car takes it.
+          if (ride.kind === 'stolen') ride.condition = Math.max(0.1, ride.condition - INVASION.carKnock);
+          deps.sound('thud');
+          if (deps.fx) deps.fx('carStruck', e);
+        }
+      } else if (e.t === 'gotAway') {
+        if (invasion.up().length === 0) deps.say('Den gav upp och gömmer sig igen.', 'info', 2500);
+      } else if (e.t === 'rammed') {
+        deps.sound('thud');
+        if (deps.fx) deps.fx('rammed', e);
+      } else if (e.t === 'down') down(e);
+    }
+  }
+
+  /** An alien beaten: its bounty, the wave's count, and a calm after the wave's last one. */
+  function down(e) {
+    const r = session.act({ t: 'alienDown', kind: e.kind, town: state.town.id, byCar: !!e.byCar });
+    deps.sound('down');
+    if (deps.fx) deps.fx('down', e);
+    const got = r.events.find((x) => x.t === 'alienDown');
+    const cleared = r.events.find((x) => x.t === 'waveCleared');
+    if (cleared) {
+      calmUntil = clock + INVASION.calm;
+      nextWaveSaid = false;
+      deps.sound('wave');
+      deps.say(`Våg ${cleared.wave} är slagen! +${cleared.bonus.toLocaleString('sv-SE')} kr`, 'level', 5000);
+    } else if (got) deps.say(`${ALIENS[e.kind].name} besegrad! +${got.pay.toLocaleString('sv-SE')} kr`, 'level', 2200);
+  }
+
+  /** Out of health: the ambulance's bill, and he wakes at his start with the aliens hidden again. */
+  function faint() {
+    const r = session.act({ t: 'fainted' });
+    const bill = (r.events.find((x) => x.t === 'fainted') || {}).bill || 0;
+    hp = FIGHT.health;
+    sinceHurt = 99;
+    swing = null;
+    invasion.calm();
+    deps.restart();
+    deps.sound('busted');
+    deps.say(`Du svimmade. Ambulansen kostade ${bill.toLocaleString('sv-SE')} kr.`, 'warn', 5000);
+  }
+
+  /** The hit button: punch, punch, kick. He turns to the nearest alien by himself and steps in. */
+  function attack() {
+    if (!foot || !invasion) return false;
+    if (swing) {
+      // Tapped a little early: the next blow follows this one.
+      if (swing.t > FIGHT.combo[swing.n].time * 0.45) swing.next = true;
+      return false;
+    }
+    const n = chain > 0 && lastN < 2 ? lastN + 1 : 0;
+    const aim = invasion.aim(foot.x, foot.z, foot.heading, FIGHT.aim);
+    if (aim) {
+      const heading = Math.atan2(aim.x - foot.x, -(aim.z - foot.z));
+      let { x, z } = foot;
+      if (aim.d > 1.15) {
+        const by = Math.min(FIGHT.lunge, aim.d - 1.0);
+        const c = walkWorld.collide(x + Math.sin(heading) * by, z - Math.cos(heading) * by, WALK.radius);
+        x = c.x;
+        z = c.z;
+      }
+      foot = { ...foot, x, z, heading };
+    }
+    swing = { n, t: 0, landed: false, next: false };
+    lastN = n;
+    guard = 1.6;
+    deps.sound('whoosh');
+    return true;
+  }
+
+  function stepFight(dt) {
+    clock += dt;
+    sinceHurt += dt;
+    hurtFlash = Math.max(0, hurtFlash - dt * 4);
+    chain = Math.max(0, chain - dt);
+    guard = Math.max(0, guard - dt);
+    if (hp < FIGHT.health && sinceHurt > FIGHT.regenAfter) hp = Math.min(FIGHT.health, hp + FIGHT.regen * dt);
+    if (!nextWaveSaid && clock >= calmUntil) {
+      nextWaveSaid = true;
+      deps.say(`Våg ${invasionOf(session.state, state.town.id).wave}: fler är på väg …`, 'warn', 4000);
+    }
+    if (swing && foot) {
+      const blow = FIGHT.combo[swing.n];
+      swing.t += dt;
+      if (!swing.landed && swing.t >= blow.at) {
+        swing.landed = true;
+        const r = invasion.hit(foot.x, foot.z, foot.heading, { reach: FIGHT.reach, cone: FIGHT.cone, dmg: blow.dmg, knock: blow.knock });
+        onAliens(r.events);
+        if (r.t === 'person') {
+          // A real person: nobody is hurt, he says sorry and pays.
+          const cost = (session.act({ t: 'sorry' }).events.find((x) => x.t === 'sorry') || {}).cost || 0;
+          deps.sound('sorry');
+          deps.say(`Oj, förlåt! Det var en människa.${cost ? ` −${cost} kr` : ''}`, 'warn', 3000);
+        } else if (r.t === 'hit') {
+          deps.sound('punch');
+          if (deps.fx) deps.fx('hit', r);
+        } else if (r.t === 'down') {
+          deps.sound('punch');
+          down(r);
+        }
+      }
+      if (swing.t >= blow.time) {
+        const again = swing.next;
+        swing = null;
+        chain = FIGHT.chain;
+        if (again) attack();
+      }
+    } else if (swing) swing = null;
+  }
+
   function crime(kind) {
+    if (!withPolice) return;
     const before = wanted.stars;
     wanted = addCrime(wanted, kind);
     if (wanted.stars > before) deps.sound('siren');
@@ -190,7 +356,7 @@ export function createStreet(deps) {
     const events = session.act({ t: 'busted' }).events || [];
     const fine = (events.find((e) => e.t === 'busted') || {}).fine || 0;
     wanted = newWanted();
-    police.clear();
+    if (police) police.clear();
     const stolen = ride.kind === 'stolen';
     deps.restart();
     deps.sound('busted');
@@ -202,18 +368,34 @@ export function createStreet(deps) {
     start({ keepWanted = false } = {}) {
       standing.clear();
       victims.length = 0;
-      if (!police || police.graph !== state.graph) {
+      if (withPolice && (!police || police.graph !== state.graph)) {
         police = createPolice(state.graph, { seed: 77 });
         police.graph = state.graph;
       }
       if (!keepWanted) {
         wanted = newWanted();
-        police.clear();
+        if (police) police.clear();
       }
+      // The aliens among this town's people; a wave just beaten leaves a calm before the next.
+      if (state.people && invasionFor !== state.people) {
+        invasionFor = state.people;
+        invasion = createInvasion(state.people, {
+          seed: 31,
+          wave: () => {
+            const inv = invasionOf(session.state, state.town.id);
+            return { n: inv.wave, left: clock < calmUntil ? 0 : inv.left };
+          },
+        });
+        calmUntil = 0;
+        nextWaveSaid = true;
+      }
+      hp = FIGHT.health;
+      swing = null;
       ride = { kind: 'own' };
       deps.setRide(ride);
-      carWorld = withTraffic(state.world, state.traffic, [police, standing]);
-      walkWorld = withTraffic(state.world, state.traffic, [police, standing, own]);
+      const pushers = police ? [police, standing] : [standing];
+      carWorld = withTraffic(state.world, state.traffic, pushers);
+      walkWorld = withTraffic(state.world, state.traffic, [...pushers, own]);
       foot = null;
       const at = doorSpot(state.car);
       camYaw = state.car.heading;
@@ -300,6 +482,21 @@ export function createStreet(deps) {
           }
         }
       }
+      // The aliens: they move, he fights, a car runs them down.
+      if (invasion) {
+        stepFight(dt);
+        const now = me();
+        onAliens(invasion.step(dt, { x: now.x, z: now.z, speed: now.speed, onFoot: !!foot }, state.world));
+        if (!foot) {
+          const hits = invasion.car(state.car, deps.entry().shape.L / 2);
+          if (hits.length) {
+            // The bump takes some of the car's speed, and a car that is not his some of its worth.
+            state.car = { ...state.car, speed: state.car.speed * 0.82 };
+            if (ride.kind === 'stolen') ride.condition = Math.max(0.1, ride.condition - 0.02 * hits.length);
+            onAliens(hits);
+          }
+        }
+      }
       // The police and the stars.
       if (police) {
         police.step(dt, p, WANTED.cars[wanted.stars], wanted.stars, state.world);
@@ -324,6 +521,7 @@ export function createStreet(deps) {
           v.x += v.dx * 4.2 * dt;
           v.z += v.dz * 4.2 * dt;
           v.heading = Math.atan2(v.dx, -v.dz);
+          v.speed = 4.2;
         }
         if (v.life <= 0) victims.splice(i, 1);
       }
@@ -352,14 +550,43 @@ export function createStreet(deps) {
       return { icon: '🔓', label: 'Ta bilen', progress: 0 };
     },
     /** The walker put somewhere else (lifted back to a road when he is stuck). */
-    place(x, z) {
+    place(x, z, heading = null) {
       if (foot) {
-        foot = { ...foot, x, z, deck: null };
+        foot = { ...foot, x, z, deck: null, heading: heading ?? foot.heading };
         prevFoot = null;
       }
     },
     /** A crime seen from outside this file (the player's car rammed a police car). */
     crime,
+    // ---- the aliens and the fight ---------------------------------------------------------------------------
+    attack,
+    get invasion() {
+      return invasion;
+    },
+    /** His health: { hp, max, hurt (0..1, just hit) }. */
+    get health() {
+      return { hp: Math.max(0, hp), max: FIGHT.health, hurt: hurtFlash };
+    },
+    /** Health given back (a snack). */
+    heal(n) {
+      hp = Math.min(FIGHT.health, hp + n);
+    },
+    /** How he stands for the figure: the blow under way and how far it has come, his fists up, a blow just taken. */
+    pose() {
+      if (swing) return { act: swing.n === 2 ? 'kick' : swing.n === 1 ? 'jabL' : 'jabR', actT: swing.t / FIGHT.combo[swing.n].time, guard: true, flash: hurtFlash };
+      return { act: hurtFlash > 0.2 ? 'hurt' : null, actT: 1 - hurtFlash, guard: guard > 0, flash: hurtFlash };
+    },
+    /** For the screen: the finder's reading, the wave, the aliens in sight. */
+    scan() {
+      const p = me();
+      const inv = invasionOf(session.state, state.town.id);
+      const s = invasion ? invasion.scan(p.x, p.z) : { d: Infinity, watching: false };
+      return { d: s.d, watching: s.watching, reach: INVASION.scan, wave: inv.wave, down: inv.down, size: inv.size, calm: clock < calmUntil, up: invasion ? invasion.up() : [] };
+    },
+    /** The police cars (none while the police are off), and how near the nearest is. */
+    policeCars: () => (police ? police.cars : []),
+    policeNear: (x, z) => (police ? police.nearest(x, z).near : Infinity),
+    withPolice,
     /** The player's car hit something: a car that is not his loses condition (and so value). */
     hit(strength) {
       if (ride.kind === 'stolen') ride.condition = Math.max(0.1, ride.condition - strength * 0.14);
@@ -474,7 +701,7 @@ export function createStreet(deps) {
         deps.setRide(ride);
         if (wanted.stars) {
           wanted = newWanted();
-          police.step(0, p, 0, 0, state.world);
+          if (police) police.step(0, p, 0, 0, state.world);
           deps.say('Ny färg. Polisen känner inte igen bilen.', 'level', 3500);
         }
         return true;

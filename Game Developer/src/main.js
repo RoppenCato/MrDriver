@@ -41,7 +41,9 @@ import { createPeople } from './sim/people.js';
 import { createStreetLife, PAINT_HEX } from './view/traffic.js';
 import { createStreet } from './game/street.js';
 import { blendPose } from './sim/blend.js';
-import { createWalkerView } from './view/walker.js';
+import { createFigures } from './view/figures.js';
+import { HERO_LOOK } from './data/looks.js';
+import { ALIENS, FIGHT, INVASION } from './data/aliens.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
 import { createFx } from './view/fx.js';
@@ -356,7 +358,8 @@ const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
 const solidAt = (x, z) => (state.world ? state.world.solidAt(x, z) : null);
 
 // "På gatan" (Robin, 2026-11-20): the player on foot, the cars he takes, the police (game/street.js).
-const walkerView = createWalkerView(view.scene);
+// Everybody on foot: the hero, the people, the aliens (view/figures.js).
+const figures = createFigures(view.scene);
 const footHeight = (x, z) => (state.world ? state.world.heightAt(x, z, street.foot ? street.foot.deck : null) : 0);
 const actBtn = document.createElement('button');
 actBtn.id = 'actBtn';
@@ -370,6 +373,7 @@ actBtn.addEventListener('click', () => {
 });
 document.getElementById('hud').appendChild(actBtn);
 window.addEventListener('keydown', (e) => {
+  if ((e.code === 'Space' || e.code === 'KeyJ') && state.running && !e.repeat && street.onFoot) street.attack();
   if ((e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && state.running && !e.repeat) street.action();
 });
 const wantedEl = document.createElement('div');
@@ -395,9 +399,57 @@ const street = createStreet({
     else if (name === 'alarm') sound.alarm();
     else if (name === 'busted') sound.ui('error');
     else if (name === 'escaped') sound.ui('jobDone');
+    else sound.ui(name); // the fight's own: whoosh, punch, hurt, reveal, growl, swipe, thud, down, wave, sorry
+  },
+  // What the fight looks and feels like: a shake, a buzz, a red edge, green sparks.
+  fx: (kind, e) => {
+    const buzz = (ms) => navigator.vibrate && navigator.vibrate(ms);
+    if (kind === 'hurt') {
+      chase.shake(0.14);
+      buzz(40);
+      hurtEl.style.opacity = '1';
+    } else if (kind === 'hit' || kind === 'down') {
+      chase.shake(kind === 'down' ? 0.08 : 0.04);
+      buzz(kind === 'down' ? 30 : 12);
+      const p = e.p;
+      if (p) fx.sparks(p.x, state.world.groundAt(p.x, p.z) + 1.2, p.z, 0, 0, kind === 'down' ? 0.9 : 0.4);
+    } else if (kind === 'rammed') {
+      chase.shake(0.2);
+      buzz(30);
+    } else if (kind === 'carStruck') {
+      chase.shake(0.16);
+      buzz(30);
+      if (!borrowed()) session.act({ t: 'hit', strength: 0.35, fuelWear: settings.fuelWear });
+    }
   },
   restart: toStart,
 });
+
+// The hit button ("Slå"), on foot: big, low on the right; the car button moves above it.
+const hitBtn = document.createElement('button');
+hitBtn.id = 'hitBtn';
+hitBtn.type = 'button';
+hitBtn.dataset.ui = '';
+hitBtn.hidden = true;
+hitBtn.innerHTML = '<span class="i">👊</span><b>Slå</b>';
+hitBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  e.preventDefault();
+  if (state.running) street.attack();
+});
+document.getElementById('hud').appendChild(hitBtn);
+// His health, and the finder ("Pejlen") with the wave's count.
+const vitals = document.createElement('div');
+vitals.id = 'vitals';
+vitals.innerHTML = '<div id="health"><span>❤</span><i><em></em></i></div><div id="scan"><span>👽</span><span class="bars"><b></b><b></b><b></b><b></b></span><span class="n"></span></div>';
+document.getElementById('hud').appendChild(vitals);
+const healthEl = vitals.firstElementChild;
+const scanEl = vitals.lastElementChild;
+const hurtEl = document.createElement('div');
+hurtEl.id = 'hurt';
+document.body.appendChild(hurtEl);
+let scanTick = 0;
+let scanShown = '';
 
 /** On foot or in a car: the controls, the figure, the buttons that belong to one or the other. */
 function setFootMode(foot) {
@@ -409,8 +461,7 @@ function setFootMode(foot) {
     state.leftPlace = placeAt(state.places, who.x, who.z, 6) || state.leftPlace;
     state.placeHold = 0;
   }
-  if (foot) walkerView.update(street.foot, 0, footHeight);
-  else walkerView.hide();
+  hitBtn.hidden = !foot;
 }
 
 /** Back at the start (the police caught him): his own car at his home or the town's start, and he beside it. */
@@ -429,6 +480,30 @@ function toStart() {
 /** The action button and the wanted stars, each frame. */
 let actShown = '';
 function updateStreetHud() {
+  // His health: shown on foot, and in a car while it is not full.
+  const h = street.health;
+  healthEl.hidden = !street.onFoot && h.hp >= h.max;
+  healthEl.classList.toggle('low', h.hp < h.max * 0.35);
+  healthEl.lastElementChild.firstElementChild.style.width = `${Math.round((h.hp / h.max) * 100)}%`;
+  if (hurtEl.style.opacity !== '0') hurtEl.style.opacity = String(Math.max(0, h.hurt));
+  // The finder: more bars the nearer a hidden one is; red and blinking when one is watching him.
+  const sc = street.scan();
+  const bars = sc.d < 9 ? 4 : sc.d < 18 ? 3 : sc.d < 30 ? 2 : sc.d < sc.reach ? 1 : 0;
+  const text = sc.calm ? `Våg ${sc.wave - 1} slagen` : `Våg ${sc.wave} · ${sc.down}/${sc.size}`;
+  const shown = `${bars}${sc.watching ? 'w' : ''}${text}`;
+  if (shown !== scanShown) {
+    scanShown = shown;
+    const list = scanEl.querySelectorAll('.bars b');
+    for (let i = 0; i < 4; i++) list[i].classList.toggle('on', i < bars);
+    scanEl.classList.toggle('watch', sc.watching);
+    scanEl.lastElementChild.textContent = text;
+  }
+  // It ticks faster the nearer one is (on foot, from two bars).
+  scanTick -= 1 / 60;
+  if (street.onFoot && bars >= 2 && scanTick <= 0) {
+    scanTick = [0, 0, 1.3, 0.7, 0.32][bars];
+    sound.ui('scan');
+  }
   const b = street.button();
   actBtn.hidden = !b;
   if (b) {
@@ -884,7 +959,10 @@ function placeAction(key, p) {
       updateDay(0);
       status.toast('God morgon! Klockan är sju.', 'level', 3000);
     }
-    if (ok && key === 'snack') status.toast('Mums! Bilen känns piggare en minut.', 'level', 2600);
+    if (ok && key === 'snack') {
+      street.heal(FIGHT.snack);
+      status.toast(street.onFoot ? 'Mums! Du känner dig piggare.' : 'Mums! Bilen känns piggare en minut.', 'level', 2600);
+    }
     if (ok) effectivePhysics();
     placePanel.update(placeRows(p));
     return;
@@ -1051,7 +1129,36 @@ function updateStreetLife(dt) {
     const br = state.world.bridgeAt(c.x, c.z);
     return state.world.heightAt(c.x, c.z, br ? br.seg.road : null);
   }, dt);
-  streetLife.people(street.victims.length ? [...state.people.people, ...street.victims] : state.people.people, state.world.groundAt, dt);
+}
+
+/** An alien as the figure shows it: its kind, how far its disguise has fallen, what it does, how far it has fallen. */
+function alienPose(a) {
+  const K = ALIENS[a.kind];
+  const out = { kind: a.kind, morph: a.morph, flash: a.flash };
+  if (a.state === 'windup') Object.assign(out, { act: 'windup', actT: a.t / K.windup });
+  else if (a.state === 'strike') Object.assign(out, { act: 'strike', actT: a.t / 0.24 });
+  else if (a.state === 'stun') Object.assign(out, { act: 'hurt', actT: 1 - a.t / Math.max(0.05, K.stun) });
+  else if (a.state === 'dead') Object.assign(out, { down: Math.min(1, a.t / 0.4), melt: Math.max(0, (a.t - 0.8) / (INVASION.downFor - 0.8)) });
+  return out;
+}
+
+/** Everybody on foot, drawn: the hero between his last two steps, the people, the aliens, the drivers running off. */
+const figureList = [];
+function drawFigures(dt, alpha) {
+  figureList.length = 0;
+  if (street.onFoot) {
+    const f = street.shownFoot(alpha);
+    figureList.push({ id: 'hero', x: f.x, z: f.z, heading: f.heading, speed: f.speed, look: HERO_LOOK, lift: f.onRoad ? 0.02 : 0.14, ground: footHeight(f.x, f.z), ...street.pose() });
+  }
+  if (state.people) {
+    for (const p of state.people.people) {
+      const item = { id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.speed ?? p.v, look: p.look, lift: p.free ? 0.03 : 0.15, hop: p.hop || 0, headTo: p.headTo, phase: p.phase, panic: p.flee > 0 };
+      if (p.al && p.al.state !== 'hidden') Object.assign(item, alienPose(p.al));
+      figureList.push(item);
+    }
+  }
+  for (const v of street.victims) figureList.push({ id: v.id, x: v.x, z: v.z, heading: v.heading, speed: v.speed || 0, look: v.look, lift: 0.05, hop: v.hop || 0, panic: true });
+  figures.draw(figureList, dt, state.world.groundAt);
 }
 
 function openMap() {
@@ -1109,7 +1216,7 @@ function step(input) {
     if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
     // A car that is not his loses value; and ramming a police car is one more star.
     street.hit(state.car.crash);
-    if (street.wanted.stars > 0 && street.police.nearest(c.x, c.z).near < 4.8) street.crime('hitPolice');
+    if (street.wanted.stars > 0 && street.policeNear(c.x, c.z) < 4.8) street.crime('hitPolice');
   }
 }
 
@@ -1178,7 +1285,7 @@ function update(dt, alpha = 1) {
   if (onFoot) sound.drive({ speed: 0, top: 1, pull: 0, drift: 0, offRoad: false, running: false });
   else sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
   // The siren: as loud as the nearest police car is near.
-  sound.siren(street.wanted.stars > 0 ? Math.max(0.12, 1 - street.police.nearest(me.x, me.z).near / 160) : 0);
+  sound.siren(street.wanted.stars > 0 ? Math.max(0.12, 1 - street.policeNear(me.x, me.z) / 160) : 0);
   // "🛟 Till vägen" (Robin, 2026-11-05: "a button to get you back on the road, if you have hit a wall and feel
   // stuck"): after a hit while the car stands or crawls (8 s after it, from half a second slow); the pedals asking
   // for speed and nothing moving; a long while slow off the roads. Always in the pause menu too.
@@ -1197,14 +1304,16 @@ function update(dt, alpha = 1) {
   // The player may be on foot by now, or in another car (the street's update gets him in and out).
   const who = street.me();
   if (state.frameNo % 2 === 0) {
-    const dots = street.police.cars.map((pc) => ({ x: pc.x, z: pc.z, color: state.frameNo % 40 < 20 ? '#3d7bff' : '#e11d48' }));
+    const dots = street.policeCars().map((pc) => ({ x: pc.x, z: pc.z, color: state.frameNo % 40 < 20 ? '#3d7bff' : '#e11d48' }));
+    // The aliens that have shown themselves: green dots.
+    for (const p of street.scan().up) dots.push({ x: p.x, z: p.z, color: '#9dff5a', r: 4 });
     if (street.onFoot && Math.hypot(state.car.x - who.x, state.car.z - who.z) > 12) dots.push({ x: state.car.x, z: state.car.z, color: '#22c55e', r: 5 });
     minimap.draw(who, nav.route, nav.along, nav.target, 260, dots);
   }
   const shownCar = blendPose(state.prevCar, state.car, alpha);
   const landed = carMesh.update(shownCar, dt, heightAt);
   updateFx(dt, landed);
-  if (street.onFoot) walkerView.update(street.shownFoot(alpha), dt, footHeight);
+  drawFigures(dt, alpha);
   chase.update(street.onFoot ? street.shown(alpha) : shownCar, dt, view.portrait(), street.onFoot ? footHeight : heightAt, ceilingAt, solidAt, street.onFoot);
   view.followLight(who.x, who.z);
   state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
@@ -1275,7 +1384,19 @@ function report() {
 window.dev = {
   street,
   traffic: () => state.traffic,
-  camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 10) / 10), fov: Math.round(view.camera.fov), walker: walkerView.group.position.toArray().map((v) => Math.round(v * 10) / 10), walkerShown: walkerView.group.visible }),
+  camera: () => ({ p: view.camera.position.toArray().map((v) => Math.round(v * 10) / 10), fov: Math.round(view.camera.fov), figures: figures.parts.torso.mesh.count }),
+  figures,
+  people: () => state.people,
+  resume,
+  /** A still for a picture: the camera `dist` metres from (x, z) on the bearing `from`, `up` metres over the ground. */
+  photo(x, z, from = 0, dist = 5, up = 2) {
+    state.running = false; // the game stands still for the picture (dev.resume() goes on)
+    const y = state.world.groundAt(x, z);
+    view.camera.position.set(x - Math.sin(from) * dist, y + up, z + Math.cos(from) * dist);
+    view.camera.up.set(0, 1, 0);
+    view.camera.lookAt(x, y + 1, z);
+    view.render();
+  },
   walk: (mx, my, n = 60) => {
     for (let i = 0; i < n; i++) step({ foot: true, mx, my });
     update(n * DT);

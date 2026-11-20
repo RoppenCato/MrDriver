@@ -325,8 +325,10 @@ describe('the rules of the scrapyard and the police', () => {
 
 // ---- the whole round with no screen: the street's controller on the real town ------------------------------------
 
+// The police are switched off in the game for now (Robin, 2026-11-20: "skip the police for now"); these rounds
+// keep them on, so their part is still checked.
 function game({ alarm }) {
-  const state = { world, graph, traffic: createTraffic(graph, { seed: 21, count: 10 }), people: null, car: newCar(town.spawn), time: 0 };
+  const state = { town, world, graph, traffic: createTraffic(graph, { seed: 21, count: 10 }), people: null, car: newCar(town.spawn), time: 0 };
   const session = {
     state: newGame(),
     act(a) {
@@ -342,6 +344,7 @@ function game({ alarm }) {
     state,
     session,
     rng: () => (alarm ? 0 : 0.99),
+    police: true,
     entry: () => entry,
     paint: () => 0xffffff,
     setRide: (ride) => {

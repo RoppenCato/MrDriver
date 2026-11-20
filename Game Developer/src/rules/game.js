@@ -7,8 +7,9 @@ import { CAR_BY_ID, defaultLook, RIMS, SPOILERS } from '../data/cars.js';
 import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, CRIME, stolenValue, keepPrice, bustFine } from '../data/economy.js';
 import { mulberry32, hash } from '../sim/rand.js';
 import { PARKED_MODELS } from '../sim/parked.js';
+import { ALIENS, FIGHT_MONEY, waveSize, faintBill } from '../data/aliens.js';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 
 // "På gatan": the scrapyard's orders, three cars it wants at a time, each of another model; a filled one is replaced
 // by the next in a row that is the same for everyone (`seq` counts them).
@@ -26,6 +27,15 @@ function firstOrders() {
   return out;
 }
 const newCrime = () => ({ stolen: 0, sold: 0, kept: 0, busted: 0, escaped: 0 });
+// The fight with the aliens ("På gatan", save version 3): what has been done, and each map's wave.
+const newFight = () => ({ down: 0, byCar: 0, waves: 0, sorry: 0, fainted: 0 });
+
+/** The invasion in a map: { wave, down (beaten in this wave), size, left }. A map never fought in is at wave 1. */
+export function invasionOf(state, town = state.town) {
+  const inv = (state.invasion && state.invasion[town]) || { wave: 1, down: 0 };
+  const size = waveSize(inv.wave);
+  return { wave: inv.wave, down: inv.down, size, left: Math.max(0, size - inv.down) };
+}
 
 /**
  * A new game: the white Up, a little money. `town` is the map it starts in; the rules name none (the game puts
@@ -52,6 +62,8 @@ export function newGame({ town = null, plate = 'MRD 001' } = {}) {
     crime: newCrime(),
     orders: firstOrders(),
     orderSeq: 3,
+    fight: newFight(),
+    invasion: {},
   };
 }
 
@@ -370,6 +382,44 @@ export function apply(state, action, ctx = {}) {
       ev.push({ t: 'boughtCar', uid, model: m.id, kept: true });
       return { state: s, events: ev };
     }
+    case 'alienDown': {
+      // An alien beaten (with fists or with a car): its bounty, and the map's wave one nearer its end.
+      const K = ALIENS[action.kind];
+      if (!K) return refuse(state, 'Okänd sort');
+      const town = action.town || s.town;
+      const inv = { ...((s.invasion || {})[town] || { wave: 1, down: 0 }) };
+      inv.down++;
+      s.fight.down++;
+      if (action.byCar) s.fight.byCar++;
+      earn(s, K.pay, K.xp, ev, 'alien');
+      ev.push({ t: 'alienDown', kind: action.kind, pay: K.pay, wave: inv.wave, left: Math.max(0, waveSize(inv.wave) - inv.down) });
+      if (inv.down >= waveSize(inv.wave)) {
+        const bonus = FIGHT_MONEY.waveBonus * inv.wave;
+        earn(s, bonus, 100 * inv.wave, ev, 'wave');
+        ev.push({ t: 'waveCleared', wave: inv.wave, bonus });
+        s.fight.waves++;
+        inv.wave++;
+        inv.down = 0;
+      }
+      s.invasion = { ...(s.invasion || {}), [town]: inv };
+      return { state: s, events: ev };
+    }
+    case 'sorry': {
+      // A real person hit by mistake: he says sorry and pays.
+      const cost = Math.min(Math.max(0, s.money), FIGHT_MONEY.sorry);
+      s.fight.sorry++;
+      if (cost > 0) pay(s, cost, ev, 'sorry');
+      ev.push({ t: 'sorry', cost });
+      return { state: s, events: ev };
+    }
+    case 'fainted': {
+      // Out of health: the ambulance's bill.
+      const bill = faintBill(s.money);
+      s.fight.fainted++;
+      if (bill > 0) pay(s, bill, ev, 'ambulance');
+      ev.push({ t: 'fainted', bill });
+      return { state: s, events: ev };
+    }
     case 'busted': {
       const fine = bustFine(s.money);
       s.crime.busted++;
@@ -455,6 +505,8 @@ const MIGRATIONS = {
   // One per step; never removed.
   // 1 → 2 ("På gatan", 2026-11-20): the crime counts and the scrapyard's orders.
   1: (s) => ({ ...s, v: 2, crime: newCrime(), orders: firstOrders(), orderSeq: 3 }),
+  // 2 → 3 ("På gatan", the aliens, 2026-11-20): the fight's counts and each map's wave.
+  2: (s) => ({ ...s, v: 3, fight: newFight(), invasion: {} }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -471,7 +523,7 @@ export function readSave(raw) {
     if (!Array.isArray(s.cars) || !s.cars.length || !s.cars.every((c) => CAR_BY_ID[c.model])) return null;
     if (!Number.isFinite(s.money) || !Number.isFinite(s.xp)) return null;
     const fresh = newGame();
-    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, crime: { ...fresh.crime, ...s.crime } };
+    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, crime: { ...fresh.crime, ...s.crime }, fight: { ...fresh.fight, ...s.fight }, invasion: { ...(s.invasion || {}) } };
     if (!Array.isArray(out.orders) || out.orders.length !== 3 || !out.orders.every((o) => o && CAR_BY_ID[o.model])) {
       out.orders = fresh.orders;
       out.orderSeq = fresh.orderSeq;

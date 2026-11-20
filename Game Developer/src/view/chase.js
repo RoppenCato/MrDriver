@@ -84,19 +84,24 @@ export function createChase(camera) {
     if (solidAt) {
       const free = freeShare(car, carY, want, solidAt);
       pull += (free - pull) * (ready ? 1 - Math.exp(-dt * (free < pull ? 10 : 1.6)) : 1);
-      if (pull < 0.999) want.set(car.x + (want.x - car.x) * pull, Math.max(carY + Math.min(2.6, want.y - carY), carY + (want.y - carY) * pull + (1 - pull) * 1.6), car.z + (want.z - car.z) * pull);
+      // Pulled in, it goes higher: behind a walker with his back to a wall it looks down on him, not over his head.
+      if (pull < 0.999) want.set(car.x + (want.x - car.x) * pull, Math.max(carY + Math.min(2.6, want.y - carY), carY + (want.y - carY) * pull + (1 - pull) * (foot ? 3.4 : 1.6)), car.z + (want.z - car.z) * pull);
     } else pull = 1;
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
     // And where it is now is never behind a wall: it slides in along its own line to the wall's near side (no
-    // jump: the wall's place on the line moves evenly as the camera does).
+    // jump: the wall's place on the line moves evenly as the camera does). Never nearer than a quarter of its full
+    // distance: with his back to a wall the camera is in the wall and sees him through it, from above.
     if (solidAt) {
-      const f = freeShare(car, carY, pos, solidAt);
+      const len = Math.hypot(pos.x - car.x, pos.z - car.z);
+      const f = Math.max(freeShare(car, carY, pos, solidAt), Math.min(1, (dist * 0.25) / Math.max(0.01, len)));
       if (f < 1) pos.set(car.x + (pos.x - car.x) * f, pos.y, car.z + (pos.z - car.z) * f);
     }
-    const reach = foot ? 3 : 6 + sp * 6;
+    // On foot it looks a little ahead of him; pulled in close it looks at him.
+    const close = Math.min(1, (1 - pull) / 0.75);
+    const reach = foot ? 3 - 2.6 * close : 6 + sp * 6;
     const lx = car.x + fx * reach;
     const lz = car.z + fz * reach;
-    want.set(lx, (foot ? carY : heightAt(lx, lz)) + (foot ? 1.5 : 1.2), lz);
+    want.set(lx, (foot ? carY : heightAt(lx, lz)) + (foot ? 1.5 - 0.3 * close : 1.2), lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
     // A shake on a bump, dying away fast.

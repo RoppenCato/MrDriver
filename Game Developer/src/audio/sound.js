@@ -18,6 +18,18 @@ const UI_NOTES = {
   countdown: [[440, 0.18, 'square', 0.12]],
   go: [[880, 0.45, 'square', 0.14]],
   pickup: [[659, 0.08, 'sine', 0.2], [880, 0.14, 'sine', 0.2, 0.08]],
+  // The fight ("På gatan", the aliens): stand-ins of mine until Gordon, SD has made them (docs/requests).
+  whoosh: [[420, 0.07, 'triangle', 0.07], [260, 0.09, 'triangle', 0.05, 0.04]],
+  punch: [[150, 0.07, 'square', 0.2], [85, 0.13, 'sine', 0.32, 0.02]],
+  hurt: [[220, 0.12, 'sawtooth', 0.16], [150, 0.22, 'sawtooth', 0.14, 0.08]],
+  reveal: [[880, 0.1, 'sawtooth', 0.11], [1245, 0.16, 'sawtooth', 0.11, 0.08], [740, 0.3, 'sawtooth', 0.1, 0.2]],
+  growl: [[104, 0.24, 'sawtooth', 0.12], [92, 0.22, 'sawtooth', 0.1, 0.14]],
+  swipe: [[520, 0.06, 'triangle', 0.09], [300, 0.09, 'triangle', 0.07, 0.05]],
+  thud: [[80, 0.16, 'sine', 0.36], [55, 0.2, 'sine', 0.28, 0.04]],
+  down: [[392, 0.09, 'square', 0.11], [294, 0.11, 'square', 0.11, 0.09], [196, 0.3, 'square', 0.11, 0.2]],
+  wave: [[523, 0.12, 'sine', 0.22], [659, 0.12, 'sine', 0.22, 0.12], [784, 0.12, 'sine', 0.22, 0.24], [1047, 0.38, 'sine', 0.22, 0.36]],
+  sorry: [[330, 0.12, 'sine', 0.16], [262, 0.22, 'sine', 0.16, 0.12]],
+  scan: [[1900, 0.03, 'sine', 0.06]],
 };
 // The engine by its kind: the lowest and highest pitch of a gear (Hz), how bright, how loud.
 const ENGINES = {
