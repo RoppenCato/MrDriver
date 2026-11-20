@@ -401,6 +401,12 @@ const street = createStreet({
 function setFootMode(foot) {
   controls.setFoot(foot);
   rescueBtn.hidden = true;
+  // A ring he gets in or out in does not open by that: only when he comes back to it.
+  if (state.places && state.places.length) {
+    const who = street.me();
+    state.leftPlace = placeAt(state.places, who.x, who.z, 6) || state.leftPlace;
+    state.placeHold = 0;
+  }
   if (foot) walkerView.update(street.foot, 0, footHeight);
   else walkerView.hide();
 }
@@ -843,6 +849,7 @@ function openPlace(p) {
   controls.clear();
   controls.setNotch(0);
   if (!street.onFoot) state.car = { ...state.car, speed: 0 };
+  document.querySelector('#placePanel .close').textContent = street.onFoot ? 'Gå vidare' : 'Kör vidare';
   placePanel.show(p, placeRows(p));
   sound.ui('door');
 }
@@ -906,6 +913,12 @@ function placeAction(key, p) {
 /** The job board: the jobs near the car, the races, the day's challenges. The game waits while it is open. */
 function openBoard() {
   if (!state.car) return;
+  // The jobs are driven: on foot there is none to take.
+  if (street.onFoot) {
+    status.toast('Sätt dig i en bil först, så finns jobben här.', 'info', 3000);
+    resume();
+    return;
+  }
   state.running = false;
   controls.clear();
   jobs.refreshBoard();
@@ -999,7 +1012,7 @@ function openHouses() {
   state.running = false;
   controls.clear();
   const forSale = state.places.filter((p) => p.kind === 'house');
-  houseList.show(forSale, session.state.money, state.car, session.state.houses.length);
+  houseList.show(forSale, session.state.money, street.me(), session.state.houses.length);
 }
 
 /** The traffic and the people moved (in steps of at most 1/30 s) and drawn. */
@@ -1030,7 +1043,7 @@ function openMap() {
   if (!state.car) return;
   state.running = false;
   controls.clear();
-  mapScreen.show(state.car, nav.route, nav.target);
+  mapScreen.show(street.me(), nav.route, nav.target);
 }
 
 function resumeFromMap() {

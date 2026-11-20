@@ -169,6 +169,13 @@ spots, { seed, count })`: people walking the pavements of streets within 220 m (
 at the corners, crossing at a zebra crossing about half the time they pass one; one the player's car comes at fast
 hops aside. The counts are the quality's: 26 cars and 40 people at high, 16 and 24 at medium, 8 and 12 at low.
 
+## On foot, the police, cars taken ("På gatan", the branch `gatan`)
+
+`walker.js`, `wanted.js`, `police.js`, `standing.js`; `world.takeParked(i)` and `parkedNear(x, z, r)`;
+`traffic.take(car, player)`, `traffic.near(x, z, r, slow)`, and `traffic.step(dt, player, people, blocks)` with the
+cars left standing as `blocks`; `withTraffic(world, traffic, others)` with the police and the standing cars as more
+pushers. All of it is told in `street.md`.
+
 ## Tests
 
 `test\traffic.test.js` (the traffic on the road and moving, the same from a seed, stopping for the player, a bump;

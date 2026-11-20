@@ -53,3 +53,14 @@ The distance driven goes to the rules once a second (`drove`); a jump of the car
 second the car's state goes into its physics: under 50% condition the top speed drops (to 60% at nothing), an empty
 tank crawls at 20 km/h with 40% pull, a snack gives 20% more pull and 5% more top speed for a minute. The car's dirt
 and wear show on its paint. The player starts at home when home is in the town.
+
+## "På gatan" (the branch `gatan`, save version 2)
+
+The save gained `crime` ({ stolen, sold, kept, busted, escaped }), `orders` (the scrapyard's three, { id, model }) and
+`orderSeq`; a version 1 save is migrated (it gets the first three orders and empty counts). Actions: `stole`
+(counted), `sellStolen` { model, condition } (pays `stolenValue`: 2.5% of the shop price on the list, 0.8% off it, by
+condition; a filled order is replaced by the next, never a model already on the list), `keepStolen` { model,
+condition, paint } (new plates: `keepPrice`, 30%; needs a place in the garage; the car becomes the active one),
+`busted` (the fine: `bustFine`, a tenth, 300 to 5 000 kr, never more than he has), `escaped` { stars } (40 xp a
+star), `respray` { own, paint } (800 kr; his own car keeps the colour), `fetchCar` (200 kr). The numbers are in
+`src\data\economy.js` (`CRIME`). How the game uses them: `street.md`.

@@ -20,6 +20,10 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 | a wall | square on (within about 37°): stopped, a quarter back, the notch off; glancing: turned along it, half the angle a step, the speed along it kept less 30% of the speed into it | "you get stuck very easily" (Robin, 2026-11-05) before; the new numbers pending | 2026-11-05 |
 | the touch zones | the bottom 28% (at least 110 px) for the pedals, the rest to steer | pending | 2026-11-04 |
 | the notches | 0, 15, 30, 50, 70, 90 km/h; one below backs up at 10; BRAKE held 0.35 s stops; a notch down eases off at up to 45% of the brake | pending | 2026-11-04 |
+| on foot ("På gatan") | a walk to 2.3 m/s, a run to 6.2; no run-up, a dead stop; the stick's reach 58 px, dead middle 8; the camera 7.2 m behind, 4.3 m up, swinging round at 1.1 rad/s | Drok's handling (Robin, 2026-11-20); the numbers pending | 2026-11-20 |
+| taking a car | within 1.5 m of its body; 1.5 s parked (the alarm 45%), 0.8 s in traffic (always a star); out under 9 km/h | pending | 2026-11-20 |
+| the police | three stars; a car a star at 59, 74, 90 km/h from 110 to 180 m off; gone after 12, 16, 20 s out of sight once found; caught in 2.4 s beside one; the fine a tenth, 300 to 5 000 kr | pending | 2026-11-20 |
+| the scrapyard | 2.5% of the shop price on the list (1 500 kr at least), 0.8% off it (500); new plates 30% (6 000); a respray 800 kr; the car brought round 200 kr | pending | 2026-11-20 |
 | the stick | a pad 28% high and 48% wide (170 to 240 px) at the right, the middle or the left; seven rows (back, stop, 15, 30, 50, 70, 90), a third of a row past the edge to change; straight within 12% of the way to the pad's edge, full lock at 85% (84 px on a 412 px phone); a 12 ms buzz and a click a row | Robin's idea, "it needs to have some help", and "too big area to steer" with the whole width (2026-11-05); the pad pending | 2026-11-05 |
 | the grass | 35% of the top speed, 2 m/s² lost a second (5 held the reverse: lesson 6) | pending (Robin asked for it to be felt) | 2026-11-05 |
 | the handbrake | two taps on BRAKE within 0.3 s; 0.65 s; the turn 1.6 times tighter, the slide up to 50° | pending | 2026-11-05 |
@@ -99,6 +103,16 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     starts a selector by itself, and a shared name ("row", "rows") is always inside its own part of the screen
     (`test\css.test.js` reads the page's styles for both); after a change to the controls or the page's styles, every
     sheet is opened once in the pane (a place, the jobs, the menu, the settings, the map) before the commit.
+
+16. **The whole screen went blank on foot** ("På gatan", 2026-11-20): the camera read `steer` off the thing it
+    follows, a walker has none, and one `NaN` in a rotation blanks the picture with no error anywhere. Rule: a
+    function given "something like a car" reads only what it names, with a default for each; and a new mode is
+    looked at in the pane before anything is built on it.
+17. **The stars were gone before the police had arrived** (the same day): the hiding counted from the crime, and the
+    first car took longer to come than the hiding takes. Rule: a timer for "they lost you" starts when they have
+    found you; the test steps the whole chain (crime, arrival, loss), not each piece from a made-up start.
+18. **A panel opened the moment he sat in a car parked in a ring** (the same day). Rule: a place opens when the
+    player comes to it, never because he changed how he stands in it.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

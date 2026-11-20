@@ -103,6 +103,8 @@ and its meshes, and runs the loop.
   Låg; applied at once), steering by touch or by tilting the phone (25° of lean is full lock; an iPhone asks first),
   the steering's sensitivity (0.5 to 1.5), fuel and wear on or off, the backup code out (copied) and in, start over
   (two taps), the log.
+- **On foot** ("På gatan", the branch `gatan`): the foot stick, the action button, the wanted stars, the figure, the
+  camera on foot, what shows and hides on foot: `street.md`.
 - **A tidy screen and the navigation switch** (Robin, 2026-11-10: "Its a bit cluttery on the screen with all the
   stuff", and "some navigation switch on the screen so that you can turn in off/on/simplify ... Maybe some only
   want to know that they need to turn, but not have the full arrow going on the road all the time"). All mine: the

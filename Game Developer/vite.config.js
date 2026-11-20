@@ -18,9 +18,9 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'MrDriver',
-        short_name: 'MrDriver',
-        description: 'Kör runt i riktiga städer: taxi, leveranser, gatulopp, egna bilar och hus.',
+        name: 'MrDriver: På gatan',
+        short_name: 'På gatan',
+        description: 'På gatan i riktiga städer: gå, kör, ta bilar, skaka av polisen, sälj till skroten.',
         lang: 'sv',
         start_url: '/',
         scope: '/',

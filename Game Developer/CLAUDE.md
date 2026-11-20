@@ -19,8 +19,11 @@ decisions, each with his name and the date), read first. Undecided ideas go to `
 - The game is online at `https://mrdriver.pages.dev` (Cloudflare Pages, the project `mrdriver`, Robin's account).
   **You publish when Robin asks for it in his own words in this chat, and only then**; how, the check after and what
   to do when the app refuses are in `docs\platform.md`, "How it is published" (the template's `GUIDE.md` section 11).
-- **Work on the branch `work`; `main` is what is online** (Robin, 2026-11-20: "I want you to do a branch"). A publish
-  merges `work` into `main` first. Check `git branch` at the start of a session.
+- **Two branches, two games, two links** (Robin, 2026-11-20: "I want you to do a branch", "The branch is a "gta-style"
+  game of the game we have"): `main` is the driving game at `https://mrdriver.pages.dev`; `gatan` is "På gatan" (on
+  foot, taking cars, the police: `docs\plan-gatan.md`, `docs\state\street.md`) at
+  `https://gatan.mrdriver.pages.dev`. Check `git branch` at the start of a session, and ask Robin which game he
+  means when it is not plain. Each is published from its own branch (`docs\platform.md`).
 
 ## How the game is built
 

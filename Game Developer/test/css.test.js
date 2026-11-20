@@ -16,8 +16,8 @@ describe('the page styles', () => {
     expect(selectors).toContain('#placePanel .rows');
   });
 
-  it('never start a selector with a class that sits on <body> (stick, pad-left, pad-middle, pad-right)', () => {
-    const loose = selectors.filter((s) => /^\.(stick|pad-left|pad-middle|pad-right)(?![\w-])/.test(s));
+  it('never start a selector with a class that sits on <body> (stick, pad-left, pad-middle, pad-right, onFoot)', () => {
+    const loose = selectors.filter((s) => /^\.(stick|pad-left|pad-middle|pad-right|onFoot)(?![\w-])/.test(s));
     expect(loose).toEqual([]);
   });
 

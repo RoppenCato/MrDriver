@@ -75,10 +75,15 @@ game guide on how to publish yourself so you can do it when i ask you to"). For 
 - A new site, a login, a permission rule for the command, or anything else on his accounts is Robin's to make or to
   ask for by name.
 
-**The branches** (Robin, 2026-11-20: "I want you to do a branch"; what each is for is mine until he says). `main` is
-what is online: it moves only when Robin asks for a publish. `work` is where the work goes, commit by commit. To
-publish: `work` is merged into `main` (`git switch main`, `git merge --ff-only work`), built and deployed from there,
-then back to `work`. So the link never gets a half-done change, and what is live can always be built again.
+**The branches** (Robin, 2026-11-20: "I want you to do a branch", then: "The branch is a "gta-style" game of the
+game we have"). `main` is the driving game, online at `https://mrdriver.pages.dev`; it moves only when Robin asks for
+that game to be published. `gatan` is "På gatan" (`docs\plan-gatan.md`), online at its own link,
+`https://gatan.mrdriver.pages.dev`: the same Pages project, deployed with `--branch gatan` (a preview link of the
+project; mine, so the driving game stays as it is). To publish it: on `gatan`, the tests, `npm run build`, then
+`npx wrangler@4 pages deploy "C:/dev/MrDriver/Game Developer/dist" --project-name mrdriver --branch gatan
+--commit-dirty=true`, and the same check of the live bundle at the branch's link. A save belongs to its link: the
+two games do not share one. If Robin wants the street game on the main link, `gatan` is merged into `main` and
+deployed with `--branch main`: his to say.
 
 ## What it costs on a phone
 

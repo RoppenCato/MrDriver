@@ -107,6 +107,13 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   very blocky and plain": a second graphics pass by the Game Developer (mine): windows, gabled roofs, chimneys,
   parapets, parked cars, street trees, crossings, traffic lights, bus stops, a patchwork ground.
 
+- **A second game on a branch, "På gatan"** (Robin, 2026-11-20): "The branch is a "gta-style" game of the game we
+  have. So we use the map etc but the playstyle should be more like gta. Walking around with a character, stealing
+  cars etc." "You can probably look at my new Drok game for some handling ideas to control character." It is on the
+  branch `gatan` with its own link; the driving game above stays as it is. What Arthur, GD chose where he did not
+  say (no weapons, nobody hurt, three stars, the name) is in `Game Developer\docs\plan-gatan.md` and is his to
+  change.
+
 ## Open questions
 
 Numbered, so Robin can answer any of them whenever he likes. Each with who asked and when. Answered ones move up into

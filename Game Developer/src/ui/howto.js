@@ -15,8 +15,17 @@ const PEDALS = [
   ['💨', 'Sladda', 'Tryck två gånger snabbt på BROMS: handbromsen! Bakdelen glider ut i kurvan.'],
 ];
 
+// "På gatan" (Robin, 2026-11-20): on foot, taking cars, the police, the scrapyard. Told first.
+const STREET = [
+  ['🚶', 'Gå och spring', 'Dra med tummen var som helst på skärmen. En liten bit går han, längre ut springer han. Släpp så står han still.'],
+  ['🚗', 'Kliv in i bilar', 'Gå fram till en bil och tryck på den runda knappen. Din egen bil kliver du in i direkt. En annan bil tar en stund att öppna, och ibland går larmet.'],
+  ['🚦', 'Bilar i trafiken', 'Ställ dig i vägen så stannar bilen. Gå fram till den och tryck på knappen. Föraren springer iväg och ringer polisen.'],
+  ['⭐', 'Polisen', 'Stjärnor uppe till höger betyder att polisen jagar dig. Står du still bredvid en polisbil blir du gripen och får böter. Kör ifrån dem eller göm dig bakom ett hus tills stjärnorna slocknar. En omlackering på verkstan hjälper också.'],
+  ['♻️', 'Skroten', 'Skroten köper bilar som inte är dina. De tre bilarna på listan betalar bäst. Med nya skyltar kan du behålla en bil.'],
+];
+
 const POINTS = [
-  ['💼', 'Jobb', 'Tryck på Jobb för uppdrag nära dig: taxi, varor, mat, medicin och gatulopp. Följ den blå linjen.'],
+  ['💼', 'Jobb', 'I en bil: tryck på Jobb för uppdrag nära dig: taxi, varor, mat, medicin och gatulopp. Följ den blå linjen.'],
   ['⭕', 'Ringarna', 'Stanna i en ring för att hämta, lämna eller gå in: macken, biltvätten, verkstan, bilhallen, mäklaren, stationen.'],
   ['⭐', 'Stjärnor och pengar', 'Snabbt och utan krockar ger tre stjärnor och mest pengar. Pengarna räcker till fälgar, lack, motor, nya bilar och hus.'],
   ['🏠', 'Hus', 'Köp ett hem: där startar du, du får fler platser för bilar och lite hyra varje dag.'],
@@ -39,7 +48,7 @@ export function createHowTo({ onClose, controls = () => 'stick' } = {}) {
     if (onClose) onClose();
   };
   function render() {
-    const points = [...(controls() === 'pedals' ? PEDALS : STICK), ...POINTS];
+    const points = [...STREET, ...(controls() === 'pedals' ? PEDALS : STICK), ...POINTS];
     el.innerHTML = `
     <div class="sh"><b>Så spelar du</b><button type="button" class="x">Kör!</button></div>
     ${points.map(([icon, title, text]) => `<div class="hp"><span>${icon}</span><div><b>${title}</b><p>${text}</p></div></div>`).join('')}
