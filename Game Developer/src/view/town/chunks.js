@@ -117,7 +117,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
     stats.meshes += c.meshes;
     stats.tiles += c.tiles.length;
     // What was put out in it, counted up (the log, the budget's tests).
-    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'landmarks', 'spots', 'barriers']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
+    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'statues', 'boats', 'landmarks', 'spots', 'barriers']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
     return c;
   }
 

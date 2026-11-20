@@ -72,6 +72,12 @@ export const CARS = [
     shape: { L: 4.52, W: 1.85, H: 1.3, wb: 2.45, wr: 0.34, sill: 0.18, belt: 0.86, hood: 0.78, nose: 0.6, tail: 0.84, rg: 0.12, rr: 0.36, rf: 0.6, wb0: 0.7, style: 'sports', p: 2.8 },
   },
   {
+    // The made-up villa's car (Robin, 2026-11-20: "a green lambo"): to try there, to buy at the dealer.
+    id: 'huracan', name: 'Lamborghini Huracán', year: 2020, cls: 'super', price: 190000, level: 17, paint: 0x35c94a,
+    stats: { top: 285, accel: 20, brake: 21, grip: 1.4, steer: 1.1, mass: 1.0 },
+    shape: { L: 4.52, W: 1.93, H: 1.17, wb: 2.62, wr: 0.35, sill: 0.14, belt: 0.8, hood: 0.7, nose: 0.48, tail: 0.88, rg: 0.2, rr: 0.36, rf: 0.6, wb0: 0.67, style: 'sports', p: 2.5 },
+  },
+  {
     id: 'jesko', name: 'Koenigsegg Jesko', year: 2022, cls: 'super', price: 280000, level: 20, paint: 0xe8e8e8,
     stats: { top: 300, accel: 22, brake: 22, grip: 1.45, steer: 1.1, mass: 0.95 },
     shape: { L: 4.61, W: 2.03, H: 1.21, wb: 2.7, wr: 0.36, sill: 0.15, belt: 0.82, hood: 0.72, nose: 0.5, tail: 0.92, rg: 0.22, rr: 0.38, rf: 0.6, wb0: 0.66, style: 'sports', p: 2.6 },

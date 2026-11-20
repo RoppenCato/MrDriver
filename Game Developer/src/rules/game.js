@@ -8,7 +8,7 @@ import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
@@ -32,8 +32,15 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
     stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {} },
     flags: { tutorialDone: false },
     ...since2(),
+    ...since3(),
   };
 }
+
+/** What version 3 added (groups 9 and 10 of his list): the sights found, and a bicycle beside the car. */
+function since3() {
+  return { sights: [] };
+}
+export const SIGHT_REWARD = { money: 600, xp: 120, all: 8000 };
 
 /**
  * What version 2 added (Robin's second list, 2026-11-20): the game's own clock in hours since the start (a day is
@@ -417,6 +424,21 @@ export function apply(state, action, ctx = {}) {
       return { state: s, events: ev };
     }
 
+    // A sight found (group 9): once each, a reward; all of a town's, a bigger one.
+    case 'sight': {
+      if (!action.id || s.sights.includes(action.id)) return refuse(state, 'Den har du redan hittat');
+      s.sights.push(action.id);
+      earn(s, SIGHT_REWARD.money, SIGHT_REWARD.xp, ev, 'sight');
+      const town = String(action.id).split(':')[1];
+      const found = s.sights.filter((x) => x.split(':')[1] === town).length;
+      ev.push({ t: 'sightFound', id: action.id, found, total: action.total | 0 });
+      if (action.total > 0 && found === (action.total | 0)) {
+        earn(s, SIGHT_REWARD.all, 400, ev, 'sights');
+        ev.push({ t: 'sightsAll', town });
+      }
+      return { state: s, events: ev };
+    }
+
     // A meal at a restaurant: its buff for ten minutes, one at a time.
     case 'meal': {
       const m = MEAL_BY_ID[action.id];
@@ -577,6 +599,8 @@ const MIGRATIONS = {
   // 2 (2026-11-20): the game's clock, the rented flat, the parts owned, the meal, Blocket. A game begun before it
   // gets the flat with its first week paid, like a new one.
   1: (s) => ({ ...s, v: 2, ...since2(), cars: (s.cars || []).map((c) => ({ ...c, look: { decal: null, ...c.look } })) }),
+  // 3 (2026-11-21): the sights found.
+  2: (s) => ({ ...s, v: 3, ...since3() }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -595,6 +619,7 @@ export function readSave(raw) {
     const fresh = newGame();
     const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, clock: { ...fresh.clock, ...s.clock }, rental: { ...fresh.rental, ...s.rental }, blocket: { ...fresh.blocket, ...s.blocket } };
     if (!Array.isArray(out.parts)) out.parts = [];
+    if (!Array.isArray(out.sights)) out.sights = [];
     if (!Number.isFinite(out.clock.hours)) out.clock.hours = START_HOUR;
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
     out.level = levelOf(out.xp);

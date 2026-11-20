@@ -114,6 +114,15 @@ export function rowsFor(place, state, doors, ctx = {}) {
       case 'endRental':
         if (state.rental.on) rows.push({ key, icon: '📦', label: 'Säg upp hyreslägenheten', note: `Slipp hyran på ${kr(RENT_WEEK)} i veckan`, go: true, disabled: state.rental.debt > 0 });
         break;
+      case 'sight': {
+        const town = place.id.split(':')[1];
+        const found = state.sights.filter((x) => x.split(':')[1] === town).length;
+        rows.push({ key, icon: '📸', label: state.sights.includes(place.id) ? 'Hittad!' : 'En sevärdhet', note: `${found} av ${ctx.sights || '?'} sevärdheter i stan`, disabled: true });
+        break;
+      }
+      case 'villaDrive':
+        rows.push({ key, icon: '🟢', label: 'Provkör Lamborghinin', note: 'Den gröna på uppfarten, en och en halv minut', go: true });
+        break;
       case 'meal': {
         const b = buffNow(state, ctx.now || 0);
         const m = b ? MEAL_BY_ID[b.meal] : null;

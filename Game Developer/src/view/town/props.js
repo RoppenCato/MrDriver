@@ -18,7 +18,7 @@ const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'cu
 
 /** The spots of every prop into the tiles. */
 export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
-  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0 };
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0 };
   // `given.trees` and `given.parked`: the world's own (a chunk of a big town draws the ones a car bumps into).
   for (const t of given.trees || scatterTrees(town)) {
     const y = hAt(t.x, t.z) - 0.15;
@@ -65,7 +65,39 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     const area = Math.abs(signedArea(a.p));
     if (area < 600) continue;
     const box = bbox(a.p);
-    const beds = Math.min(3, Math.floor(area / 2500) + 1);
+    // Bushes in groups about the park (Robin, 2026-11-20: "trees, bushes, flowers in green areas"), and a statue
+    // in the middle of a big one.
+    const groups = Math.round(Math.min(10, area / 700) * density);
+    for (let k = 0; k < groups; k++) {
+      for (let tries = 0; tries < 8; tries++) {
+        const x = box.minX + rand() * (box.maxX - box.minX);
+        const z = box.minZ + rand() * (box.maxZ - box.minZ);
+        if (!pointInRing(x, z, a.p) || roadIdx.covers(x, z, 2)) continue;
+        const n = 2 + Math.floor(rand() * 3);
+        for (let b = 0; b < n; b++) {
+          const bx = x + (rand() - 0.5) * 2.4;
+          const bz = z + (rand() - 0.5) * 2.4;
+          tiles.spot('bush', bx, bz, [bx, hAt(bx, bz) - 0.1, bz, 0.8 + rand() * 0.7, rand() * 6]);
+          counts.bushes++;
+        }
+        break;
+      }
+    }
+    if (area > 9000) {
+      let cx = 0;
+      let cz = 0;
+      for (let k = 0; k < a.p.length; k += 2) {
+        cx += a.p[k];
+        cz += a.p[k + 1];
+      }
+      cx /= a.p.length / 2;
+      cz /= a.p.length / 2;
+      if (pointInRing(cx, cz, a.p) && !roadIdx.covers(cx, cz, 3)) {
+        tiles.spot('statue', cx, cz, [cx, hAt(cx, cz), cz, 1, unit(`st${cx | 0}`) * 6.283]);
+        counts.statues++;
+      }
+    }
+    const beds = Math.min(6, Math.floor(area / 1500) + 1);
     for (let k = 0; k < beds; k++) {
       for (let tries = 0; tries < 12; tries++) {
         const x = box.minX + rand() * (box.maxX - box.minX);
@@ -82,6 +114,25 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         break;
       }
     }
+  }
+  // Boats along the quays of the river and the inner harbour in the middle of town (Robin, 2026-11-20: the harbour
+  // by Rådhuset): moored four metres out from the water's edge, every 45 m or so, within 1.2 km of the centre.
+  for (const a of town.areas) {
+    if (a.k !== 'water' || Math.abs(signedArea(a.p)) < 3000) continue;
+    const sign = signedArea(a.p) > 0 ? 1 : -1;
+    walkLine(a.p.concat(a.p[0], a.p[1]), 45, 18, (x, z, dx, dz, s) => {
+      if (Math.hypot(x, z) > 1200 || unit(`boat${x | 0},${z | 0}`) > 0.6) return;
+      // Into the water: to the side of the edge the water is on.
+      for (const side of [sign, -sign]) {
+        const bx = x - dz * 4 * side;
+        const bz = z + dx * 4 * side;
+        if (!pointInRing(bx, bz, a.p) || (a.i || []).some((h) => pointInRing(bx, bz, h))) continue;
+        if (roadIdx.covers(bx, bz, 5)) return; // under a bridge
+        tiles.spot('boat', bx, bz, [bx, hAt(bx, bz) + 0.05, bz, 0.8 + unit(`bs${s | 0}`) * 0.5, -Math.atan2(dx, -dz), Math.floor(unit(`bc${s | 0}`) * 4)]);
+        counts.boats++;
+        return;
+      }
+    });
   }
   for (const r of town.roads) {
     if (r.k !== 'path') continue;
@@ -184,6 +235,25 @@ export function propKit(look, lite) {
   bench.box(0, 0, 0, 1.7, 0.42, 0.4, iron);
   bench.box(0, 0.42, 0, 1.8, 0.07, 0.45, wood);
   bench.box(0, 0.5, 0.22, 1.8, 0.4, 0.06, wood);
+  // A statue: a stone plinth and a bronze figure, green with age.
+  const statue = new MeshBuilder();
+  const stone = C(0xa9a59a);
+  const bronze = C(0x4d7a68);
+  statue.box(0, 0, 0, 1.5, 0.3, 1.5, stone);
+  statue.box(0, 0.3, 0, 1.0, 1.3, 1.0, stone);
+  statue.box(-0.14, 1.6, 0, 0.2, 0.95, 0.24, bronze);
+  statue.box(0.14, 1.6, 0, 0.2, 0.95, 0.24, bronze);
+  statue.box(0, 2.5, 0, 0.56, 0.75, 0.32, bronze);
+  statue.box(-0.36, 2.6, 0, 0.14, 0.62, 0.18, bronze);
+  statue.box(0.4, 2.95, 0.1, 0.14, 0.14, 0.6, bronze);
+  statue.box(0, 3.28, 0, 0.3, 0.32, 0.3, bronze);
+  // A moored boat: a white hull, a wooden deck, a small cabin (painted by the instance).
+  const boat = new MeshBuilder();
+  boat.box(0, 0, 0, 2.0, 0.55, 5.6, C(0xf2f2ee));
+  boat.box(0, 0.25, -3.2, 1.2, 0.3, 1.0, C(0xf2f2ee));
+  boat.box(0, 0.55, 0, 1.8, 0.06, 5.2, C(0x9a6b3f));
+  boat.box(0, 0.6, 0.6, 1.4, 0.75, 1.9, C(0xffffff));
+  boat.box(0, 0.95, 0.6, 1.44, 0.28, 1.6, C(0x22303c));
   const bin = new MeshBuilder();
   bin.box(0, 0, 0, 0.45, 0.85, 0.45, C(0x2e5e3e));
   bin.box(0, 0.85, 0, 0.5, 0.06, 0.5, iron);
@@ -226,6 +296,9 @@ export function propKit(look, lite) {
     bus: { geom: shelter.build(), mat: vc },
     bench: { geom: bench.build(), mat: vc },
     bin: { geom: bin.build(), mat: vc },
+    statue: { geom: statue.build(), mat: vc },
+    boat: { geom: boat.build(), mat: lambert({ vertexColors: true }) },
+    boatColors: [0xffffff, 0x9fc5e8, 0xf4b6a6, 0xcfe3b0].map((c) => new THREE.Color(c)),
     flag: { geom: flag.build(), mat: lambert({ vertexColors: true, side: THREE.DoubleSide }) },
     balcony: { geom: balcony.build(), mat: vc },
     canopy: look.canopy,
@@ -313,7 +386,9 @@ export function propMeshes(spots, kit) {
     const model = CAR_BY_ID[kind.slice(7)];
     out.push(named('parked', instanced(lowCarGeometry(model), kit.carMat, list, (sp) => kit.cars[sp[5]], kit.shadows)));
   }
-  for (const k of ['signal', 'bus', 'bench', 'flag', 'balcony']) {
+  const boats = get('boat');
+  if (boats.length) out.push(named('boat', instanced(kit.boat.geom, kit.boat.mat, boats, (sp) => kit.boatColors[sp[5] || 0])));
+  for (const k of ['signal', 'bus', 'bench', 'flag', 'balcony', 'statue']) {
     const list = get(k);
     if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, k === 'balcony' && kit.shadows)));
   }

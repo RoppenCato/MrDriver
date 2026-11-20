@@ -12,7 +12,7 @@ const SHIRTS = [0xd94f4f, 0x3b82f6, 0x22c55e, 0xf59e0b, 0x8b5cf6, 0xf2f3f0, 0x1f
 const CAP = 48;
 
 /** One figure: legs, a body, arms, a head, in vertex colours (the shirt white, painted by the instance). */
-function personGeometry() {
+function personGeometry(scared = false) {
   const mb = new MeshBuilder();
   const C = (c) => new THREE.Color(c);
   const skin = C(0xe0b48f);
@@ -25,6 +25,21 @@ function personGeometry() {
   mb.box(0.29, 0.86, 0, 0.11, 0.55, 0.14, shirt);
   mb.box(0, 1.44, 0, 0.24, 0.26, 0.24, skin);
   mb.box(0, 1.66, 0, 0.26, 0.08, 0.26, C(0x3a2a20));
+  // A face (Robin, 2026-11-20: "Pedestrians with expressions"): eyes and a mouth on the front of the head (the
+  // nose toward -z); a smile as he walks, wide eyes and an open mouth when a car makes him jump.
+  const ink = C(0x1b1b1b);
+  const eye = scared ? 0.075 : 0.045;
+  mb.box(-0.06, scared ? 1.565 : 1.58, -0.125, eye, eye, 0.02, scared ? C(0xffffff) : ink);
+  mb.box(0.06, scared ? 1.565 : 1.58, -0.125, eye, eye, 0.02, scared ? C(0xffffff) : ink);
+  if (scared) {
+    mb.box(-0.06, 1.585, -0.132, 0.03, 0.03, 0.02, ink);
+    mb.box(0.06, 1.585, -0.132, 0.03, 0.03, 0.02, ink);
+    mb.box(0, 1.47, -0.125, 0.08, 0.07, 0.02, C(0x5a1a1a));
+  } else {
+    mb.box(0, 1.495, -0.125, 0.1, 0.022, 0.02, C(0x7a3b2e));
+    mb.box(-0.055, 1.51, -0.125, 0.022, 0.022, 0.02, C(0x7a3b2e));
+    mb.box(0.055, 1.51, -0.125, 0.022, 0.022, 0.02, C(0x7a3b2e));
+  }
   const g = mb.build();
   // The shirt is what the instance paints: a mask by colour (white).
   const col = g.attributes.color.array;
@@ -58,12 +73,17 @@ export function createStreetLife(scene, { shadows = false } = {}) {
     return m;
   }
 
-  const people = new THREE.InstancedMesh(personGeometry(), lowCarMaterial(), 80);
-  people.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  people.setColorAt(0, SHIRTS[0]);
-  people.frustumCulled = false;
-  people.count = 0;
-  scene.add(people);
+  const crowd = (scared) => {
+    const m = new THREE.InstancedMesh(personGeometry(scared), lowCarMaterial(), 80);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.setColorAt(0, SHIRTS[0]);
+    m.frustumCulled = false;
+    m.count = 0;
+    scene.add(m);
+    return m;
+  };
+  const people = crowd(false);
+  const startled = crowd(true);
   let t = 0;
 
   // Headlights and tail lights at night (Robin, 2026-11-20: "Other cars needs to be more visible in the night"): two
@@ -132,24 +152,30 @@ export function createStreetLife(scene, { shadows = false } = {}) {
     /** The people ({ x, z, heading, shirt, walking }) on the ground `groundAt` gives; they bob as they walk. */
     people(list, groundAt, dt) {
       t += dt;
-      let i = 0;
+      const n = [0, 0];
       for (const p of list) {
-        if (i >= 80) break;
+        // Startled (a hop aside, a horn): the other face.
+        const k = (p.hop || 0) > 0.02 ? 1 : 0;
+        const mesh = k ? startled : people;
+        if (n[k] >= 80) continue;
         const bob = p.walking ? Math.abs(Math.sin(t * 7 + p.phase)) * 0.06 : 0;
         pos.set(p.x, groundAt(p.x, p.z) + 0.17 + bob + (p.hop || 0), p.z);
         q.setFromAxisAngle(up, -p.heading);
         m4.compose(pos, q, one);
-        people.setMatrixAt(i, m4);
-        people.setColorAt(i, SHIRTS[p.shirt % SHIRTS.length]);
-        i++;
+        mesh.setMatrixAt(n[k], m4);
+        mesh.setColorAt(n[k], SHIRTS[p.shirt % SHIRTS.length]);
+        n[k]++;
       }
-      people.count = i;
-      people.instanceMatrix.needsUpdate = true;
-      if (people.instanceColor) people.instanceColor.needsUpdate = true;
+      [people, startled].forEach((m, k) => {
+        m.count = n[k];
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      });
     },
     clear() {
       for (const m of carMeshes.values()) m.count = 0;
       people.count = 0;
+      startled.count = 0;
       heads.visible = false;
       tails.visible = false;
     },

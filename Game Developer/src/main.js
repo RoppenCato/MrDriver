@@ -39,6 +39,11 @@ import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
 import { withRivals } from './sim/rivals.js';
+import { sightsOf, villaOf } from './sim/sights.js';
+import { createTrams, withTrams } from './sim/tram.js';
+import { createTramView } from './view/tram.js';
+import { lowCarGeometry } from './view/car/low.js';
+import * as THREE from 'three';
 import { buildSignals } from './sim/signals.js';
 import { createThingsView } from './view/things.js';
 import { hideLamp } from './view/town/props.js';
@@ -251,6 +256,9 @@ doorHandlers.dealer = (p) => {
 const streetLife = createStreetLife(view.scene);
 // The street's furniture that a car knocks over, and the traffic lights' lit lamps.
 const thingsView = createThingsView(view.scene, look);
+// The trams, and the villa's green car on its drive (group 9).
+const tramView = createTramView(view.scene);
+let villaCar = null;
 // The juice (step 15): tyre marks, smoke, sparks.
 const fx = createFx(view.scene);
 
@@ -268,6 +276,11 @@ const houseList = createHouseList({
 });
 doors.add('houses');
 doorHandlers.houses = () => openHouses();
+// The villa's green car: a minute and a half in it, from where he stands.
+doorHandlers.villaDrive = () => {
+  if (villaCar) villaCar.visible = false;
+  testDrive(state.villa.car, { seconds: 90, from: 'villa' });
+};
 // Blocket, opened at home: back to the home's panel when it shuts.
 const blocket = createBlocket({
   session,
@@ -474,6 +487,25 @@ async function startTown(id, { at = null } = {}) {
   state.graph = buildRoadGraph(town.roads);
   state.world = buildWorld(town);
   state.basePlaces = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
+  // The sights to find and the made-up villa (group 9 of Robin's second list).
+  const roomFor = (x, z) => !state.world.collide(x, z, 2).hit;
+  state.sights = sightsOf(town, state.graph, roomFor);
+  state.villa = villaOf(town, state.graph, roomFor);
+  state.basePlaces.push(...state.sights);
+  if (state.villa) state.basePlaces.push(state.villa);
+  if (villaCar) {
+    view.scene.remove(villaCar);
+    villaCar = null;
+  }
+  if (state.villa) {
+    const c = state.villa.carAt;
+    villaCar = new THREE.Mesh(lowCarGeometry(CAR_BY_ID[state.villa.car]), new THREE.MeshLambertMaterial({ color: CAR_BY_ID[state.villa.car].paint }));
+    villaCar.position.set(c.x, state.world.groundAt(c.x, c.z), c.z);
+    villaCar.rotation.y = -c.heading;
+    view.scene.add(villaCar);
+  }
+  state.trams = createTrams(town, { seed: hash(`tram:${id}`), count: 3 });
+  tramView.clear();
   state.places = state.basePlaces;
   // A made-up place gets its sign and its name on the map like a real one (once per loaded town).
   if (!town.madeUpAdded) {
@@ -501,7 +533,7 @@ async function startTown(id, { at = null } = {}) {
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic, signals: state.signals });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
-  state.worldT = withTraffic(state.world, state.traffic);
+  state.worldT = withTrams(withTraffic(state.world, state.traffic), state.trams);
   state.rivals = null;
   state.worldR = null;
   streetLife.clear();
@@ -626,8 +658,8 @@ function shopClosed() {
 }
 
 /** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
-function testDrive(model) {
-  driving.test = { model, until: state.time + 60 };
+function testDrive(model, { seconds = 60, from = 'dealer' } = {}) {
+  driving.test = { model, until: state.time + seconds, from };
   setDriving(CAR_BY_ID[model], defaultLook(CAR_BY_ID[model]), {});
   carMesh.setWear(0, 1);
   driving.P = driving.base;
@@ -644,6 +676,13 @@ function endTestDrive() {
   jobUi.hideCard();
   syncCar();
   effectivePhysics();
+  // From the villa: the car goes back to its drive, he is on the road where he stopped.
+  if (t.from === 'villa') {
+    status.toast('Provkörningen är slut. Lamborghinin finns i bilhallen när du har råd.', 'level', 4500);
+    if (villaCar) villaCar.visible = true;
+    controls.setNotch(0);
+    return;
+  }
   // Back at the dealer, the car still on the turntable.
   const p = state.dealerPlace;
   if (p) {
@@ -814,7 +853,7 @@ function updatePlaces(dt) {
 
 function placeCtx() {
   const other = state.index ? state.index.towns.find((t) => t.id !== state.town.id) : null;
-  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null };
+  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null, sights: state.sights ? state.sights.length : 0 };
 }
 
 function openPlace(p) {
@@ -828,6 +867,13 @@ function openPlace(p) {
   controls.clear();
   controls.setNotch(0);
   state.car = { ...state.car, speed: 0 };
+  // A sight stopped at for the first time is found: a reward, and one more of the town's.
+  if (p.kind === 'sight' && !session.state.sights.includes(p.id)) {
+    const r = session.act({ t: 'sight', id: p.id, total: state.sights.length });
+    const f = r.events.find((e) => e.t === 'sightFound');
+    if (f) status.toast(`Du hittade ${p.name}! ${f.found} av ${f.total} sevärdheter.`, 'level', 4000);
+    if (r.events.some((e) => e.t === 'sightsAll')) status.celebrate('Alla sevärdheter!', 'Du kan stan utan och innan');
+  }
   placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
   sound.ui('door');
 }
@@ -1022,6 +1068,7 @@ function updateStreetLife(dt) {
     const h = Math.min(rem, 1 / 30);
     state.people.step(h, car);
     state.traffic.step(h, car, state.people.onRoad());
+    state.trams.step(h, car);
     rem -= h;
   }
   // The cars of the traffic, and a race's rivals with them.
@@ -1029,6 +1076,7 @@ function updateStreetLife(dt) {
   const onStreet = state.rivals ? state.traffic.cars.concat(state.rivals.cars) : state.traffic.cars;
   streetLife.cars(onStreet, carHeight);
   streetLife.lights(onStreet, carHeight, view.light() ? view.light().night : 0);
+  tramView.update(state.trams.trams, state.world.heightAt);
   thingsView.update(state.things, car.x, car.z, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt);
@@ -1316,6 +1364,9 @@ window.dev = {
   },
   race: (i = 0, mode = 'clock') => jobs.startRace(state.races[i], mode),
   rivals: () => state.rivals,
+  trams: () => state.trams,
+  villa: () => state.villa,
+  sights: () => state.sights,
   /** The places (step 7): the list, the one the car is in, and putting the car in a place's ring. */
   places: () => state.places,
   placeIn: () => state.inPlace,
