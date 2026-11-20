@@ -24,7 +24,8 @@ describe('the towns', () => {
       const town = JSON.parse(readFileSync(file, 'utf8'));
       const kb = Math.round(statSync(file).size / 1024);
       expect(town.v).toBe(1);
-      expect(town.roads.length).toBeGreaterThan(50);
+      // A real town is big; a made-up one may be small (its own tests are in mapfile.test.js).
+      expect(town.roads.length).toBeGreaterThan(town.kind === 'made-up' ? 5 : 50);
       expect(town.buildings.length).toBeGreaterThan(50);
       const b = town.bounds;
       expect(town.spawn.x).toBeGreaterThan(b.minX);

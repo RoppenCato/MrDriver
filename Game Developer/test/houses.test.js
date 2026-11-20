@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { buildRoadGraph } from '../src/sim/roads.js';
 import { buildWorld } from '../src/sim/world.js';
 import { homesOf } from '../src/sim/jobs.js';
-import { housesFor, FEATURED_STREETS } from '../src/sim/houses.js';
+import { housesFor, featuredStreets } from '../src/sim/houses.js';
 import { housePrice, houseIncome } from '../src/data/economy.js';
 
 // Step 11 of the plan: the houses for sale.
@@ -23,7 +23,7 @@ describe('houses for sale', () => {
         expect(h.name).toMatch(/\d/);
       }
       for (let i = 0; i < houses.length; i++) for (let j = 0; j < i; j++) {
-        if (j === 0 && (FEATURED_STREETS[id] || []).length) continue; // the featured house may stand near another
+        if (j === 0 && featuredStreets(town).length) continue; // the featured house may stand near another
         expect(Math.hypot(houses[i].x - houses[j].x, houses[i].z - houses[j].z)).toBeGreaterThanOrEqual(140);
       }
       expect(housesFor(town, homes)).toEqual(houses);

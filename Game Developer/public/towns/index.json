@@ -6,6 +6,7 @@
       "name": "Knivsta",
       "country": "Sweden",
       "file": "towns/knivsta.json",
+      "kind": "real",
       "center": [
         59.7256,
         17.7876
@@ -33,6 +34,7 @@
       "name": "Norrköping",
       "country": "Sweden",
       "file": "towns/norrkoping.json",
+      "kind": "real",
       "center": [
         58.5912,
         16.192
@@ -53,7 +55,31 @@
         "places": 297
       },
       "kb": 793,
-      "fetched": "2026-11-04"
+      "fetched": "2026-11-04",
+      "start": true
+    },
+    {
+      "id": "rutstad",
+      "name": "Rutstad",
+      "country": "",
+      "file": "towns/rutstad.json",
+      "kind": "made-up",
+      "radius": 460,
+      "stats": {
+        "roads": 17,
+        "drivable": 17,
+        "oneway": 0,
+        "rails": 2,
+        "buildings": 173,
+        "addresses": 173,
+        "areas": 44,
+        "barriers": 0,
+        "spots": 13,
+        "landmarks": 10,
+        "places": 10
+      },
+      "kb": 74,
+      "fetched": "2026-11-20"
     }
   ]
 }

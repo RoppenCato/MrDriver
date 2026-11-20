@@ -6,11 +6,12 @@ import { housePrice } from '../data/economy.js';
 import { signedArea } from './geom.js';
 import { unit } from './rand.js';
 
-// A street with one house always for sale (Robin, 2026-11-04: his brother lives on Östra Promenaden in Norrköping;
-// "buy houses at different places so you can start from your houses"). The family's own home is never for sale and
-// never marked (assumption 5 of the plan).
-export const FEATURED_STREETS = { norrkoping: ['Östra Promenaden'] };
-const NEVER_FOR_SALE = { norrkoping: ['Östra Promenaden 37'] };
+// A street with one house always for sale (Robin, 2026-11-04: his brother lives on a street in one of the towns;
+// "buy houses at different places so you can start from your houses"), and an address that is never for sale and
+// never marked (the family's own home: assumption 5 of the plan). Which streets and addresses is the map's own
+// business: its `rules` (docs/map-format.md), never this file's.
+export const featuredStreets = (town) => (town.rules && town.rules.featuredStreets) || [];
+const neverForSale = (town) => (town.rules && town.rules.neverForSale) || [];
 
 /**
  * The houses of a town for sale, as places: { id, kind: 'house', name (the address), b, x, z, sx, sz, heading,
@@ -18,7 +19,7 @@ const NEVER_FOR_SALE = { norrkoping: ['Östra Promenaden 37'] };
  * one on each featured street first.
  */
 export function housesFor(town, homes, n = 14) {
-  const never = new Set(NEVER_FOR_SALE[town.id] || []);
+  const never = new Set(neverForSale(town));
   const candidates = homes
     .filter((h) => !never.has(h.name))
     .map((h) => {
@@ -37,7 +38,7 @@ export function housesFor(town, homes, n = 14) {
     const price = housePrice(size, Math.hypot(h.x, h.z), flat ? 1 : floors);
     out.push({ id: `house:${town.id}:${h.b}`, kind: 'house', name: h.name, b: h.b, x: h.x, z: h.z, sx: h.sx, sz: h.sz, heading: h.heading, road: h.road, area: Math.round(size), floors, flat, price, always: true, services: ['buyHouse'] });
   };
-  for (const street of FEATURED_STREETS[town.id] || []) {
+  for (const street of featuredStreets(town)) {
     const on = candidates.filter((c) => c.h.name.startsWith(`${street} `));
     on.sort((a, b) => unit(`${town.id}:${a.h.b}`) - unit(`${town.id}:${b.h.b}`));
     if (on.length) add(on[0]);

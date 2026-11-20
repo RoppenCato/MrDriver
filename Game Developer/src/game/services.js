@@ -54,9 +54,9 @@ export function rowsFor(place, state, doors, ctx = {}) {
         break;
       }
       case 'train': {
-        if (!ctx.otherTown) break;
+        // A row for every other map there is (`ctx.others`: [{ id, name }]), four at most.
         const price = priceOf(state, 'train');
-        rows.push({ key, icon: '🚆', label: `Tåget till ${ctx.otherTown}`, note: 'Bilen följer med', price, disabled: state.money < price });
+        for (const o of (ctx.others || []).slice(0, 4)) rows.push({ key: `train:${o.id}`, icon: '🚆', label: `Tåget till ${o.name}`, note: 'Bilen följer med', price, disabled: state.money < price });
         break;
       }
       case 'shop':

@@ -18,6 +18,9 @@ const CACHE = join(ROOT, 'tools', 'cache');
 const OUT = join(ROOT, 'public', 'towns');
 const OVERPASS = 'https://overpass-api.de/api/interpreter';
 
+import { makeGridTown } from './gridtown.mjs';
+import { readMap } from '../src/sim/mapfile.js';
+
 const args = process.argv.slice(2);
 const fresh = args.includes('--fresh');
 const all = args.includes('--all');
@@ -36,6 +39,24 @@ for (const id of ids) {
     console.error(`No town "${id}" in tools/towns.config.mjs`);
     process.exit(1);
   }
+  // A made-up town, or a file somebody made another way: no network, only the check every map goes through.
+  if (cfg.make === 'grid' || cfg.given) {
+    const file = join(OUT, `${id}.json`);
+    if (cfg.given && !existsSync(file)) {
+      console.error(`${cfg.name}: public/towns/${id}.json is not there. Put the map file there first (docs/map-format.md).`);
+      process.exit(1);
+    }
+    const made = cfg.given ? JSON.parse(readFileSync(file, 'utf8')) : makeGridTown(cfg);
+    const { map, problems, notes } = readMap(made, { id });
+    for (const n of notes) console.log(`  note: ${n}`);
+    if (!map) {
+      console.error(`${cfg.name}: the map cannot be played:\n  ${problems.join('\n  ')}`);
+      process.exit(1);
+    }
+    if (!cfg.given) writeFileSync(file, JSON.stringify(made));
+    console.log(`${cfg.name}: ${cfg.given ? 'checked' : 'made'} ${file} (${map.stats.roads} roads, ${map.stats.buildings} buildings, ${Math.round(statSync(file).size / 1024)} kB)`);
+    continue;
+  }
   const cacheFile = join(CACHE, `${id}.osm.json`);
   let raw;
   let fetched;
@@ -51,6 +72,8 @@ for (const id of ids) {
     console.log(`  ${raw.elements.length} elements, cached in ${cacheFile}`);
   }
   const town = processOsm(raw.elements, cfg, { fetched });
+  town.kind = 'real';
+  if (cfg.rules) town.rules = cfg.rules;
   // The ground's heights come from a second source (tools/terrain.mjs); its tiles are cached too.
   town.terrain = await fetchTerrain(cfg, join(CACHE, 'tiles'));
   console.log(`  ground from ${town.terrain.min} to ${town.terrain.max} m above the sea (${town.terrain.tiles} tiles, a point every ${town.terrain.step} m)`);
@@ -93,7 +116,9 @@ function writeIndex() {
     const file = join(OUT, `${cfg.id}.json`);
     if (!existsSync(file)) continue;
     const town = JSON.parse(readFileSync(file, 'utf8'));
-    towns.push({ id: cfg.id, name: cfg.name, country: cfg.country, file: `towns/${cfg.id}.json`, center: cfg.center, radius: cfg.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched });
+    const entry = { id: cfg.id, name: cfg.name, country: cfg.country, file: `towns/${cfg.id}.json`, kind: town.kind || 'real', center: cfg.center, radius: cfg.radius || town.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched };
+    if (cfg.start) entry.start = true;
+    towns.push(entry);
   }
   const index = { v: 1, towns };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');

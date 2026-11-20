@@ -12,6 +12,37 @@ export function createChase(camera) {
   const want = new THREE.Vector3();
   let ready = false;
   let lean = 0;
+  let pull = 1; // the share of its full distance the camera keeps: a house in the way pulls it in
+
+  /**
+   * How far out along the line from the car to the camera's full place the view is free of houses, as a share of
+   * the line (0.25 to 1). Found to the centimetre (a coarse walk, then halving), so it changes evenly as the car or
+   * the camera moves: in whole steps the camera jumped in and out along a house wall (Robin, 2026-11-20: "The
+   * walking is a bit shaky with the camera").
+   */
+  function freeShare(car, carY, full, solidAt) {
+    const blocked = (f) => {
+      const top = solidAt(car.x + (full.x - car.x) * f, car.z + (full.z - car.z) * f);
+      return top !== null && carY + 1.2 + (full.y - carY - 1.2) * f < top;
+    };
+    const N = 16;
+    let hit = 0;
+    for (let k = 1; k <= N; k++) {
+      if (blocked(k / N)) {
+        hit = k;
+        break;
+      }
+    }
+    if (!hit) return 1;
+    let lo = (hit - 1) / N;
+    let hi = hit / N;
+    for (let i = 0; i < 6; i++) {
+      const mid = (lo + hi) / 2;
+      if (blocked(mid)) hi = mid;
+      else lo = mid;
+    }
+    return Math.max(0.25, lo - 0.06);
+  }
 
   let shakeAmp = 0;
   let shakeT = 0;
@@ -46,26 +77,22 @@ export function createChase(camera) {
         if (sy > r.under - ROOF_GAP && (sy < r.top + 0.3 || over === r)) want.y = Math.min(want.y, Math.max(carY + 1.6, carY + 1.2 + (r.under - ROOF_GAP - carY - 1.2) / f));
       }
     }
-    // A building between the car and the camera (backed up to a wall, a narrow yard): the camera comes in front of
-    // it, closer to the car and a little higher, never inside the house.
+    // A building between the car and the camera (backed up to a wall, a narrow yard, a walk along a house): the
+    // camera comes in front of it, closer and a little higher, never inside the house. The place it wants comes in
+    // fast and goes back out slowly, so a wall that is in the way one moment and not the next does not pump it in
+    // and out.
     if (solidAt) {
-      const steps = 8;
-      for (let k = 1; k <= steps; k++) {
-        const f = k / steps;
-        const sx = car.x + (want.x - car.x) * f;
-        const sz = car.z + (want.z - car.z) * f;
-        const sy = carY + 1.2 + (want.y - carY - 1.2) * f;
-        const top = solidAt(sx, sz);
-        if (top !== null && sy < top) {
-          const keep = Math.max(0.25, (k - 1) / steps - 0.04);
-          want.set(car.x + (want.x - car.x) * keep, Math.max(carY + 2.6, carY + (want.y - carY) * keep + 1.2), car.z + (want.z - car.z) * keep);
-          // Close in fast: the camera never shows the inside of a wall for long.
-          pos.lerp(want, 1 - Math.exp(-dt * 14));
-          break;
-        }
-      }
-    }
+      const free = freeShare(car, carY, want, solidAt);
+      pull += (free - pull) * (ready ? 1 - Math.exp(-dt * (free < pull ? 10 : 1.6)) : 1);
+      if (pull < 0.999) want.set(car.x + (want.x - car.x) * pull, Math.max(carY + Math.min(2.6, want.y - carY), carY + (want.y - carY) * pull + (1 - pull) * 1.6), car.z + (want.z - car.z) * pull);
+    } else pull = 1;
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
+    // And where it is now is never behind a wall: it slides in along its own line to the wall's near side (no
+    // jump: the wall's place on the line moves evenly as the camera does).
+    if (solidAt) {
+      const f = freeShare(car, carY, pos, solidAt);
+      if (f < 1) pos.set(car.x + (pos.x - car.x) * f, pos.y, car.z + (pos.z - car.z) * f);
+    }
     const reach = foot ? 3 : 6 + sp * 6;
     const lx = car.x + fx * reach;
     const lz = car.z + fz * reach;

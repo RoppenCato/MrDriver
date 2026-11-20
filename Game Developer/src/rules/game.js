@@ -27,8 +27,11 @@ function firstOrders() {
 }
 const newCrime = () => ({ stolen: 0, sold: 0, kept: 0, busted: 0, escaped: 0 });
 
-/** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
-export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
+/**
+ * A new game: the white Up, a little money. `town` is the map it starts in; the rules name none (the game puts
+ * in the map marked as the start in the maps' index: sim/mapfile.js `startMap`).
+ */
+export function newGame({ town = null, plate = 'MRD 001' } = {}) {
   const up = CAR_BY_ID.up;
   return {
     v: STATE_VERSION,

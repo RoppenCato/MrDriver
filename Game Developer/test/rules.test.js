@@ -13,7 +13,9 @@ describe('a new game', () => {
     const s = newGame();
     expect(s.v).toBe(STATE_VERSION);
     expect(s.money).toBe(START_MONEY);
-    expect(s.town).toBe('norrkoping');
+    // The rules name no map: the game puts in the one the maps' index marks as the start.
+    expect(s.town).toBe(null);
+    expect(newGame({ town: 'somewhere' }).town).toBe('somewhere');
     expect(activeCar(s)).toMatchObject({ model: 'up', fuel: 1, condition: 1, dirt: 0 });
     expect(activeCar(s).look.paint).toBe(0xf2f3f0);
     expect(garageSlots(s)).toBe(2);

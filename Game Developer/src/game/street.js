@@ -8,6 +8,7 @@
 //   - a car in traffic must have stopped (stand in its way); its driver calls the police (a star);
 //   - the police catch a player who stands still beside them, or is within their reach on foot.
 import { newWalker, stepWalker, WALK } from '../sim/walker.js';
+import { blendPose, blendAngle } from '../sim/blend.js';
 import { newWanted, addCrime, stepWanted, fading, WANTED } from '../sim/wanted.js';
 import { createPolice } from '../sim/police.js';
 import { createStanding } from '../sim/standing.js';
@@ -33,6 +34,9 @@ export function createStreet(deps) {
   let police = null;
   let foot = null;
   let camYaw = 0;
+  // The walker and the camera's bearing one step back: the picture is drawn between the two (sim/blend.js).
+  let prevFoot = null;
+  let prevYaw = 0;
   let ride = { kind: 'own' };
   let wanted = newWanted();
   let near = null; // the car the action button would act on: { type, d, ... }
@@ -112,6 +116,7 @@ export function createStreet(deps) {
 
   function setFoot(w) {
     foot = w;
+    prevFoot = null;
     near = null;
     steal = null;
     deps.mode(!!foot);
@@ -237,6 +242,15 @@ export function createStreet(deps) {
       return standing;
     },
     me,
+    /** The walker as drawn, a share `alpha` of the way from the step before to the last one. */
+    shownFoot(alpha = 1) {
+      return blendPose(prevFoot, foot, alpha);
+    },
+    /** What the camera follows on foot, drawn the same way: the walker's place and the camera's own bearing. */
+    shown(alpha = 1) {
+      const f = blendPose(prevFoot, foot, alpha);
+      return { ...me(), x: f.x, z: f.z, heading: prevFoot ? blendAngle(prevYaw, camYaw, Math.min(1, Math.max(0, alpha))) : camYaw };
+    },
     /** One step of the walker: `input` is the foot stick's push on the screen ({ mx, my }); up is away from the camera. */
     stepFoot(dt, input) {
       if (!foot) return;
@@ -247,6 +261,8 @@ export function createStreet(deps) {
       const rz = Math.sin(camYaw);
       const mx = rx * (input.mx || 0) + fx * -(input.my || 0);
       const mz = rz * (input.mx || 0) + fz * -(input.my || 0);
+      prevFoot = foot;
+      prevYaw = camYaw;
       foot = stepWalker(foot, { mx, mz }, dt, walkWorld);
       // The camera swings round behind him as he goes, unless he comes straight at it.
       if (foot.speed > 0.1) {
@@ -337,7 +353,10 @@ export function createStreet(deps) {
     },
     /** The walker put somewhere else (lifted back to a road when he is stuck). */
     place(x, z) {
-      if (foot) foot = { ...foot, x, z, deck: null };
+      if (foot) {
+        foot = { ...foot, x, z, deck: null };
+        prevFoot = null;
+      }
     },
     /** A crime seen from outside this file (the player's car rammed a police car). */
     crime,

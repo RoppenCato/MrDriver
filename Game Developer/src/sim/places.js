@@ -99,6 +99,34 @@ export function placesOf(town, graph, free = () => true) {
       out.push(place(out.length, kind, MADE_UP[kind], c.x, c.z, spot, true, c.i));
       break;
     }
+    if (out.some((o) => o.kind === kind)) continue;
+    // No house fits (a map with few buildings, or none: any map can be played): the place stands by a street on
+    // its own, a quarter, a half or three quarters of the way along one, 45 m or more from the others.
+    const along = [];
+    for (const e of graph.edges) {
+      if (e.len < 30 || (e.road.k !== 'street' && e.road.k !== 'major')) continue;
+      for (const f of [0.5, 0.25, 0.75]) along.push({ e, f, key: unit(`${town.id}:${kind}:${e.id}:${f}`) });
+    }
+    along.sort((a, b) => a.key - b.key);
+    for (const { e, f } of along) {
+      // The point a share f along the stretch, and 12 m to its side.
+      const want = e.len * f;
+      let i = 0;
+      while (i + 2 < e.cum.length && e.cum[i + 1] < want) i++;
+      const t = (want - e.cum[i]) / Math.max(1e-6, e.cum[i + 1] - e.cum[i]);
+      const ax = e.pts[i * 2];
+      const az = e.pts[i * 2 + 1];
+      const bx = e.pts[i * 2 + 2];
+      const bz = e.pts[i * 2 + 3];
+      const len = Math.hypot(bx - ax, bz - az) || 1;
+      const x = ax + (bx - ax) * t - ((bz - az) / len) * (e.road.w / 2 + 12);
+      const z = az + (bz - az) * t + ((bx - ax) / len) * (e.road.w / 2 + 12);
+      if (!free(x, z) || out.some((o) => Math.hypot(o.x - x, o.z - z) < 45)) continue;
+      const spot = spotFor(graph, x, z, 40);
+      if (!spot) continue;
+      out.push(place(out.length, kind, MADE_UP[kind], x, z, spot, true, -1));
+      break;
+    }
   }
   // Two spots on top of each other (a café in the petrol station), or a spot a car does not fit in: it moves along
   // its road, a little further each try, never off the road's end.

@@ -13,7 +13,8 @@ import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createLogPanel } from './ui/logPanel.js';
-import { loadIndex, loadTown } from './towns.js';
+import { loadIndex, loadTown, loadMapFrom } from './towns.js';
+import { startMap } from './sim/mapfile.js';
 import { loadSettings, saveSettings } from './game/settings.js';
 import { createSession } from './game/session.js';
 import { createStatus } from './ui/status.js';
@@ -39,6 +40,7 @@ import { createTraffic } from './sim/traffic.js';
 import { createPeople } from './sim/people.js';
 import { createStreetLife, PAINT_HEX } from './view/traffic.js';
 import { createStreet } from './game/street.js';
+import { blendPose } from './sim/blend.js';
 import { createWalkerView } from './view/walker.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
@@ -48,7 +50,7 @@ import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 
 const q = new URLSearchParams(location.search);
-const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
+const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look'), map: q.get('map') };
 const DT = 1 / 60;
 
 const errors = [];
@@ -460,6 +462,18 @@ async function boot() {
   }
   try {
     state.index = await loadIndex();
+    // A map from anywhere, by its link (?map=https://…/my-town.json): read, checked, and listed for this visit.
+    if (flags.map) {
+      try {
+        const extra = await loadMapFrom(flags.map);
+        state.index.towns = [...state.index.towns.filter((t) => t.id !== extra.id), { id: extra.id, name: extra.name, radius: extra.radius, stats: extra.stats, kind: extra.kind, linked: true }];
+        flags.town = flags.town || extra.id;
+      } catch (err) {
+        errors.push(`kartan ${flags.map}: ${err.message}`);
+      }
+    }
+    // The save names a map; a new game (or a map that is gone) starts in the one the index marks as the start.
+    if (!state.index.towns.some((t) => t.id === session.state.town)) session.act({ t: 'travel', town: startMap(state.index), free: true });
     menu.setTowns(state.index.towns);
     menu.setContinue(`Kör i ${townName(session.state.town)}`);
     if (flags.town) await startTown(flags.town);
@@ -834,8 +848,9 @@ function placeRows(p) {
 }
 
 function placeCtx() {
-  const other = state.index ? state.index.towns.find((t) => t.id !== state.town.id) : null;
-  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null };
+  // The train goes to every other map there is.
+  const others = state.index ? state.index.towns.filter((t) => t.id !== state.town.id).map((t) => ({ id: t.id, name: t.name })) : [];
+  return { now: Date.now(), others };
 }
 
 function openPlace(p) {
@@ -895,12 +910,12 @@ function placeAction(key, p) {
     openShop('cars');
     return;
   }
-  if (key === 'train') {
-    const ctx = placeCtx();
-    const r = session.act({ t: 'travel', town: ctx.otherId });
+  if (key.startsWith('train:')) {
+    const to = key.slice(6);
+    const r = session.act({ t: 'travel', town: to });
     if (r.events.some((e) => e.t === 'refused')) return;
     placePanel.hide();
-    startTown(ctx.otherId, { at: 'station' });
+    startTown(to, { at: 'station' });
     return;
   }
   if (doorHandlers[key]) {
@@ -1058,6 +1073,7 @@ function step(input) {
     return;
   }
   const before = state.car;
+  state.prevCar = before;
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
@@ -1142,7 +1158,11 @@ function updateFx(dt, landed) {
   }
 }
 
-function update(dt) {
+/**
+ * Once a picture. `alpha` is how far the picture falls between the last two steps of the game (0..1): the car, the
+ * walker and the camera are drawn there, so they move evenly at any number of pictures a second.
+ */
+function update(dt, alpha = 1) {
   updateDay(dt);
   state.tick += dt;
   if (state.tick >= 1) {
@@ -1181,10 +1201,11 @@ function update(dt) {
     if (street.onFoot && Math.hypot(state.car.x - who.x, state.car.z - who.z) > 12) dots.push({ x: state.car.x, z: state.car.z, color: '#22c55e', r: 5 });
     minimap.draw(who, nav.route, nav.along, nav.target, 260, dots);
   }
-  const landed = carMesh.update(state.car, dt, heightAt);
+  const shownCar = blendPose(state.prevCar, state.car, alpha);
+  const landed = carMesh.update(shownCar, dt, heightAt);
   updateFx(dt, landed);
-  if (street.onFoot) walkerView.update(street.foot, dt, footHeight);
-  chase.update(who, dt, view.portrait(), street.onFoot ? footHeight : heightAt, ceilingAt, solidAt, street.onFoot);
+  if (street.onFoot) walkerView.update(street.shownFoot(alpha), dt, footHeight);
+  chase.update(street.onFoot ? street.shown(alpha) : shownCar, dt, view.portrait(), street.onFoot ? footHeight : heightAt, ceilingAt, solidAt, street.onFoot);
   view.followLight(who.x, who.z);
   state.shown = updateTiles(state.tiles, view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(who, state.world, frames(), controls.notch());
@@ -1215,7 +1236,7 @@ function frame(now) {
     steps++;
   }
   if (steps === 4) state.acc = 0;
-  update(dt);
+  update(dt, state.acc / DT);
   view.render();
 }
 
