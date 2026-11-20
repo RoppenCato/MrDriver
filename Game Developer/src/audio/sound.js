@@ -42,6 +42,10 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let hum = null;
   let noise = null;
   let kind = 'small';
+  // The car's own voice within its kind (Robin, 2026-11-20: "sounds per vehicle"): how high and how bright.
+  let voice = { pitch: 1, bright: 1 };
+  let wind = null;
+  let liftedFor = 0; // seconds off the gas, for the engine's fall back
   let birdsAt = 0;
   let tune = null;
   let day = true;
@@ -116,6 +120,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     tyre = loopNoise('bandpass', 1600, 4);
     rumble = loopNoise('lowpass', 260, 0.7);
     hum = loopNoise('lowpass', 220, 0.5);
+    // The wind and the road, rising with the speed: what a bicycle is heard by, and what fills a long straight.
+    wind = loopNoise('bandpass', 700, 0.6);
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
       if (document.visibilityState === 'hidden') ctx.suspend();
@@ -187,8 +193,9 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       apply();
     },
     /** The car's engine kind: small | sporty | big | electric. */
-    setEngine(k) {
+    setEngine(k, v = null) {
       setKind(k);
+      voice = { pitch: 1, bright: 1, ...(v || {}) };
     },
     /**
      * Each frame while driving: the speed (m/s), the car's top speed, the pull (0..1: the cruise asking for more),
@@ -209,12 +216,20 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
         rpm = Math.floor(g) === 0 ? 0.12 + inGear * 0.88 : 0.38 + inGear * 0.62;
         if (v < 0.5) rpm = 0.08;
       }
-      const f = E.lo + (E.hi - E.lo) * rpm;
+      // A less monotonous drive (Robin, 2026-11-20: "less monotonous driving sound"): the engine never holds one
+      // note (two slow wavers, a few Hz wide), it falls back and goes quiet when the gas is let up, and comes on
+      // with a little surge when it is pressed again; the wind and the road grow with the speed.
+      liftedFor = pull < 0.05 && v > 2 ? liftedFor + 1 / 60 : 0;
+      const coast = Math.min(1, liftedFor / 0.6);
+      const waver = 1 + 0.012 * Math.sin(t * 5.3) + 0.009 * Math.sin(t * 2.1 + 1.3) + 0.006 * Math.sin(t * 11.7);
+      const f = (E.lo + (E.hi - E.lo) * rpm) * voice.pitch * waver * (1 - 0.06 * coast);
       eng.o1.frequency.setTargetAtTime(f, t, 0.05);
       eng.o2.frequency.setTargetAtTime(f / 2, t, 0.05);
-      eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright, t, 0.08);
-      const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * pull) : 0;
+      eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright * voice.bright * (1 - 0.35 * coast), t, 0.08);
+      const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * pull) * (1 - 0.3 * coast) : 0;
       eng.g.gain.setTargetAtTime(loud, t, 0.1);
+      wind.g.gain.setTargetAtTime(running ? Math.min(0.11, v * 0.0042) : 0, t, 0.2);
+      wind.f.frequency.setTargetAtTime(500 + v * 28, t, 0.2);
       // The tyres in a slide, the rumble off the road, the town's hum.
       const squeal = running && v > 6 ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.06) * 5)) : 0;
       tyre.g.gain.setTargetAtTime(squeal * 0.12, t, 0.06);

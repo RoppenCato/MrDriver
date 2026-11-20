@@ -38,6 +38,7 @@ import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
+import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf } from './sim/sights.js';
@@ -173,6 +174,26 @@ beamBtn.addEventListener('pointerdown', (e) => {
   carMesh.setBeam(fullBeam);
 });
 document.getElementById('hud').appendChild(beamBtn);
+// The radio (group 11): the town's local channel of Sveriges Radio, off until tapped.
+const radio = createRadio({ muted: flags.mute, volume: () => settings.volume.master * settings.volume.music });
+const radioBtn = document.createElement('button');
+radioBtn.id = 'radioBtn';
+radioBtn.type = 'button';
+radioBtn.dataset.ui = '';
+radioBtn.textContent = '📻';
+radioBtn.setAttribute('aria-label', 'Radio');
+radioBtn.addEventListener('pointerdown', async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!state.town) return;
+  radioBtn.classList.add('wait');
+  const r = await radio.toggle(state.town.id);
+  radioBtn.classList.remove('wait');
+  radioBtn.classList.toggle('on', !!r.on);
+  if (r.error) status.toast(r.error, 'warn', 3000);
+  else status.toast(r.on ? `Radio: ${r.name}, direkt från Sveriges Radio` : 'Radion är av', 'info', 3000);
+});
+document.getElementById('hud').appendChild(radioBtn);
 
 // The jobs (step 8): the button and the board, the job that runs, the ghost of a race.
 const ghost = createGhost(view.scene);
@@ -370,7 +391,9 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.P = driving.base;
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
-  sound.setEngine(engineOf(entry));
+  // Each car its own voice within its kind: a heavy one lower, a fast one higher, a quick one brighter.
+  const st = entry.stats;
+  sound.setEngine(engineOf(entry), { pitch: Math.max(0.75, Math.min(1.45, 1.3 - st.mass * 0.35 + (st.top - 150) / 600)), bright: Math.max(0.7, Math.min(1.6, 0.6 + st.accel / 20)) });
 }
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {

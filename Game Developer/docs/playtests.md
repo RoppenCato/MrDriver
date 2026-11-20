@@ -127,7 +127,21 @@ Published to mrdriver.pages.dev on his word ("Publish, then do your 5-8"). Then 
 | "paint parts, by choosing a color, or adding pre-made decals" | | any colour; five decals for the roof | |
 | "Three race types: against the clock, against one car, against five... clear the streets" | | all three on the board; the streets cleared | |
 
-Not tried on his phone yet; every number is mine. Groups 9 to 11 wait for his word.
+Groups 5 to 8 went to mrdriver.pages.dev on his word ("Publish and then do 9-11"), then groups 9 to 11:
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "trees, bushes, flowers in green areas" | parks had trees and a few beds | bushes in groups, twice the beds, a statue in the big parks | |
+| the harbour by Rådhuset | the water was there, with nothing on it | boats along the quays | |
+| "more Norrköping places of interest", "local missions" | | thirteen sights to find, a reward each and for all | |
+| "Joakim Lundell's house in Lindö with a green lambo" | a real person's home is never marked (decided 2026-11-20: made up, no name) | "Villan i Lindö", made up, with a green Huracán to try | a wish about a real person becomes a made-up place |
+| "the tram... traditional colours" | the rails join in the middle of each other, not at their ends | the rails joined point by point; three yellow trams | map data that looks like pieces is joined at every point |
+| "Pedestrians with expressions" | | a smile; a startled face | |
+| "bikes, skateboards, scooters, electric kickbikes... 3 different models of each... start with a car and a simple bike" | | twelve small vehicles; a bicycle from the start | |
+| "less monotonous driving sound... sounds per vehicle" | one steady note a gear | a wavering engine that falls back off the gas, wind, a voice a car | |
+| a city radio through an API | Sveriges Radio's open API answers any page; its full terms could not be read | a radio button, off until tapped | what could not be read is said, and the choice left to him |
+
+Not tried on his phone; nothing of the sound has been heard by anyone; every number and look is mine.
 
 ## Round 9, _date_: _…_
 

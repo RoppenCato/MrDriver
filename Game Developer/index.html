@@ -1727,6 +1727,31 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         touch-action: none;
       }
+      /* The radio, over the horn (group 11). */
+      #radioBtn {
+        position: absolute;
+        bottom: calc(max(110px, 28vh) + 78px);
+        left: max(12px, env(safe-area-inset-left));
+        width: 54px;
+        height: 54px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.45);
+        font-size: 22px;
+        pointer-events: auto;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        touch-action: none;
+      }
+      #radioBtn.on {
+        background: rgba(34, 163, 90, 0.85);
+      }
+      #radioBtn.wait {
+        opacity: 0.5;
+      }
+      body.stick.pad-left #radioBtn {
+        left: auto;
+        right: max(12px, env(safe-area-inset-right));
+      }
       #beamBtn {
         left: calc(max(12px, env(safe-area-inset-left)) + 64px);
         font-size: 18px;

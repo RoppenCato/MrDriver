@@ -174,6 +174,19 @@ now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
   (`round`), cutting the corner where the two pavements meet; a dead end turns him back on the same pavement.
 - `car.js`: the handbrake held takes speed gently (1.5 + 0.2 v), for a long drift.
 
+## Sights, the villa, the tram, the small vehicles (2026-11-21)
+
+- `sights.js`: `sightsOf(town, graph, free)` → places of kind 'sight' from the names in `SIGHTS`; `villaOf` → the
+  made-up villa (kind 'villa', `madeUp`, `car`, `carAt`) in a nameless house of 220 to 700 m² near a point. The
+  rules' `sight { id, total }` pays once a sight and once for all (`SIGHT_REWARD`); the state has `sights[]` (v3).
+- `tram.js`: `tramLine(town)` joins the tram rails point by point and walks the straightest unused way both ways
+  from the centre; `createTrams(town, { seed, count })` runs trams along it (9.5 m/s, a stop every 420 m, back at
+  the ends, a wait for the player ahead); `withTrams(world, trams)` makes them solid.
+- The small vehicles are `RIDES` in `data\cars.js` (`ride`: bike, board, kick, moped), in `CAR_BY_ID` with the
+  cars. `physicsOf` gives them `light`, a low reverse, their own off-road share; `carCount` leaves them out of the
+  garage's places; the state's version 4 gives every player a bicycle. The fall after a hard hit is `main.js`'s
+  (`state.fallUntil`), the model's is `view\car\ride.js`.
+
 ## A race's other cars (`rivals.js`, 2026-11-20)
 
 `courseLine(race)`: the course's route as a line with a speed for every 4 m (by how much it turns, the brakes, the

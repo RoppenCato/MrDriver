@@ -88,17 +88,37 @@ thing costs in speed, how far a hit car is sent, the two beams.
 
 All the numbers in 5 to 8 are mine: the rent, the meals, the prices, the pay, Blocket's shares, the rivals' pace.
 
-## 9. A town worth looking at [ ]
-a. trees, bushes, flowers in the green; b. the harbour by Rådhuset; c. places of interest, statues, local missions,
-and a made-up celebrity villa in Lindö with a green Lamborghini (no name on it); d. the tram, its route and colours;
-e. pedestrians with faces.
+## 9. A town worth looking at [x]
+- [x] a. Bushes in groups in every park, twice the flower beds.
+- [x] b. Boats moored along the quays of the river and the inner harbour, within 1.2 km of the centre. The water
+  itself was there. (If he meant something else by "the harbour by Rådhuset", it is his to say.)
+- [x] c. Thirteen sights (real, public places: Rådhuset, the museums, the theatres, churches, the stadium) each
+  with a ring: the first stop finds it (600 kr), all thirteen pay 8 000 kr more: the town's own mission. A bronze
+  statue stands in the middle of the big parks. **The villa**: "Villan i Lindö", a made-up place with no person's
+  name, a green Lamborghini Huracán on its drive to try for a minute and a half. Lindö's edge is inside the map
+  after all. The Huracán is the eleventh car at the dealer.
+- [x] d. Three yellow trams with a cream band on 3.6 km of the map's rails; they stop, turn back at the ends, wait
+  for a car on the rails, and are solid. The map has more rails than the trams use (the way is the longest that
+  joins up from the centre).
+- [x] e. Everybody has eyes and a smile; wide eyes and an open mouth when startled.
 
-## 10. Other vehicles [ ]
-a. bikes, skateboards, scooters, electric kick-scooters, three models each; b. start with the Up and a simple bike;
-c. their own handling and crash physics.
+## 10. Other vehicles [x]
+- [x] a. Twelve: three bicycles, three boards, three kick-scooters, three mopeds (`RIDES` in `src\data\cars.js`),
+  500 to 18 000 kr, first in the dealer's hall.
+- [x] b. A new player has the Up and the standard bicycle; an older save gets the bicycle. No garage place needed.
+- [x] c. Each has its own speed, pull, brakes, grip and steering; the mountain bike is at home off the road.
+  A hard hit and the rider is off for a second and a half. Against a car the rider bounces off.
 
-## 11. Sound [ ]
-a. a less monotonous drive, engines by car; b. whether a free or local radio stream may play in the car.
+## 11. Sound [x]
+- [x] a. The engine wavers, falls back when the gas is let up and surges when pressed; wind and road noise grow
+  with the speed; each car has its own pitch and brightness within its kind; the moped buzzes, the electric ones
+  hum, a bicycle is only wind. All made in the browser by Arthur, GD as a stand-in: **nobody has heard it**
+  (the pane runs with the sound off). Gordon, SD's real sounds replace it when asked for.
+- [x] b. The radio: a button over the horn plays the town's local channel live from Sveriges Radio (P4
+  Östergötland in Norrköping, P4 Uppland in Knivsta), found through their open API. What their page says: the
+  API "underhålls inte längre men går att använda tillsvidare", and the material may not be used to harm their
+  independence or credibility. **The full terms' page gave an error and was not read.** The stream is played
+  straight from their servers, nothing is copied. Whether the radio stays is Robin's to say. Not heard.
 
 ## What the big town changed, and what is open
 

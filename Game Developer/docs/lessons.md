@@ -118,6 +118,12 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 21. **Other racers are easiest to trust when their time is set, not their skill**: each rival's speed is scaled so
     it drives the course in a share of the par, so "the fastest is 10% under par" is a line of data and a test.
 
+22. **A new thing in a list other code indexes breaks that code's tests, not the game** (2026-11-21: the starting
+    bicycle as a second "car"). The tests of the car rules start a game without it; the bicycle has its own tests.
+    Rule: a test names what it needs from a new game, it does not count on the list's order.
+23. **Sound written with the sound off is a guess.** Everything of group 11 is unheard. Rule: say so in the plan
+    and to Robin, and ask Gordon, SD before calling any sound done.
+
 ## The balance after the bot (step 16, mine until Robin plays it)
 
 The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,
