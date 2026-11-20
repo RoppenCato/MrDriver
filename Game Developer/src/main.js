@@ -17,7 +17,7 @@ import { createLogPanel } from './ui/logPanel.js';
 import { loadIndex, loadTown } from './towns.js';
 import { loadSettings, saveSettings } from './game/settings.js';
 import { createSession } from './game/session.js';
-import { createStatus } from './ui/status.js';
+import { createStatus, kr } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
 import { bodyOf, newCar, stepCar, CAR } from './sim/car.js';
 import { buildRoadGraph, liftSpot, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
@@ -27,7 +27,7 @@ import { bakeTownMap, createMinimap, createMapScreen } from './ui/map.js';
 import { placesOf, placeAt } from './sim/places.js';
 import { createRings } from './view/rings.js';
 import { createPlacePanel } from './ui/placePanel.js';
-import { rowsFor, JOB_OF_DOOR } from './game/services.js';
+import { sleepRows, mealRows, rowsFor, JOB_OF_DOOR } from './game/services.js';
 import { homesOf, raceCourses } from './sim/jobs.js';
 import { createJobs } from './game/jobs.js';
 import { createJobUi } from './ui/jobs.js';
@@ -49,6 +49,9 @@ import { createFx } from './view/fx.js';
 import { drive as driveRoute, newDriver } from './sim/autopilot.js';
 import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
+import { createBlocket } from './ui/blocket.js';
+import { gameDay, gameHour, buffNow } from './rules/game.js';
+import { MEAL_BY_ID, RENT_WEEK } from './data/economy.js';
 
 const q = new URLSearchParams(location.search);
 const flags = { mute: q.has('mute'), drive: q.has('drive'), lite: q.has('lite'), fps: q.has('fps'), town: q.get('town'), q: q.get('q'), hour: q.get('hour'), look: q.get('look') };
@@ -255,6 +258,16 @@ const houseList = createHouseList({
 });
 doors.add('houses');
 doorHandlers.houses = () => openHouses();
+// Blocket, opened at home: back to the home's panel when it shuts.
+const blocket = createBlocket({
+  session,
+  onClose: () => {
+    const p = state.blocketPlace;
+    state.blocketPlace = null;
+    if (p) placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
+    else resume();
+  },
+});
 
 // The menus (step 10): the pause menu behind ☰, the settings.
 const pauseMenu = createPauseMenu({
@@ -306,6 +319,16 @@ session.on((events, s) => {
       status.celebrate(`Nivå ${e.level}!`, 'Nya bilar och bättre jobb väntar');
     }
     else if (e.t === 'refused') sound.ui('error');
+    // The clock: a sleep moves the sky; the rent of the week.
+    else if (e.t === 'slept') {
+      state.hour = e.hour;
+      if (state.town) {
+        updateDay(0);
+        showClock();
+      }
+    } else if (e.t === 'rentPaid') status.toast(e.late ? `Hyresskulden betald: ${kr(e.amount)}` : `Veckans hyra betald: ${kr(e.amount)}`, 'info', 4000);
+    else if (e.t === 'rentDue') status.toast(`Du har inte råd med hyran (${kr(RENT_WEEK)}). Den dras från din nästa lön.`, 'warn', 6000);
+    else if (e.t === 'ate') status.toast(`Mums! ${MEAL_BY_ID[e.meal].name}: ${MEAL_BY_ID[e.meal].note.toLowerCase()} i tio minuter.`, 'level', 3600);
   }
   if (events.some((e) => ['boughtCar', 'selected', 'partFitted', 'upgraded', 'loaded', 'sold', 'washed', 'repaired'].includes(e.t))) syncCar();
   // A save read in (a backup code, a fresh start): the houses it owns.
@@ -347,6 +370,12 @@ function effectivePhysics() {
       P.maxSpeed = Math.min(P.maxSpeed, 20 / 3.6);
       P.accel *= 0.4;
     }
+  }
+  // A meal for speed (group 6): a little more top speed and pull for its ten minutes.
+  const meal = buffNow(session.state, Date.now());
+  if (meal && meal.kind === 'speed') {
+    P.accel *= 1 + meal.by * 2;
+    P.maxSpeed *= 1 + meal.by;
   }
   if (session.state.boostUntil > Date.now()) {
     P.accel *= 1.2;
@@ -478,6 +507,9 @@ async function startTown(id, { at = null } = {}) {
   // A ring the car starts in does not open until the car has left it.
   state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
+  // The sky follows the game's own clock (unless the link sets an hour, for a picture).
+  if (flags.hour === null) state.hour = gameHour(session.state);
+  showClock();
   syncCar();
   status.show(session.state, session.car);
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
@@ -563,6 +595,7 @@ function openShop(kind) {
   controls.setVisible(false);
   if (kind === 'dealer') shop.openDealer();
   else if (kind === 'garage') shop.openGarage();
+  else if (kind === 'home') shop.openGarage({ home: true });
   else shop.openCars();
 }
 
@@ -791,14 +824,50 @@ function placeAction(key, p) {
   if (['refuel', 'wash', 'snack', 'repair', 'hotel'].includes(key)) {
     const r = session.act({ t: key });
     const ok = !r.events.some((e) => e.t === 'refused');
-    if (ok && key === 'hotel') {
-      state.hour = 7;
-      updateDay(0);
-      status.toast('God morgon! Klockan är sju.', 'level', 3000);
-    }
+    if (ok && key === 'hotel') status.toast('God morgon! Klockan är sju.', 'level', 3000);
     if (ok && key === 'snack') status.toast('Mums! Bilen känns piggare en minut.', 'level', 2600);
     if (ok) effectivePhysics();
     placePanel.update(rowsFor(p, session.state, doors, placeCtx()));
+    return;
+  }
+  // Home: sleep to one of four hours, the garage, Blocket, the rent (groups 5 and 6 of Robin's second list).
+  const again = () => placePanel.update(rowsFor(p, session.state, doors, placeCtx()));
+  if (key === 'back') return again();
+  if (key === 'sleep') return placePanel.update(sleepRows());
+  if (key.startsWith('sleep:')) {
+    const until = Number(key.slice(6));
+    const r = session.act({ t: 'sleep', until, rented: !!p.rented });
+    if (!r.events.some((e) => e.t === 'refused')) status.toast(`${until === 6 ? 'God morgon' : until === 12 ? 'Utvilad' : until === 18 ? 'God kväll' : 'Midnatt'}! Klockan är ${String(until % 24).padStart(2, '0')}:00.`, 'level', 3000);
+    return again();
+  }
+  if (key === 'meal') return placePanel.update(mealRows(session.state));
+  if (key.startsWith('meal:')) {
+    const r = session.act({ t: 'meal', id: key.slice(5) });
+    if (!r.events.some((e) => e.t === 'refused')) effectivePhysics();
+    return again();
+  }
+  if (key === 'rent') {
+    session.act({ t: 'payRent' });
+    return again();
+  }
+  if (key === 'endRental') {
+    const r = session.act({ t: 'endRental' });
+    if (!r.events.some((e) => e.t === 'refused')) {
+      status.toast('Lägenheten är uppsagd. Ingen mer hyra.', 'level', 3500);
+      refreshPlaces();
+    }
+    return again();
+  }
+  if (key === 'blocket') {
+    placePanel.hide();
+    state.blocketPlace = p;
+    blocket.show();
+    return;
+  }
+  if (key === 'homeGarage') {
+    placePanel.hide();
+    closePlace(p);
+    openShop('home');
     return;
   }
   if (key === 'buyHouse') {
@@ -908,7 +977,7 @@ function refreshPlaces() {
     return { ...ownedPlace(h, owned.get(h.id), isHome), kindName: isHome ? 'Ditt hem' : `Din ${h.flat ? 'lägenhet' : 'villa'}` };
   });
   // His rented flat is his home until he sets another.
-  const rental = state.rental ? [{ ...state.rental, home: !session.state.houses.some((h) => h.id === session.state.home && h.town === id), kindName: 'Din lägenhet · hyrd' }] : [];
+  const rental = state.rental && session.state.rental.on ? [{ ...state.rental, home: !session.state.houses.some((h) => h.id === session.state.home && h.town === id), kindName: 'Din lägenhet · hyrd' }] : [];
   state.places = [...state.basePlaces, ...rental, ...houses];
   rings.setPlaces(state.places);
   const mapPlaces = [...(state.town.places || state.town.landmarks), ...houses.map((h) => ({ n: h.name, t: h.kind, x: h.x, z: h.z }))];
@@ -1021,10 +1090,26 @@ function everySecond() {
     if (!borrowed()) session.act({ t: 'drove', m: state.metres, fuelWear: settings.fuelWear });
     state.metres = 0;
   }
+  // The game's clock: the hours driven go to the rules (the rent's weeks), a few times a minute.
+  state.clockOwed = (state.clockOwed || 0) + 1 / 120;
+  if (state.clockOwed >= 0.04) {
+    session.act({ t: 'tick', hours: state.clockOwed });
+    state.clockOwed = 0;
+  }
   effectivePhysics();
   const c = session.car;
   if (!borrowed()) carMesh.setWear(c.dirt, c.condition);
   status.show(session.state, c);
+  showClock();
+}
+
+/** The small clock: the day, the time, and a meal's minutes left. */
+function showClock() {
+  const h = Math.floor(state.hour);
+  const m = Math.floor((state.hour - h) * 60);
+  const meal = buffNow(session.state, Date.now());
+  const fed = meal ? ` · ${MEAL_BY_ID[meal.meal].icon} ${Math.max(1, Math.ceil((meal.until - Date.now()) / 60000))} min` : '';
+  status.clock(`Dag ${gameDay(session.state) + 1} · ${String(h).padStart(2, '0')}:${String(m - (m % 5)).padStart(2, '0')}${fed}`);
 }
 
 /** The time of day: one game hour every two real minutes; the sky, the light, the windows and lamps, the headlights. */

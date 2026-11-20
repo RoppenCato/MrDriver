@@ -9,7 +9,7 @@ export function createStatus(root) {
   const el = document.createElement('div');
   el.id = 'wallet';
   el.innerHTML = `
-    <div class="wallet"><b class="money">0 kr</b><div class="lvl"><span class="n">Nivå 1</span><i><em></em></i></div></div>
+    <div class="wallet"><b class="money">0 kr</b><div class="clock"></div><div class="lvl"><span class="n">Nivå 1</span><i><em></em></i></div></div>
     <div class="gauges">
       <div class="g fuel"><span>⛽</span><i><em></em></i></div>
       <div class="g cond"><span>🔧</span><i><em></em></i></div>
@@ -62,6 +62,11 @@ export function createStatus(root) {
       cond.parentElement.parentElement.classList.toggle('low', car.condition < 0.5);
     },
     pop,
+    /** The small clock under the money (Robin, 2026-11-20: "a small clock"): the day, the time, a meal's minutes. */
+    clock(text) {
+      const c = el.querySelector('.clock');
+      if (c.textContent !== text) c.textContent = text;
+    },
     /** A short message in the middle of the screen's top, gone after a few seconds. */
     toast(text, kind = 'info', ms = 3200) {
       // Three at most: an older one makes room.

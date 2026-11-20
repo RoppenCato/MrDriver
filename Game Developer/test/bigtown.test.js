@@ -102,7 +102,7 @@ describe('the flat he starts in', () => {
     expect(START_STREET.norrkoping).toBe('Lindövägen');
     expect(flat.name.startsWith('Lindövägen ')).toBe(true);
     expect(town.buildings[flat.b].h).toBeGreaterThanOrEqual(9);
-    expect(flat).toMatchObject({ kind: 'myhouse', rented: true, home: true, services: ['cars'] });
+    expect(flat).toMatchObject({ kind: 'myhouse', rented: true, home: true, services: ['sleep', 'cars', 'homeGarage', 'blocket', 'rent'] });
     expect(world.onRoad(flat.sx, flat.sz)).toBe(true);
     expect(world.collide(flat.sx, flat.sz, 1.2).hit).toBe(false);
     expect(Math.hypot(flat.sx - flat.x, flat.sz - flat.z)).toBeLessThan(60);

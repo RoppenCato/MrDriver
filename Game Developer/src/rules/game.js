@@ -3,11 +3,14 @@
 // changed in place; a refused action gives the same state and a `refused` event with its reason (in Swedish, for the
 // screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
 // The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
-import { CAR_BY_ID, defaultLook, RIMS, SPOILERS } from '../data/cars.js';
-import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome } from '../data/economy.js';
+import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, OWNED_PARTS, stockPart } from '../data/cars.js';
+import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR } from '../data/economy.js';
+import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2;
+export const START_HOUR = 8;
+export const WAKE_HOURS = [6, 12, 18, 24];
 
 /** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
 export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
@@ -28,8 +31,29 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
     boostUntil: 0,
     stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {} },
     flags: { tutorialDone: false },
+    ...since2(),
   };
 }
+
+/**
+ * What version 2 added (Robin's second list, 2026-11-20): the game's own clock in hours since the start (a day is
+ * 24 of them; the screen's hour is hours % 24), the rented flat (paid up to a game day, what is owed), the parts he
+ * owns that sit on no car, the meal he last ate, and Blocket's day (who walked away, who made a last offer).
+ */
+function since2() {
+  return {
+    clock: { hours: START_HOUR },
+    rental: { on: true, paidTo: 7, debt: 0 },
+    parts: [],
+    buff: null,
+    blocket: { day: -1, gone: [], counter: {}, sellGone: [], sellCounter: {} },
+  };
+}
+
+export const gameDay = (s) => Math.floor(s.clock.hours / 24);
+export const gameHour = (s) => s.clock.hours % 24;
+/** The meal's buff still working at `now` (ms), or null. */
+export const buffNow = (s, now) => (s.buff && s.buff.until > now ? s.buff : null);
 
 export const garageSlots = (s) => START_GARAGE + s.houses.length * HOUSE_SLOTS;
 export const activeCar = (s) => s.cars.find((c) => c.uid === s.active) || s.cars[0];
@@ -95,6 +119,37 @@ function progressDaily(s, events, kind, by = 1) {
   }
 }
 
+/** The game's clock moved on to `hours`: the rent of every week passed is paid, or owed. */
+function advanceClock(s, hours, events) {
+  s.clock.hours = Math.max(s.clock.hours, hours);
+  const day = gameDay(s);
+  while (s.rental.on && day >= s.rental.paidTo) {
+    s.rental.paidTo += 7;
+    if (s.money >= RENT_WEEK) {
+      pay(s, RENT_WEEK, events, 'rent');
+      events.push({ t: 'rentPaid', amount: RENT_WEEK });
+    } else {
+      s.rental.debt += RENT_WEEK;
+      events.push({ t: 'rentDue', debt: s.rental.debt });
+    }
+  }
+}
+
+/** Blocket's memory is of one day: a new day, new sellers and buyers. */
+function blocketDay(s) {
+  const day = gameDay(s);
+  if (s.blocket.day !== day) s.blocket = { day, gone: [], counter: {}, sellGone: [], sellCounter: {} };
+  return day;
+}
+
+/** A car leaves the garage: its rims, spoiler and roof box that are not the ones it came with stay with him. */
+function keepParts(s, car) {
+  const model = CAR_BY_ID[car.model];
+  for (const kind of OWNED_PARTS) if (!stockPart(model, kind, car.look[kind])) s.parts.push({ k: kind, v: car.look[kind] });
+}
+
+const newCar = (uid, m, plate) => ({ uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
+
 /** Applies one action. Unknown actions are refused. */
 export function apply(state, action, ctx = {}) {
   const s = clone(state);
@@ -110,7 +165,8 @@ export function apply(state, action, ctx = {}) {
       s.stats.km += km;
       if (action.fuelWear !== false) {
         const before = car.fuel;
-        car.fuel = Math.max(0, car.fuel - fuelPerKm(model) * km);
+        const meal = buffNow(s, ctx.now || 0);
+        car.fuel = Math.max(0, car.fuel - fuelPerKm(model) * km * (meal && meal.kind === 'fuel' ? 1 - meal.by : 1));
         car.dirt = Math.min(1, car.dirt + USE.dirtPerKm * km);
         if (before > 0.15 && car.fuel <= 0.15) ev.push({ t: 'fuelLow' });
         if (before > 0 && car.fuel <= 0) ev.push({ t: 'fuelEmpty' });
@@ -172,9 +228,27 @@ export function apply(state, action, ctx = {}) {
       if (kind === 'paint') {
         car.look.paint = value.color;
         car.look.finish = value.finish;
-      } else car.look[kind] = value;
+      } else {
+        // The part that comes off is his to keep and fit to another car (unless it is the one the car came with).
+        if (OWNED_PARTS.includes(kind) && !stockPart(model, kind, car.look[kind])) s.parts.push({ k: kind, v: car.look[kind] });
+        car.look[kind] = value;
+      }
       car.partsValue += price;
       ev.push({ t: 'partFitted', kind, value });
+      return { state: s, events: ev };
+    }
+    // A part he owns onto this car, or the car's own part back on (free; at home or in the workshop).
+    case 'fitPart': {
+      const { kind, value } = action;
+      if (!OWNED_PARTS.includes(kind)) return refuse(state, 'Den delen går inte att flytta');
+      if (car.look[kind] === value) return refuse(state, 'Den sitter redan på');
+      const stock = stockPart(model, kind, value);
+      const i = s.parts.findIndex((p) => p.k === kind && p.v === value);
+      if (!stock && i < 0) return refuse(state, 'Du äger inte den delen');
+      if (!stock) s.parts.splice(i, 1);
+      if (!stockPart(model, kind, car.look[kind])) s.parts.push({ k: kind, v: car.look[kind] });
+      car.look[kind] = value;
+      ev.push({ t: 'partFitted', kind, value, moved: true });
       return { state: s, events: ev };
     }
     case 'upgrade': {
@@ -204,13 +278,14 @@ export function apply(state, action, ctx = {}) {
       } else if (s.cars.length >= garageSlots(s)) return refuse(state, 'Garaget är fullt: köp ett hus eller byt in en bil');
       if (s.money + credit < m.price) return refuse(state, `Den kostar ${kr(m.price)}`);
       if (action.t === 'tradeIn') {
+        keepParts(s, car);
         s.cars = s.cars.filter((c) => c.uid !== car.uid);
         ev.push({ t: 'sold', uid: car.uid, amount: credit });
       }
       s.money += credit;
       pay(s, m.price, ev, `car:${m.id}`);
       const uid = `c${s.nextUid++}`;
-      s.cars.push({ uid, model: m.id, look: { ...defaultLook(m), plate: car.look.plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
+      s.cars.push(newCar(uid, m, car.look.plate));
       s.active = uid;
       ev.push({ t: 'boughtCar', uid, model: m.id });
       return { state: s, events: ev };
@@ -220,6 +295,7 @@ export function apply(state, action, ctx = {}) {
       const sold = s.cars.find((c) => c.uid === action.uid);
       if (!sold) return refuse(state, 'Den bilen är inte din');
       const amount = carValue(sold);
+      keepParts(s, sold);
       s.cars = s.cars.filter((c) => c.uid !== sold.uid);
       s.money += amount;
       if (s.active === sold.uid) s.active = s.cars[0].uid;
@@ -237,10 +313,21 @@ export function apply(state, action, ctx = {}) {
     case 'jobDone': {
       const stars = Math.max(0, Math.min(3, action.stars | 0));
       const km = Math.max(0, Math.min(20, action.km || 0));
-      const amount = jobPay(action.kind, km, s.level, stars) + Math.max(0, Math.min(1000, action.tip || 0));
+      // A race against others pays more; a meal may add to the pay or to what is learnt.
+      const meal = buffNow(s, ctx.now || 0);
+      const mode = action.kind === 'race' ? RACE_MODE_FACTOR[action.mode] || 1 : 1;
+      const fare = Math.round((jobPay(action.kind, km, s.level, stars) * mode * (meal && meal.kind === 'pay' ? 1 + meal.by : 1)) / 10) * 10;
+      const amount = fare + Math.max(0, Math.min(5000, action.tip || 0));
       s.stats.jobs++;
       s.stats.stars += stars;
-      earn(s, amount, jobXp(km, stars), ev, `job:${action.kind}`);
+      earn(s, amount, Math.round(jobXp(km, stars) * (meal && meal.kind === 'xp' ? 1 + meal.by : 1)), ev, `job:${action.kind}`);
+      // What he owes on the flat comes off his pay first.
+      if (s.rental.debt > 0 && s.money > 0) {
+        const part = Math.min(s.rental.debt, s.money);
+        s.rental.debt -= part;
+        pay(s, part, ev, 'rent');
+        ev.push({ t: 'rentPaid', amount: part, late: true });
+      }
       ev.push({ t: 'jobPaid', kind: action.kind, amount, stars });
       progressDaily(s, ev, 'jobs');
       progressDaily(s, ev, action.kind);
@@ -292,7 +379,120 @@ export function apply(state, action, ctx = {}) {
     case 'hotel': {
       if (s.money < PRICES.hotel) return refuse(state, `En natt kostar ${kr(PRICES.hotel)}`);
       pay(s, PRICES.hotel, ev, 'hotel');
-      ev.push({ t: 'slept' });
+      advanceClock(s, nextHour(s, 7), ev);
+      ev.push({ t: 'slept', hour: 7 });
+      return { state: s, events: ev };
+    }
+
+    // The game's clock (group 5 of Robin's second list): the hours driven, a sleep at home, the week's rent.
+    case 'tick': {
+      const h = Math.max(0, Math.min(2, Number(action.hours) || 0));
+      if (h <= 0) return { state, events: [] };
+      advanceClock(s, s.clock.hours + h, ev);
+      return { state: s, events: ev };
+    }
+    case 'sleep': {
+      const until = Number(action.until);
+      if (!WAKE_HOURS.includes(until)) return refuse(state, 'Välj när du vill vakna');
+      if (action.rented && s.rental.debt > 0) return refuse(state, 'Betala hyran först');
+      advanceClock(s, nextHour(s, until % 24), ev);
+      ev.push({ t: 'slept', hour: until % 24 });
+      return { state: s, events: ev };
+    }
+    case 'payRent': {
+      if (s.rental.debt <= 0) return refuse(state, 'Hyran är betald');
+      if (s.money < s.rental.debt) return refuse(state, `Du är skyldig ${kr(s.rental.debt)}`);
+      const debt = s.rental.debt;
+      pay(s, debt, ev, 'rent');
+      s.rental.debt = 0;
+      ev.push({ t: 'rentPaid', amount: debt, late: true });
+      return { state: s, events: ev };
+    }
+    case 'endRental': {
+      if (!s.rental.on) return refuse(state, 'Du hyr ingen lägenhet');
+      if (!s.houses.length) return refuse(state, 'Köp ett eget hem först');
+      if (s.rental.debt > 0) return refuse(state, 'Betala hyran först');
+      s.rental.on = false;
+      ev.push({ t: 'rentalEnded' });
+      return { state: s, events: ev };
+    }
+
+    // A meal at a restaurant: its buff for ten minutes, one at a time.
+    case 'meal': {
+      const m = MEAL_BY_ID[action.id];
+      if (!m) return refuse(state, 'Den rätten finns inte');
+      if (s.money < m.price) return refuse(state, `${m.name} kostar ${kr(m.price)}`);
+      pay(s, m.price, ev, `meal:${m.id}`);
+      s.buff = { kind: m.buff, by: m.by, meal: m.id, until: (ctx.now || 0) + MEAL_MINUTES * 60000 };
+      ev.push({ t: 'ate', meal: m.id, until: s.buff.until });
+      return { state: s, events: ev };
+    }
+
+    // Blocket: a used car bought with a bid, a car of his own sold for a price he asks.
+    case 'blocketBuy': {
+      const day = blocketDay(s);
+      const o = blocketOffers(day, s.level).find((x) => x.id === action.id);
+      if (!o || s.blocket.gone.includes(o.id)) return refuse(state, 'Den annonsen finns inte kvar');
+      if (s.cars.length >= garageSlots(s)) return refuse(state, 'Du har ingen plats för en bil till');
+      const bid = Math.round(Number(action.bid) || 0);
+      const last = s.blocket.counter[o.id];
+      const least = last || o.floor;
+      if (bid < least) {
+        if (last) {
+          // He said his last word and was offered less again: he hangs up.
+          s.blocket.gone.push(o.id);
+          ev.push({ t: 'blocketWalked', id: o.id });
+          return { state: s, events: ev };
+        }
+        s.blocket.counter[o.id] = Math.min(o.ask, Math.round((o.floor * 1.04) / 100) * 100);
+        ev.push({ t: 'blocketCounter', id: o.id, price: s.blocket.counter[o.id] });
+        return { state: s, events: ev };
+      }
+      const price = Math.min(bid, o.ask);
+      if (s.money < price) return refuse(state, `Du har inte ${kr(price)}`);
+      pay(s, price, ev, `car:${o.model}`);
+      s.blocket.gone.push(o.id);
+      const m = CAR_BY_ID[o.model];
+      const uid = `c${s.nextUid++}`;
+      const bought = newCar(uid, m, car.look.plate);
+      Object.assign(bought, { condition: o.condition, dirt: 0.5, fuel: 0.4 });
+      bought.look.paint = o.paint;
+      s.cars.push(bought);
+      ev.push({ t: 'boughtCar', uid, model: m.id, used: true, price });
+      return { state: s, events: ev };
+    }
+    case 'blocketSell': {
+      const day = blocketDay(s);
+      const sold = s.cars.find((c) => c.uid === action.uid);
+      if (!sold) return refuse(state, 'Den bilen är inte din');
+      if (s.cars.length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
+      if (s.blocket.sellGone.includes(sold.uid)) return refuse(state, 'Köparen har tröttnat. Försök i morgon.');
+      const most = buyerMax(sold, day);
+      const last = s.blocket.sellCounter[sold.uid];
+      let price = null;
+      if (action.accept) {
+        if (!last) return refuse(state, 'Ingen har bjudit än');
+        price = last;
+      } else {
+        const ask = Math.round(Number(action.ask) || 0);
+        if (ask <= 0) return refuse(state, 'Sätt ett pris');
+        if (ask <= most) price = ask;
+        else if (last) {
+          s.blocket.sellGone.push(sold.uid);
+          ev.push({ t: 'blocketBuyerWalked', uid: sold.uid });
+          return { state: s, events: ev };
+        } else {
+          s.blocket.sellCounter[sold.uid] = Math.round((most * 0.96) / 100) * 100;
+          ev.push({ t: 'blocketBuyerCounter', uid: sold.uid, price: s.blocket.sellCounter[sold.uid] });
+          return { state: s, events: ev };
+        }
+      }
+      keepParts(s, sold);
+      s.cars = s.cars.filter((c) => c.uid !== sold.uid);
+      s.money += price;
+      s.stats.earned += price;
+      if (s.active === sold.uid) s.active = s.cars[0].uid;
+      ev.push({ t: 'sold', uid: sold.uid, amount: price, blocket: true });
       return { state: s, events: ev };
     }
     case 'travel': {
@@ -314,6 +514,14 @@ export function apply(state, action, ctx = {}) {
   }
 }
 
+/** The clock's next time it shows `hour` (0..23), at least half an hour from now, in hours since the start. */
+function nextHour(s, hour) {
+  const now = s.clock.hours;
+  let t = Math.floor(now / 24) * 24 + hour;
+  while (t < now + 0.5) t += 24;
+  return t;
+}
+
 // ---- the save ----------------------------------------------------------------------------------------------------
 
 /** What a visual part costs (the same for every car), or null when there is no such part. Taking one off is free. */
@@ -322,6 +530,7 @@ export function partPrice(kind, value) {
   if (kind === 'spoiler') return SPOILERS.includes(value) ? PART_PRICES.spoiler[value] : null;
   if (kind === 'lower' || kind === 'tint') return Number.isInteger(value) && value >= 0 && value <= 3 ? PART_PRICES[kind][value] : null;
   if (kind === 'stripes') return value === null ? 0 : Number.isInteger(value) ? PART_PRICES.stripes : null;
+  if (kind === 'decal') return value === null ? 0 : DECALS.includes(value) ? PART_PRICES.decal : null;
   if (kind === 'roofbox') return value ? PART_PRICES.roofbox : 0;
   if (kind === 'plate') return /^[A-ZÅÄÖ0-9 ]{2,7}$/.test(String(value || '')) ? PART_PRICES.plate : null;
   if (kind === 'paint') return value && Number.isInteger(value.color) && PART_PRICES.paint[value.finish] ? PART_PRICES.paint[value.finish] : null;
@@ -365,6 +574,9 @@ export function priceOf(state, what) {
 
 const MIGRATIONS = {
   // 1 → 2 and on go here, one per step; never removed.
+  // 2 (2026-11-20): the game's clock, the rented flat, the parts owned, the meal, Blocket. A game begun before it
+  // gets the flat with its first week paid, like a new one.
+  1: (s) => ({ ...s, v: 2, ...since2(), cars: (s.cars || []).map((c) => ({ ...c, look: { decal: null, ...c.look } })) }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -381,7 +593,9 @@ export function readSave(raw) {
     if (!Array.isArray(s.cars) || !s.cars.length || !s.cars.every((c) => CAR_BY_ID[c.model])) return null;
     if (!Number.isFinite(s.money) || !Number.isFinite(s.xp)) return null;
     const fresh = newGame();
-    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags } };
+    const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, clock: { ...fresh.clock, ...s.clock }, rental: { ...fresh.rental, ...s.rental }, blocket: { ...fresh.blocket, ...s.blocket } };
+    if (!Array.isArray(out.parts)) out.parts = [];
+    if (!Number.isFinite(out.clock.hours)) out.clock.hours = START_HOUR;
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
     out.level = levelOf(out.xp);
     return out;

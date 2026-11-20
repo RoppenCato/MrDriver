@@ -1,8 +1,8 @@
 // What a place offers, as the panel's rows (step 7 of the plan): the services the rules sell (fuel, a wash, a
 // snack, a repair, a night at the hotel, the train) with their prices from the rules, and the doors to the bigger
 // screens (the garage's shop, the dealer, the houses, the jobs) when the game has them. The words are Swedish.
-import { priceOf, activeCar } from '../rules/game.js';
-import { houseIncome, HOUSE_SLOTS } from '../data/economy.js';
+import { priceOf, activeCar, gameDay, buffNow, WAKE_HOURS } from '../rules/game.js';
+import { houseIncome, HOUSE_SLOTS, RENT_WEEK, MEALS, MEAL_BY_ID, MEAL_MINUTES } from '../data/economy.js';
 import { kr } from '../ui/status.js';
 import { JOB_KINDS } from '../sim/jobs.js';
 
@@ -91,9 +91,49 @@ export function rowsFor(place, state, doors, ctx = {}) {
       case 'cars':
         rows.push({ key, icon: '🚗', label: 'Byt bil', note: `Dina bilar: ${state.cars.length}`, go: true });
         break;
+      // Home (group 5 and 6 of Robin's second list): sleep, the garage, Blocket, the rent.
+      case 'sleep': {
+        const owes = place.rented && state.rental.debt > 0;
+        rows.push({ key, icon: '🛏️', label: 'Sov', note: owes ? 'Betala hyran först' : 'Vakna klockan 06, 12, 18 eller 24', go: true, disabled: owes });
+        break;
+      }
+      case 'homeGarage':
+        rows.push({ key, icon: '🧰', label: 'Garaget', note: state.parts.length ? `Flytta delar mellan bilarna · ${state.parts.length} i förrådet` : 'Flytta fälgar, spoiler och takbox mellan bilarna', go: true });
+        break;
+      case 'blocket':
+        rows.push({ key, icon: '📰', label: 'Blocket', note: 'Köp begagnat, pruta, sälj dina bilar', go: true });
+        break;
+      case 'rent': {
+        if (!state.rental.on) break;
+        const debt = state.rental.debt;
+        const days = Math.max(0, state.rental.paidTo - gameDay(state));
+        if (debt > 0) rows.push({ key, icon: '🧾', label: 'Betala hyran', note: 'Du ligger efter med hyran', price: debt, disabled: state.money < debt });
+        else rows.push({ key, icon: '🧾', label: `Hyra ${kr(RENT_WEEK)} i veckan`, note: days <= 1 ? 'Dras i morgon' : `Dras om ${days} dagar`, disabled: true });
+        break;
+      }
+      case 'endRental':
+        if (state.rental.on) rows.push({ key, icon: '📦', label: 'Säg upp hyreslägenheten', note: `Slipp hyran på ${kr(RENT_WEEK)} i veckan`, go: true, disabled: state.rental.debt > 0 });
+        break;
+      case 'meal': {
+        const b = buffNow(state, ctx.now || 0);
+        const m = b ? MEAL_BY_ID[b.meal] : null;
+        rows.push({ key, icon: '🍽️', label: 'Ät något', note: m ? `${m.name} verkar ${Math.max(1, Math.ceil((b.until - ctx.now) / 60000))} min till` : `En rätt hjälper dig i ${MEAL_MINUTES} minuter`, go: true });
+        break;
+      }
       default:
         break;
     }
   }
   return rows;
+}
+
+/** The rows for "Sov": the four hours to wake at, and back. */
+export function sleepRows() {
+  const names = { 6: 'Tidig morgon', 12: 'Mitt på dagen', 18: 'Kväll', 24: 'Midnatt' };
+  return [...WAKE_HOURS.map((h) => ({ key: `sleep:${h}`, icon: h === 24 ? '🌙' : h === 18 ? '🌇' : h === 6 ? '🌅' : '☀️', label: `Vakna ${String(h % 24).padStart(2, '0')}:00`, note: names[h], go: true })), { key: 'back', icon: '‹', label: 'Tillbaka', note: '' }];
+}
+
+/** The rows for "Ät något": the meals with their prices and what each does, and back. */
+export function mealRows(state) {
+  return [...MEALS.map((m) => ({ key: `meal:${m.id}`, icon: m.icon, label: m.name, note: `${m.note} · ${MEAL_MINUTES} min`, price: m.price, disabled: state.money < m.price })), { key: 'back', icon: '‹', label: 'Tillbaka', note: '' }];
 }

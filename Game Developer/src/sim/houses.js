@@ -72,10 +72,10 @@ export function starterHome(town, homes) {
   if (!on.length) return null;
   const blocks = on.filter((h) => town.buildings[h.b].h >= 9);
   const h = (blocks.length ? blocks : on).sort((a, b) => number(a) - number(b) || a.b - b.b)[0];
-  return { id: `rental:${town.id}`, kind: 'myhouse', name: h.name, b: h.b, x: h.x, z: h.z, sx: h.sx, sz: h.sz, heading: h.heading, road: h.road, always: true, services: ['cars'], home: true, rented: true, flat: true };
+  return { id: `rental:${town.id}`, kind: 'myhouse', name: h.name, b: h.b, x: h.x, z: h.z, sx: h.sx, sz: h.sz, heading: h.heading, road: h.road, always: true, services: ['sleep', 'cars', 'homeGarage', 'blocket', 'rent'], home: true, rented: true, flat: true };
 }
 
 /** A house the player owns, as a place: kind 'myhouse', start here and switch cars. */
 export function ownedPlace(house, saved, isHome) {
-  return { ...house, kind: 'myhouse', price: saved.price, always: true, services: ['setHome', 'cars'], home: isHome };
+  return { ...house, kind: 'myhouse', price: saved.price, always: true, services: ['sleep', 'setHome', 'cars', 'homeGarage', 'blocket', 'endRental'], home: isHome };
 }

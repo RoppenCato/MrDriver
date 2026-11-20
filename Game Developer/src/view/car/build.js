@@ -109,6 +109,68 @@ export function shellGeometries(sh, { M = 22, sections = 34, arches = true, pill
   return { bodyGeom, glassGeom, lines, hw, uB };
 }
 
+// The ready-made decals for the roof (Robin, 2026-11-20: "adding pre-made decals"), each drawn once.
+const decals = new Map();
+function decalTexture(kind) {
+  if (decals.has(kind)) return decals.get(kind);
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext('2d');
+  // The picture's top is the car's nose.
+  if (kind === 'flames') {
+    for (const [x, w, h, col] of [[20, 26, 104, '#f5b400'], [50, 28, 122, '#ff7a00'], [82, 26, 96, '#f5b400'], [36, 18, 70, '#e22b12'], [68, 18, 82, '#e22b12']]) {
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x, 4);
+      g.quadraticCurveTo(x + w, 30, x + w / 2 + 6, h);
+      g.quadraticCurveTo(x - 4, 40, x, 4);
+      g.fill();
+    }
+  } else if (kind === 'star') {
+    g.fillStyle = '#f6c800';
+    g.strokeStyle = '#1a1a1a';
+    g.lineWidth = 5;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 ? 24 : 58;
+      const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+      g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+    g.stroke();
+  } else if (kind === 'seven') {
+    g.fillStyle = '#f4f4f0';
+    g.beginPath();
+    g.arc(64, 64, 56, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#15171a';
+    g.font = '900 88px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('7', 64, 70);
+  } else if (kind === 'checker') {
+    for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) {
+      g.fillStyle = (x + y) % 2 ? '#f4f4f0' : '#15171a';
+      g.fillRect(4 + x * 20, 4 + y * 20, 20, 20);
+    }
+  } else if (kind === 'bolt') {
+    g.fillStyle = '#ffe11a';
+    g.strokeStyle = '#1a1a1a';
+    g.lineWidth = 5;
+    g.beginPath();
+    for (const [x, y] of [[78, 4], [30, 70], [58, 70], [44, 124], [100, 50], [70, 50]]) g.lineTo(x, y);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  decals.set(kind, t);
+  return t;
+}
+
 function rounded(w, h, d, r = 0.04, seg = 2) {
   return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
 }
@@ -206,6 +268,10 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     if (big) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.18, 0.44), mats.trim, s * sh.W * 0.48, mountY + h + 0.02, mz + 0.03);
   }
   if (look.roofbox) add(rounded(sh.W * 0.5, 0.32, (sh.rf - sh.rr) * sh.L * 0.85, 0.12, 3), mats.trim, 0, sh.H + 0.24, zOf((sh.rr + sh.rf) / 2, sh.L));
+  if (look.decal && typeof document !== 'undefined') {
+    const g = new THREE.PlaneGeometry(sh.W * 0.62, (sh.rf - sh.rr) * sh.L * 0.84).rotateX(-Math.PI / 2);
+    add(g, new THREE.MeshStandardMaterial({ map: decalTexture(look.decal), transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 0, sh.H + 0.018, zOf((sh.rr + sh.rf) / 2, sh.L));
+  }
   if (look.stripes !== null && look.stripes !== undefined) {
     const strip = (us, yAt, x0, x1) => {
       const pos = [];

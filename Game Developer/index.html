@@ -1501,6 +1501,165 @@
       #shop .toast.warn {
         background: rgba(170, 60, 40, 0.95);
       }
+      /* The small clock under the money (group 5). */
+      #wallet .clock {
+        margin-top: 4px;
+        font-size: 12px;
+        font-weight: 700;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+        font-variant-numeric: tabular-nums;
+      }
+      /* Blocket (group 6): the ads and his own cars. */
+      #blocket .sh .money {
+        margin-left: auto;
+        margin-right: 10px;
+        font-size: 15px;
+        font-weight: 800;
+      }
+      #blocket .note,
+      #blocket .say {
+        font-size: 13px;
+        opacity: 0.75;
+        margin: 8px 0 0;
+      }
+      #blocket .say {
+        opacity: 1;
+        padding: 9px 12px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.1);
+        font-weight: 600;
+      }
+      #blocket .say.ok {
+        background: rgba(20, 120, 70, 0.9);
+      }
+      #blocket .say.warn {
+        background: rgba(170, 60, 40, 0.9);
+      }
+      #blocket .ad {
+        display: grid;
+        grid-template-columns: 26px 1fr auto;
+        gap: 6px 10px;
+        align-items: center;
+        margin-bottom: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.09);
+      }
+      #blocket .sw {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.5);
+      }
+      #blocket .at {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      #blocket .at b {
+        font-size: 14px;
+      }
+      #blocket small {
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      #blocket small.last {
+        grid-column: 1 / -1;
+        opacity: 1;
+        color: #ffd27a;
+        font-weight: 700;
+      }
+      #blocket .ap {
+        text-align: right;
+        font-weight: 800;
+        font-size: 15px;
+      }
+      #blocket .ap small {
+        display: block;
+        font-weight: 600;
+        text-decoration: line-through;
+      }
+      #blocket .ab,
+      #blocket .bids {
+        grid-column: 1 / -1;
+        display: flex;
+        gap: 8px;
+      }
+      #blocket .ab button,
+      #blocket .bids button {
+        flex: 1;
+        padding: 9px 6px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      #blocket .ab button[data-buy],
+      #blocket .ab button[data-take] {
+        background: #22a35a;
+      }
+      #blocket .bids button small {
+        display: block;
+        font-weight: 600;
+      }
+      #blocket button:disabled {
+        opacity: 0.4;
+      }
+      /* The garage: any colour of paint; a hint. */
+      #shop .anycolor {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 10px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      #shop .anycolor input {
+        width: 64px;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: none;
+      }
+      /* The races' three kinds on the job board (group 8). */
+      .sheet .race {
+        margin-bottom: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.09);
+      }
+      .sheet .race b {
+        font-size: 14px;
+      }
+      .sheet .race > small {
+        display: block;
+        font-size: 11px;
+        opacity: 0.7;
+        margin-bottom: 8px;
+      }
+      .sheet .race .modes {
+        display: flex;
+        gap: 8px;
+      }
+      .sheet .race .modes button {
+        flex: 1;
+        padding: 9px 4px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.14);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .sheet .race .modes button small {
+        display: block;
+        font-weight: 600;
+        font-size: 10px;
+        opacity: 0.75;
+      }
+      .sheet .race .modes button:disabled {
+        opacity: 0.4;
+      }
       /* The estate agent's list (step 11). */
       #houseList .note {
         font-size: 13px;

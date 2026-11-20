@@ -36,11 +36,11 @@ describe('stopping at a place', () => {
   it('finds the place whose spot the car is in, the always-out kinds or the ones a job asked for', () => {
     const places = [
       { id: 'fuel:0', kind: 'fuel', sx: 0, sz: 0, always: ALWAYS.has('fuel') },
-      { id: 'food:1', kind: 'food', sx: 20, sz: 0, always: ALWAYS.has('food') },
+      { id: 'home:1', kind: 'home', sx: 20, sz: 0, always: ALWAYS.has('home') },
     ];
     expect(placeAt(places, 1, 2)).toBe(places[0]);
     expect(placeAt(places, 10, 0)).toBeNull();
     expect(placeAt(places, 21, 0)).toBeNull();
-    expect(placeAt(places, 21, 0, 4, new Set(['food:1']))).toBe(places[1]);
+    expect(placeAt(places, 21, 0, 4, new Set(['home:1']))).toBe(places[1]);
   });
 });

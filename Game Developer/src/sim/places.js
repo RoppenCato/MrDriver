@@ -17,11 +17,12 @@ export const SERVICES = {
   station: ['train', 'taxi'],
   hotel: ['hotel'],
   supermarket: ['groceries', 'snack'],
-  food: ['food', 'snack'],
+  food: ['meal', 'food', 'snack'],
   pharmacy: ['pharmacy'],
 };
 // The kinds whose ring is always out; the rest show theirs when a job starts or ends there.
-export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy']);
+// (The restaurants too, since a meal is bought there: Robin, 2026-11-20.)
+export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy', 'food']);
 // The kinds a town must have, and the made-up place's name when it has none.
 const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare' };
 

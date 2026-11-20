@@ -6,9 +6,12 @@ import { CAR_BY_ID, CAR_CLASSES } from './cars.js';
 export const START_MONEY = 1500;
 export const START_GARAGE = 2; // car places before any house: the Up and one more
 
-/** The experience a level needs: level 2 after a few jobs, 10 after some seventy, 20 after about two hundred. */
+/**
+ * The experience a level needs: level 2 after a job or two, 10 after some twenty-five, 20 after about seventy-five
+ * (it was two hundred: Robin, 2026-11-20, wants a supercar ten to fifteen missions away, not two hundred).
+ */
 export function xpForLevel(level) {
-  return level <= 1 ? 0 : Math.round(400 * (level - 1) ** 1.6);
+  return level <= 1 ? 0 : Math.round(300 * (level - 1) ** 1.4);
 }
 export const MAX_LEVEL = 25;
 export function levelOf(xp) {
@@ -35,10 +38,10 @@ export function fuelPerKm(model) {
   return USE.fuelPerKm[CAR_CLASSES[model.cls].engine] ?? 0.045;
 }
 
-/** What a car sells for: 60% of its price (an Up still 9 000), less for wear, plus a share of its parts. */
+/** What the dealer pays for a car: 60% of its price (an Up still 2 000), less for wear, plus a share of its parts. */
 export function carValue(car) {
   const model = CAR_BY_ID[car.model];
-  const base = Math.max(9000, model.price * 0.6);
+  const base = Math.max(2000, model.price * 0.6);
   return Math.round((base * (0.6 + 0.4 * car.condition) + (car.partsValue || 0) * 0.4) / 100) * 100;
 }
 
@@ -49,6 +52,7 @@ export const PART_PRICES = {
   lower: [0, 2500, 4500, 7000],
   tint: [0, 1200, 2000, 2800],
   stripes: 1500,
+  decal: 1200,
   roofbox: 2200,
   plate: 1000,
   paint: { gloss: 4000, metallic: 7500, matte: 9000 },
@@ -60,16 +64,37 @@ export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's l
 // The jobs (step 8): what each kind pays, before the level and the stars. Raised by half after the bot's first runs
 // (step 16, mine): it earned 3 000 to 5 000 kr an hour of play, a player about twice that; now the first car (the
 // Volvo 240) is about two hours of jobs away and a first home a few hours.
+// Then set together with the cars' prices (Robin, 2026-11-20: "The money balance needs to be rebalanced. It should
+// take maybe 2-3 missions to buy a simple vehicle, and maybe like 10-15 missions to buy a supercar"): a first job
+// pays about 2 400 kr and a used car on Blocket costs 3 000 to 5 000; the pay grows 13.5% a level, so at level 20 a
+// job is about 27 000 kr and the Koenigsegg (320 000) twelve of them. Mine.
 export const JOB_PAY = {
-  taxi: { base: 210, perKm: 480 },
-  delivery: { base: 240, perKm: 420 },
-  food: { base: 180, perKm: 540 },
-  pharmacy: { base: 270, perKm: 450 },
-  race: { base: 450, perKm: 980 },
-  cardelivery: { base: 680, perKm: 630 },
+  taxi: { base: 520, perKm: 1200 },
+  delivery: { base: 600, perKm: 1050 },
+  food: { base: 450, perKm: 1350 },
+  pharmacy: { base: 680, perKm: 1120 },
+  race: { base: 1100, perKm: 2450 },
+  cardelivery: { base: 1700, perKm: 1580 },
 };
 export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
-export const levelFactor = (level) => 1 + 0.08 * (level - 1);
+export const levelFactor = (level) => 1.135 ** (level - 1);
+// A race against others pays more than one against the clock (group 8 of his list).
+export const RACE_MODE_FACTOR = { clock: 1, duel: 1.3, pack: 1.6 };
+
+// The rented flat (Robin, 2026-11-20: "Its a rental, so you need to pay rent every week"): a week is seven game
+// days, about five and a half hours of play. Mine.
+export const RENT_WEEK = 1500;
+
+// A meal (Robin, 2026-11-20: "you can buy different meals that give you different buffs for like 10 min"). One at
+// a time; a new meal replaces the old one. Mine.
+export const MEAL_MINUTES = 10;
+export const MEALS = [
+  { id: 'husman', name: 'Husmanskost', icon: '🍲', price: 140, buff: 'pay', by: 0.15, note: '+15 % lön' },
+  { id: 'pizza', name: 'Pizza', icon: '🍕', price: 110, buff: 'xp', by: 0.3, note: '+30 % XP' },
+  { id: 'kebab', name: 'Kebabtallrik', icon: '🥙', price: 120, buff: 'speed', by: 0.06, note: 'Piggare bil: mer fart och drag' },
+  { id: 'sallad', name: 'Sallad', icon: '🥗', price: 90, buff: 'fuel', by: 0.4, note: 'Lugn körning: 40 % mindre bensin' },
+];
+export const MEAL_BY_ID = Object.fromEntries(MEALS.map((m) => [m.id, m]));
 export function jobPay(kind, km, level, stars) {
   const p = JOB_PAY[kind] || JOB_PAY.taxi;
   return Math.round(((p.base + p.perKm * km) * levelFactor(level) * STAR_FACTOR[stars]) / 10) * 10;

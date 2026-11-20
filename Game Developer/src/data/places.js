@@ -8,7 +8,7 @@ export const PLACE_KINDS = {
   estate: { name: 'Mäklare', near: 'Mäklare', color: '#e07a3f', icon: '🏠' },
   station: { name: 'Station', near: 'Stationen', color: '#3b82f6', icon: '🚆' },
   hotel: { name: 'Hotell', near: 'Hotell', color: '#14b8a6', icon: '🛏️' },
-  food: { name: 'Mat', near: 'Mat', color: '#f2a007', icon: '🍔' },
+  food: { name: 'Restaurang', near: 'Restaurang', color: '#f2a007', icon: '🍔' },
   supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒' },
   pharmacy: { name: 'Apotek', near: 'Apotek', color: '#22c55e', icon: '💊' },
   // The houses (step 11): for sale, and the player's own.
