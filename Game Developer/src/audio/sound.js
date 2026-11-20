@@ -25,6 +25,9 @@ const ENGINES = {
   sporty: { lo: 42, hi: 230, bright: 1.6, gain: 0.17, wave: 'sawtooth' },
   big: { lo: 26, hi: 120, bright: 0.8, gain: 0.18, wave: 'sawtooth' },
   electric: { lo: 180, hi: 1100, bright: 0.5, gain: 0.06, wave: 'sine' },
+  // A moped's two-stroke: high and buzzy. A bicycle or a board has no engine: only its tyres and the wind.
+  moped: { lo: 70, hi: 330, bright: 2.2, gain: 0.12, wave: 'sawtooth' },
+  none: { lo: 60, hi: 120, bright: 0.3, gain: 0, wave: 'sine' },
 };
 
 export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false } = {}) {

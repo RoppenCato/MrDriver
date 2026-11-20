@@ -38,6 +38,7 @@ import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
+import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf } from './sim/sights.js';
 import { createTrams, withTrams } from './sim/tram.js';
@@ -369,7 +370,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.P = driving.base;
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
-  sound.setEngine(CAR_CLASSES[entry.cls].engine);
+  sound.setEngine(engineOf(entry));
 }
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {
@@ -1097,6 +1098,14 @@ function resumeFromMap() {
 
 function step(input) {
   const before = state.car;
+  // Off a bicycle, a board or a moped after a hard hit: a moment on the ground, then up again.
+  if (state.fallUntil) {
+    if (state.time < state.fallUntil) input = { ...input, steer: 0, cruise: 0, stop: true };
+    else {
+      state.fallUntil = 0;
+      carMesh.fall(false);
+    }
+  }
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
@@ -1143,6 +1152,15 @@ function step(input) {
     chase.shake(Math.min(0.3, 0.05 + c.crash * 0.3));
     jobs.hit();
     if (!borrowed()) session.act({ t: 'hit', strength: state.car.crash, fuelWear: settings.fuelWear });
+    // A small vehicle's own crash (Robin, 2026-11-20: "their own type of ... crash physics"): a hard hit and the
+    // rider is off, the vehicle on its side, for a second and a half.
+    if (driving.P.light && state.car.crash > 0.3 && !state.fallUntil) {
+      state.fallUntil = state.time + 1.5;
+      state.car = { ...state.car, speed: 0 };
+      controls.setNotch(0);
+      carMesh.fall(true);
+      status.toast('Aj! Du ramlade.', 'warn', 1800);
+    }
   }
 }
 

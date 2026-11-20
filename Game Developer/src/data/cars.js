@@ -20,6 +20,11 @@ export const CAR_CLASSES = {
   electric: { name: 'Elbil', engine: 'electric' },
   sports: { name: 'Sportbil', engine: 'sporty' },
   super: { name: 'Superbil', engine: 'sporty' },
+  // The small vehicles (group 10 of Robin's second list).
+  bike: { name: 'Cykel', engine: 'none' },
+  board: { name: 'Skateboard', engine: 'none' },
+  kick: { name: 'Sparkcykel', engine: 'none' },
+  moped: { name: 'Moped', engine: 'moped' },
 };
 
 // The prices (Robin, 2026-11-20: "It should take maybe 2-3 missions to buy a simple vehicle, and maybe like 10-15
@@ -84,7 +89,36 @@ export const CARS = [
   },
 ];
 
-export const CAR_BY_ID = Object.fromEntries(CARS.map((c) => [c.id, c]));
+// The small vehicles (Robin, 2026-11-20: "Other vehicles that should be in the game: bikes, skateboards, scooters,
+// electric kickbikes. Start with 3 different models of each. Each with their own type of handling and crash
+// physics. You should start with a car and a simple bike."): `ride` says which kind. They need no garage place
+// (they stand in the hall). `engine` over the class's: an electric one hums. In `shape`, `pwb` is the wheelbase the
+// steering reckons with (a real skateboard's 40 cm would spin on the spot). The numbers are mine.
+const ride = (id, name, kind, price, level, paint, top, accel, extra = {}) => ({
+  id, name, year: 2024, cls: kind, ride: kind, price, level, paint, engine: extra.engine,
+  stats: { top, accel, brake: extra.brake ?? 7, grip: extra.grip ?? 1.0, steer: extra.steer ?? 0.8, mass: extra.mass ?? 0.09 },
+  offRoad: extra.offRoad ?? 0.75,
+  shape: { style: kind, ...(kind === 'bike' ? { L: 1.8, W: 0.6, H: 1.6, wb: 1.1, pwb: 1.3, wr: 0.34 } : kind === 'moped' ? { L: 1.85, W: 0.7, H: 1.5, wb: 1.25, pwb: 1.4, wr: 0.24 } : kind === 'kick' ? { L: 1.1, W: 0.55, H: 1.7, wb: 0.8, pwb: 1.2, wr: 0.1 } : { L: 0.9, W: 0.55, H: 1.7, wb: 0.56, pwb: 1.2, wr: 0.045 }) },
+});
+export const RIDES = [
+  ride('cykel', 'Standardcykel', 'bike', 900, 1, 0x2f6fde, 27, 3.0),
+  ride('mtb', 'Mountainbike', 'bike', 2500, 2, 0xe2541c, 33, 3.6, { grip: 1.2, offRoad: 1.0, brake: 9 }),
+  ride('racer', 'Racercykel', 'bike', 6000, 3, 0xf2f3f0, 46, 4.2, { steer: 0.7, offRoad: 0.5, brake: 8 }),
+  ride('board', 'Skateboard', 'board', 600, 1, 0xd94f4f, 19, 2.2, { brake: 4, steer: 1.0, mass: 0.07, offRoad: 0.35 }),
+  ride('longboard', 'Longboard', 'board', 1200, 1, 0x14b8a6, 26, 2.4, { brake: 4, steer: 0.75, mass: 0.07, offRoad: 0.35 }),
+  ride('elboard', 'Elskateboard', 'board', 5000, 3, 0xf2b705, 38, 4.5, { brake: 7, steer: 0.85, mass: 0.08, offRoad: 0.4, engine: 'electric' }),
+  ride('spark', 'Sparkcykel', 'kick', 500, 1, 0x84cc16, 17, 2.4, { brake: 5, steer: 1.0, offRoad: 0.4 }),
+  ride('elspark', 'Elsparkcykel', 'kick', 3000, 2, 0x38bdf8, 25, 4.5, { brake: 7, offRoad: 0.45, engine: 'electric' }),
+  ride('elsparkpro', 'Elsparkcykel Pro', 'kick', 8000, 4, 0x15171a, 42, 6.5, { brake: 9, grip: 1.1, offRoad: 0.5, engine: 'electric' }),
+  ride('moped', 'Moped klass 2', 'moped', 4000, 1, 0xc8102e, 30, 3.5, { mass: 0.14, brake: 8 }),
+  ride('eumoped', 'EU-moped', 'moped', 9000, 3, 0x1d4ed8, 48, 5, { mass: 0.15, brake: 9 }),
+  ride('vespa', 'Vespa 125', 'moped', 18000, 5, 0x9fd8c4, 88, 7.5, { mass: 0.18, brake: 11, grip: 1.1 }),
+];
+/** The engine a vehicle sounds like and drinks like: its own, or its class's. */
+export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine;
+
+// Every vehicle by its id: the cars and the small ones.
+export const CAR_BY_ID = Object.fromEntries([...CARS, ...RIDES].map((c) => [c.id, c]));
 
 // The parts the garage fits (step 9): what shows on the car. Rims by design, spoilers, and the rest.
 export const RIMS = ['steel', 'five', 'mesh', 'turbine', 'split', 'aero'];
@@ -124,11 +158,14 @@ export function physicsOf(model, perf = {}, base = {}) {
     for (const [k, v] of Object.entries(step)) s[k] = s[k] * (1 + v * level);
   }
   const sh = model.shape;
+  // A small vehicle: light (a hard hit and the rider is off), barely backs up, and at home off the road.
+  const small = model.ride ? { light: true, maxReverse: 1.5, offRoadFactor: model.offRoad ?? 0.75, offRoadDrag: 0.6, driftMax: 0.25, bounce: 0.1 } : {};
   return {
     ...base,
+    ...small,
     length: sh.L,
     width: sh.W,
-    wheelbase: sh.wb,
+    wheelbase: sh.pwb || sh.wb,
     maxSpeed: s.top / 3.6,
     accel: s.accel,
     brake: s.brake,

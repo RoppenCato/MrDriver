@@ -3,6 +3,7 @@
 // `?page=cars` too. A finger dragged sideways turns the car; left alone it turns slowly by itself.
 import * as THREE from 'three';
 import { createCarModel } from './car/build.js';
+import { createRideModel } from './car/ride.js';
 
 export function createShowroom(renderer, envMap) {
   const scene = new THREE.Scene();
@@ -58,7 +59,7 @@ export function createShowroom(renderer, envMap) {
         holder.remove(car.group);
         car.dispose();
       }
-      car = createCarModel(entry, look, { env: envMap });
+      car = entry.ride ? createRideModel(entry, look) : createCarModel(entry, look, { env: envMap });
       car.group.traverse((o) => {
         if (o.isMesh) o.castShadow = true;
       });

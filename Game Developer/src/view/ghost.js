@@ -2,6 +2,7 @@
 // again beside them. One car, its shape from the low-poly line-up (`car/low.js`), lit by nothing: a glow.
 import * as THREE from 'three';
 import { lowCarGeometry } from './car/low.js';
+import { CAR_BY_ID } from '../data/cars.js';
 
 export function createGhost(scene) {
   const mat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false });
@@ -10,7 +11,8 @@ export function createGhost(scene) {
     /** Shows the ghost in the shape of a car of the line-up. */
     show(model) {
       if (mesh) scene.remove(mesh);
-      mesh = new THREE.Mesh(lowCarGeometry(model), mat);
+      // (A bicycle's best run is shown as a small car: the low-poly line-up has only cars.)
+      mesh = new THREE.Mesh(lowCarGeometry(model.ride ? CAR_BY_ID.up : model), mat);
       mesh.renderOrder = 4;
       scene.add(mesh);
     },

@@ -44,6 +44,7 @@ export function createJobs(deps) {
   let borrowed = false;
 
   const level = () => session.state.level;
+  const onRide = () => !!CAR_BY_ID[session.car.model].ride;
   const ctx = () => {
     const t = deps.town();
     const car = deps.car();
@@ -64,6 +65,8 @@ export function createJobs(deps) {
     if (!force && board.length && deps.time() - boardAt < 90 && moved < 400) return board;
     seed++;
     board = makeBoard(ctx(), seed, 3);
+    // On a bicycle, a board or a moped he carries parcels, food and medicine; a fare and a customer's car need a car.
+    if (onRide()) board = board.filter((j) => ['delivery', 'food', 'pharmacy'].includes(j.kind));
     for (const j of board) j.pay = jobPay(j.kind, j.km, level(), 2);
     boardAt = deps.time();
     boardNear = { x: car.x, z: car.z };
@@ -335,6 +338,10 @@ export function createJobs(deps) {
     cancel,
     /** Starts a job of a kind at a place the car is stopped at (a panel's door): picked up at once. */
     startHere(kind, place) {
+      if (onRide() && (kind === 'taxi' || kind === 'cardelivery')) {
+        status.toast('Till det behöver du en bil. Byt hemma.', 'warn', 3000);
+        return false;
+      }
       const job = makeJob(kind, ctx(), `${++seed}:here`, place);
       if (!job) {
         status.toast('Inget uppdrag härifrån just nu.', 'warn');

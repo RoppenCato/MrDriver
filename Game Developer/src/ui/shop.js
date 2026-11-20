@@ -7,9 +7,9 @@
 // - Your cars: swipe between them, pick the one to drive, sell one.
 // The money moves only through the rules (`session.act`). The words are Swedish.
 import { createShowroom } from '../view/showroom.js';
-import { CARS, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, stockPart, defaultLook, physicsOf } from '../data/cars.js';
+import { CARS, RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
-import { partPrice, upgradePrice, activeCar, garageSlots } from '../rules/game.js';
+import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
 import { carValue } from '../data/economy.js';
 import { kr } from './status.js';
 
@@ -102,7 +102,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   const state = () => session.state;
   const car = () => activeCar(session.state);
-  const dealerCars = () => CARS.filter((c) => c.price > 0).sort((a, b) => a.price - b.price);
+  // The hall sells the small vehicles too, the cheapest first (bikes, boards, scooters, mopeds, then the cars).
+  const dealerCars = () => [...RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -171,13 +172,13 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     const mine = car();
     const owned = s.cars.filter((c) => c.model === m.id).length;
     const locked = s.level < m.level;
-    const full = s.cars.length >= garageSlots(s);
+    const full = !m.ride && carCount(s) >= garageSlots(s);
     const value = carValue(mine);
     const tradeNet = m.price - value;
     let buttons;
     if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
     else if (full) buttons = `<button type="button" class="trade" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din ${CAR_BY_ID[mine.model].name.split(' ').slice(-1)[0]} <small>du betalar ${kr(Math.max(0, tradeNet))}</small></button>`;
-    else buttons = `<button type="button" class="buy" ${s.money < m.price ? 'disabled' : ''}>Köp för ${kr(m.price)}</button>${s.cars.length ? `<button type="button" class="trade alt" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din bil <small>${kr(Math.max(0, tradeNet))}</small></button>` : ''}`;
+    else buttons = `<button type="button" class="buy" ${s.money < m.price ? 'disabled' : ''}>Köp för ${kr(m.price)}</button>${s.cars.length && !m.ride ? `<button type="button" class="trade alt" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din bil <small>${kr(Math.max(0, tradeNet))}</small></button>` : ''}`;
     panel.innerHTML = `
       <div class="price"><b>${kr(m.price)}</b><span>${locked ? `nivå ${m.level}` : owned ? `du har ${owned === 1 ? 'en' : owned}` : full ? 'garaget är fullt' : ''}</span></div>
       ${statBars(m, {})}
@@ -265,7 +266,13 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     room.car.setCondition(c.condition);
     nameB.textContent = m.name;
     nameS.textContent = `${c.look.plate} · skick ${Math.round(c.condition * 100)}%`;
-    const tabs = atHome ? { rims: 'Fälgar', body: 'Delar' } : { paint: 'Lack', rims: 'Fälgar', body: 'Kaross', plate: 'Skylt', perf: 'Motor' };
+    // A bicycle, a board or a moped is only painted: no rims, no spoiler, no engine work.
+    const tabs = m.ride ? { paint: 'Färg' } : atHome ? { rims: 'Fälgar', body: 'Delar' } : { paint: 'Lack', rims: 'Fälgar', body: 'Kaross', plate: 'Skylt', perf: 'Motor' };
+    if (!tabs[tab]) tab = Object.keys(tabs)[0];
+    if (m.ride && atHome) {
+      panel.innerHTML = '<small class="hint">Här finns inget att skruva på. Måla om den i en verkstad om du vill.</small>';
+      return;
+    }
     let body = '';
     if (tab === 'paint') {
       body = `<div class="seg">${Object.entries(FINISH).map(([k, n]) => `<button type="button" data-finish="${k}" class="${finish === k ? 'on' : ''}">${n}<small>${kr(partPrice('paint', { color: 0, finish: k }))}</small></button>`).join('')}</div>

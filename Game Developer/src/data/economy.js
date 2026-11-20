@@ -21,7 +21,7 @@ export function levelOf(xp) {
 }
 
 // The services: per car class a factor (a big car's tank and repairs cost more).
-const CLASS_FACTOR = { small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4 };
+const CLASS_FACTOR = { bike: 0.3, board: 0.3, kick: 0.3, moped: 0.4, small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4 };
 export const classFactor = (model) => CLASS_FACTOR[model.cls] ?? 1;
 
 export const PRICES = {
@@ -33,15 +33,15 @@ export const PRICES = {
   train: 120, // the train to the other town
 };
 // How fast a car uses its tank (share of the tank per km) and gets dirty (per km).
-export const USE = { fuelPerKm: { small: 0.035, sporty: 0.06, big: 0.05, electric: 0.04 }, dirtPerKm: 0.025, wearPerHit: 0.09 };
+export const USE = { fuelPerKm: { none: 0, moped: 0.02, small: 0.035, sporty: 0.06, big: 0.05, electric: 0.04 }, dirtPerKm: 0.025, wearPerHit: 0.09 };
 export function fuelPerKm(model) {
-  return USE.fuelPerKm[CAR_CLASSES[model.cls].engine] ?? 0.045;
+  return USE.fuelPerKm[model.engine || CAR_CLASSES[model.cls].engine] ?? 0.045;
 }
 
 /** What the dealer pays for a car: 60% of its price (an Up still 2 000), less for wear, plus a share of its parts. */
 export function carValue(car) {
   const model = CAR_BY_ID[car.model];
-  const base = Math.max(2000, model.price * 0.6);
+  const base = model.ride ? model.price * 0.6 : Math.max(2000, model.price * 0.6);
   return Math.round((base * (0.6 + 0.4 * car.condition) + (car.partsValue || 0) * 0.4) / 100) * 100;
 }
 

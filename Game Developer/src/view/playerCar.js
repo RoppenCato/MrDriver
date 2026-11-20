@@ -3,6 +3,7 @@
 // car, a new look from the garage).
 import * as THREE from 'three';
 import { createCarModel } from './car/build.js';
+import { createRideModel } from './car/ride.js';
 
 export function createPlayerCar(env) {
   const group = new THREE.Group();
@@ -27,7 +28,7 @@ export function createPlayerCar(env) {
         group.remove(model.group);
         model.dispose();
       }
-      model = createCarModel(entry, look, { env });
+      model = entry.ride ? createRideModel(entry, look) : createCarModel(entry, look, { env });
       group.add(model.group);
       const L = entry.shape.L;
       len = L;
@@ -51,6 +52,10 @@ export function createPlayerCar(env) {
       beam.angle = full ? 0.5 : 0.78;
       target.position.z = -(len / 2) - (full ? 26 : 8);
       target.position.y = 0;
+    },
+    /** The rider of a small vehicle is off (a hard hit), or up again. */
+    fall(on) {
+      if (model && model.fall) model.fall(on);
     },
     setWear(dirt, condition) {
       if (!model) return;
@@ -114,7 +119,8 @@ export function createPlayerCar(env) {
       const lean = (car.drift || 0) * 0.25 + car.steer * Math.min(1, Math.abs(car.speed) / 25) * 0.035;
       group.rotation.set(pitch, -car.heading, roll + lean, 'YXZ');
       model.roll(car.speed, car.steer, dt);
-      model.group.children[0].rotation.z = car.crash * 0.06 * Math.sin(performance.now() * 0.05);
+      // A car shivers on a hit; a bicycle leans into its turn, and lies down when its rider is off.
+      model.group.children[0].rotation.z = model.lean !== undefined ? model.lean : car.crash * 0.06 * Math.sin(performance.now() * 0.05);
       return landed;
     },
     /** True while the car is in the air. */

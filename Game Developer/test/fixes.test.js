@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildRoadGraph } from '../src/sim/roads.js';
 import { raceCourses, raceStart } from '../src/sim/jobs.js';
-import { newGame, apply, activeCar, garageSlots } from '../src/rules/game.js';
+import { newGame as newGameWithBike, apply, activeCar, garageSlots } from '../src/rules/game.js';
+
+// The rules of the cars are tried from a game without the bicycle a new player also has (test/rides.test.js).
+const newGame = (o = {}) => newGameWithBike({ ...o, bike: false });
 import { tiltLean } from '../src/ui/controls.js';
 
 describe('a race starts facing along its course', () => {

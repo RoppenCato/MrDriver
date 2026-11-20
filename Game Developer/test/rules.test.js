@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, apply, activeCar, garageSlots, dailyFor, readSave, saveCode, readCode, STATE_VERSION } from '../src/rules/game.js';
+import { newGame as newGameWithBike, apply, activeCar, garageSlots, dailyFor, readSave, saveCode, readCode, STATE_VERSION } from '../src/rules/game.js';
+
+// The rules of the cars are tried from a game without the bicycle a new player also has (test/rides.test.js).
+const newGame = (o = {}) => newGameWithBike({ ...o, bike: false });
 import { levelOf, xpForLevel, jobPay, START_MONEY, carValue, housePrice } from '../src/data/economy.js';
 
 // Step 5 of the plan: the rules of the game, every action and its refusals.

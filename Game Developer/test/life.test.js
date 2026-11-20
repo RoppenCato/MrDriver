@@ -2,7 +2,10 @@
 // adds up ("2-3 missions to buy a simple vehicle, and maybe like 10-15 missions to buy a supercar"), Blocket with
 // haggling, meals with a buff; parts he owns and moves between his cars.
 import { describe, expect, it } from 'vitest';
-import { newGame, apply, readSave, gameDay, gameHour, buffNow, partPrice, STATE_VERSION, START_HOUR } from '../src/rules/game.js';
+import { newGame as newGameWithBike, apply, readSave, gameDay, gameHour, buffNow, partPrice, STATE_VERSION, START_HOUR } from '../src/rules/game.js';
+
+// The rules of the cars are tried from a game without the bicycle a new player also has (test/rides.test.js).
+const newGame = (o = {}) => newGameWithBike({ ...o, bike: false });
 import { CARS, CAR_BY_ID } from '../src/data/cars.js';
 import { jobPay, xpForLevel, levelOf, jobXp, RENT_WEEK, MEALS, carValue } from '../src/data/economy.js';
 import { blocketOffers, buyerMax, askPrices, usedBase } from '../src/data/blocket.js';

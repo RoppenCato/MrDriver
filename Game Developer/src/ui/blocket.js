@@ -7,7 +7,7 @@ import { kr } from './status.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { blocketOffers, askPrices } from '../data/blocket.js';
 import { carValue } from '../data/economy.js';
-import { gameDay, garageSlots } from '../rules/game.js';
+import { gameDay, garageSlots, carCount } from '../rules/game.js';
 
 const hex = (c) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -34,7 +34,7 @@ export function createBlocket({ session, onClose }) {
     const day = gameDay(s);
     const fresh = s.blocket.day === day ? s.blocket : { gone: [], counter: {}, sellGone: [], sellCounter: {} };
     const offers = blocketOffers(day, s.level).filter((o) => !fresh.gone.includes(o.id));
-    const full = s.cars.length >= garageSlots(s);
+    const full = carCount(s) >= garageSlots(s);
     const ads = offers.map((o) => {
       const m = CAR_BY_ID[o.model];
       const last = fresh.counter[o.id];

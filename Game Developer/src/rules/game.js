@@ -8,19 +8,20 @@ import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 3;
+export const STATE_VERSION = 4;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
 /** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
-export function newGame({ town = 'norrkoping', plate = 'MRD 001' } = {}) {
+export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } = {}) {
   const up = CAR_BY_ID.up;
   return {
     v: STATE_VERSION,
     money: START_MONEY,
     xp: 0,
     level: 1,
-    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }],
+    // The white Up and a simple bicycle (Robin, 2026-11-20: "You should start with a car and a simple bike").
+    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }, ...(bike ? [starterBike('c0', plate)] : [])],
     active: 'c1',
     nextUid: 2,
     houses: [],
@@ -63,6 +64,12 @@ export const gameHour = (s) => s.clock.hours % 24;
 export const buffNow = (s, now) => (s.buff && s.buff.until > now ? s.buff : null);
 
 export const garageSlots = (s) => START_GARAGE + s.houses.length * HOUSE_SLOTS;
+/** The cars he has (a bicycle, a board or a moped needs no garage place: it stands in the hall). */
+export const carCount = (s) => s.cars.filter((c) => !CAR_BY_ID[c.model].ride).length;
+function starterBike(uid, plate = 'MRD 001') {
+  const m = CAR_BY_ID.cykel;
+  return { uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 };
+}
 export const activeCar = (s) => s.cars.find((c) => c.uid === s.active) || s.cars[0];
 
 // ---- the daily challenges ----------------------------------------------------------------------------------------
@@ -190,6 +197,7 @@ export function apply(state, action, ctx = {}) {
 
     // The petrol station.
     case 'refuel': {
+      if (fuelPerKm(model) === 0) return refuse(state, 'Den behöver ingen bensin');
       if (car.fuel >= 0.995) return refuse(state, 'Tanken är redan full');
       const perPct = PRICES.fuelPerPercent * f;
       const want = Math.ceil((1 - car.fuel) * 100);
@@ -282,7 +290,7 @@ export function apply(state, action, ctx = {}) {
       if (action.t === 'tradeIn') {
         if (s.cars.length < 2 && car.model === m.id) return refuse(state, 'Du har redan den bilen');
         credit = carValue(car);
-      } else if (s.cars.length >= garageSlots(s)) return refuse(state, 'Garaget är fullt: köp ett hus eller byt in en bil');
+      } else if (!m.ride && carCount(s) >= garageSlots(s)) return refuse(state, 'Garaget är fullt: köp ett hus eller byt in en bil');
       if (s.money + credit < m.price) return refuse(state, `Den kostar ${kr(m.price)}`);
       if (action.t === 'tradeIn') {
         keepParts(s, car);
@@ -455,7 +463,7 @@ export function apply(state, action, ctx = {}) {
       const day = blocketDay(s);
       const o = blocketOffers(day, s.level).find((x) => x.id === action.id);
       if (!o || s.blocket.gone.includes(o.id)) return refuse(state, 'Den annonsen finns inte kvar');
-      if (s.cars.length >= garageSlots(s)) return refuse(state, 'Du har ingen plats för en bil till');
+      if (carCount(s) >= garageSlots(s)) return refuse(state, 'Du har ingen plats för en bil till');
       const bid = Math.round(Number(action.bid) || 0);
       const last = s.blocket.counter[o.id];
       const least = last || o.floor;
@@ -601,6 +609,13 @@ const MIGRATIONS = {
   1: (s) => ({ ...s, v: 2, ...since2(), cars: (s.cars || []).map((c) => ({ ...c, look: { decal: null, ...c.look } })) }),
   // 3 (2026-11-21): the sights found.
   2: (s) => ({ ...s, v: 3, ...since3() }),
+  // 4 (2026-11-21): a simple bicycle for a player who began before there were any.
+  3: (s) => {
+    const cars = s.cars || [];
+    if (cars.some((c) => CAR_BY_ID[c.model] && CAR_BY_ID[c.model].ride)) return { ...s, v: 4 };
+    const n = s.nextUid || cars.length + 1;
+    return { ...s, v: 4, cars: [...cars, starterBike(`c${n}`, cars[0] && cars[0].look ? cars[0].look.plate : undefined)], nextUid: n + 1 };
+  },
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
