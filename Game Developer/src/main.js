@@ -1610,6 +1610,42 @@ function report() {
   for (const sel of ['#nav', '#wallet .gauges']) if (q(sel)) row.appendChild(q(sel));
   const hintAt = document.getElementById('hint');
   for (const sel of ['#navLeft', '#jobCard', '#wallet .toasts']) if (q(sel)) stack.insertBefore(q(sel), hintAt);
+  // A tap puts a thing away (Robin, 2026-11-21: "tap the notifications to minimize them"): news and the hint go,
+  // the GPS card and the job's card shrink to their sign and open again on a tap. What is small stays small (it
+  // is remembered on this phone), so the top is as quiet as he left it.
+  const small = { nav: false, job: false };
+  try {
+    Object.assign(small, JSON.parse(localStorage.getItem('mrdriver.small') || '{}'));
+  } catch {
+    // no storage: nothing is remembered
+  }
+  const showSmall = () => {
+    if (q('#nav')) q('#nav').classList.toggle('mini', !!small.nav);
+    stack.classList.toggle('navMini', !!small.nav);
+    if (q('#jobCard')) q('#jobCard').classList.toggle('mini', !!small.job);
+  };
+  showSmall();
+  for (const sel of ['#nav', '#hint', '#topStack .toasts']) if (q(sel)) q(sel).dataset.ui = '';
+  stack.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (t.closest('.jx')) return; // the job's own cross
+    const toast = t.closest('.toast');
+    const which = toast ? 'toast' : t.closest('#hint') ? 'hint' : t.closest('#nav') ? 'nav' : t.closest('#jobCard') ? 'job' : null;
+    if (!which) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (which === 'toast') toast.remove();
+    else if (which === 'hint') hintAt.classList.remove('on');
+    else {
+      small[which] = !small[which];
+      showSmall();
+      try {
+        localStorage.setItem('mrdriver.small', JSON.stringify(small));
+      } catch {
+        // no storage
+      }
+    }
+  }, true); // on the way down: the job's card keeps its own taps to itself
 }
 
 window.dev = {

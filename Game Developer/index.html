@@ -307,6 +307,33 @@
       }
       #hint.on {
         opacity: 1;
+        pointer-events: auto;
+      }
+      #hint:not(.on) {
+        display: none;
+      }
+      /* A tap puts a thing of the stack away (Robin, 2026-11-21: "Maybe you should be able to tap the notifications
+         to minimize them? It becomes a lot on the screen now"): a piece of news or the hint is gone, the GPS card
+         and the job's card shrink to their sign, and a tap on the small one opens it again. */
+      #topStack .toast,
+      #nav {
+        pointer-events: auto;
+      }
+      #nav.mini {
+        padding: 5px 10px 5px 7px;
+        gap: 6px;
+      }
+      #nav.mini .street,
+      #jobCard.mini .jt,
+      #jobCard.mini .jx {
+        display: none;
+      }
+      #jobCard.mini {
+        align-self: flex-start;
+        padding: 6px 9px;
+      }
+      #topStack.navMini #navLeft {
+        display: none;
       }
       #fps {
         position: absolute;
@@ -413,7 +440,11 @@
         flex: none;
         width: 64px;
         margin-left: auto;
-        padding-top: 14px;
+      }
+      /* Clear of the clock under the money: the first gauge that shows stands a line down. */
+      #topStack .gauges .g.need:first-child,
+      #topStack .gauges .g:not(.need) + .g.need {
+        margin-top: 14px;
       }
       #topStack .g {
         display: none;

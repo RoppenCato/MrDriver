@@ -92,7 +92,10 @@ and its meshes, and runs the loop.
   under the jobs' button (Robin, 2026-11-21: "place buttons only where neccesary"; the places are mine). **The top
   is one stack** (`#topStack`, beside the minimap; Robin, 2026-11-21: "gps messages etc overlaps/clips with each
   other and the minimap"): the GPS card and the gauges in a row (`#topRow`), then the metres left, the job's card,
-  the news (`.toasts`) and the hint, each pushing the next down; `main.js` moves them in once. On its side the
+  the news (`.toasts`) and the hint, each pushing the next down; `main.js` moves them in once. **A tap puts a thing away**
+  (Robin, 2026-11-21: "tap the notifications to minimize them"): news and the hint go; the GPS card shrinks to its
+  arrow and metres, the job's card to its sign, and opens again on a tap (`.mini`, remembered in
+  `localStorage['mrdriver.small']`). On its side the
   jobs', radio's and view's buttons stand in a column beside the minimap and the stack starts further right. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
   kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
