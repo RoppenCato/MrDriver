@@ -113,9 +113,11 @@ The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is
 
 ## The cars (step 4 of the plan; Robin, 2026-11-04: "make a massive graphical update to cars so its not just a block")
 
-- **The line-up** (`src\data\cars.js`): ten cars, each with its price, level, class, paint, driving stats and shape:
+- **The line-up** (`src\data\cars.js`): fifteen cars, each with its price, level, class, paint, driving stats and shape:
   Volkswagen up! 2012 (Robin's white car, free), Volvo 240 GL Kombi, Saab 900 Turbo, Volkswagen Transporter,
-  Volkswagen Golf GTI, Volvo V70, Volvo XC90, Polestar 2, Porsche 911, Koenigsegg Jesko. Real makes while the game is
+  Volkswagen Golf GTI, Volvo V70, Volvo XC90, Polestar 2, Tesla Model 3, Tesla Model Y, Tesla Cybertruck, a
+  monster truck (its own class; a shape's `tw` and `out` are its wheels' width and how far they stand out, and
+  `build.js` adds its axles, springs and roof lamps), Porsche 911, Lamborghini Huracán, Koenigsegg Jesko. Real makes while the game is
   private (the plan's assumption 4).
 - **The builder** (`src\view\car\`): `shape.js` turns a shape's numbers into side lines (the body's top and bottom,
   the glasshouse), a plan taper and the axles; a loft sweeps a superellipse cross-section (rounder or boxier by `p`)

@@ -8,9 +8,24 @@ import { parkedModel, PARKED_MODELS } from '../src/sim/parked.js';
 // Step 4 of the plan: the line-up, how each car drives, and that every car can be built.
 describe('the line-up', () => {
   it('has ten cars with their own ids, and the white Up is free at level 1', () => {
-    expect(CARS).toHaveLength(11);
-    expect(new Set(CARS.map((c) => c.id)).size).toBe(11);
+    expect(CARS).toHaveLength(15);
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(15);
     expect(CAR_BY_ID.up).toMatchObject({ price: 0, level: 1, paint: 0xf2f3f0 });
+  });
+
+  // Robin, 2026-11-21: "Add three teslas, a monstertruck".
+  it('has three Teslas, electric, and a monster truck that is high, heavy and at home on the grass', () => {
+    const teslas = CARS.filter((c) => c.name.startsWith('Tesla'));
+    expect(teslas).toHaveLength(3);
+    for (const t of teslas) expect(t.cls).toBe('electric');
+    const m = CAR_BY_ID.monster;
+    expect(m.shape.wr).toBeGreaterThan(CAR_BY_ID.xc90.shape.wr * 2);
+    expect(m.shape.sill).toBeGreaterThan(1);
+    const P = (id) => physicsOf(CAR_BY_ID[id], {}, CAR);
+    expect(P('monster').mass).toBeGreaterThan(P('transporter').mass);
+    expect(P('monster').offRoadFactor).toBeGreaterThan(0.9);
+    expect(P('cybertruck').offRoadFactor).toBeGreaterThan(P('model3').offRoadFactor);
+    expect(P('up').offRoadFactor).toBe(CAR.offRoadFactor);
   });
 
   it('has shapes that hold together', () => {

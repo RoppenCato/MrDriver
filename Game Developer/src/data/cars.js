@@ -7,7 +7,8 @@
 // body's bottom, belt the glass line, hood the hood's height at the windscreen, nose the front's top edge, tail the
 // rear's top edge; along the car from the rear (0) to the front (1): rg the rear glass's foot, rr and rf the roof's
 // rear and front ends, wb0 the windscreen's foot; style: hatch | wagon | sedan | fastback | van | suv | sports;
-// p the cross-section's squareness (2 round, 8 boxy).
+// p the cross-section's squareness (2 round, 8 boxy). A monster truck's wheels: tw their width, out how far they
+// stand outside the body.
 
 export const CAR_CLASSES = {
   small: { name: 'Småbil', engine: 'small' },
@@ -20,6 +21,7 @@ export const CAR_CLASSES = {
   electric: { name: 'Elbil', engine: 'electric' },
   sports: { name: 'Sportbil', engine: 'sporty' },
   super: { name: 'Superbil', engine: 'sporty' },
+  monster: { name: 'Monstertruck', engine: 'big' },
   // The small vehicles (group 10 of Robin's second list).
   bike: { name: 'Cykel', engine: 'none' },
   board: { name: 'Skateboard', engine: 'none' },
@@ -70,6 +72,31 @@ export const CARS = [
     id: 'polestar2', name: 'Polestar 2', year: 2023, cls: 'electric', price: 70000, level: 10, paint: 0xd9d9d6,
     stats: { top: 190, accel: 14, brake: 16, grip: 1.1, steer: 1.0, mass: 1.3 },
     shape: { L: 4.61, W: 1.86, H: 1.48, wb: 2.74, wr: 0.34, sill: 0.25, belt: 0.98, hood: 0.92, nose: 0.7, tail: 0.95, rg: 0.12, rr: 0.3, rf: 0.6, wb0: 0.73, style: 'fastback', p: 3.2 },
+  },
+  // Three Teslas and a monster truck (Robin, 2026-11-21: "Add three teslas, a monstertruck"). Which three, their
+  // prices, levels and numbers are mine: the Model 3, the Model Y and the Cybertruck, the three that look least
+  // alike. The Cybertruck is heavy and is at home off the road.
+  {
+    id: 'model3', name: 'Tesla Model 3', year: 2024, cls: 'electric', price: 52000, level: 8, paint: 0xf2f3f0,
+    stats: { top: 201, accel: 13, brake: 16, grip: 1.1, steer: 1.02, mass: 1.25 },
+    shape: { L: 4.72, W: 1.85, H: 1.44, wb: 2.88, wr: 0.34, sill: 0.2, belt: 0.95, hood: 0.86, nose: 0.6, tail: 0.96, rg: 0.1, rr: 0.34, rf: 0.58, wb0: 0.76, style: 'fastback', p: 2.9 },
+  },
+  {
+    id: 'modely', name: 'Tesla Model Y', year: 2024, cls: 'electric', price: 62000, level: 9, paint: 0x2a5ea8,
+    stats: { top: 217, accel: 13.5, brake: 16, grip: 1.05, steer: 0.96, mass: 1.45 },
+    shape: { L: 4.75, W: 1.92, H: 1.62, wb: 2.89, wr: 0.36, sill: 0.27, belt: 1.06, hood: 0.98, nose: 0.7, tail: 1.08, rg: 0.06, rr: 0.26, rf: 0.58, wb0: 0.77, style: 'fastback', p: 3.0 },
+  },
+  {
+    id: 'cybertruck', name: 'Tesla Cybertruck', year: 2024, cls: 'electric', price: 150000, level: 15, paint: 0xc4c7cc, offRoad: 0.75,
+    stats: { top: 180, accel: 16, brake: 15, grip: 1.0, steer: 0.82, mass: 2.2 },
+    shape: { L: 5.68, W: 2.03, H: 1.79, wb: 3.63, wr: 0.44, sill: 0.4, belt: 1.2, hood: 1.16, nose: 1.0, tail: 1.2, rg: 0.04, rr: 0.52, rf: 0.56, wb0: 0.84, style: 'sedan', p: 9 },
+  },
+  {
+    // A monster truck: a pickup's body high over four huge wheels. It goes where it likes (the grass costs it
+    // little) and what it hits is sent flying; it is slow to turn and thirsty.
+    id: 'monster', name: 'Monstertruck', year: 2019, cls: 'monster', price: 100000, level: 12, paint: 0xe2541c, offRoad: 0.92,
+    stats: { top: 130, accel: 11, brake: 12, grip: 0.9, steer: 0.8, mass: 2.8 },
+    shape: { L: 5.3, W: 2.4, H: 3.0, wb: 3.3, wr: 0.8, sill: 1.25, belt: 2.1, hood: 2.02, nose: 1.8, tail: 2.02, rg: 0.36, rr: 0.42, rf: 0.6, wb0: 0.7, style: 'sedan', p: 6, tw: 0.62, out: 0.3 },
   },
   {
     id: 'p911', name: 'Porsche 911', year: 2021, cls: 'sports', price: 130000, level: 14, paint: 0xf2b705,
@@ -170,6 +197,8 @@ export function physicsOf(model, perf = {}, base = {}) {
   // Without an engine it glides: little is lost when he stops pedalling or kicking. A board and a kick-scooter are
   // pushed with a foot, a kick every 0.85 s; a board is steered by leaning, so it comes into its turn more slowly
   // than a wheel is turned. Mine, until Robin has felt them.
+  // A car at home off the road (the Cybertruck, the monster truck) keeps most of its speed on the grass.
+  if (!model.ride && model.offRoad) Object.assign(small, { offRoadFactor: model.offRoad, offRoadDrag: 1 });
   if (model.ride && engineOf(model) === 'none') Object.assign(small, { rolling: 0.22, drag: 0.07 });
   if (engineOf(model) === 'none' && (model.ride === 'board' || model.ride === 'kick')) small.push = 0.85;
   if (model.ride === 'board') Object.assign(small, { steerRate: 3.6, driftMax: 0.3, hops: true });

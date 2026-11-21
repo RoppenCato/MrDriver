@@ -310,12 +310,13 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
 
   // The wheels, on pivots so the front ones steer; their own group, not lowered with the body.
   const { zf, zr, track } = wheelPlaces(sh);
-  const tw = Math.max(0.18, Math.min(0.3, sh.W * 0.12));
+  const tw = sh.tw ?? Math.max(0.18, Math.min(0.3, sh.W * 0.12));
+  const out = sh.out || 0;
   const pivots = [];
   const wheels = [];
   for (const [s, z] of [[-1, zf], [1, zf], [-1, zr], [1, zr]]) {
     const pivot = new THREE.Group();
-    pivot.position.set(s * (track + 0.02 - tw / 2 + 0.04), sh.wr, z);
+    pivot.position.set(s * (track + 0.02 - tw / 2 + 0.04 + out), sh.wr, z);
     const wheel = makeWheel({ r: sh.wr, w: tw, design: look.rim, materials: mats, left: s < 0 });
     pivot.add(wheel);
     group.add(pivot);
@@ -323,6 +324,21 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     wheels.push(wheel);
   }
   body.position.y = -look.lower * 0.03;
+  // A monster truck: the axles, the springs up to the body, and a bar of lamps on the roof.
+  if (model.cls === 'monster') {
+    for (const z of [zf, zr]) {
+      add(new THREE.CylinderGeometry(0.11, 0.11, (track + out) * 2, 8).rotateZ(Math.PI / 2), mats.trim, 0, sh.wr, z, group);
+      add(new THREE.BoxGeometry(0.5, 0.34, 0.5), mats.trim, 0, sh.wr, z, group);
+      for (const s of [-1, 1]) {
+        const strut = add(new THREE.CylinderGeometry(0.07, 0.07, sh.sill - sh.wr + 0.25, 8), mats.chrome, s * 0.62, (sh.sill + sh.wr) / 2 + 0.05, z, group);
+        strut.rotation.z = s * 0.35;
+        add(new THREE.CylinderGeometry(0.12, 0.12, (sh.sill - sh.wr) * 0.55, 8), mats.lightR, s * 0.62, (sh.sill + sh.wr) / 2 + 0.05, z, group).rotation.z = s * 0.35;
+      }
+    }
+    const roofZ = zOf((sh.rr + sh.rf) / 2, sh.L);
+    add(new THREE.BoxGeometry(sh.W * 0.6, 0.06, 0.08), mats.trim, 0, sh.H + 0.07, roofZ - 0.2);
+    for (let k = -2; k <= 2; k++) add(new THREE.CylinderGeometry(0.09, 0.09, 0.07, 10).rotateX(Math.PI / 2), mats.lightF, k * sh.W * 0.13, sh.H + 0.14, roofZ - 0.24);
+  }
 
   let spin = 0;
   const api = {

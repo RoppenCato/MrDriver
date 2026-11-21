@@ -398,7 +398,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
   // A small thing is followed from nearer, or it is a dot on the phone; a board's horn button is its jump.
-  chase.setNear(entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride ? 0.72 : 1);
+  chase.setNear(entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride ? 0.72 : entry.cls === 'monster' ? 1.3 : 1);
   hornBtn.textContent = entry.ride === 'board' ? '⤴' : '📯';
   hornBtn.setAttribute('aria-label', entry.ride === 'board' ? 'Hoppa' : 'Tuta');
   // Each car its own voice within its kind: a heavy one lower, a fast one higher, a quick one brighter.

@@ -145,6 +145,21 @@ All of it is mine and not felt by anybody: the kick's beat, how far it glides, t
 (0.34 m), the camera's distance. **Not done**: no sound for the kick, the wheels or the landing; the jump does not
 clear a kerb or a parked car (they stop him as before); no tricks; the people do not ride boards or bicycles.
 
+## 13. Three Teslas and a monster truck (Robin, 2026-11-21) [x]
+
+"Add three teslas, a monstertruck and then publish."
+
+- [x] a. Tesla Model 3 (white, 52 000 kr, level 8), Tesla Model Y (blue, 62 000 kr, level 9) and Tesla
+  Cybertruck (steel, 150 000 kr, level 15; heavy, and keeps three quarters of its speed off the road). Electric:
+  they hum and are cheap to run. The Model 3 and the Model Y also stand parked and drive in the traffic.
+- [x] b. A monster truck (orange, 100 000 kr, level 12): a pickup's body 1.25 m over the ground on wheels 1.6 m
+  high, lamps on the roof. 130 km/h, slow to turn, thirsty; it keeps nearly all its speed on the grass, and with
+  its weight it sends the traffic's cars flying. The camera follows it from further off.
+
+Which three Teslas, and every price, level and number, are mine. **Not done**: the monster truck does not drive
+over cars or flatten them (it shoves them); it has no sound of its own; its body is as wide as before for walls
+(2.4 m), though its wheels stand out to 2.9 m.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

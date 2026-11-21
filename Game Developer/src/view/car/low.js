@@ -53,7 +53,7 @@ export function lowCarGeometry(model) {
   const { zf, zr } = wheelPlaces(sh);
   for (const z of [zf, zr]) {
     for (const s of [-1, 1]) {
-      const x = s * (sh.W / 2 - 0.12);
+      const x = s * (sh.W / 2 - 0.12 + (sh.out || 0));
       const r = sh.wr;
       const seg = 6;
       for (let k = 0; k < seg; k++) {

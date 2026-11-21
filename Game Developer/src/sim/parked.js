@@ -8,7 +8,7 @@ import { unit } from './rand.js';
 export const PARKED = { length: 3.6, width: 1.6 };
 // The models parked cars are drawn from, with how often each turns up.
 export const PARKED_MODELS = [
-  ['up', 3], ['golf', 3], ['v70', 3], ['v240', 2], ['xc90', 2], ['polestar2', 1], ['saab900', 1], ['transporter', 1],
+  ['up', 3], ['golf', 3], ['v70', 3], ['v240', 2], ['xc90', 2], ['polestar2', 1], ['saab900', 1], ['transporter', 1], ['model3', 1], ['modely', 1],
 ];
 const WEIGHT = PARKED_MODELS.reduce((t, [, w]) => t + w, 0);
 

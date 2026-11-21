@@ -115,6 +115,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   human models" (Robin). The people and every rider in the driving game are the toy figures he picked for the
   street game the day before; the board was rebuilt, its look and how it rides (mine; group 12 of
   `Game Developer\docs\plan-drive-2.md`).
+- 2026-11-21: "Add three teslas, a monstertruck and then publish" (Robin). The Model 3, the Model Y and the
+  Cybertruck, and a monster truck (which three and all the numbers are mine; group 13).
 
 ## Open questions
 
