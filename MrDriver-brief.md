@@ -135,6 +135,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-11-21: "The buttons on the left side are a bit in the way now", "some grass and textures on the grass
   parts", "check that houses look correct with heights, roofs etc. Check that windows arent clipping in the
   ground" (Robin): group 19 (where the buttons went, the grass's look and the roofs' rule are mine).
+- 2026-11-21: "when you choose vehicle in your garage, you should go to driving that immideitly", "see if you
+  already own the vehicle in the shop so you dont buy it twice", "vehicle cathegories in the stores", "rails to
+  grind on with the skateboard" (Robin): group 20 (the shelves, that an owned vehicle is not sold twice in the hall,
+  and how a grind feels are mine).
 
 ## Open questions
 

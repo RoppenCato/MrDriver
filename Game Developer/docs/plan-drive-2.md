@@ -311,6 +311,23 @@ nothing: 5.5 m for a villa, 12 m for flats), not checked against the real houses
 a slope (the house is not dug in, only its windows moved); a big house on a slope has a tall plain foot on its high
 side; no tufts at the low level; nothing tried on a phone.
 
+## 20. Pick and drive, shelves in the hall, rails to grind (Robin, 2026-11-21) [x]
+
+"I think when you choose vehicle in your garage, you should go to driving that immideitly instead of staying in the
+menu. You should see if you already own the vehicle in the shop so you dont buy it twice. There needs to be vehicle
+cathegories in the stores so you dont have to flip through everything like cars, bikes etc. there should be rails
+to grind on with the skateboard."
+
+- [x] "Kör den här" goes straight to the road, from the garage on the road and from the start screen.
+- [x] The hall marks what he owns, and its button drives it instead of selling a second.
+- [x] Seven shelves and "Alla" in the hall.
+- [x] Rails to grind: three in the skatepark, one beside a small ramp on many squares; sparks, the metres told, an
+  achievement.
+
+**Not done or not seen**: no sound of its own for the grind (asked of Gordon, SD); the board only slides straight
+along the bar (no slide across it, no trick on it); only boards grind, not the BMX; a rail is no wall on the
+ground; Blocket has no shelves (it is a short list); nothing tried on a phone, the grind only by script.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

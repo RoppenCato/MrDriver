@@ -203,6 +203,18 @@ to the ground. Only the view knows them: `main.js` adds `rampHeight` to its `hei
 capped (0.75 of the speed plus 1.5 m/s), so a ramp entered from its side is a step, not a launch. The simulation's
 world has no ramps: no wall, no slope on the speed, nothing for the traffic. `view\ramps.js` draws them.
 
+**Rails to grind** (Robin, 2026-11-21: "there should be rails to grind on with the skateboard"): a rail is `{ x, z,
+heading, len, h }` (its middle, `h` the bar's height, 0.44 m when it says nothing). The skatepark has three (7 m in
+the middle, 11 m and low at 0.3 m beside it, 5 m and high at 0.6 m between the two kickers); a 6 m rail stands 4 m
+beside a small ramp where the lot has 16 m free (28 rails in Norrköping). `railCatch(rails, x, z, heading)` gives
+the rail a board is over (0.6 m to the side at most, within 0.8 rad of its line, either way); `railStep(g, dt)`
+slides it along (12 % of the speed lost a second; off at the end, or under 1.2 m/s). `main.js` (`grind()`, after
+each step of the car) starts one when a board (`ride === 'board'`) is in the air, coming down, at the bar's height
+or over it; while it lasts the car is held on the bar, `heightAt` gives the bar's top there, sparks fly, and a tap
+jumps off. At the end "Grind 7 m!" and the rules' `grind` (`stats.grinds`, `stats.bestGrind`, 10 xp; the
+achievement "Räckesåkare", 20 rails, 3 000 kr). A rail is no wall: on the ground a board rides through it. Only
+boards grind; the numbers and the yellow paint are mine.
+
 ## The test ground (`range.js`, 2026-11-21)
 
 `rangeTown()` is a town's data made in code (id 'range', `range: true`): a paved square, a ring road, a straight, a

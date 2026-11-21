@@ -62,7 +62,15 @@ and its meshes, and runs the loop.
   beside the next try as a pale blue car. A new game starts with a guided first fare.
 - **The shops** (steps 9 and 10, `src\ui\shop.js`): one screen over the showroom's turntable (`src\view\showroom.js`,
   the car framed in the upper part, a finger turns it, a swipe changes it), the HUD and the touch zones hidden. The
-  dealer (the "Bilhallen" door at a dealer place): the line-up by price, ‹ › or a swipe; each car's name, year, class,
+  dealer (the "Bilhallen" door at a dealer place): shelves in a row of chips over the price (Robin, 2026-11-21:
+  "vehicle cathegories in the stores": Alla, Bilar, Sportbilar, Stora & roliga, Cyklar, Brädor, Sparkcyklar, Moped &
+  MC, each with how many he owns of how many; it opens on the shelf of what he drives, then where he left it; which
+  vehicle is on which shelf is mine, `catOf` in `data\cars.js`); a vehicle he owns says "✓ Du äger den" in green
+  with its value, and its one button is "✓ Din · Kör den här", which drives it (Robin, 2026-11-21: "see if you
+  already own the vehicle in the shop so you dont buy it twice"; that a second one cannot be bought there is mine);
+  "Kör den här", there and in "Ditt garage", closes the screen and goes straight to the road, also from the start
+  screen (Robin, 2026-11-21: "you should go to driving that immideitly instead of staying in the menu");
+  the line-up by price, ‹ › or a swipe; each car's name, year, class,
   price, stat bars (top speed, acceleration, grip, brakes, against the best a fully upgraded car reaches); "Provkör"
   (a minute in it on the road, a card counting down, then back at the dealer with it on the turntable; ✕ ends it
   early), "Köp", "Byt in din bil" (the car you drive counts at its value), "Sälj en av dina bilar" (a list with each
