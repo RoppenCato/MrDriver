@@ -1,11 +1,17 @@
 // The small vehicles (Robin, 2026-11-20: "bikes, skateboards, scooters, electric kickbikes ... three models each"):
-// a bicycle, a skateboard, a kick-scooter and a moped, each with its rider, built from boxes and wheels. The same
-// handle as a car's model (view/car/build.js), so the road and the showroom treat them alike: the group, `roll` for
-// the wheels, the bars and the lean into a turn, `fall` when the rider comes off. The looks are mine; Walter, AD may
-// redraw them.
+// a bicycle, a skateboard, a kick-scooter and a moped, each with its rider. The same handle as a car's model
+// (view/car/build.js), so the road and the showroom treat them alike: the group, `roll` for the wheels, the bars
+// and the lean into a turn, `fall` when the rider comes off.
+//
+// The rider is the toy figure of view/figures.js, posed for what he rides (Robin, 2026-11-21: "Skateboard looks and
+// feels bad. Have a look at the graphics and feeling of it. Also update the human models"). On a board he stands
+// across it with his knees bent and his arms out, sinks lower with the speed, leans into the carve, turns to face
+// the way he goes and kicks with his back foot when he pushes, and tucks up in a jump. The board itself is a deck
+// with a nose and a tail that turn up, grip tape, two trucks and four wheels a little bigger than life so they are
+// seen on a phone. The looks are mine; Walter, AD may redraw them.
 import * as THREE from 'three';
-
-const SKIN = 0xe0b48f;
+import { createDoll, standY, kneeUnder, TOY } from '../figures.js';
+import { HERO_LOOK } from '../../data/looks.js';
 
 function box(w, h, d, mat, x, y, z, parent) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -15,47 +21,60 @@ function box(w, h, d, mat, x, y, z, parent) {
   return m;
 }
 
-function wheel(r, w, mats, x, y, z, parent) {
+function wheel(r, w, mats, x, y, z, parent, tyre = mats.tyre) {
   const pivot = new THREE.Group();
   pivot.position.set(x, y, z);
-  const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2), mats.tyre);
-  tyre.castShadow = true;
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2), tyre);
+  t.castShadow = true;
   const hub = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, r * 1.5, r * 0.22), mats.metal);
   const hub2 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, r * 0.22, r * 1.5), mats.metal);
-  pivot.add(tyre, hub, hub2);
+  pivot.add(t, hub, hub2);
   parent.add(pivot);
   return pivot;
 }
 
-/** The rider: `pose` 'sit' (a saddle), 'stand' (a scooter) or 'side' (a board); the seat or deck's height `y`. */
-function rider(pose, y, z, mats, parent) {
-  const g = new THREE.Group();
-  g.position.set(0, y, z);
-  const legs = pose === 'sit' ? 0.5 : 0.82;
-  if (pose === 'sit') {
-    // Legs down to the pedals, the body leaning to the bars.
-    box(0.15, 0.55, 0.2, mats.trousers, -0.13, -0.22, -0.12, g).rotation.x = 0.5;
-    box(0.15, 0.55, 0.2, mats.trousers, 0.13, -0.22, -0.12, g).rotation.x = 0.5;
-  } else {
-    box(0.15, legs, 0.2, mats.trousers, -0.11, legs / 2, pose === 'side' ? -0.18 : 0, g);
-    box(0.15, legs, 0.2, mats.trousers, 0.11, legs / 2, pose === 'side' ? 0.18 : 0, g);
+/**
+ * A board's deck: `L` long and `W` wide with round ends, `t` thick; the nose (-z) turns up by `nose` and the tail
+ * by `tail` beyond the trucks (`flat` from the middle); `taper` narrows it to the tail (a pintail). Two groups: the
+ * top (the grip tape) and the rest (the wood's underside and edge).
+ */
+function deckGeometry(L, W, { t = 0.016, nose = 0.05, tail = 0.05, flat = L * 0.3, taper = 0 } = {}) {
+  const N = 28;
+  const half = L / 2;
+  const r = W / 2;
+  const sec = [];
+  for (let i = 0; i <= N; i++) {
+    const z = -half + (L * i) / N;
+    const a = Math.abs(z);
+    let w = r;
+    if (a > half - r) w = Math.sqrt(Math.max(0, r * r - (a - (half - r)) ** 2));
+    if (taper && z > 0) w *= 1 - taper * (z / half) ** 1.5;
+    w = Math.max(0.004, w);
+    const k = Math.max(0, (a - flat) / (half - flat));
+    const y = (z < 0 ? nose : tail) * k * k;
+    sec.push([z, w, y]);
   }
-  const top = pose === 'sit' ? 0.05 : legs;
-  const body = box(0.44, 0.6, 0.26, mats.shirt, 0, top + 0.3, pose === 'sit' ? -0.1 : 0, g);
-  if (pose === 'sit') body.rotation.x = -0.35;
-  const hz = pose === 'sit' ? -0.24 : 0;
-  box(0.24, 0.26, 0.24, mats.skin, 0, top + 0.72, hz, g);
-  box(0.3, 0.16, 0.3, mats.helmet, 0, top + 0.86, hz, g);
-  // Arms to the bars (or out, on a board).
-  for (const s of [-1, 1]) {
-    const arm = box(0.1, 0.5, 0.12, mats.shirt, s * 0.28, top + 0.36, pose === 'side' ? 0 : -0.26, g);
-    arm.rotation.x = pose === 'side' ? 0 : -1.0;
-    if (pose === 'side') arm.rotation.z = s * 0.9;
+  const top = [];
+  const rest = [];
+  const quad = (out, a, b, c, d) => out.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i < N; i++) {
+    const [z0, w0, y0] = sec[i];
+    const [z1, w1, y1] = sec[i + 1];
+    quad(top, [-w0, y0 + t, z0], [-w1, y1 + t, z1], [w1, y1 + t, z1], [w0, y0 + t, z0]);
+    quad(rest, [-w0, y0, z0], [w0, y0, z0], [w1, y1, z1], [-w1, y1, z1]);
+    quad(rest, [w0, y0, z0], [w0, y0 + t, z0], [w1, y1 + t, z1], [w1, y1, z1]);
+    quad(rest, [-w0, y0, z0], [-w1, y1, z1], [-w1, y1 + t, z1], [-w0, y0 + t, z0]);
   }
-  if (pose === 'side') g.rotation.y = Math.PI / 2 - 0.25;
-  parent.add(g);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([...top, ...rest], 3));
+  g.addGroup(0, top.length / 3, 0);
+  g.addGroup(top.length / 3, rest.length / 3, 1);
+  g.computeVertexNormals();
   return g;
 }
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t * t * (3 - 2 * t);
 
 /** A small vehicle's model: `model` its catalog entry (data/cars.js, with `ride`), `look` its paint. */
 export function createRideModel(model, look = {}) {
@@ -66,15 +85,13 @@ export function createRideModel(model, look = {}) {
   group.name = model.id;
   const paint = new THREE.Color(look.paint ?? model.paint);
   const mats = {
-    paint: new THREE.MeshLambertMaterial({ color: paint.clone() }),
+    paint: new THREE.MeshLambertMaterial({ color: paint.clone(), side: THREE.DoubleSide }),
     metal: new THREE.MeshLambertMaterial({ color: 0xb9bec5 }),
     tyre: new THREE.MeshLambertMaterial({ color: 0x1c1d20 }),
     dark: new THREE.MeshLambertMaterial({ color: 0x24272c }),
-    wood: new THREE.MeshLambertMaterial({ color: 0xb98a4e }),
-    skin: new THREE.MeshLambertMaterial({ color: SKIN }),
-    shirt: new THREE.MeshLambertMaterial({ color: 0x2f6fde }),
-    trousers: new THREE.MeshLambertMaterial({ color: 0x2b3440 }),
-    helmet: new THREE.MeshLambertMaterial({ color: 0xf2f3f0 }),
+    wood: new THREE.MeshLambertMaterial({ color: 0xc79a5b, side: THREE.DoubleSide }),
+    grip: new THREE.MeshLambertMaterial({ color: 0x1b1c1f }),
+    urethane: new THREE.MeshLambertMaterial({ color: 0xf3ead2 }),
     lightF: new THREE.MeshLambertMaterial({ color: 0xfff8ea, emissive: 0xfff2c4, emissiveIntensity: 0.3 }),
     lightR: new THREE.MeshLambertMaterial({ color: 0xa8231b, emissive: 0xff2a18, emissiveIntensity: 0.3 }),
   };
@@ -83,62 +100,202 @@ export function createRideModel(model, look = {}) {
   const half = sh.wb / 2;
   const r = sh.wr;
   const kind = model.ride;
+  const electric = model.engine === 'electric';
+  // Him: a cap on a board, a helmet on everything with a saddle or bars.
+  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' ? {} : { hairStyle: 'helmet', hat: 0xf2f3f0 }) });
+  const H = HERO_LOOK.h;
+  const man = doll.group;
+  body.add(man);
+  /** Sets his hips `y` over the model's ground, for a pose whose hips are `py` over his own soles. */
+  const hipsAt = (y, py) => {
+    man.position.y = y - py * H;
+  };
+  let deckY = 0; // what he stands on
+  let seatY = 0; // what he sits on
+
   if (kind === 'bike') {
     fork = new THREE.Group();
     fork.position.set(0, 0, -half);
     body.add(fork);
     wheels.push(wheel(r, 0.05, mats, 0, r, 0, fork), wheel(r, 0.05, mats, 0, r, half, body));
-    box(0.05, 0.75, 0.05, mats.metal, 0, r + 0.36, 0.04, fork).rotation.x = -0.25;
-    box(0.5, 0.04, 0.04, mats.dark, 0, r + 0.74, 0.12, fork);
-    // The frame: top tube, down tube, seat tube, the stays.
-    box(0.05, 0.05, sh.wb * 0.62, mats.paint, 0, r + 0.52, -0.02, body);
-    box(0.05, 0.05, sh.wb * 0.66, mats.paint, 0, r + 0.26, -0.1, body).rotation.x = -0.75;
-    box(0.05, 0.62, 0.05, mats.paint, 0, r + 0.3, half * 0.42, body).rotation.x = 0.28;
+    box(0.05, 0.62, 0.05, mats.metal, 0, r + 0.3, 0.04, fork).rotation.x = -0.25;
+    box(0.5, 0.04, 0.04, mats.dark, 0, r + 0.62, 0.12, fork);
+    // The frame: top tube, down tube, seat tube, the stays; low, for a rider with short legs.
+    box(0.05, 0.05, sh.wb * 0.62, mats.paint, 0, r + 0.36, -0.02, body).rotation.x = 0.12;
+    box(0.05, 0.05, sh.wb * 0.66, mats.paint, 0, r + 0.2, -0.1, body).rotation.x = -0.6;
+    box(0.05, 0.5, 0.05, mats.paint, 0, r + 0.22, half * 0.42, body).rotation.x = 0.28;
     box(0.04, 0.04, half * 0.62, mats.paint, 0, r + 0.02, half * 0.7, body);
-    box(0.2, 0.06, 0.26, mats.dark, 0, r + 0.64, half * 0.5, body);
-    rider('sit', r + 0.68, half * 0.5, mats, body);
+    box(0.2, 0.06, 0.26, mats.dark, 0, r + 0.5, half * 0.5, body);
+    seatY = r + 0.56;
+    man.position.z = half * 0.5;
   } else if (kind === 'moped') {
     fork = new THREE.Group();
     fork.position.set(0, 0, -half);
     body.add(fork);
     wheels.push(wheel(r, 0.12, mats, 0, r, 0, fork), wheel(r, 0.12, mats, 0, r, half, body));
-    box(0.07, 0.7, 0.07, mats.metal, 0, r + 0.32, 0.05, fork).rotation.x = -0.3;
-    box(0.56, 0.05, 0.05, mats.dark, 0, r + 0.72, 0.16, fork);
-    box(0.16, 0.14, 0.06, mats.lightF, 0, r + 0.52, -0.03, fork);
+    box(0.07, 0.62, 0.07, mats.metal, 0, r + 0.3, 0.05, fork).rotation.x = -0.3;
+    box(0.56, 0.05, 0.05, mats.dark, 0, r + 0.64, 0.16, fork);
+    box(0.16, 0.14, 0.06, mats.lightF, 0, r + 0.48, -0.03, fork);
     // A leg shield, the floor, the body under the seat, the seat, the tail lamp.
-    box(0.4, 0.62, 0.07, mats.paint, 0, r + 0.3, -half * 0.62, body);
+    box(0.4, 0.56, 0.07, mats.paint, 0, r + 0.27, -half * 0.62, body);
     box(0.34, 0.07, sh.wb * 0.5, mats.paint, 0, r - 0.02, -0.08, body);
-    box(0.38, 0.42, sh.wb * 0.52, mats.paint, 0, r + 0.2, half * 0.55, body);
-    box(0.34, 0.1, sh.wb * 0.5, mats.dark, 0, r + 0.46, half * 0.5, body);
+    box(0.38, 0.36, sh.wb * 0.52, mats.paint, 0, r + 0.17, half * 0.55, body);
+    box(0.34, 0.1, sh.wb * 0.5, mats.dark, 0, r + 0.4, half * 0.5, body);
     box(0.14, 0.08, 0.05, mats.lightR, 0, r + 0.3, half + 0.2, body);
-    rider('sit', r + 0.5, half * 0.4, mats, body);
+    seatY = r + 0.5;
+    man.position.z = half * 0.3;
   } else if (kind === 'kick') {
     fork = new THREE.Group();
     fork.position.set(0, 0, -half);
     body.add(fork);
     wheels.push(wheel(r, 0.05, mats, 0, r, 0, fork), wheel(r, 0.05, mats, 0, r, half, body));
-    box(0.05, 1.0, 0.05, mats.metal, 0, r + 0.5, 0.03, fork);
-    box(0.46, 0.04, 0.04, mats.dark, 0, r + 1.0, 0.03, fork);
-    box(0.16, 0.05, sh.wb * 0.9, mats.paint, 0, r + 0.02, 0.05, body);
-    rider('stand', r + 0.05, 0.12, mats, body);
+    box(0.05, 0.86, 0.05, mats.metal, 0, r + 0.43, 0.03, fork);
+    box(0.46, 0.04, 0.04, mats.dark, 0, r + 0.86, 0.03, fork);
+    box(0.18, 0.05, sh.wb * 0.9, mats.paint, 0, r + 0.02, 0.05, body);
+    if (electric) box(0.16, 0.07, sh.wb * 0.5, mats.dark, 0, r - 0.03, 0.08, body);
+    deckY = r + 0.05;
+    man.position.z = 0.1;
   } else {
-    // A skateboard: the deck, two trucks, four small wheels.
-    box(0.22, 0.03, sh.L, kind === 'board' && model.id !== 'elboard' ? mats.wood : mats.dark, 0, r * 2 + 0.03, 0, body);
-    box(0.2, 0.012, sh.L * 0.5, mats.paint, 0, r * 2 + 0.05, 0, body);
+    // A board. Three of them: a street board with a nose and a tail turned up; a long pintail that is flat; an
+    // electric one, black, with a battery under it and fat wheels.
+    const long = model.id === 'longboard';
+    const W = long ? 0.25 : 0.23;
+    const axle = r;
+    deckY = r * 2 + 0.035;
+    const geo = deckGeometry(sh.L, W, long ? { nose: 0.012, tail: 0, taper: 0.5 } : electric ? { nose: 0.02, tail: 0.035 } : { nose: 0.06, tail: 0.055, flat: half + 0.03 });
+    const deck = new THREE.Mesh(geo, [long ? mats.wood : mats.grip, electric ? mats.dark : long ? mats.paint : mats.paint]);
+    deck.position.y = deckY - 0.016;
+    deck.castShadow = true;
+    body.add(deck);
+    // A stripe of the paint down a long board's wood; a stripe across the grip of the others, so it is his.
+    if (long) box(0.05, 0.004, sh.L * 0.7, mats.paint, 0, deckY + 0.001, -0.04, body);
+    else box(W * 0.9, 0.004, 0.05, electric ? mats.paint : mats.urethane, 0, deckY + 0.001, 0.02, body);
+    if (electric) box(W * 0.8, 0.05, sh.wb * 0.55, mats.grip, 0, deckY - 0.045, 0, body);
     for (const z of [-half, half]) {
-      box(0.2, 0.03, 0.05, mats.metal, 0, r * 1.4, z, body);
-      for (const s of [-1, 1]) wheels.push(wheel(r, 0.04, mats, s * 0.11, r, z, body));
+      box(0.08, 0.014, 0.1, mats.metal, 0, deckY - 0.024, z, body);
+      box(0.045, deckY - 0.03 - axle, 0.045, mats.metal, 0, (deckY - 0.03 + axle) / 2, z, body);
+      box(W + 0.03, 0.028, 0.03, mats.metal, 0, axle, z, body);
+      for (const s of [-1, 1]) wheels.push(wheel(r, 0.05, mats, s * (W / 2 + 0.012), r, z, body, electric ? mats.paint : mats.urethane));
     }
-    rider('side', r * 2 + 0.05, 0, mats, body);
   }
 
   let spin = 0;
   let fallen = 0;
+  let pushAmt = 0;
+  let airAmt = 0;
+  let airT = 0;
+  let land = 0;
+  let sway = 0;
+  const P = {};
+  const top = (model.stats.top || 20) / 3.6;
+  // How far apart his feet stand on a board: over the trucks.
+  const spread = Math.asin(Math.max(0.2, Math.min(0.75, (half + 0.05 - TOY.hipX) / (TOY.thigh + TOY.shin))));
+
+  /** The rider's joints for this moment. */
+  function pose(speed, steer, dt, ex) {
+    const sp = Math.min(1, Math.abs(speed) / top);
+    const pushing = !!ex.push && !electric;
+    pushAmt += ((pushing ? 1 : 0) - pushAmt) * Math.min(1, dt * 7);
+    airAmt += ((ex.flying ? 1 : 0) - airAmt) * Math.min(1, dt * 12);
+    if (ex.flying) airT += dt;
+    else {
+      if (airT > 0.15) land = 1;
+      airT = 0;
+    }
+    land = Math.max(0, land - dt * 3.5);
+    sway += dt;
+    const p = ex.push || 0;
+    // The leg that kicks: back along the ground while it drives, then swung forward bent.
+    const kick = p < 0.45 ? lerp(0.6, -0.75, p / 0.45) : lerp(-0.75, 0.6, ease((p - 0.45) / 0.55));
+    const kickKnee = p < 0.45 ? 0.05 : Math.sin(((p - 0.45) / 0.55) * Math.PI) * 1.15;
+    P.flat = true;
+    P.scared = api.down;
+    P.lean = 0;
+    if (kind === 'board') {
+      // Across the board, the knees bent: lower with the speed and in a turn, tucked up in the air, deep on landing.
+      const c = 0.32 + 0.22 * sp + 0.16 * Math.abs(steer) * sp + 0.55 * airAmt + 0.5 * land;
+      const k = kneeUnder(c);
+      const a = 1 - pushAmt;
+      const hipL = lerp(0.66, c, a);
+      const kneeL = kneeUnder(hipL);
+      P.hipL = hipL;
+      P.kneeL = kneeL;
+      P.hipR = lerp(kick, c, a);
+      P.kneeR = lerp(kickKnee, k, a);
+      P.spL = spread * a;
+      P.spR = lerp(0.14, spread, a);
+      P.y = standY(hipL, kneeL, P.spL);
+      // The arms out for balance, one up and one down in a carve; swinging while he kicks.
+      P.abL = lerp(0.3, 0.95 + steer * 0.4 + airAmt * 0.5, a);
+      P.abR = lerp(0.3, 0.95 - steer * 0.4 + airAmt * 0.5, a);
+      P.shL = lerp(-kick * 0.7, 0.1, a);
+      P.shR = lerp(kick * 0.7, -0.1, a);
+      P.elL = lerp(0.6, 0.3, a);
+      P.elR = lerp(0.6, 0.3, a);
+      P.spine = lerp(0.32, 0.12 + 0.22 * sp + 0.2 * land, a) + Math.sin(sway * 1.9) * 0.015;
+      P.twist = 0.4 * a;
+      P.headYaw = lerp(0.3, 1.2, a);
+      man.rotation.y = lerp(-0.3, -Math.PI / 2 + 0.28, a);
+      man.position.x = lerp(0.1, 0, a);
+      man.position.z = lerp(-0.1, 0, a);
+      man.position.y = deckY;
+      // The nose comes up as he pops, and levels out.
+      body.rotation.x = ex.flying ? 0.5 * Math.max(0, 1 - airT / 0.28) : 0;
+    } else if (kind === 'kick') {
+      // On the deck behind the bars, both hands on them; without a motor one leg kicks.
+      const c = 0.18 + 0.1 * sp + 0.4 * land;
+      const hipL = lerp(c, 0.5, pushAmt);
+      const kneeL = kneeUnder(hipL);
+      P.hipL = hipL;
+      P.kneeL = kneeL;
+      P.hipR = lerp(c + 0.12, kick, pushAmt);
+      P.kneeR = lerp(kneeUnder(c + 0.12) + 0.1, kickKnee, pushAmt);
+      P.spL = 0;
+      P.spR = 0.1 * pushAmt;
+      P.y = standY(hipL, kneeL);
+      P.shL = 1.15;
+      P.shR = 1.15;
+      P.elL = 0.25;
+      P.elR = 0.25;
+      P.abL = 0.1 + steer * 0.2;
+      P.abR = 0.1 - steer * 0.2;
+      P.spine = 0.16 + 0.1 * sp;
+      P.twist = -steer * 0.2;
+      P.headYaw = -steer * 0.3;
+      man.position.x = 0.09 * pushAmt;
+      man.position.y = deckY;
+    } else {
+      // In a saddle. A bicycle's legs go round with the wheels; a moped's feet rest on its floor.
+      const bike = kind === 'bike';
+      const turn = spin * 0.45;
+      P.hipL = bike ? 1.0 + 0.38 * Math.sin(turn) : 1.3;
+      P.hipR = bike ? 1.0 - 0.38 * Math.sin(turn) : 1.3;
+      P.kneeL = bike ? 1.25 + 0.4 * Math.cos(turn) : 1.25;
+      P.kneeR = bike ? 1.25 - 0.4 * Math.cos(turn) : 1.25;
+      P.spL = 0.1;
+      P.spR = 0.1;
+      P.y = TOY.hipY;
+      P.spine = bike ? 0.5 + 0.12 * sp : 0.2;
+      P.shL = bike ? 1.5 : 1.3;
+      P.shR = bike ? 1.5 : 1.3;
+      P.elL = 0.2;
+      P.elR = 0.2;
+      P.abL = 0.12 + steer * 0.15;
+      P.abR = 0.12 - steer * 0.15;
+      P.twist = -steer * 0.15;
+      P.headYaw = -steer * 0.3;
+      P.headPitch = bike ? 0.3 : 0.1;
+      hipsAt(seatY, P.y);
+    }
+    doll.pose(P);
+  }
+
   const api = {
     group,
     model,
     look,
     materials: mats,
+    doll,
     setNight(night) {
       mats.lightF.emissiveIntensity = 0.3 + night * 3;
       mats.lightR.emissiveIntensity = 0.3 + night * 1.8;
@@ -146,14 +303,19 @@ export function createRideModel(model, look = {}) {
     /** A small vehicle shows no dirt and no scuffs (there is nothing to wash on a skateboard). */
     setDirt() {},
     setCondition() {},
-    /** The wheels turn, the bars with the steering, and the whole of it leans into the turn. */
-    roll(speed, steer, dt) {
+    /**
+     * The wheels turn, the bars with the steering, the whole of it leans into the turn, and the rider moves with
+     * it. `ex`: { push (0..1 through a kick, 0 when he is not pushing), flying }.
+     */
+    roll(speed, steer, dt, ex = {}) {
       spin -= (speed * dt) / Math.max(0.05, r);
       for (const w of wheels) w.rotation.x = spin;
       if (fork) fork.rotation.y = -steer * 0.5;
-      const lean = -steer * Math.min(1, Math.abs(speed) / 6) * 0.3;
+      // A board is steered by leaning: it leans far, and at a walking pace already.
+      const lean = -steer * Math.min(1, Math.abs(speed) / (kind === 'board' ? 3.5 : 6)) * (kind === 'board' ? 0.4 : 0.3);
       fallen += ((api.down ? 1 : 0) - fallen) * Math.min(1, dt * 9);
       api.lean = lean * (1 - fallen) + 1.35 * fallen;
+      pose(speed, steer, dt, ex);
     },
     /** The rider comes off (a hard hit) or is up again. */
     fall(on) {
@@ -163,10 +325,12 @@ export function createRideModel(model, look = {}) {
     lean: 0,
     dispose() {
       group.traverse((o) => {
-        if (o.isMesh && o.geometry) o.geometry.dispose();
+        if (o.isMesh && o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
       });
       for (const m of Object.values(mats)) m.dispose();
+      doll.dispose();
     },
   };
+  pose(0, 0, 0.016, {});
   return api;
 }

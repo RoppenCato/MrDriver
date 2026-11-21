@@ -143,6 +143,19 @@ Groups 5 to 8 went to mrdriver.pages.dev on his word ("Publish and then do 9-11"
 
 Not tried on his phone; nothing of the sound has been heard by anyone; every number and look is mine.
 
-## Round 9, _date_: _…_
+## Round 9, 2026-11-21: the board and the people (the driving game, live build of groups 1 to 11)
+
+Robin, in his chat: "Skateboard looks and feels bad. Have a look at the graphics and feeling of it. Also update the
+human models".
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "Skateboard looks ... bad" | a flat plank with a box man standing stiff on it, the camera as far off as for a car: a dot | a real deck, trucks and wheels; a rider with knees who stands across it, leans, kicks and jumps; the camera nearer | a small thing is judged at the size it is on the phone, with the camera it will have |
+| "... and feels bad" | it drove as a slow car: an even pull, 19 km/h, a stop soon after the gas | kicks and glides, a slower lean into the turn, more speed, a jump on the horn's button | a vehicle's feel is its own rhythm, not a car's numbers made small |
+| "update the human models" | box figures in the driving game, though he had picked a look for people in the street game the day before | his pick (the toy look) for the people and for every rider | a look he picked in one game is the look in the other until he says otherwise |
+
+Not tried on his phone; the numbers are mine.
+
+## Round 10, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

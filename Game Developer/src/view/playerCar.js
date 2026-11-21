@@ -118,10 +118,18 @@ export function createPlayerCar(env) {
       // The body leans a little out of a fast corner and shivers on a hit.
       const lean = (car.drift || 0) * 0.25 + car.steer * Math.min(1, Math.abs(car.speed) / 25) * 0.035;
       group.rotation.set(pitch, -car.heading, roll + lean, 'YXZ');
-      model.roll(car.speed, car.steer, dt);
+      model.roll(car.speed, car.steer, dt, { push: Math.max(0, car.push || 0), flying: air.flying });
       // A car shivers on a hit; a bicycle leans into its turn, and lies down when its rider is off.
       model.group.children[0].rotation.z = model.lean !== undefined ? model.lean : car.crash * 0.06 * Math.sin(performance.now() * 0.05);
       return landed;
+    },
+    /** A jump off the ground (a board's ollie): up at `v` m/s; nothing happens in the air. */
+    hop(v = 2.9) {
+      if (!air || air.flying) return false;
+      air.vy = v;
+      air.y += 0.06;
+      air.flying = true;
+      return true;
     },
     /** True while the car is in the air. */
     get flying() {

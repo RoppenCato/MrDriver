@@ -111,6 +111,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   is good"). The starting car stays the Up (Robin: "Up"). The celebrity's villa in Lindö is a made-up one with no
   name on it (Robin: "Yeah that makes sense"). He starts in a rented flat on Lindövägen. The street game stays on
   its own branch and link.
+- 2026-11-21: "Skateboard looks and feels bad. Have a look at the graphics and feeling of it. Also update the
+  human models" (Robin). The people and every rider in the driving game are the toy figures he picked for the
+  street game the day before; the board was rebuilt, its look and how it rides (mine; group 12 of
+  `Game Developer\docs\plan-drive-2.md`).
 
 ## Open questions
 

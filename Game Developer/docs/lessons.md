@@ -123,6 +123,14 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     Rule: a test names what it needs from a new game, it does not count on the list's order.
 23. **Sound written with the sound off is a guess.** Everything of group 11 is unheard. Rule: say so in the plan
     and to Robin, and ask Gordon, SD before calling any sound done.
+24. **A small vehicle built as a small car looks and feels bad** (Robin, 2026-11-21: "Skateboard looks and feels
+    bad"). The board was a plank with a stiff box man, driven by a car's even pull and seen by a car's camera.
+    What it needed was its own: a rider who moves (stance, lean, kick, jump), a rhythm (kick and glide), and a
+    camera at its size. Rule: every kind of vehicle gets its own rider's pose, its own beat and its own camera
+    before it is called built.
+25. **A look Robin picked in one game is the look everywhere** (2026-11-21: "update the human models", a day
+    after he picked the toy figures on the other branch). The driving game still had box people. Rule: when he
+    picks a look, bring it to every place that draws the same thing, or tell him where it is not yet.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

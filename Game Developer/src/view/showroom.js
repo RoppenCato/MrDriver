@@ -66,6 +66,8 @@ export function createShowroom(renderer, envMap) {
       holder.add(car.group);
       const size = Math.max(entry.shape.L, entry.shape.H * 2.4);
       view = { dist: 5.8 + size * 1.0, height: 1.6 + entry.shape.H * 0.8, lookY: entry.shape.H * 0.45 };
+      // A bicycle or a board with its rider is a quarter of a car: shown from nearer, or it is a dot.
+      if (entry.ride) view = { dist: 2.9 + entry.shape.L * 0.5, height: 0.9, lookY: 0.95 };
       return car;
     },
     /**

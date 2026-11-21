@@ -186,6 +186,12 @@ now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
   cars. `physicsOf` gives them `light`, a low reverse, their own off-road share; `carCount` leaves them out of the
   garage's places; the state's version 4 gives every player a bicycle. The fall after a hard hit is `main.js`'s
   (`state.fallUntil`), the model's is `view\car\ride.js`.
+- Without an engine a small vehicle glides (`rolling` 0.22, `drag` 0.07). A board and a kick-scooter are pushed
+  with a foot (`P.push`, 0.85 s a kick): `stepCar` gives all the pull in the first 45% of a kick and none in the
+  rest, and the car's `push` says how far through a kick he is (0 not pushing; under 0 while he glides between
+  the kicks that hold a set speed). A board has `steerRate` 3.6 (a car 6) and `hops`: the horn's button is
+  `carMesh.hop(2.9)` (a jump of the picture only, 0.34 m), and while it is in the air `things.hit` is not asked.
+  The three boards have their own `shape` (`extra.shape` in `ride(...)`). 2026-11-21, all mine.
 
 ## A race's other cars (`rivals.js`, 2026-11-20)
 

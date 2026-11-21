@@ -81,8 +81,13 @@ and its meshes, and runs the loop.
   and "Köp". Houses show on the minimap and the map ("Hus till salu" chip). The train (the station's panel) takes
   the car to the other town's station for 120 kr; the save follows the town.
 - **Life in the streets** (step 13, `src\view\traffic.js`): the traffic as instanced low-poly cars (a draw a model,
-  painted by the instance), the people as one instanced figure (shirt by the instance, a bob as they walk), moved
-  every frame in steps of at most 1/30 s. Traffic lights and bus stops now stand where no road is (a pole stood in
+  painted by the instance), the people as the toy figures of `src\view\figures.js` (Robin's pick of 2026-11-20 in
+  the street game, here since 2026-11-21: a part a draw for the whole crowd, a dark line round the ones within
+  46 m, each person's look from `data\looks.js` by their number; startled, hands up and the other face), moved
+  every frame in steps of at most 1/30 s. The rider of a small vehicle is the same figure as a tree of joints
+  (`createDoll`) inside the model of `view\car\ride.js`, posed there every frame from the speed, the steering,
+  the kick and the jump. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
+  kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
 - **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or left
   Shift on a keyboard): the tail swings out, the turn tightens, the car slides and slows (`sim\car.js`). A slide

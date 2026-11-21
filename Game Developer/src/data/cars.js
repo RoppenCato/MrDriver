@@ -98,15 +98,18 @@ const ride = (id, name, kind, price, level, paint, top, accel, extra = {}) => ({
   id, name, year: 2024, cls: kind, ride: kind, price, level, paint, engine: extra.engine,
   stats: { top, accel, brake: extra.brake ?? 7, grip: extra.grip ?? 1.0, steer: extra.steer ?? 0.8, mass: extra.mass ?? 0.09 },
   offRoad: extra.offRoad ?? 0.75,
-  shape: { style: kind, ...(kind === 'bike' ? { L: 1.8, W: 0.6, H: 1.6, wb: 1.1, pwb: 1.3, wr: 0.34 } : kind === 'moped' ? { L: 1.85, W: 0.7, H: 1.5, wb: 1.25, pwb: 1.4, wr: 0.24 } : kind === 'kick' ? { L: 1.1, W: 0.55, H: 1.7, wb: 0.8, pwb: 1.2, wr: 0.1 } : { L: 0.9, W: 0.55, H: 1.7, wb: 0.56, pwb: 1.2, wr: 0.045 }) },
+  shape: { style: kind, ...(kind === 'bike' ? { L: 1.8, W: 0.6, H: 1.6, wb: 1.1, pwb: 1.3, wr: 0.34 } : kind === 'moped' ? { L: 1.85, W: 0.7, H: 1.5, wb: 1.25, pwb: 1.4, wr: 0.24 } : kind === 'kick' ? { L: 1.1, W: 0.55, H: 1.7, wb: 0.8, pwb: 1.2, wr: 0.1 } : { L: 0.84, W: 0.55, H: 1.6, wb: 0.46, pwb: 1.2, wr: 0.045 }), ...(extra.shape || {}) },
 });
 export const RIDES = [
   ride('cykel', 'Standardcykel', 'bike', 900, 1, 0x2f6fde, 27, 3.0),
   ride('mtb', 'Mountainbike', 'bike', 2500, 2, 0xe2541c, 33, 3.6, { grip: 1.2, offRoad: 1.0, brake: 9 }),
   ride('racer', 'Racercykel', 'bike', 6000, 3, 0xf2f3f0, 46, 4.2, { steer: 0.7, offRoad: 0.5, brake: 8 }),
-  ride('board', 'Skateboard', 'board', 600, 1, 0xd94f4f, 19, 2.2, { brake: 4, steer: 1.0, mass: 0.07, offRoad: 0.35 }),
-  ride('longboard', 'Longboard', 'board', 1200, 1, 0x14b8a6, 26, 2.4, { brake: 4, steer: 0.75, mass: 0.07, offRoad: 0.35 }),
-  ride('elboard', 'Elskateboard', 'board', 5000, 3, 0xf2b705, 38, 4.5, { brake: 7, steer: 0.85, mass: 0.08, offRoad: 0.4, engine: 'electric' }),
+  // The boards (Robin, 2026-11-21: "Skateboard looks and feels bad"): each its own size; the wheels are drawn a
+  // little bigger than life. The street board is quick to turn, the long one faster and steadier with bigger, softer
+  // wheels, the electric one needs no foot. Mine.
+  ride('board', 'Skateboard', 'board', 600, 1, 0xd94f4f, 24, 2.6, { brake: 4.5, steer: 1.0, mass: 0.07, offRoad: 0.35 }),
+  ride('longboard', 'Longboard', 'board', 1200, 1, 0x14b8a6, 32, 2.6, { brake: 4.5, steer: 0.72, mass: 0.07, offRoad: 0.4, shape: { L: 1.12, wb: 0.74, pwb: 1.5, wr: 0.055 } }),
+  ride('elboard', 'Elskateboard', 'board', 5000, 3, 0xf2b705, 38, 4.5, { brake: 7, steer: 0.85, mass: 0.08, offRoad: 0.45, engine: 'electric', shape: { L: 0.96, wb: 0.62, pwb: 1.35, wr: 0.062 } }),
   ride('spark', 'Sparkcykel', 'kick', 500, 1, 0x84cc16, 17, 2.4, { brake: 5, steer: 1.0, offRoad: 0.4 }),
   ride('elspark', 'Elsparkcykel', 'kick', 3000, 2, 0x38bdf8, 25, 4.5, { brake: 7, offRoad: 0.45, engine: 'electric' }),
   ride('elsparkpro', 'Elsparkcykel Pro', 'kick', 8000, 4, 0x15171a, 42, 6.5, { brake: 9, grip: 1.1, offRoad: 0.5, engine: 'electric' }),
@@ -164,6 +167,12 @@ export function physicsOf(model, perf = {}, base = {}) {
   const sh = model.shape;
   // A small vehicle: light (a hard hit and the rider is off), barely backs up, and at home off the road.
   const small = model.ride ? { light: true, maxReverse: 1.5, offRoadFactor: model.offRoad ?? 0.75, offRoadDrag: 0.6, driftMax: 0.25, bounce: 0.1 } : {};
+  // Without an engine it glides: little is lost when he stops pedalling or kicking. A board and a kick-scooter are
+  // pushed with a foot, a kick every 0.85 s; a board is steered by leaning, so it comes into its turn more slowly
+  // than a wheel is turned. Mine, until Robin has felt them.
+  if (model.ride && engineOf(model) === 'none') Object.assign(small, { rolling: 0.22, drag: 0.07 });
+  if (engineOf(model) === 'none' && (model.ride === 'board' || model.ride === 'kick')) small.push = 0.85;
+  if (model.ride === 'board') Object.assign(small, { steerRate: 3.6, driftMax: 0.3, hops: true });
   return {
     ...base,
     ...small,

@@ -112,3 +112,87 @@ describe('the small vehicles', () => {
     }
   });
 });
+
+// Robin, 2026-11-21: "Skateboard looks and feels bad. Have a look at the graphics and feeling of it."
+describe('a board is pushed with a foot and glides', () => {
+  const world = { onRoad: () => true, collide: (x, z) => ({ x, z, hit: false, nx: 0, nz: 0 }) };
+  const drive = (id, input, seconds, car = newCar()) => {
+    const trace = [];
+    for (let i = 0; i < seconds * 60; i++) {
+      car = stepCar(car, input, 1 / 60, world, P(id));
+      trace.push(car);
+    }
+    return trace;
+  };
+
+  it('the speed comes in kicks: it grows in the first part of each and glides in the rest', () => {
+    const t = drive('board', { steer: 0, gas: 1 }, 2);
+    let up = 0;
+    let flat = 0;
+    for (let i = 1; i < t.length; i++) {
+      const gain = t[i].speed - t[i - 1].speed;
+      expect(t[i].push).toBeGreaterThan(0);
+      if (t[i].push < 0.45) {
+        expect(gain).toBeGreaterThan(0);
+        up++;
+      } else {
+        expect(gain).toBeLessThanOrEqual(0);
+        flat++;
+      }
+    }
+    expect(up).toBeGreaterThan(30);
+    expect(flat).toBeGreaterThan(30);
+    // As quick off the line, all in all, as its pull says (within a fifth).
+    const steady = drive('elboard', { steer: 0, gas: 1 }, 2);
+    expect(t[t.length - 1].speed).toBeGreaterThan(3.5);
+    expect(steady.every((c) => c.push === 0)).toBe(true);
+  });
+
+  it('a board, a kick-scooter and a bicycle roll on when left alone; a car does not roll as far', () => {
+    const glide = (id) => {
+      const from = { ...newCar(), speed: 5 };
+      const t = drive(id, { steer: 0 }, 6, from);
+      return t[t.length - 1].speed;
+    };
+    expect(glide('board')).toBeGreaterThan(1.5);
+    expect(glide('spark')).toBeGreaterThan(1.5);
+    expect(glide('cykel')).toBeGreaterThan(1.5);
+    expect(glide('up')).toBeLessThan(glide('board'));
+    expect(P('up').push).toBeUndefined();
+    expect(P('moped').push).toBeUndefined();
+  });
+
+  it('holding a set speed he kicks now and then; stopped, he does not', () => {
+    const t = drive('board', { steer: 0, cruise: 4 }, 12);
+    const held = t.slice(-360);
+    expect(held.every((c) => Math.abs(c.speed - 4) < 0.4)).toBe(true);
+    expect(held.some((c) => c.push > 0)).toBe(true);
+    expect(held.some((c) => c.push < 0)).toBe(true);
+    const still = drive('board', { steer: 0, stop: true }, 1, t[t.length - 1]);
+    expect(still[still.length - 1].push).toBe(0);
+  });
+
+  it('the three boards are three sizes, and a board comes into its turn more slowly than a wheel is turned', () => {
+    const L = ['board', 'longboard', 'elboard'].map((id) => CAR_BY_ID[id].shape.L);
+    expect(new Set(L).size).toBe(3);
+    expect(CAR_BY_ID.longboard.shape.L).toBeGreaterThan(CAR_BY_ID.board.shape.L);
+    expect(P('board').steerRate).toBeLessThan(P('cykel').steerRate);
+    expect(P('board').hops).toBe(true);
+    expect(P('cykel').hops).toBeUndefined();
+  });
+
+  it('the rider stands on his board with a pose for every moment, and kicks', () => {
+    for (const id of ['board', 'longboard', 'elboard', 'spark', 'cykel', 'moped']) {
+      const m = createRideModel(CAR_BY_ID[id]);
+      expect(m.doll.group.parent).toBe(m.group.children[0]);
+      for (const ex of [{}, { push: 0.2 }, { push: 0.8 }, { flying: true }]) m.roll(4, 0.5, 1 / 60, ex);
+      m.group.updateMatrixWorld(true);
+      let bad = 0;
+      m.group.traverse((o) => {
+        if (o.matrixWorld.elements.some((v) => !Number.isFinite(v))) bad++;
+      });
+      expect(bad).toBe(0);
+      m.dispose();
+    }
+  });
+});

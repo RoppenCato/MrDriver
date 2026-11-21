@@ -15,12 +15,13 @@ export function createChase(camera) {
 
   let shakeAmp = 0;
   let shakeT = 0;
+  let near = 1; // 1 for a car; under it for a bicycle or a board, which is a quarter of a car's size
   function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null, solidAt = null) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
-    const dist = (portrait ? 11 : 9) + sp * 3.5;
-    const height = (portrait ? 6.5 : 4.5) - sp * 1.6;
+    const dist = ((portrait ? 11 : 9) + sp * 3.5) * near;
+    const height = ((portrait ? 6.5 : 4.5) - sp * 1.6) * near;
     const carY = heightAt(car.x, car.z);
     const wx = car.x - fx * dist;
     const wz = car.z - fz * dist;
@@ -62,8 +63,9 @@ export function createChase(camera) {
       }
     }
     pos.lerp(want, ready ? 1 - Math.exp(-dt * 4.5) : 1);
-    const lx = car.x + fx * (6 + sp * 6);
-    const lz = car.z + fz * (6 + sp * 6);
+    // (A small thing is looked at nearer, so it stays in the middle of the picture and clear of the pedals.)
+    const lx = car.x + fx * (6 + sp * 6) * near * near;
+    const lz = car.z + fz * (6 + sp * 6) * near * near;
     want.set(lx, heightAt(lx, lz) + 1.2, lz);
     look.lerp(want, ready ? 1 - Math.exp(-dt * 7) : 1);
     camera.position.copy(pos);
@@ -94,6 +96,10 @@ export function createChase(camera) {
     /** A shake of `amount` metres (a bump: 0.05 to 0.3). */
     shake(amount) {
       shakeAmp = Math.max(shakeAmp, amount);
+    },
+    /** How near the camera follows: 1 a car, less a small thing. */
+    setNear(k) {
+      near = k;
     },
     reset(car, portrait, heightAt, ceilingAt = null, solidAt = null) {
       ready = false;

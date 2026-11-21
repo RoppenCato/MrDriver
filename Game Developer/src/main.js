@@ -149,6 +149,12 @@ hornBtn.textContent = '📯';
 hornBtn.addEventListener('pointerdown', (e) => {
   e.stopPropagation();
   sound.unlock();
+  // A board has no horn: the button is its jump (an ollie; mine, Arthur, GD). In the air he clears what a car
+  // knocks over.
+  if (driving.P && driving.P.hops) {
+    if (!state.fallUntil) carMesh.hop(2.9);
+    return;
+  }
   sound.horn();
   if (state.people && state.car) state.people.honk(state.car.x, state.car.z);
 });
@@ -391,6 +397,10 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.P = driving.base;
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
+  // A small thing is followed from nearer, or it is a dot on the phone; a board's horn button is its jump.
+  chase.setNear(entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride ? 0.72 : 1);
+  hornBtn.textContent = entry.ride === 'board' ? '⤴' : '📯';
+  hornBtn.setAttribute('aria-label', entry.ride === 'board' ? 'Hoppa' : 'Tuta');
   // Each car its own voice within its kind: a heavy one lower, a fast one higher, a quick one brighter.
   const st = entry.stats;
   sound.setEngine(engineOf(entry), { pitch: Math.max(0.75, Math.min(1.45, 1.3 - st.mass * 0.35 + (st.top - 150) / 600)), bright: Math.max(0.7, Math.min(1.6, 0.6 + st.accel / 20)) });
@@ -1103,7 +1113,7 @@ function updateStreetLife(dt) {
   tramView.update(state.trams.trams, state.world.heightAt);
   thingsView.update(state.things, car.x, car.z, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
-  streetLife.people(state.people.people, state.world.groundAt, dt);
+  streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
 }
 
 function openMap() {
@@ -1135,7 +1145,7 @@ function step(input) {
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
   // comes down and costs speed; slowly, a post stands and stops the car.
-  if (state.things) {
+  if (state.things && !(driving.P.hops && carMesh.flying)) {
     const th = state.things.hit(state.car, driving.P);
     state.car = th.car;
     for (const h of th.hits) {

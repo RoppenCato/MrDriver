@@ -122,6 +122,29 @@ All the numbers in 5 to 8 are mine: the rent, the meals, the prices, the pay, Bl
   straight from their servers, nothing is copied. Robin, 2026-11-21, told the terms were not read in full and
   asked whether it stays: "Yeah". Not heard.
 
+## 12. The board and the people (Robin, 2026-11-21) [x]
+
+"Skateboard looks and feels bad. Have a look at the graphics and feeling of it. Also update the human models."
+
+- [x] a. The people are the toy figures he picked for the street game (2026-11-20: "Yeah 1 seems easier to play
+  with also"): a big head, a face, a dark line, legs and arms that walk; every one with their own skin, hair,
+  clothes and build. Startled, the hands go up and the face is the frightened one. (`src\view\figures.js`,
+  `src\data\looks.js`, brought from the branch `gatan`.)
+- [x] b. The rider of every small vehicle is the same figure: a yellow jacket, a red cap on a board, a white
+  helmet on a bicycle, a kick-scooter and a moped. He pedals, holds the bars, kicks.
+- [x] c. The board's look: a deck with a nose and a tail that turn up, grip tape, two trucks, four cream wheels.
+  Three boards of three sizes: the street board, a long wooden pintail, a black electric one with a battery and
+  fat wheels. He stands across it, knees bent, arms out; lower with the speed; leans into the turn.
+- [x] d. The board's feel: the speed comes in kicks and glides between them (a kick every 0.85 s; the electric
+  one pulls evenly); it rolls on for a long way when left alone; it comes into a turn more slowly, as a lean; the
+  street board does 24 km/h and the long one 32 (they did 19 and 26). The horn's button is a jump on a board, and
+  in the air he clears cones, bins and posts. The camera follows every small vehicle from nearer. The
+  kick-scooter is kicked the same way; a bicycle rolls on too.
+
+All of it is mine and not felt by anybody: the kick's beat, how far it glides, the lean, the jump's height
+(0.34 m), the camera's distance. **Not done**: no sound for the kick, the wheels or the landing; the jump does not
+clear a kerb or a parked car (they stop him as before); no tricks; the people do not ride boards or bicycles.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

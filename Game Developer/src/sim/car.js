@@ -47,6 +47,7 @@ export function newCar(spawn = { x: 0, z: 0, heading: 0 }) {
     deck: null, // the bridge road the car is on, or null on the ground (so it drives under bridges, not over)
     drift: 0, // radians the tail hangs out in a corner
     blocked: 0, // 1 when something ahead stopped the car this step, -1 behind it (backing up), else 0
+    push: 0, // 0..1 through a kick of the foot on a board or a kick-scooter; 0 or less when not kicking
   };
 }
 
@@ -83,6 +84,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   let { x, z, heading, speed, steer, crash, odometer } = car;
   let deck = car.deck || null;
   let drift = car.drift || 0;
+  let push = car.push || 0;
 
   // The wheel turns toward the input at a fixed rate, so a tap steers a little and a hold steers fully.
   const dSteer = clamp(input.steer - steer, -P.steerRate * dt, P.steerRate * dt);
@@ -148,6 +150,25 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   // to the other within the step: stopping at nothing let a slope roll it back a hair each step, and a car facing
   // downhill never backed up (out of a wall, say), nor one facing uphill drove off.
   const noReverse = input.stop || (input.cruise !== null && input.cruise >= 0); // stopping, or down to a lower notch
+  // Pushed along with a foot (a skateboard, a kick-scooter; Robin, 2026-11-21: the board "feels bad"): the pull
+  // comes in kicks, `P.push` seconds each, all of it in the first 45% of a kick and none in the rest, so the speed
+  // surges and glides. `push` is how far through a kick he is (0 when he is not pushing); the rider shows it.
+  // Holding a set speed he kicks now and then to keep it: one kick, then 1.8 s of gliding (`push` under 0 counts
+  // the glide).
+  if (P.push) {
+    if (gas > 0 && speed >= 0) {
+      push = (Math.max(0, push) + dt / P.push) % 1 || 1e-6;
+      gas *= push < 0.45 ? 1 / 0.45 : 0;
+    } else if (holding && speed > 1) {
+      if (push > 0) {
+        push += dt / P.push;
+        if (push >= 1) push = -1.8;
+      } else {
+        push += dt;
+        if (push >= 0) push = 1e-6;
+      }
+    } else push = 0;
+  }
   if (gas > 0 && speed >= 0) speed += P.accel * gas * dt;
   else if (gas > 0 && speed < 0) {
     speed += P.brake * gas * dt;
@@ -306,7 +327,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     }
   }
 
-  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift, blocked };
+  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift, blocked, push };
 }
 
 function clamp(v, lo, hi) {
