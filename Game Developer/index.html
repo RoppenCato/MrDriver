@@ -1893,16 +1893,20 @@
         touch-action: none;
       }
       /* The radio, over the horn (group 11). */
+      /* The radio and the view are pressed now and then, not while steering: small, in a row beside the jobs'
+         button at the top, out of the thumb's way (Robin, 2026-11-21: "The buttons on the left side are a bit in
+         the way now"). Only the horn stays by the thumb, and the lights' button beside it when it is dark. */
       #radioBtn {
         position: absolute;
-        bottom: calc(max(110px, 28vh) + 78px);
-        left: max(12px, env(safe-area-inset-left));
-        width: 54px;
-        height: 54px;
+        top: calc(max(10px, env(safe-area-inset-top)) + 183px);
+        left: calc(max(10px, env(safe-area-inset-left)) + 58px);
+        width: 40px;
+        height: 40px;
+        font-size: 17px;
+        padding: 0;
         border: 0;
         border-radius: 50%;
         background: rgba(0, 0, 0, 0.45);
-        font-size: 22px;
         pointer-events: auto;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         touch-action: none;
@@ -1913,36 +1917,32 @@
       #radioBtn.wait {
         opacity: 0.5;
       }
-      body.stick.pad-left #radioBtn {
-        left: auto;
-        right: max(12px, env(safe-area-inset-right));
+      body:not(.dark) #beamBtn {
+        display: none;
       }
       #beamBtn {
         left: calc(max(12px, env(safe-area-inset-left)) + 64px);
         font-size: 18px;
         line-height: 1;
       }
-      /* The view's button (behind the car, or from inside it): over the lights' button. */
+      /* The view's button (behind the car, or from inside it): beside the radio's. */
       #camBtn {
         position: absolute;
-        bottom: calc(max(110px, 28vh) + 78px);
-        left: calc(max(12px, env(safe-area-inset-left)) + 64px);
-        width: 54px;
-        height: 54px;
+        top: calc(max(10px, env(safe-area-inset-top)) + 183px);
+        left: calc(max(10px, env(safe-area-inset-left)) + 106px);
+        width: 40px;
+        height: 40px;
+        padding: 0;
         border: 0;
         border-radius: 50%;
         background: rgba(0, 0, 0, 0.45);
-        font-size: 22px;
+        font-size: 17px;
         pointer-events: auto;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
         touch-action: none;
       }
       #camBtn.on {
         background: rgba(37, 99, 235, 0.85);
-      }
-      body.stick.pad-left #camBtn {
-        left: auto;
-        right: calc(max(12px, env(safe-area-inset-right)) + 64px);
       }
       #beamBtn span,
       #beamBtn small {

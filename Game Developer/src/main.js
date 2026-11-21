@@ -1449,6 +1449,8 @@ function updateDay(dt) {
   const light = view.setDay(state.hour, dt);
   setTownNight(state.kit, light.night, state.time);
   carMesh.setNight(light.night);
+  // The lights' button is only there when the lights matter: from dusk to dawn.
+  document.body.classList.toggle('dark', light.night > 0.3);
   sound.setDay(light.night < 0.5);
 }
 

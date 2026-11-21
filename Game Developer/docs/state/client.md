@@ -87,7 +87,9 @@ and its meshes, and runs the loop.
   every frame in steps of at most 1/30 s. The rider of a small vehicle is the same figure as a tree of joints
   (`createDoll`) inside the model of `view\car\ride.js`, posed there every frame from the speed, the steering,
   the kick and the jump. The view from inside (`chase.setInside({ fwd, up })`, the setting `view`: 'chase' or
-  'inside', the button `#camBtn`; 2026-11-21) fixes the camera to the car at the driver's place. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
+  'inside', the button `#camBtn`; 2026-11-21) fixes the camera to the car at the driver's place. By the left thumb
+  there is only the horn, and the lights' button from dusk to dawn (`body.dark`); the radio and the view are small,
+  in a row beside the jobs' button (Robin, 2026-11-21: "place buttons only where neccesary"; the places are mine). The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
   kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
 - **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or left
