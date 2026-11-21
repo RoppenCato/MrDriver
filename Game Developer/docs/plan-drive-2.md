@@ -324,7 +324,7 @@ to grind on with the skateboard."
 - [x] Rails to grind: three in the skatepark, one beside a small ramp on many squares; sparks, the metres told, an
   achievement.
 
-**Not done or not seen**: no sound of its own for the grind (asked of Gordon, SD); the board only slides straight
+**Not done or not seen**: no sound of its own for the grind (to ask of Gordon, SD: his session was not open; a short scrape of steel, looping while the board is on the bar); the board only slides straight
 along the bar (no slide across it, no trick on it); only boards grind, not the BMX; a rail is no wall on the
 ground; Blocket has no shelves (it is a short list); nothing tried on a phone, the grind only by script.
 
