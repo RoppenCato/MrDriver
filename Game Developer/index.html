@@ -294,10 +294,7 @@
       }
       /* A line of help that fades: the first drive's hint. */
       #hint {
-        position: absolute;
-        left: 16px;
-        right: 16px;
-        top: 34%;
+        align-self: stretch;
         text-align: center;
         font-size: 15px;
         line-height: 1.35;
@@ -350,7 +347,7 @@
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
       }
       #wallet .lvl i,
-      #wallet .g i {
+      #topStack .g i {
         display: block;
         height: 6px;
         border-radius: 3px;
@@ -363,7 +360,7 @@
         margin-left: auto;
       }
       #wallet .lvl em,
-      #wallet .g em {
+      #topStack .g em {
         display: block;
         height: 100%;
         background: #ffd34d;
@@ -373,33 +370,72 @@
       #wallet .lvl.show {
         display: block;
       }
-      #wallet .gauges {
+      /* Everything that speaks at the top (the GPS, the metres left, the gauges, the job, the news, the hint) is one
+         stack beside the minimap: each thing pushes the next down, so none lies over another or over the map
+         (Robin, 2026-11-21: "gps messages etc overlaps/clips with each other and the minimap. Fix that"). */
+      #topStack {
         position: absolute;
-        top: calc(max(10px, env(safe-area-inset-top)) + 52px);
-        right: max(12px, env(safe-area-inset-right));
-        width: 64px;
+        top: calc(max(14px, env(safe-area-inset-top)) + 46px);
+        left: calc(max(10px, env(safe-area-inset-left)) + 120px);
+        right: max(10px, env(safe-area-inset-right));
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        pointer-events: none;
       }
-      #wallet .g {
+      @media (orientation: landscape) {
+        #topStack {
+          left: calc(max(10px, env(safe-area-inset-left)) + 190px);
+          max-width: 360px;
+        }
+        /* On its side the screen is low: the jobs', the radio's and the view's buttons stand in a column beside
+           the minimap, clear of the horn under it. */
+        #hud #jobBtn {
+          top: calc(max(10px, env(safe-area-inset-top)) + 58px);
+          left: calc(max(10px, env(safe-area-inset-left)) + 128px);
+        }
+        #hud #radioBtn {
+          top: calc(max(10px, env(safe-area-inset-top)) + 114px);
+          left: calc(max(10px, env(safe-area-inset-left)) + 133px);
+        }
+        #hud #camBtn {
+          top: calc(max(10px, env(safe-area-inset-top)) + 160px);
+          left: calc(max(10px, env(safe-area-inset-left)) + 133px);
+        }
+      }
+      #topRow {
+        display: flex;
+        width: 100%;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      #topStack .gauges {
+        flex: none;
+        width: 64px;
+        margin-left: auto;
+        padding-top: 14px;
+      }
+      #topStack .g {
         display: none;
       }
-      #wallet .g.need {
+      #topStack .g.need {
         display: flex;
         align-items: center;
         gap: 5px;
         margin-bottom: 6px;
         font-size: 13px;
       }
-      #wallet .g i {
+      #topStack .g i {
         flex: 1;
         margin: 0;
       }
-      #wallet .g.fuel em {
+      #topStack .g.fuel em {
         background: #4ade80;
       }
-      #wallet .g.cond em {
+      #topStack .g.cond em {
         background: #60a5fa;
       }
-      #wallet .g.low em {
+      #topStack .g.low em {
         background: #f87171;
       }
       #wallet .pop {
@@ -425,17 +461,14 @@
           opacity: 0;
         }
       }
-      #wallet .toasts {
-        position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 136px);
-        left: 16px;
-        right: 16px;
+      #topStack .toasts {
+        align-self: stretch;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
       }
-      #wallet .toast {
+      #topStack .toast {
+        margin-bottom: 6px;
         max-width: 340px;
         padding: 9px 14px;
         border-radius: 12px;
@@ -445,13 +478,13 @@
         text-align: center;
         transition: opacity 0.4s;
       }
-      #wallet .toast.level {
+      #topStack .toast.level {
         background: rgba(180, 120, 10, 0.88);
       }
-      #wallet .toast.warn {
+      #topStack .toast.warn {
         background: rgba(170, 40, 40, 0.86);
       }
-      #wallet .toast.out {
+      #topStack .toast.out {
         opacity: 0;
       }
       /* The map select screen. */
@@ -723,10 +756,9 @@
       }
       /* The GPS (step 5): the next turn under the street's name, the metres left under it. */
       #nav {
-        position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 46px);
-        left: 50%;
-        transform: translateX(-50%);
+        flex: 0 1 auto;
+        min-width: 0;
+        margin-bottom: 6px;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -769,11 +801,7 @@
         text-overflow: ellipsis;
       }
       #navLeft {
-        position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 94px);
-        left: 0;
-        right: 0;
-        text-align: center;
+        margin: -2px 0 6px 6px;
         font-size: 12px;
         font-weight: 600;
         text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
@@ -1233,12 +1261,10 @@
         display: none;
       }
       #jobCard {
-        position: absolute;
-        top: calc(max(14px, env(safe-area-inset-top)) + 100px);
-        left: 128px;
-        right: max(10px, env(safe-area-inset-right));
+        align-self: stretch;
+        box-sizing: border-box;
         max-width: 300px;
-        margin: 0 auto;
+        margin: 0 0 6px;
         display: flex;
         align-items: center;
         gap: 6px;
@@ -1896,6 +1922,17 @@
       /* The radio and the view are pressed now and then, not while steering: small, in a row beside the jobs'
          button at the top, out of the thumb's way (Robin, 2026-11-21: "The buttons on the left side are a bit in
          the way now"). Only the horn stays by the thumb, and the lights' button beside it when it is dark. */
+      /* Upright, the two stand under the jobs' button, out of the stack's way; on its side, beside it. */
+      @media (orientation: portrait) {
+        #hud #radioBtn {
+          top: calc(max(10px, env(safe-area-inset-top)) + 246px);
+          left: calc(max(10px, env(safe-area-inset-left)) + 5px);
+        }
+        #hud #camBtn {
+          top: calc(max(10px, env(safe-area-inset-top)) + 294px);
+          left: calc(max(10px, env(safe-area-inset-left)) + 5px);
+        }
+      }
       #radioBtn {
         position: absolute;
         top: calc(max(10px, env(safe-area-inset-top)) + 183px);
@@ -2354,7 +2391,7 @@
       <div id="street"></div>
       <div id="place"></div>
       <div id="speed"><b>0</b><span>km/h</span><div id="notch"></div></div>
-      <div id="hint"></div>
+      <div id="topStack"><div id="topRow"></div><div id="hint"></div></div>
       <button id="navBtn" data-ui type="button" aria-label="Navigering" hidden></button>
       <div id="fps" hidden></div>
     </div>

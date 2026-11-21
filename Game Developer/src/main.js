@@ -1601,6 +1601,17 @@ function report() {
 }
 
 // The page's handle for the browser pane and for a curious player: step the game, read the car, load a town.
+// The top of the screen is one stack beside the minimap (index.html, #topStack): the GPS and the gauges in a row,
+// then the metres left, the job, the news and the hint, each pushing the next down.
+{
+  const stack = document.getElementById('topStack');
+  const row = document.getElementById('topRow');
+  const q = (sel) => document.querySelector(sel);
+  for (const sel of ['#nav', '#wallet .gauges']) if (q(sel)) row.appendChild(q(sel));
+  const hintAt = document.getElementById('hint');
+  for (const sel of ['#navLeft', '#jobCard', '#wallet .toasts']) if (q(sel)) stack.insertBefore(q(sel), hintAt);
+}
+
 window.dev = {
   flags,
   errors,
