@@ -526,6 +526,16 @@ function applyAction(state, action, ctx = {}) {
       s.level = Math.max(s.level, levelOf(s.xp));
       return { state: s, events: ev };
     }
+    // A rail ground with a board (Robin, 2026-11-21: "rails to grind on"): counted, with the longest; no money.
+    case 'grind': {
+      const m = Math.max(0, Math.min(60, Number(action.metres) || 0));
+      if (m < 1) return refuse(state, 'För kort');
+      s.stats.grinds = (s.stats.grinds || 0) + 1;
+      s.stats.bestGrind = Math.max(s.stats.bestGrind || 0, Math.round(m * 10) / 10);
+      s.xp += 10;
+      s.level = Math.max(s.level, levelOf(s.xp));
+      return { state: s, events: ev };
+    }
     case 'air': {
       const sec = Math.max(0, Math.min(10, Number(action.seconds) || 0));
       if (sec <= (s.stats.bestAir || 0)) return refuse(state, 'Inget nytt rekord');

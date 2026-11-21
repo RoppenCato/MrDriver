@@ -9,6 +9,7 @@
 import { createShowroom } from '../view/showroom.js';
 import { unlockedBy } from '../data/achievements.js';
 import { EXHAUSTS, KITS, NEONS } from '../data/cars.js';
+import { CAR_CATS, catOf } from '../data/cars.js';
 import { CARS, ALL_RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
 import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
@@ -53,6 +54,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   let last = 0;
   // The dealer's and the garage's state.
   let di = 0; // the dealer's car
+  let cat = null; // the dealer's shelf (null: every vehicle)
   let tab = 'paint';
   let draft = null; // the look as previewed
   let pending = null; // { kind, value, price, label } the change on the turntable, not paid for
@@ -106,7 +108,10 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   const state = () => session.state;
   const car = () => activeCar(session.state);
   // The hall sells the small vehicles too, the cheapest first (bikes, boards, scooters, mopeds, then the cars).
-  const dealerCars = () => [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
+  const allCars = () => [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
+  // One shelf at a time (Robin, 2026-11-21: "vehicle cathegories in the stores so you dont have to flip through
+  // everything"); "Alla" is still there.
+  const dealerCars = () => allCars().filter((c) => !cat || catOf(c) === cat);
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -166,14 +171,18 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   function renderDealer() {
     const list = dealerCars();
+    if (di >= list.length) di = 0;
     const m = list[di];
-    title.textContent = 'Bilhallen';
+    title.textContent = `Bilhallen · ${di + 1} av ${list.length}`;
     room.show(m, defaultLook(m));
     nameB.textContent = `${m.name}`;
     nameS.textContent = `${m.year} · ${CAR_CLASSES[m.cls].name}`;
     const s = state();
     const mine = car();
-    const owned = s.cars.filter((c) => c.model === m.id).length;
+    // His own of this model (Robin, 2026-11-21: "You should see if you already own the vehicle in the shop so you
+    // dont buy it twice"): marked, and the button drives it instead of selling him a second one (mine).
+    const own = s.cars.find((c) => c.model === m.id);
+    const has = (id) => s.cars.some((c) => c.model === id);
     const locked = s.level < m.level;
     const full = !m.ride && carCount(s) >= garageSlots(s);
     const value = carValue(mine);
@@ -181,23 +190,42 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     // A vehicle an achievement gives: locked until it is done (or, for a hidden one, found in the town).
     const ach = m.unlock && !(s.unlocked || []).includes(m.id) ? unlockedBy(m.id) : null;
     let buttons;
-    if (ach) buttons = `<button type="button" class="buy" disabled>🔒 ${ach.text}</button>`;
+    if (own) buttons = own.uid === s.active ? '<button type="button" class="buy" disabled>✓ Du kör den här</button>' : '<button type="button" class="buy pick">✓ Din · Kör den här</button>';
+    else if (ach) buttons = `<button type="button" class="buy" disabled>🔒 ${ach.text}</button>`;
     else if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
     else if (full) buttons = `<button type="button" class="trade" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din ${CAR_BY_ID[mine.model].name.split(' ').slice(-1)[0]} <small>du betalar ${kr(Math.max(0, tradeNet))}</small></button>`;
     else buttons = `<button type="button" class="buy" ${s.money < m.price ? 'disabled' : ''}>Köp för ${kr(m.price)}</button>${s.cars.length && !m.ride ? `<button type="button" class="trade alt" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din bil <small>${kr(Math.max(0, tradeNet))}</small></button>` : ''}`;
+    const shelf = (k, n) => {
+      const all = allCars().filter((c) => !k || catOf(c) === k);
+      return `<button type="button" data-cat="${k || ''}" class="${cat === k ? 'on' : ''}">${n} <small>${all.filter((c) => has(c.id)).length}/${all.length}</small></button>`;
+    };
     panel.innerHTML = `
-      <div class="price"><b>${kr(m.price)}</b><span>${ach ? 'utmaning' : locked ? `nivå ${m.level}` : owned ? `du har ${owned === 1 ? 'en' : owned}` : full ? 'garaget är fullt' : ''}</span></div>
+      <div class="tabs cats">${shelf(null, 'Alla')}${CAR_CATS.map(([k, n]) => shelf(k, n)).join('')}</div>
+      <div class="price"><b>${own ? '✓ Du äger den' : kr(m.price)}</b><span>${own ? `värd ${kr(carValue(own))}` : ach ? 'utmaning' : locked ? `nivå ${m.level}` : full ? 'garaget är fullt' : ''}</span></div>
       ${statBars(m, {})}
       ${ach ? `<small class="hint">${ach.hint || 'Se Utmaningar i menyn.'}</small>` : ''}
-      <div class="btns"><button type="button" class="drive" ${ach ? 'disabled' : ''}>🔑 Provkör</button>${buttons}</div>
+      <div class="btns">${own ? '' : `<button type="button" class="drive" ${ach ? 'disabled' : ''}>🔑 Provkör</button>`}${buttons}</div>
       <button type="button" class="link sell">Sälj en av dina bilar ›</button>
       ${sellOpen ? sellList() : ''}`;
-    panel.querySelector('.drive').addEventListener('click', () => {
+    el.classList.toggle('owned', !!own);
+    panel.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
+      cat = b.dataset.cat || null;
+      di = 0;
+      render();
+    }));
+    const on = panel.querySelector('.cats .on');
+    if (on) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+    const drive = panel.querySelector('.drive');
+    if (drive) drive.addEventListener('click', () => {
       if (ach) return;
       api.close();
       if (onTestDrive) onTestDrive(m.id);
     });
-    const buy = panel.querySelector('.buy:not([disabled])');
+    const pickOwn = panel.querySelector('.pick');
+    if (pickOwn) pickOwn.addEventListener('click', () => {
+      if (act({ t: 'selectCar', uid: own.uid })) api.close({ drive: m.name });
+    });
+    const buy = panel.querySelector('.buy:not([disabled]):not(.pick)');
     if (buy) buy.addEventListener('click', () => {
       if (act({ t: 'buyCar', model: m.id })) {
         toast(`Grattis! ${m.name} är din.`);
@@ -432,10 +460,9 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     }));
     const pick = panel.querySelector('.pick');
     if (pick) pick.addEventListener('click', () => {
-      if (act({ t: 'selectCar', uid: c.uid })) {
-        toast(`Du kör nu ${m.name}.`);
-        render();
-      }
+      // Picked is driven (Robin, 2026-11-21: "when you choose vehicle in your garage, you should go to driving that
+      // immideitly instead of staying in the menu").
+      if (act({ t: 'selectCar', uid: c.uid })) api.close({ drive: m.name });
     });
   }
 
@@ -450,10 +477,16 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   const api = {
     openDealer(modelId = null) {
+      // The shelf of the asked-for vehicle, or of what he drives the first time; then where he left it.
       if (modelId) {
+        cat = catOf(CAR_BY_ID[modelId]);
         const i = dealerCars().findIndex((c) => c.id === modelId);
         if (i >= 0) di = i;
+      } else if (cat === null && !api.seen) {
+        cat = catOf(CAR_BY_ID[car().model]);
+        di = 0;
       }
+      api.seen = true;
       open('dealer');
     },
     openGarage({ home = false } = {}) {
@@ -467,14 +500,16 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       ci = Math.max(0, state().cars.findIndex((c) => c.uid === state().active));
       open('cars');
     },
-    close() {
+    /** `drive`: the name of the vehicle just picked, when the way out is straight to the road. */
+    close({ drive = null } = {}) {
       if (!mode) return;
       mode = null;
       el.hidden = true;
+      el.classList.remove('owned');
       cancelAnimationFrame(raf);
       draft = null;
       pending = null;
-      if (onClose) onClose();
+      if (onClose) onClose(drive);
     },
     get open() {
       return !!mode;

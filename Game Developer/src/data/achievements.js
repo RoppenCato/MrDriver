@@ -39,6 +39,7 @@ export const ACHIEVEMENTS = [
   // Tricks and jumps (the skatepark and the ramps): a bicycle and a board made for it, that jump higher.
   { id: 'trick25', group: 'Trick och hopp', icon: '🛹', name: 'Trixare', text: 'Gör 25 trick i luften', goal: 25, of: (s) => s.stats.tricks || 0, unlock: 'bmx' },
   { id: 'trick100', group: 'Trick och hopp', icon: '🤸', name: 'Proffs', text: 'Gör 100 trick i luften', goal: 100, of: (s) => s.stats.tricks || 0, unlock: 'proboard' },
+  { id: 'grind20', group: 'Trick och hopp', icon: '🛹', name: 'Räckesåkare', text: 'Grinda 20 räcken med en bräda. Hoppa upp på ett räcke i skateparken.', goal: 20, of: (s) => s.stats.grinds || 0, money: 3000 },
   { id: 'air', group: 'Trick och hopp', icon: '🪽', name: 'Flygare', text: 'Var i luften i 1,5 sekunder i ett enda hopp. Ta en stor ramp med en snabb bil.', goal: 1, of: (s) => ((s.stats.bestAir || 0) >= 1.5 ? 1 : 0), money: 4000 },
   // A vehicle's own jobs: the bus's rounds, the ice-cream van's, the mower's lawns.
   { id: 'tours20', group: 'Jobb', icon: '🍦', name: 'Arbetsmyra', text: 'Gör 20 turer med bussen, glassbilen eller gräsklipparen', goal: 20, of: (s) => s.stats.tours || 0, money: 8000 },

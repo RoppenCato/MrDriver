@@ -2,7 +2,7 @@
 // curve, its sides and its back, in plywood at the skatepark and painted steel elsewhere, a yellow edge at the lip;
 // a rail on its posts. One mesh for all of a town's. The look is mine (Arthur, GD); Walter, AD may redraw it.
 import * as THREE from 'three';
-import { profileAt } from '../sim/ramps.js';
+import { profileAt, RAIL_H } from '../sim/ramps.js';
 
 export function createRampsView(scene) {
   let mesh = null;
@@ -43,9 +43,9 @@ export function createRampsView(scene) {
           quad(at(0.94, -hw, r.h * profileAt(r.profile, 0.94) + 0.012), at(1, -hw, r.h + 0.012), at(1, hw, r.h + 0.012), at(0.94, hw, r.h * profileAt(r.profile, 0.94) + 0.012), lip);
         }
       }
-      // A rail: a bar 40 cm up on three posts.
+      // A rail: a bar on three posts, as high as it says (40 cm when it says nothing).
       for (const r of rails) {
-        const steel = C(0xcfd4da);
+        const steel = C(0xf2b705); // painted yellow, to be seen on the grey of a square (mine)
         const fx = Math.sin(r.heading);
         const fz = -Math.cos(r.heading);
         const y0 = groundAt(r.x, r.z);
@@ -54,8 +54,9 @@ export function createRampsView(scene) {
           quad(at(u0, -v, yt), at(u1, -v, yt), at(u1, v, yt), at(u0, v, yt), steel);
           for (const s of [-1, 1]) quad(at(u0, s * v, yb), at(u1, s * v, yb), at(u1, s * v, yt), at(u0, s * v, yt), steel);
         };
-        bar(-r.len / 2, r.len / 2, 0.04, 0.36, 0.44);
-        for (const u of [-r.len / 2 + 0.3, 0, r.len / 2 - 0.3]) bar(u - 0.04, u + 0.04, 0.04, 0, 0.36);
+        const top = r.h || RAIL_H;
+        bar(-r.len / 2, r.len / 2, 0.05, top - 0.08, top);
+        for (const u of [-r.len / 2 + 0.3, 0, r.len / 2 - 0.3]) bar(u - 0.04, u + 0.04, 0.04, 0, top - 0.08);
       }
       if (!pos.length) return;
       const g = new THREE.BufferGeometry();

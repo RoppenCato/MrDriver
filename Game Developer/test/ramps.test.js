@@ -2,7 +2,9 @@
 // vehicles. Bus routes ..., ice-cream selling in the parks with the ice-cream van, mowing a park with the mower".
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { rampsOf, rampHeight, profileAt } from '../src/sim/ramps.js';
+import { rampsOf, rampHeight, profileAt, railCatch, railStep, overRail } from '../src/sim/ramps.js';
+import { CARS, ALL_RIDES, CAR_CATS, catOf } from '../src/data/cars.js';
+import { newGame, apply } from '../src/rules/game.js';
 import { buildWorld } from '../src/sim/world.js';
 import { buildRoadGraph } from '../src/sim/roads.js';
 import { TOUR_KINDS, tourOf, makeTour, parksOf } from '../src/sim/jobs.js';
@@ -41,7 +43,8 @@ describe('the ramps and the skatepark', () => {
     expect(d).toBeLessThan(1200);
     const mine = r.ramps.filter((x) => x.park);
     expect(mine.map((x) => x.profile).sort()).toEqual(['box', 'kicker', 'kicker', 'quarter', 'quarter']);
-    expect(r.rails).toHaveLength(1);
+    expect(r.rails.filter((x) => x.park)).toHaveLength(3);
+    expect(r.rails.length).toBeGreaterThan(6); // and one beside a small ramp here and there
     for (const x of mine) {
       expect(world.onRoad(x.x, x.z), x.profile).toBe(true);
       expect(clear(x.x + x.fx * x.len * 0.5, x.z + x.fz * x.len * 0.5), x.profile).toBe(true);
@@ -101,5 +104,61 @@ describe('a vehicle\'s own jobs', () => {
   it('a town without the places has no tour', () => {
     expect(makeTour('bus', { places: [], parks: [], near: { x: 0, z: 0 } }, 1)).toBeNull();
     expect(makeTour('mow', { places: [], parks: [], near: { x: 0, z: 0 } }, 1)).toBeNull();
+  });
+});
+
+// Robin, 2026-11-21: "there should be rails to grind on with the skateboard."
+describe('a rail to grind', () => {
+  const rail = { x: 10, z: 20, heading: Math.PI / 2, len: 8, h: 0.44 }; // lying east-west
+  it('catches a board over the bar going its way, either way, and not one across it or beside it', () => {
+    expect(railCatch([rail], 8, 20.3, Math.PI / 2)).toMatchObject({ dir: 1 });
+    expect(railCatch([rail], 8, 20.3, Math.PI / 2).u).toBeCloseTo(-2);
+    expect(railCatch([rail], 8, 20.3, -Math.PI / 2 + 0.4)).toMatchObject({ dir: -1 });
+    expect(railCatch([rail], 8, 20.3, 0)).toBe(null); // across it
+    expect(railCatch([rail], 8, 21.5, Math.PI / 2)).toBe(null); // beside it
+    expect(railCatch([rail], 15, 20, Math.PI / 2)).toBe(null); // past its end
+    expect(overRail(rail, 13.9, 20)).toBe(true);
+    expect(overRail(rail, 14.2, 20)).toBe(false);
+  });
+  it('slides the board along the bar to its end, keeping most of its speed', () => {
+    let g = { rail, u: -3, dir: 1, v: 6 };
+    let t = 0;
+    let n;
+    do {
+      n = railStep(g, 1 / 60);
+      g = { ...g, u: n.u, v: n.v };
+      t += 1 / 60;
+    } while (n.on && t < 10);
+    expect(n.u).toBeGreaterThan(4);
+    expect(n.z).toBeCloseTo(20);
+    expect(n.v).toBeGreaterThan(5);
+    expect(t).toBeLessThan(1.5);
+    console.log(`  a grind of 7 m at 6 m/s: ${t.toFixed(2)} s, off at ${n.v.toFixed(2)} m/s`);
+    expect(railStep({ rail, u: 0, dir: -1, v: 6 }, 0.1).heading).toBeCloseTo(Math.PI * 1.5);
+    expect(railStep({ rail, u: 0, dir: 1, v: 1 }, 0.1).on).toBe(false); // all but stopped: off it
+  });
+  it('is counted by the rules, with the longest', () => {
+    let s = newGame();
+    s = apply(s, { t: 'grind', metres: 4.26 }, Math.random).state;
+    s = apply(s, { t: 'grind', metres: 2 }, Math.random).state;
+    expect(s.stats.grinds).toBe(2);
+    expect(s.stats.bestGrind).toBe(4.3);
+    expect(apply(s, { t: 'grind', metres: 0.4 }, Math.random).events.some((e) => e.t === 'refused')).toBe(true);
+  });
+});
+
+// Robin, 2026-11-21: "There needs to be vehicle cathegories in the stores."
+describe("the hall's shelves", () => {
+  it('every vehicle stands on one shelf, and no shelf is empty', () => {
+    const keys = CAR_CATS.map(([k]) => k);
+    const n = Object.fromEntries(keys.map((k) => [k, 0]));
+    for (const c of [...ALL_RIDES, ...CARS.filter((x) => x.price > 0)]) {
+      expect(keys, c.id).toContain(catOf(c));
+      n[catOf(c)]++;
+    }
+    console.log('  the shelves:', JSON.stringify(n));
+    for (const k of keys) expect(n[k], k).toBeGreaterThan(1);
+    expect(catOf({ ride: 'board' })).toBe('board');
+    expect(catOf({ cls: 'super' })).toBe('sport');
   });
 });

@@ -32,6 +32,52 @@ export function rampHeight(ramps, x, z) {
   return best;
 }
 
+/** A rail's bar over the ground, metres, when it says nothing itself. */
+export const RAIL_H = 0.44;
+
+/**
+ * The rail a board over (x, z) can grind (Robin, 2026-11-21: "there should be rails to grind on with the
+ * skateboard"): within `reach` of its bar and along it, going more or less its way. `{ rail, u, dir }`: `u` metres
+ * from the rail's middle along its heading, `dir` +1 with its heading or -1 against it. Null when there is none.
+ */
+export function railCatch(rails, x, z, heading, reach = 0.6, maxAngle = 0.8) {
+  for (const rail of rails) {
+    const dx = x - rail.x;
+    const dz = z - rail.z;
+    if (Math.abs(dx) > rail.len || Math.abs(dz) > rail.len) continue;
+    const fx = Math.sin(rail.heading);
+    const fz = -Math.cos(rail.heading);
+    const u = dx * fx + dz * fz;
+    if (Math.abs(u) > rail.len / 2) continue;
+    if (Math.abs(dx * -fz + dz * fx) > reach) continue;
+    const cos = Math.sin(heading) * fx + -Math.cos(heading) * fz;
+    if (Math.abs(cos) < Math.cos(maxAngle)) continue; // across it: no grind
+    return { rail, u, dir: cos >= 0 ? 1 : -1 };
+  }
+  return null;
+}
+
+/**
+ * A grind, one step on: the board slides along the bar, losing a little speed. `g` is `{ rail, u, dir, v }`;
+ * gives `{ u, v, x, z, heading, on }`, `on` false when it has run off the end or all but stopped.
+ */
+export function railStep(g, dt) {
+  const v = g.v * (1 - 0.12 * dt);
+  const u = g.u + g.dir * v * dt;
+  const fx = Math.sin(g.rail.heading);
+  const fz = -Math.cos(g.rail.heading);
+  return { u, v, x: g.rail.x + fx * u, z: g.rail.z + fz * u, heading: g.rail.heading + (g.dir < 0 ? Math.PI : 0), on: Math.abs(u) <= g.rail.len / 2 && v > 1.2 };
+}
+
+/** True when (x, z) is over a rail's bar (for the height the board stands at while it grinds). */
+export function overRail(rail, x, z, reach = 0.6) {
+  const dx = x - rail.x;
+  const dz = z - rail.z;
+  const fx = Math.sin(rail.heading);
+  const fz = -Math.cos(rail.heading);
+  return Math.abs(dx * fx + dz * fz) <= rail.len / 2 && Math.abs(dx * -fz + dz * fx) <= reach;
+}
+
 /** A ramp: its foot's middle at (x, z), going up along `heading` for `len` metres, `w` wide, `h` high. */
 export function makeRamp(x, z, heading, len, w, h, profile = 'kicker', park = false) {
   return { x, z, heading, fx: Math.sin(heading), fz: -Math.cos(heading), len, w, h, profile, park, reach: len + w };
@@ -107,8 +153,12 @@ export function rampsOf(town, clear = () => true) {
     ramps.push(makeRamp(...at(-4.5, -5), h, 9, 4.5, 0.75, 'box', true));
     ramps.push(makeRamp(...at(-7, 5.5), h, 2.6, 3.2, 0.75, 'kicker', true));
     ramps.push(makeRamp(...at(7, 5.5), h + Math.PI, 2.6, 3.2, 0.75, 'kicker', true));
-    const [rx, rz] = at(0, 0.6);
-    rails.push({ x: rx, z: rz, heading: h, len: 7 });
+    // Three rails (Robin, 2026-11-21: "rails to grind"): one in the middle, a long low one beside it, and a high
+    // one between the two kickers, to land on from a kicker.
+    for (const [u, v, len, rh] of [[0, 0.6, 7, RAIL_H], [0, 2.6, 11, 0.3], [0, 5.5, 5, 0.6]]) {
+      const [rx, rz] = at(u, v);
+      rails.push({ x: rx, z: rz, heading: h, len, h: rh, park: true });
+    }
     break;
   }
   // A ramp on other squares and car parks, a quarter of a kilometre apart at least: every third a big one, for cars.
@@ -123,6 +173,12 @@ export function rampsOf(town, clear = () => true) {
     const w = big ? 5 : 3.4;
     if (!fits(lot, x, z, lot.heading, len + (big ? 26 : 10), w + 2)) continue;
     ramps.push(makeRamp(x - Math.sin(lot.heading) * (len / 2), z + Math.cos(lot.heading) * (len / 2), lot.heading, len, w, big ? 1.5 : 0.8));
+    // A rail beside a small ramp, where the lot has the room for it and a run-up.
+    if (!big) {
+      const rx = x + Math.cos(lot.heading) * 4;
+      const rz = z + Math.sin(lot.heading) * 4;
+      if (fits(lot, rx, rz, lot.heading, 16, 1.6)) rails.push({ x: rx, z: rz, heading: lot.heading, len: 6, h: RAIL_H });
+    }
     n++;
   }
   return { park, ramps, rails };

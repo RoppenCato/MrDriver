@@ -237,6 +237,23 @@ MORE_RIDES.push(
   { ...ride('traktor', 'Traktor', 'tractor', 25000, 1, 0xc8102e, 40, 4, { solid: true, steer: 0.9, mass: 1.2, brake: 8, offRoad: 1.0, shape: { L: 3.2, W: 1.8, H: 2.4, wb: 2.0, pwb: 2.2, wr: 0.38 } }), unlock: true },
 );
 export const ALL_RIDES = [...RIDES, ...MORE_RIDES];
+// The hall's shelves (Robin, 2026-11-21: "There needs to be vehicle cathegories in the stores so you dont have to
+// flip through everything like cars, bikes etc."). Which vehicle stands on which is mine.
+export const CAR_CATS = [
+  ['car', 'Bilar'],
+  ['sport', 'Sportbilar'],
+  ['fun', 'Stora & roliga'],
+  ['bike', 'Cyklar'],
+  ['board', 'Brädor'],
+  ['kick', 'Sparkcyklar'],
+  ['moped', 'Moped & MC'],
+];
+export function catOf(model) {
+  if (model.ride) return { bike: 'bike', board: 'board', kick: 'kick', moped: 'moped', mc: 'moped' }[model.ride] || 'fun';
+  if (['hot', 'sports', 'super', 'race', 'rocket'].includes(model.cls)) return 'sport';
+  if (['monster', 'bus', 'limo', 'police'].includes(model.cls)) return 'fun';
+  return 'car';
+}
 /** The engine a vehicle sounds like and drinks like: its own, or its class's. */
 export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine;
 

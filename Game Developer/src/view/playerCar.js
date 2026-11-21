@@ -156,6 +156,13 @@ export function createPlayerCar(env) {
       botched = false;
       return b;
     },
+    /** The body's height now and its speed upward (for landing on a rail). */
+    get height() {
+      return air ? air.y : 0;
+    },
+    get vy() {
+      return air ? air.vy : 0;
+    },
     /** True while the car is in the air. */
     get flying() {
       return !!(air && air.flying);

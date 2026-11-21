@@ -42,7 +42,7 @@ import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
-import { rampsOf, rampHeight } from './sim/ramps.js';
+import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
 import { meetSpotsOf, meetSpot, meetCars, withMeet } from './sim/meets.js';
 import { MEET_HOURS } from './data/meets.js';
 import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
@@ -619,7 +619,60 @@ const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, 
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
 // (With what a ramp adds, on the ground: what drives up one and off its end is in the air.)
-const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0) : 0);
+// (And a board on a rail stands on its bar.)
+const heightAt = (x, z) => {
+  if (!state.world) return 0;
+  const g = state.grind;
+  if (g && overRail(g.rail, x, z)) return state.world.groundAt(g.rail.x, g.rail.z) + (g.rail.h || RAIL_H);
+  return state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0);
+};
+
+// The grind (Robin, 2026-11-21: "there should be rails to grind on with the skateboard"): a board coming down
+// over a rail, going more or less its way, lands on the bar and slides along it to its end; a tap jumps off.
+// It keeps most of its speed, sparks fly, and the metres are told when it comes off. How it feels is mine.
+function grind() {
+  const rails = state.ramps && state.ramps.rails;
+  if (!rails || !rails.length || !driving.entry || driving.entry.ride !== 'board') {
+    state.grind = null;
+    return;
+  }
+  let g = state.grind;
+  if (!g) {
+    if (!carMesh.flying || carMesh.vy > 0.5 || state.fallUntil || Math.abs(state.car.speed) < 2) return;
+    const c = railCatch(rails, state.car.x, state.car.z, state.car.heading + (state.car.speed < 0 ? Math.PI : 0));
+    if (!c) return;
+    const top = state.world.groundAt(c.rail.x, c.rail.z) + (c.rail.h || RAIL_H);
+    if (carMesh.height < top - 0.1) return; // not over the bar: he rides past it
+    g = state.grind = { ...c, v: Math.max(3, Math.abs(state.car.speed)), from: c.u, landed: false, spark: 0 };
+  }
+  // Off it: a jump from the bar, or a fall.
+  if ((g.landed && carMesh.flying && carMesh.vy > 1) || state.fallUntil) return endGrind();
+  if (!carMesh.flying && !g.landed) {
+    g.landed = true;
+    sound.crash(0.12);
+  }
+  const n = railStep(g, DT);
+  g.u = n.u;
+  g.v = n.v;
+  state.car = { ...state.car, x: n.x, z: n.z, heading: n.heading, speed: n.v, steer: 0, drift: 0 };
+  if (g.landed) {
+    g.spark += DT;
+    if (g.spark > 0.09) {
+      g.spark = 0;
+      fx.sparks(n.x, heightAt(n.x, n.z) + 0.03, n.z, -Math.sin(n.heading), Math.cos(n.heading), 0.02);
+    }
+  }
+  if (!n.on) endGrind();
+}
+function endGrind() {
+  const g = state.grind;
+  state.grind = null;
+  if (!g || !g.landed) return;
+  const m = Math.round(Math.abs(g.u - g.from) * 10) / 10;
+  if (m < 1) return;
+  status.toast(`Grind ${String(m).replace('.', ',')} m!`, 'level', 1500);
+  if (!driving.test) session.act({ t: 'grind', metres: m });
+}
 // The open roof over a point (a canopy), for the camera to keep under.
 const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
 // The top of a building at a point, for the camera to keep out of it.
@@ -882,10 +935,17 @@ function openShop(kind) {
   else shop.openCars();
 }
 
-function shopClosed() {
-  // Back to where the shop was opened from: the start screen, or the road.
+function shopClosed(drive = null) {
+  // Back to where the shop was opened from: the start screen, or the road. A vehicle picked goes straight to the
+  // road from either (Robin, 2026-11-21: "you should go to driving that immideitly instead of staying in the menu").
   if (shopFromMenu || !state.car) {
     shopFromMenu = false;
+    if (drive) {
+      controls.setVisible(true);
+      continueGame();
+      status.toast(`Du kör nu ${drive}.`, 'level', 2200);
+      return;
+    }
     menu.show();
     return;
   }
@@ -894,6 +954,7 @@ function shopClosed() {
   hud.show();
   controls.setVisible(true);
   resume();
+  if (drive) status.toast(`Du kör nu ${drive}.`, 'level', 2200);
 }
 
 /** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
@@ -1355,6 +1416,7 @@ function step(input) {
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
+  grind();
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
   // comes down and costs speed; slowly, a post stands and stops the car.
   if (state.things && !(driving.P.hops && carMesh.flying)) {
@@ -1702,6 +1764,7 @@ window.dev = {
   },
   jump: () => jumpOrTrick(),
   ramps: () => state.ramps,
+  grinding: () => state.grind,
   meet: () => state.meet,
   meetSpots: () => state.meetSpots,
   updateMeet: () => updateMeet(),
