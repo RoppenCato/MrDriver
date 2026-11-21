@@ -188,6 +188,27 @@ function flat(geom, y = 0) {
   return g;
 }
 
+/** A tuft of grass: four blades leaning out from a point, lit as the ground is (their normals point up). */
+function tuftGeom() {
+  const pos = [];
+  const nor = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + i * 0.4;
+    const out = 0.12 + (i % 3) * 0.09;
+    const h = 0.42 + ((i * 7) % 5) * 0.07;
+    const cx = Math.cos(a);
+    const cz = Math.sin(a);
+    const w = 0.12;
+    pos.push(cx * 0.04 - cz * w, 0, cz * 0.04 + cx * w, cx * 0.04 + cz * w, 0, cz * 0.04 - cx * w, cx * (0.04 + out), h, cz * (0.04 + out));
+    nor.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.computeBoundingSphere();
+  return g;
+}
+
 /** The shared geometries and materials of the props, made once per town. */
 export function propKit(look, lite) {
   const C = (h) => new THREE.Color(h);
@@ -286,6 +307,9 @@ export function propKit(look, lite) {
     bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
     soil: { geom: flat(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), 0.05), mat: lambert({ color: 0x5a4030 }) },
     flower: { geom: smooth(new THREE.IcosahedronGeometry(0.22, 0), 0.15), mat: lambert({ color: 0xffffff }) },
+    tuft: { geom: tuftGeom(), mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    // Longer grass: two darker greens, a lighter one and a dry one, from the ground's own colour.
+    tuftColors: [0.72, 0.84, 1.12, 0].map((f) => (f ? new THREE.Color(look.ground.r * f, look.ground.g * f, look.ground.b * f) : new THREE.Color(look.ground.r * 1.12, look.ground.g * 0.98, look.ground.b * 0.7))),
     pole: { geom: flat(new THREE.CylinderGeometry(0.07, 0.1, 5, 6), 2.5), mat: lambert({ color: look.pole }) },
     head: { geom: new THREE.BoxGeometry(0.55, 0.22, 0.32).translate(0, 5.05, 0), mat: lambert({ color: look.lamp, emissive: look.lamp, emissiveIntensity: 0.3 }) },
     glow: new THREE.PointsMaterial({ map: glowTexture(), size: 7, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }),
@@ -357,6 +381,8 @@ export function propMeshes(spots, kit) {
   if (bushes.length) out.push(named('bush', instanced(kit.bush.geom, kit.bush.mat, bushes, (sp) => kit.bushColors[Math.floor(unit(`bu${sp[0]},${sp[2]}`) * kit.bushColors.length)])));
   const soil = get('soil');
   if (soil.length) out.push(named('soil', instanced(kit.soil.geom, kit.soil.mat, soil)));
+  const tufts = get('tuft');
+  if (tufts.length) out.push(named('tuft', instanced(kit.tuft.geom, kit.tuft.mat, tufts, (sp) => kit.tuftColors[sp[5]])));
   const flowers = get('flower');
   if (flowers.length) out.push(named('flower', instanced(kit.flower.geom, kit.flower.mat, flowers, (sp) => kit.flowers[sp[5]])));
   const lamps = get('lamp');

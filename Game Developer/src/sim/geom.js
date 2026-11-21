@@ -246,6 +246,37 @@ export function roadIndex(town) {
   };
 }
 
+/**
+ * Where nothing grows: `clear(x, z)` is false on any road or path of the town (with `margin` metres to spare) and
+ * inside any building. For what is scattered on the grass.
+ */
+export function openGround(town, margin = 1.2) {
+  const roads = new Grid(24);
+  for (const road of town.roads || []) {
+    const p = road.p;
+    for (let i = 2; i < p.length; i += 2) {
+      const seg = { ax: p[i - 2], az: p[i - 1], bx: p[i], bz: p[i + 1], half: (road.w || 3) / 2 + (road.d ? margin + 2.2 : margin) };
+      roads.insertBox(Math.min(seg.ax, seg.bx) - seg.half, Math.min(seg.az, seg.bz) - seg.half, Math.max(seg.ax, seg.bx) + seg.half, Math.max(seg.az, seg.bz) + seg.half, seg);
+    }
+  }
+  const houses = new Grid(24);
+  for (const b of town.buildings || []) {
+    const box = bbox(b.p);
+    houses.insertBox(box.minX - 0.6, box.minZ - 0.6, box.maxX + 0.6, box.maxZ + 0.6, { b, box });
+  }
+  const scratch = [];
+  return {
+    clear(x, z) {
+      for (const s of roads.query(x, z, 0.1, scratch)) if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d < s.half) return false;
+      for (const h of houses.query(x, z, 0.1, scratch)) {
+        if (x < h.box.minX - 0.6 || x > h.box.maxX + 0.6 || z < h.box.minZ - 0.6 || z > h.box.maxZ + 0.6) continue;
+        if (pointInRing(x, z, h.b.p)) return false;
+      }
+      return true;
+    },
+  };
+}
+
 /** Calls fn(x, z, dx, dz, s) every `spacing` metres along the line, starting `offset` metres in; s is the distance. */
 export function walkLine(line, spacing, offset, fn) {
   const p = dedupe(line);

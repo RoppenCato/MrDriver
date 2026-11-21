@@ -11,6 +11,63 @@ import { UP, scaled, jitter, addPolygon, subdivide } from './kit.js';
 import { signColors, BRAND_ROOF } from './signs.js';
 
 export const WINDOW_TILE = 3; // metres of wall per window, sideways and up
+const FOOT = 0.4; // the plinth under the lowest floor
+const SILL = 0.195; // where a window's sill sits in its row, as a share of the row (the mask)
+
+/**
+ * The floors of a house (Robin, 2026-11-21: "check that houses look correct with heights, roofs etc. Check that
+ * windows arent clipping in the ground"): whole rows of windows between the plinth and the eaves, each row as tall
+ * as it must be to fill the wall, so no window is cut by the roof. { floors, rowH } in metres.
+ */
+export function floorsOf(h) {
+  const floors = Math.max(1, Math.round((h - FOOT) / WINDOW_TILE));
+  return { floors, rowH: Math.max(2.2, (h - FOOT) / floors) };
+}
+
+/** How many rows of a wall the ground hides: the first row whose sill is 0.3 m clear of the highest ground. */
+export function buriedRows(lift, rowH) {
+  return Math.max(0, Math.ceil((lift + 0.3 - FOOT) / rowH - SILL - 1e-9));
+}
+
+/**
+ * The box round a small house that is not a plain rectangle (an L, a house with a porch): its four corners, the
+ * long sides first, when the house fills most of it; a gable roof then lies over the box. Null for anything else.
+ */
+export function roofBox(b, area) {
+  if (b.i || b.h >= 14 || area >= 400 || area < 12 || b.t) return null;
+  if (!(b.c <= 3 || (b.c === 6 && area < 150))) return null;
+  const p = b.p;
+  const n = p.length / 2;
+  let best = null;
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    const ex = p[2 * j] - p[2 * i];
+    const ez = p[2 * j + 1] - p[2 * i + 1];
+    const l = Math.hypot(ex, ez);
+    if (l < 1) continue;
+    const ux = ex / l;
+    const uz = ez / l;
+    let a0 = Infinity;
+    let a1 = -Infinity;
+    let c0 = Infinity;
+    let c1 = -Infinity;
+    for (let k = 0; k < n; k++) {
+      const a = p[2 * k] * ux + p[2 * k + 1] * uz;
+      const c = -p[2 * k] * uz + p[2 * k + 1] * ux;
+      a0 = Math.min(a0, a);
+      a1 = Math.max(a1, a);
+      c0 = Math.min(c0, c);
+      c1 = Math.max(c1, c);
+    }
+    const boxArea = (a1 - a0) * (c1 - c0);
+    if (!best || boxArea < best.boxArea) best = { boxArea, ux, uz, a0, a1, c0, c1 };
+  }
+  if (!best || area / best.boxArea < 0.62) return null;
+  const { ux, uz, a0, a1, c0, c1 } = best;
+  const P = (a, c) => [a * ux - c * uz, a * uz + c * ux];
+  const C = [P(a0, c0), P(a1, c0), P(a1, c1), P(a0, c1)];
+  return a1 - a0 >= c1 - c0 ? C : [C[1], C[2], C[3], C[0]];
+}
 const BARRIER_HEIGHT = { fence: 1.2, wall: 1.4, hedge: 1.5 };
 const SHOP_TYPES = new Set(['shop', 'supermarket', 'food', 'pharmacy', 'dealer', 'garage', 'carwash', 'fuel', 'hotel', 'culture']);
 const EAVE = 0.45; // how far a roof overhangs its walls
@@ -148,6 +205,7 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
   const top = base + b.h;
   const area = Math.abs(signedArea(b.p));
   const kind = roofKind(b);
+  const { floors: floorCount, rowH } = floorsOf(b.h);
   const parapet = kind === 'flat' && b.h >= 7 && area >= 150 ? 0.3 : 0;
   const wallTop = top + parapet;
   walls.currentSeed = index;
@@ -174,15 +232,31 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
       const u0 = Math.round(u) + 0.0; // a whole window at each wall's start
       const u1 = u0 + len / WINDOW_TILE;
       u = u1;
-      const v = (y) => (y - base) / WINDOW_TILE;
-      const band = Math.min(base + 1.0, wallTop);
+      const v = (y) => (y - base - FOOT) / rowH;
+      // The ground along this wall: a house stands on its lowest corner, so up a slope the ground climbs the wall.
+      // The rows it reaches are left plain: no window is cut by the ground.
+      let lift = 0;
+      const steps = Math.max(1, Math.ceil(len / 3));
+      for (let s = 0; s <= steps; s++) lift = Math.max(lift, hAt(ax + ((bx - ax) * s) / steps, az + ((bz - az) * s) / steps) - base);
+      const skip = buriedRows(lift, rowH);
+      const band = skip >= floorCount ? top : Math.min(base + FOOT + (skip + 0.08) * rowH, top);
+      const foot = Math.min(band, base + Math.max(1.0, lift + 0.3));
       // The foot: no windows (uv in the mask's plain corner), darker toward the ground.
       const plain = [[-0.98, -0.98], [-0.98, -0.98], [-0.98, -0.98]];
-      walls.tri([ax, floor, az], [bx, floor, bz], [bx, band, bz], want, [darkWall, darkWall, wallColor], plain);
-      walls.tri([ax, floor, az], [bx, band, bz], [ax, band, az], want, [darkWall, wallColor, wallColor], plain);
-      if (wallTop > band) {
-        walls.tri([ax, band, az], [bx, band, bz], [bx, wallTop, bz], want, wallColor, [[u0, v(band)], [u1, v(band)], [u1, v(wallTop)]]);
-        walls.tri([ax, band, az], [bx, wallTop, bz], [ax, wallTop, az], want, wallColor, [[u0, v(band)], [u1, v(wallTop)], [u0, v(wallTop)]]);
+      walls.tri([ax, floor, az], [bx, floor, bz], [bx, foot, bz], want, [darkWall, darkWall, wallColor], plain);
+      walls.tri([ax, floor, az], [bx, foot, bz], [ax, foot, az], want, [darkWall, wallColor, wallColor], plain);
+      if (band > foot) {
+        walls.tri([ax, foot, az], [bx, foot, bz], [bx, band, bz], want, wallColor, plain);
+        walls.tri([ax, foot, az], [bx, band, bz], [ax, band, az], want, wallColor, plain);
+      }
+      if (top > band) {
+        walls.tri([ax, band, az], [bx, band, bz], [bx, top, bz], want, wallColor, [[u0, v(band)], [u1, v(band)], [u1, v(top)]]);
+        walls.tri([ax, band, az], [bx, top, bz], [ax, top, az], want, wallColor, [[u0, v(band)], [u1, v(top)], [u0, v(top)]]);
+      }
+      if (wallTop > top) {
+        // The parapet over the roof's level: plain.
+        walls.tri([ax, top, az], [bx, top, bz], [bx, wallTop, bz], want, wallColor, plain);
+        walls.tri([ax, top, az], [bx, wallTop, bz], [ax, wallTop, az], want, wallColor, plain);
       }
       if (parapet > 0) {
         const inward = [-want[0], 0, -want[2]];
@@ -210,13 +284,19 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
   const sign = signedArea(p) > 0 ? 1 : -1;
   const n = p.length / 2;
   const [cx0, cz0] = centroid(p);
-  if (kind === 'gable') {
-    const e0 = Math.hypot(p[2] - p[0], p[3] - p[1]);
-    const e1 = Math.hypot(p[4] - p[2], p[5] - p[3]);
+  // A small house that is not a plain rectangle had a flat lid: it gets a gable over the box round it.
+  const boxed = kind === 'flat' ? roofBox(b, area) : null;
+  if (kind === 'gable' || boxed) {
+    let C;
+    if (boxed) C = boxed;
+    else {
+      // The corners in order so that 0-1 and 2-3 are the long sides (the eaves) and the ridge runs along them.
+      const order = Math.hypot(p[2] - p[0], p[3] - p[1]) >= Math.hypot(p[4] - p[2], p[5] - p[3]) ? [0, 1, 2, 3] : [1, 2, 3, 0];
+      C = order.map((i) => [p[2 * i], p[2 * i + 1]]);
+    }
+    const e0 = Math.hypot(C[1][0] - C[0][0], C[1][1] - C[0][1]);
+    const e1 = Math.hypot(C[2][0] - C[1][0], C[2][1] - C[1][1]);
     const rise = Math.min(4.5, Math.max(1.6, 0.35 * Math.min(e0, e1)));
-    // The corners in order so that 0-1 and 2-3 are the long sides (the eaves) and the ridge runs along them.
-    const order = e0 >= e1 ? [0, 1, 2, 3] : [1, 2, 3, 0];
-    const C = order.map((i) => [p[2 * i], p[2 * i + 1]]);
     const ridgeA = [(C[3][0] + C[0][0]) / 2, (C[3][1] + C[0][1]) / 2];
     const ridgeB = [(C[1][0] + C[2][0]) / 2, (C[1][1] + C[2][1]) / 2];
     const rl = Math.hypot(ridgeB[0] - ridgeA[0], ridgeB[1] - ridgeA[1]) || 1;
@@ -308,7 +388,7 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
 
   // Balconies on apartment blocks: the two longest walls, every 6 m, from the second floor up, 30 at most.
   if (opts.balconies && kind === 'flat' && b.h >= 9 && area >= 180 && b.c < 4 && !b.t) {
-    const floors = Math.min(5, Math.floor(b.h / 3) - 1);
+    const floors = Math.min(5, floorCount - 1);
     const lens = [];
     for (let i = 0; i < n; i++) lens.push([Math.hypot(p[2 * ((i + 1) % n)] - p[2 * i], p[2 * ((i + 1) % n) + 1] - p[2 * i + 1]), i]);
     const longest = new Set(lens.sort((a, b2) => b2[0] - a[0]).slice(0, 2).map((e) => e[1]));
@@ -331,7 +411,7 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
         const t = (3 + 1.5 + k * 6) / len;
         const x = ax + (bx - ax) * t + nx * 0.5;
         const z = az + (bz - az) * t + nz * 0.5;
-        for (let f = 1; f <= floors && placed < 30; f++, placed++) spot('balcony', x, z, [x, base + f * WINDOW_TILE + 0.05, z, 1, rot]);
+        for (let f = 1; f <= floors && placed < 30; f++, placed++) spot('balcony', x, z, [x, base + FOOT + f * rowH + 0.05, z, 1, rot]);
       }
     }
   }

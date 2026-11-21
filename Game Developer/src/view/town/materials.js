@@ -76,6 +76,107 @@ function wallMaterial(look) {
   return mat;
 }
 
+let grassTex = null;
+/**
+ * The ground's grain (Robin, 2026-11-21: "some grass and textures on the grass parts? It looks too bland"): red is
+ * short blades, light and dark, six metres a tile; green is soft blotches, read forty metres wide for the patches
+ * of a lawn. It wraps on every side. Mine (Arthur, GD) until Walter, AD draws one.
+ */
+export function grassTexture() {
+  if (grassTex || !HAS_DOM) return grassTex;
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgb(128,0,0)';
+  ctx.fillRect(0, 0, S, S);
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd() * S;
+    const y = rnd() * S;
+    const len = 4 + rnd() * 9;
+    const lean = (rnd() - 0.5) * 5;
+    const v = rnd() < 0.5 ? 40 + rnd() * 60 : 160 + rnd() * 95;
+    ctx.strokeStyle = `rgba(${v | 0},0,0,${0.35 + rnd() * 0.45})`;
+    ctx.lineWidth = 1 + rnd() * 1.6;
+    // Drawn nine times round the edges, so the tile wraps.
+    for (const ox of [-S, 0, S]) {
+      for (const oy of [-S, 0, S]) {
+        if (x + ox < -16 || x + ox > S + 16 || y + oy < -16 || y + oy > S + 16) continue;
+        ctx.beginPath();
+        ctx.moveTo(x + ox, y + oy);
+        ctx.lineTo(x + ox + lean, y + oy - len);
+        ctx.stroke();
+      }
+    }
+  }
+  // The blotches: smooth noise on a lattice of eight, wrapping, into the green channel.
+  const img = ctx.getImageData(0, 0, S, S);
+  const N = 8;
+  const lat = [];
+  for (let i = 0; i < N * N; i++) lat.push(rnd());
+  const L = (i, j) => lat[(((j % N) + N) % N) * N + (((i % N) + N) % N)];
+  const ease = (t) => t * t * (3 - 2 * t);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const fx = (x / S) * N;
+      const fy = (y / S) * N;
+      const i = Math.floor(fx);
+      const j = Math.floor(fy);
+      const tx = ease(fx - i);
+      const ty = ease(fy - j);
+      const v = (L(i, j) * (1 - tx) + L(i + 1, j) * tx) * (1 - ty) + (L(i, j + 1) * (1 - tx) + L(i + 1, j + 1) * tx) * ty;
+      img.data[(y * S + x) * 4 + 1] = Math.round(v * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  grassTex = new THREE.CanvasTexture(c);
+  grassTex.wrapS = THREE.RepeatWrapping;
+  grassTex.wrapT = THREE.RepeatWrapping;
+  grassTex.colorSpace = THREE.NoColorSpace;
+  grassTex.anisotropy = 4;
+  return grassTex;
+}
+
+/**
+ * The ground's material: its own colours with the grain over them. Where the colour is green the grain is grass
+ * (blades, patches, a dry spot here and there); elsewhere (a car park, a square, a field) only a faint grain.
+ */
+export function groundMaterial(opts = {}) {
+  const mat = new THREE.MeshLambertMaterial(opts);
+  const tex = grassTexture();
+  if (!tex) return mat; // Node: plain
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrass = { value: tex };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vGroundAt;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGroundAt = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrass; varying vec3 vGroundAt;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float gBlade = texture2D(uGrass, vGroundAt.xz * 0.16).r;
+        float gFine = texture2D(uGrass, vGroundAt.zx * 0.53 + 0.31).r;
+        float gPatch = texture2D(uGrass, vGroundAt.xz * 0.023 + 0.37).g;
+        float gWide = texture2D(uGrass, vGroundAt.zx * 0.0061 + 0.11).g;
+        float gGreen = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 8.0, 0.0, 1.0);
+        float gClump = texture2D(uGrass, vGroundAt.xz * 0.115 + 0.63).g;
+        float gMul = (0.74 + 0.34 * gBlade + 0.18 * gFine) * (0.84 + 0.32 * gPatch) * (0.92 + 0.16 * gWide) * (0.80 + 0.40 * smoothstep(0.25, 0.75, gClump));
+        vec3 gDry = vec3(diffuseColor.g * 1.05, diffuseColor.g * 0.98, diffuseColor.b * 0.8);
+        vec3 gCol = mix(diffuseColor.rgb, gDry, smoothstep(0.62, 0.9, gPatch) * 0.35) * gMul;
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.94 + 0.12 * gBlade), gCol, gGreen);`,
+      );
+  };
+  return mat;
+}
+
 function waterMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = (shader) => {
@@ -102,8 +203,8 @@ function waterMaterial() {
 export function townMaterials(look) {
   const vc = (extra = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
   return {
-    ground: vc(),
-    areas: vc(),
+    ground: groundMaterial({ vertexColors: true }),
+    areas: groundMaterial({ vertexColors: true }),
     water: waterMaterial(),
     // The pavements a little behind in depth, so where a pavement and a road overlap the road always wins.
     paves: vc({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }),

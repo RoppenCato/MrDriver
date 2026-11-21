@@ -4,15 +4,19 @@
 import * as THREE from 'three';
 import { pointInRing, bbox } from '../../sim/geom.js';
 import { UP, jitter, addPolygon } from './kit.js';
+import { groundMaterial } from './materials.js';
+import { unit } from '../../sim/rand.js';
 
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted in this order
+const TUFTED = new Set(['park', 'wood']); // and the plain grass: where tufts of longer grass stand
+const TUFTS_A_CELL = 0.8; // groups of tufts in a cell of plain grass at full density, on average
 
 /** The far plane (one mesh, not tiled) and the ground's cells into the tiles. Returns the triangle count. */
-export function addGround(tiles, group, town, terrain, look, { far: withFar = true, rect = null } = {}) {
+export function addGround(tiles, group, town, terrain, look, { far: withFar = true, rect = null, tufts = null } = {}) {
   const b = town.bounds;
   if (withFar) {
     const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
-    const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: look.ground }));
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial({ color: look.ground }));
     far.rotation.x = -Math.PI / 2;
     far.position.set((b.minX + b.maxX) / 2, terrain ? terrain.min - 0.6 : 0, (b.minZ + b.maxZ) / 2);
     far.receiveShadow = true;
@@ -56,7 +60,7 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
           if (!pointInRing(x, z, a.p)) continue;
           let inHole = false;
           for (const hole of a.i || []) if (pointInRing(x, z, hole)) inHole = true;
-          if (!inHole) setPaint(j * cols + i, color);
+          if (!inHole) setPaint(j * cols + i, TUFTED.has(kind) ? { c: color, tuft: true } : { c: color });
         }
       }
     }
@@ -66,7 +70,28 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
   for (let j = J0; j < Math.min(rows - 1, J1 + 1); j++) {
     for (let i = I0; i < Math.min(cols - 1, I1 + 1); i++) {
       const painted = getPaint(j * cols + i);
-      const color = painted ? jitter(painted, 0.04, `a${i},${j}`) : jitter(look.ground, 0.07, `g${i},${j}`);
+      const color = painted ? jitter(painted.c, 0.04, `a${i},${j}`) : jitter(look.ground, 0.07, `g${i},${j}`);
+      // Tufts of longer grass, in small groups, on the plain grass, in the parks and the woods; never on a road, a
+      // path or in a house (`tufts.clear`). Placed by the cell, so the same town has the same tufts.
+      if (tufts && (!painted || painted.tuft)) {
+        const groups = TUFTS_A_CELL * tufts.density * (step * step) / 100;
+        const count = Math.floor(groups + unit(`tn${i},${j}`));
+        for (let g = 0; g < count; g++) {
+          const gx = x0 + (i + unit(`tx${i},${j},${g}`)) * step;
+          const gz = z0 + (j + unit(`tz${i},${j},${g}`)) * step;
+          if (rect && (gx < rect.minX || gx >= rect.maxX || gz < rect.minZ || gz >= rect.maxZ)) continue;
+          const m = 3 + Math.floor(unit(`tm${i},${j},${g}`) * 4.5);
+          const tone = Math.floor(unit(`tc${i},${j},${g}`) * 4);
+          for (let k = 0; k < m; k++) {
+            const a = unit(`ta${i},${j},${g},${k}`) * 6.283;
+            const r = k === 0 ? 0 : 0.35 + unit(`tr${i},${j},${g},${k}`) * 1.1;
+            const x = gx + Math.cos(a) * r;
+            const z = gz + Math.sin(a) * r;
+            if (!tufts.clear(x, z)) continue;
+            tiles.spot('tuft', x, z, [x, tufts.hAt(x, z) - 0.03, z, 0.75 + unit(`ts${i},${j},${g},${k}`) * 0.8, a * 3, (tone + (k % 2)) % 4]);
+          }
+        }
+      }
       const mb = tiles.mb('ground', x0 + (i + 0.5) * step, z0 + (j + 0.5) * step);
       mb.tri(at(i, j), at(i + 1, j), at(i, j + 1), UP, color);
       mb.tri(at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), UP, color);

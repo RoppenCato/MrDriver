@@ -294,6 +294,23 @@ Where the eye sits and how wide the lens is are mine. **Not done or not seen**: 
 only the Up and the bicycle were looked at from inside (36 km/h on a street); not tried in a race, at night, on a
 ramp or in the tall vehicles; the script's size budget went from 900 to 1 000 kB the same day (it was 907).
 
+## 19. Fewer buttons, grass, and houses that stand right (Robin, 2026-11-21) [x]
+
+"The buttons on the left side are a bit in the way now"; "Can we also have some grass and textures on the grass
+parts? It looks too bland everywhere. Also check that houses look correct with heights, roofs etc. Check that
+windows arent clipping in the ground (ive seen that)."
+
+- [x] By the left thumb only the horn, and the lights' button when it is dark; the radio and the view small, beside
+  the jobs' button.
+- [x] The grass has a grain (blades, clumps, patches, dry spots) and tufts of longer grass.
+- [x] Windows in whole rows: none cut by the roof, none cut by the ground on a slope.
+- [x] A gable roof on the small houses that are not plain rectangles.
+
+**Not done or not seen**: the heights themselves are the map's (a guess by the kind of house where the map says
+nothing: 5.5 m for a villa, 12 m for flats), not checked against the real houses; the ground still climbs a wall on
+a slope (the house is not dug in, only its windows moved); a big house on a slope has a tall plain foot on its high
+side; no tufts at the low level; nothing tried on a phone.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

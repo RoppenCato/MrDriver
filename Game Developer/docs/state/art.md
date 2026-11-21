@@ -26,7 +26,18 @@ tiles. `test\budget.test.js` builds both towns in Node at each level and fails o
   ahead, its lamps brighten.
 - **Walls** (`materials.js`): a mask texture (frame, glass, a glint) read by the wall shader, which paints white
   frames (`look.trim`) and dark glass over the wall's own colour; the windows run on round the corners; the foot
-  (1 m) is plain and darkens toward the ground.
+  (1 m) is plain and darkens toward the ground. **Whole rows only** (Robin, 2026-11-21: "check that windows arent
+  clipping in the ground"): the rows fill the wall from a 0.4 m plinth to the eaves (`floorsOf`: a row is as tall as
+  it must be, 2.2 to 4.5 m), so no window is cut by the roof; a house stands on its lowest corner, and on each wall
+  the rows the ground reaches are left plain (`buriedRows`: a sill is at least 0.3 m over the highest ground along
+  that wall). Half of Norrköping's 10 300 houses had a top row cut, a third had ground over a metre up a wall.
+- **The ground** (`groundMaterial`, `grassTexture`; Robin, 2026-11-21: "some grass and textures on the grass parts?
+  It looks too bland everywhere"): the ground's own colours with a grain over them, from one 256 px canvas read at
+  four sizes by where the ground is in the world: blades, clumps of a metre, patches of forty metres with a dry
+  spot here and there. Only where the colour is green; a car park or a square gets a faint grain. **Tufts** of
+  longer grass (four blades, an instanced mesh a tile) stand in small groups on the plain grass, in parks and
+  woods, never on a road, a pavement, a path or in a house (`openGround`); none on the low level. Mine (Arthur,
+  GD) until Walter, AD draws a ground.
 - **Roofs**: overhang the walls by 0.45 m (gables along their ridge and eaves, hips all round), drawn two-sided;
   chimneys; a light coping on parapets.
 - **Swedish character**: white corner boards on the falu red houses and the small cream and yellow ones; a front door
@@ -77,7 +88,9 @@ textures, `MeshLambertMaterial`. One mesh per kind, built once when the town loa
   rows of windows and an office block many. The roof by the footprint: a rectangle under 400 m² and 14 m gets a
   **gable** (the ridge along the longer side, 0.35 of the shorter side high, the end walls rising to it, a brick
   **chimney** a third along the ridge; the gable ends plain, without windows); another small convex footprint a
-  **hip**; the rest a flat roof, behind a **parapet** 0.3 m high (its inner face drawn too, so the far edge is no
+  **hip**; a small house that is not a plain rectangle (an L, a house with a porch; under 400 m² and 14 m, a home
+  or a small shed, filling 62% or more of the box round it) a **gable over that box** (`roofBox`; 2026-11-21: 1 970
+  houses of Norrköping had a flat lid before); the rest a flat roof, behind a **parapet** 0.3 m high (its inner face drawn too, so the far edge is no
   hole) when the building is 7 m and 150 m² or more, flush with the walls on a shed or a garage (Robin, round 4: a
   sunken roof read as "without roof"). Walls and roofs by the colour
   index: 0..3 homes (cream, pale yellow, falu red, white; red tile roofs, a dark roof on the red house), 4..5 shops

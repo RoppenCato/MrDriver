@@ -12,7 +12,7 @@ import { buildTownGroup, disposeGroup, TILE } from './index.js';
 import { Tiles } from './kit.js';
 import { addWater } from './ground.js';
 import { propKit } from './props.js';
-import { townMaterials } from './materials.js';
+import { townMaterials, groundMaterial } from './materials.js';
 import { getLook } from '../look.js';
 
 export const CHUNK = 600; // metres a side: three tiles
@@ -41,7 +41,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
   // The far ground under everything, and the water of the whole town.
   const b = town.bounds;
   const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
-  const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshLambertMaterial({ color: look.ground }));
+  const far = new THREE.Mesh(new THREE.PlaneGeometry(size, size), groundMaterial({ color: look.ground }));
   far.rotation.x = -Math.PI / 2;
   far.position.set((b.minX + b.maxX) / 2, town.terrain ? (town.terrain.min ?? 0) - 0.6 : 0, (b.minZ + b.maxZ) / 2);
   far.receiveShadow = true;

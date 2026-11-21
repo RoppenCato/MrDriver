@@ -4,7 +4,7 @@
 // day reaches the town through `setTownNight` (lit windows, lamps) and the water's clock.
 import * as THREE from 'three';
 import { decodeTerrain, heightAt } from '../../sim/terrain.js';
-import { roadIndex } from '../../sim/geom.js';
+import { roadIndex, openGround } from '../../sim/geom.js';
 import { Tiles } from './kit.js';
 import { addGround, addWater } from './ground.js';
 import { addRoads, addSpots } from './roads.js';
@@ -34,7 +34,8 @@ export function buildTownGroup(town, { quality = { shadows: true, density: 1 }, 
   const density = quality.density ?? 1;
   const stats = { buildings: town.buildings.length, roads: 0, barriers: 0, spots: 0, landmarks: 0, tiles: 0, meshes: 0, triangles: 0 };
 
-  addGround(tiles, group, town, terrain, look, { far, rect });
+  const open = density > 0.5 ? openGround(town) : null; // no tufts on the low level
+  addGround(tiles, group, town, terrain, look, { far, rect, tufts: open ? { density, hAt, clear: open.clear } : null });
   if (water) addWater(tiles, town, hAt, look);
   stats.roads = addRoads(tiles, town, hAt, look, index);
   stats.spots = addSpots(tiles, town, hAt, look, signals);

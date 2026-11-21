@@ -132,6 +132,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   real places with a fact each (group 17; the numbers and which places are mine).
 - 2026-11-21: "Try a first person driving also, from inside the car" (Robin): a second view, changed with a
   button (group 18; where the eye sits is mine).
+- 2026-11-21: "The buttons on the left side are a bit in the way now", "some grass and textures on the grass
+  parts", "check that houses look correct with heights, roofs etc. Check that windows arent clipping in the
+  ground" (Robin): group 19 (where the buttons went, the grass's look and the roofs' rule are mine).
 
 ## Open questions
 
