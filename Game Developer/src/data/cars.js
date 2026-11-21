@@ -22,6 +22,15 @@ export const CAR_CLASSES = {
   sports: { name: 'Sportbil', engine: 'sporty' },
   super: { name: 'Superbil', engine: 'sporty' },
   monster: { name: 'Monstertruck', engine: 'big' },
+  // The fun ones and the achievements' cars (Robin, 2026-11-21).
+  bus: { name: 'Buss', engine: 'big' },
+  limo: { name: 'Limousin', engine: 'big' },
+  race: { name: 'Tävlingsbil', engine: 'sporty' },
+  rocket: { name: 'Raketbil', engine: 'sporty' },
+  kart: { name: 'Gokart', engine: 'small' },
+  mower: { name: 'Åkgräsklippare', engine: 'small' },
+  golf: { name: 'Golfbil', engine: 'electric' },
+  mc: { name: 'Motorcykel', engine: 'sporty' },
   // The small vehicles (group 10 of Robin's second list).
   bike: { name: 'Cykel', engine: 'none' },
   board: { name: 'Skateboard', engine: 'none' },
@@ -98,6 +107,62 @@ export const CARS = [
     stats: { top: 130, accel: 11, brake: 12, grip: 0.9, steer: 0.8, mass: 2.8 },
     shape: { L: 5.3, W: 2.4, H: 3.0, wb: 3.3, wr: 0.8, sill: 1.25, belt: 2.1, hood: 2.02, nose: 1.8, tail: 2.02, rg: 0.36, rr: 0.42, rf: 0.6, wb0: 0.7, style: 'sedan', p: 6, tw: 0.62, out: 0.3 },
   },
+  // Fun ones for the road (Robin, 2026-11-21: "Add some fun ones that you drive on road"), at the dealer like any
+  // car. Mine: an EPA tractor (a Swedish teenager's car, an old Volvo cut to a pickup and held to 30 km/h, with
+  // the slow vehicle's triangle on its tail) and a raggarbil (a long American cruiser of the fifties).
+  {
+    id: 'epa', name: 'EPA-traktor', year: 1979, cls: 'classic', price: 6000, level: 1, paint: 0x2f6b3a, extra: 'epa',
+    stats: { top: 30, accel: 5, brake: 10, grip: 0.9, steer: 0.9, mass: 1.15 },
+    shape: { L: 4.6, W: 1.71, H: 1.46, wb: 2.64, wr: 0.31, sill: 0.27, belt: 0.92, hood: 0.86, nose: 0.74, tail: 0.9, rg: 0.36, rr: 0.4, rf: 0.6, wb0: 0.69, style: 'sedan', p: 7 },
+  },
+  {
+    id: 'raggar', name: 'Raggarbil', year: 1959, cls: 'classic', price: 42000, level: 7, paint: 0x2fb5b0,
+    stats: { top: 165, accel: 8, brake: 11, grip: 0.85, steer: 0.75, mass: 1.7 },
+    shape: { L: 5.7, W: 2.03, H: 1.42, wb: 3.3, wr: 0.36, sill: 0.22, belt: 0.9, hood: 0.88, nose: 0.78, tail: 0.86, rg: 0.2, rr: 0.33, rf: 0.55, wb0: 0.66, style: 'sedan', p: 5 },
+  },
+  // The achievements' vehicles (`unlock`: sold only once its achievement is done; data/achievements.js). Their
+  // level is 1: the achievement is the gate.
+  {
+    id: 'rally', name: 'Volvo 240 Rally', year: 1985, cls: 'race', price: 35000, level: 1, paint: 0xf2f3f0, unlock: true, offRoad: 0.85,
+    look: { decal: 'seven', spoiler: 'lip', rimColor: 0xf2b705 },
+    stats: { top: 195, accel: 13.5, brake: 17, grip: 1.25, steer: 1.1, mass: 1.05 },
+    shape: { L: 4.79, W: 1.71, H: 1.44, wb: 2.64, wr: 0.32, sill: 0.27, belt: 0.92, hood: 0.86, nose: 0.74, tail: 0.88, rg: 0.14, rr: 0.26, rf: 0.6, wb0: 0.69, style: 'sedan', p: 7 },
+  },
+  {
+    // Open wheels, a wing at each end: the most grip in the game.
+    id: 'formel', name: 'Formelbil', year: 2023, cls: 'race', price: 150000, level: 1, paint: 0xd61f26, unlock: true, extra: 'formel',
+    look: { spoiler: 'gt' },
+    stats: { top: 320, accel: 26, brake: 26, grip: 1.7, steer: 1.15, mass: 0.6 },
+    shape: { L: 5.0, W: 1.0, cw: 1.8, H: 0.98, wb: 3.2, wr: 0.3, sill: 0.13, belt: 0.62, hood: 0.52, nose: 0.26, tail: 0.6, rg: 0.26, rr: 0.38, rf: 0.44, wb0: 0.52, style: 'sports', p: 3, tw: 0.34, out: 0.42 },
+  },
+  {
+    // A jet on wheels: nothing is faster in a straight line, and it hardly turns.
+    id: 'raket', name: 'Raketbil', year: 2025, cls: 'rocket', price: 250000, level: 1, paint: 0x1d4ed8, unlock: true, extra: 'raket',
+    stats: { top: 350, accel: 30, brake: 20, grip: 1.2, steer: 0.55, mass: 1.2 },
+    shape: { L: 7.4, W: 1.3, cw: 1.9, H: 1.1, wb: 5.0, wr: 0.32, sill: 0.13, belt: 0.7, hood: 0.6, nose: 0.3, tail: 0.72, rg: 0.3, rr: 0.4, rf: 0.46, wb0: 0.52, style: 'sports', p: 2.4, tw: 0.3, out: 0.35 },
+  },
+  {
+    id: 'limo', name: 'Limousin', year: 2018, cls: 'limo', price: 90000, level: 1, paint: 0x15171a, unlock: true,
+    look: { tint: 2 },
+    stats: { top: 180, accel: 8, brake: 13, grip: 0.95, steer: 0.8, mass: 2.2 },
+    shape: { L: 8.2, W: 1.95, H: 1.48, wb: 5.6, wr: 0.35, sill: 0.22, belt: 0.95, hood: 0.9, nose: 0.74, tail: 0.92, rg: 0.08, rr: 0.14, rf: 0.72, wb0: 0.8, style: 'sedan', p: 3.6 },
+  },
+  {
+    id: 'buss', name: 'Sightseeingbuss', year: 2016, cls: 'bus', price: 60000, level: 1, paint: 0xc8102e, unlock: true,
+    stats: { top: 95, accel: 4.5, brake: 10, grip: 0.9, steer: 0.95, mass: 3.2 },
+    shape: { L: 10.5, W: 2.5, H: 3.1, wb: 5.6, wr: 0.5, sill: 0.36, belt: 1.45, hood: 1.4, nose: 1.15, tail: 1.45, rg: 0.005, rr: 0.012, rf: 0.93, wb0: 0.97, style: 'van', p: 7 },
+  },
+  {
+    id: 'guld', name: 'Lamborghini i guld', year: 2022, cls: 'super', price: 300000, level: 1, paint: 0xd9a514, unlock: true,
+    stats: { top: 295, accel: 21, brake: 22, grip: 1.42, steer: 1.1, mass: 1.0 },
+    shape: { L: 4.52, W: 1.93, H: 1.17, wb: 2.62, wr: 0.35, sill: 0.14, belt: 0.8, hood: 0.7, nose: 0.48, tail: 0.88, rg: 0.2, rr: 0.36, rf: 0.6, wb0: 0.67, style: 'sports', p: 2.5 },
+  },
+  {
+    // Hidden in the town: an ice-cream van with a cone on its roof.
+    id: 'glassbil', name: 'Glassbil', year: 2005, cls: 'van', price: 18000, level: 1, paint: 0xbfe6f5, unlock: true, extra: 'glass',
+    stats: { top: 105, accel: 5.5, brake: 11, grip: 0.9, steer: 0.85, mass: 1.6 },
+    shape: { L: 4.9, W: 1.9, H: 2.1, wb: 3.0, wr: 0.33, sill: 0.3, belt: 1.15, hood: 1.08, nose: 0.8, tail: 1.1, rg: 0.01, rr: 0.02, rf: 0.8, wb0: 0.86, style: 'van', p: 6 },
+  },
   {
     id: 'p911', name: 'Porsche 911', year: 2021, cls: 'sports', price: 130000, level: 14, paint: 0xf2b705,
     stats: { top: 250, accel: 17, brake: 19, grip: 1.3, steer: 1.1, mass: 1.0 },
@@ -122,7 +187,7 @@ export const CARS = [
 // (they stand in the hall). `engine` over the class's: an electric one hums. In `shape`, `pwb` is the wheelbase the
 // steering reckons with (a real skateboard's 40 cm would spin on the spot). The numbers are mine.
 const ride = (id, name, kind, price, level, paint, top, accel, extra = {}) => ({
-  id, name, year: 2024, cls: kind, ride: kind, price, level, paint, engine: extra.engine,
+  id, name, year: 2024, cls: kind, ride: kind, price, level, paint, engine: extra.engine, solid: !!extra.solid,
   stats: { top, accel, brake: extra.brake ?? 7, grip: extra.grip ?? 1.0, steer: extra.steer ?? 0.8, mass: extra.mass ?? 0.09 },
   offRoad: extra.offRoad ?? 0.75,
   shape: { style: kind, ...(kind === 'bike' ? { L: 1.8, W: 0.6, H: 1.6, wb: 1.1, pwb: 1.3, wr: 0.34 } : kind === 'moped' ? { L: 1.85, W: 0.7, H: 1.5, wb: 1.25, pwb: 1.4, wr: 0.24 } : kind === 'kick' ? { L: 1.1, W: 0.55, H: 1.7, wb: 0.8, pwb: 1.2, wr: 0.1 } : { L: 0.84, W: 0.55, H: 1.6, wb: 0.46, pwb: 1.2, wr: 0.045 }), ...(extra.shape || {}) },
@@ -144,11 +209,21 @@ export const RIDES = [
   ride('eumoped', 'EU-moped', 'moped', 9000, 3, 0x1d4ed8, 48, 5, { mass: 0.15, brake: 9 }),
   ride('vespa', 'Vespa 125', 'moped', 18000, 5, 0x9fd8c4, 88, 7.5, { mass: 0.18, brake: 11, grip: 1.1 }),
 ];
+// More small ones with a rider (Robin, 2026-11-21: fun ones for the road, and "fun stupid ones" to find). A
+// go-kart and a motorcycle at the dealer; a ride-on lawn mower and a golf cart hidden in the town. `solid`: on
+// four wheels, so the rider never falls off and it does not lean. Mine.
+export const MORE_RIDES = [
+  ride('gokart', 'Gokart', 'kart', 9000, 2, 0xe2541c, 85, 12, { solid: true, grip: 1.5, steer: 1.2, mass: 0.2, brake: 14, offRoad: 0.4, shape: { L: 1.9, W: 1.3, H: 1.1, wb: 1.15, pwb: 1.3, wr: 0.14 } }),
+  ride('mc', 'Motorcykel', 'mc', 28000, 5, 0x15171a, 180, 16, { grip: 1.2, steer: 0.75, mass: 0.25, brake: 15, offRoad: 0.5, shape: { L: 2.1, W: 0.8, H: 1.5, wb: 1.45, pwb: 1.6, wr: 0.31 } }),
+  { ...ride('mower', 'Åkgräsklippare', 'mower', 3000, 1, 0x2f8f3a, 14, 2.5, { solid: true, steer: 1.1, mass: 0.25, brake: 6, offRoad: 1.0, shape: { L: 1.8, W: 1.0, H: 1.3, wb: 1.2, pwb: 1.3, wr: 0.2 } }), unlock: true },
+  { ...ride('golfbil', 'Golfbil', 'golf', 6000, 1, 0xf2f3f0, 28, 4, { solid: true, steer: 1.0, mass: 0.4, brake: 8, offRoad: 0.9, shape: { L: 2.4, W: 1.2, H: 1.9, wb: 1.7, pwb: 1.7, wr: 0.2 } }), unlock: true },
+];
+export const ALL_RIDES = [...RIDES, ...MORE_RIDES];
 /** The engine a vehicle sounds like and drinks like: its own, or its class's. */
 export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine;
 
 // Every vehicle by its id: the cars and the small ones.
-export const CAR_BY_ID = Object.fromEntries([...CARS, ...RIDES].map((c) => [c.id, c]));
+export const CAR_BY_ID = Object.fromEntries([...CARS, ...ALL_RIDES].map((c) => [c.id, c]));
 
 // The parts the garage fits (step 9): what shows on the car. Rims by design, spoilers, and the rest.
 export const RIMS = ['steel', 'five', 'mesh', 'turbine', 'split', 'aero'];
@@ -165,7 +240,7 @@ export const OWNED_PARTS = ['rim', 'spoiler', 'roofbox'];
 export const OWNED_PERF = ['tyres', 'brakes'];
 /** True when a car's part of an owned kind is the one it came with (or none): nothing to take off and keep. */
 export function stockPart(model, kind, value) {
-  if (kind === 'spoiler') return value === 'none' || !value;
+  if (kind === 'spoiler') return value === 'none' || !value || value === defaultLook(model).spoiler;
   if (kind === 'roofbox') return !value;
   if (kind === 'rim') return value === defaultLook(model).rim;
   return true;
@@ -173,7 +248,7 @@ export function stockPart(model, kind, value) {
 
 /** A car's look as bought: its own paint, the first rims, nothing fitted. */
 export function defaultLook(model) {
-  return { paint: model.paint, finish: 'gloss', rim: model.cls === 'classic' ? 'turbine' : model.cls === 'small' || model.cls === 'van' ? 'steel' : 'five', rimColor: 0xc9ccd1, spoiler: 'none', lower: 0, tint: 0, stripes: null, decal: null, roofbox: false, plate: 'MRD 001' };
+  return { paint: model.paint, finish: 'gloss', rim: model.cls === 'classic' ? 'turbine' : model.cls === 'small' || model.cls === 'van' ? 'steel' : 'five', rimColor: 0xc9ccd1, spoiler: 'none', lower: 0, tint: 0, stripes: null, decal: null, roofbox: false, plate: 'MRD 001', ...(model.look || {}) };
 }
 
 // The engine, tyres, brakes and weight in levels 0..3, each a step on the car's own numbers (step 9).
@@ -199,14 +274,19 @@ export function physicsOf(model, perf = {}, base = {}) {
   // than a wheel is turned. Mine, until Robin has felt them.
   // A car at home off the road (the Cybertruck, the monster truck) keeps most of its speed on the grass.
   if (!model.ride && model.offRoad) Object.assign(small, { offRoadFactor: model.offRoad, offRoadDrag: 1 });
+  // On four wheels (a go-kart, a mower, a golf cart): nobody falls off, and it backs up like a car.
+  if (model.ride && model.solid) Object.assign(small, { light: false, maxReverse: 4, driftMax: 0.35 });
   if (model.ride && engineOf(model) === 'none') Object.assign(small, { rolling: 0.22, drag: 0.07 });
   if (engineOf(model) === 'none' && (model.ride === 'board' || model.ride === 'kick')) small.push = 0.85;
-  if (model.ride === 'board') Object.assign(small, { steerRate: 3.6, driftMax: 0.3, hops: true });
+  if (model.ride === 'board') Object.assign(small, { steerRate: 3.6, driftMax: 0.3 });
+  // What can be jumped with (a tap of the left thumb; Robin, 2026-11-21: "when riding skateboard/bike/etc that
+  // makes sense"): a board, a bicycle and a kick-scooter. Not what has an engine and a seat.
+  if (['board', 'bike', 'kick'].includes(model.ride)) small.hops = true;
   return {
     ...base,
     ...small,
     length: sh.L,
-    width: sh.W,
+    width: sh.cw || sh.W,
     wheelbase: sh.pwb || sh.wb,
     maxSpeed: s.top / 3.6,
     accel: s.accel,

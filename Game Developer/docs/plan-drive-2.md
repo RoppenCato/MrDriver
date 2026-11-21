@@ -160,6 +160,47 @@ Which three Teslas, and every price, level and number, are mine. **Not done**: t
 over cars or flatten them (it shoves them); it has no sound of its own; its body is as wide as before for walls
 (2.4 m), though its wheels stand out to 2.9 m.
 
+## 14. Fun vehicles, achievements, the map's tips, slimmer people, the jump (Robin, 2026-11-21) [x]
+
+"Add some fun ones that you drive on road. I also think we should have an achievements window with different
+goals and challenges. Some of the vehicles can come from there, like some fancy cars but also fun stupid ones. They
+should fit their respective achievement theme, like winning 10, 25, 50 races gets you race cars. Finding certain
+fun vehicles on the map (that are a bit hidden and out of the way) could make them unlock. When unlocked you
+should be able to buy them after that. Also, stores on the map should give you a basic tooltip of what type of
+stuff you could buy (type of cars, bikes, etc)". And while it was built: "Characters need to be a little slimmer
+and smaller heads. You should also be able to jump when tapping with left thumb on screen when riding
+skateboard/bike/etc that makes sense, and do a trick if tapping again while in air."
+
+- [x] a. At the dealer like any vehicle: an EPA-traktor (30 km/h, a triangle on its tail; 6 000 kr), a raggarbil
+  (42 000 kr, level 7), a go-kart (9 000 kr, level 2) and a motorcycle (28 000 kr, level 5).
+- [x] b. "Utmaningar", fifteen goals, in the pause menu and on the start screen. Each shows how far he is and
+  what it gives. What gives a vehicle only unlocks it: it is then bought at the dealer.
+  - Races won 10, 25, 50: Volvo 240 Rally, Formelbil, Raketbil. (A win is first place against cars, or three
+    stars against the clock.)
+  - Jobs 10, 50, 100: 3 000 kr, 10 000 kr, a Limousin.
+  - Hidden vehicles, each found: an åkgräsklippare, a golfbil, a glassbil. All three: 10 000 kr.
+  - 13 sights: a Sightseeingbuss. 100 km: 5 000 kr. 100 things knocked over: 3 000 kr.
+  - 5 vehicles owned: 5 000 kr. 500 000 kr earned in all: a Lamborghini in gold.
+  What he had already done counts from his first action after the update.
+- [x] c. The three hidden vehicles stand far out in the town (in Norrköping some 4.5 km from the centre: by a park
+  in the south-west, by a sports ground in the north-west, at the end of a dead-end street in the south-east),
+  each beside a pink ring. They are not on the map. Stopping in the ring finds it; it can be tried for a minute
+  and a half there. The list gives a hint for each. Knivsta has its own three.
+- [x] d. In the hall a locked vehicle is shown with what unlocks it; it cannot be tried there before.
+- [x] e. The map: a tap on a place shows a line on what is done or bought there (the dealer: "bilar, cyklar,
+  skateboards, sparkcyklar, mopeder, motorcyklar och gokart").
+- [x] f. The people and the rider are slimmer with a smaller head (0.46 m where it was 0.6; body and limbs a
+  sixth thinner; legs a little longer).
+- [x] g. A short tap of the left thumb on the picture jumps a board, a bicycle or a kick-scooter (0.7 m up, 0.7 s
+  in the air). A second tap in the air is a trick: a kickflip, a shove-it or a heelflip in turn on a board, once
+  round on a bicycle or a kick-scooter. Its name shows when it is done; landing before it is three fifths done is
+  a fall. The board's own jump button does the same.
+
+All the goals, rewards, prices and numbers are mine. **Not done or not seen**: the hidden vehicles were not
+looked at where they stand (the find itself was tried: the ring, the toast, the unlock, the panel); the bus is
+10.5 m long and only its ends meet a wall; nothing has a sound of its own; a trick gives no money or experience;
+with the pedals (not the stick) a jump tap also steers for a moment; the map's line was not looked at on screen.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

@@ -2,7 +2,7 @@
 // scooters, electric kickbikes. Start with 3 different models of each. Each with their own type of handling and
 // crash physics. You should start with a car and a simple bike."
 import { describe, expect, it } from 'vitest';
-import { CARS, RIDES, CAR_BY_ID, physicsOf, engineOf } from '../src/data/cars.js';
+import { CARS, RIDES, MORE_RIDES, ALL_RIDES, CAR_BY_ID, physicsOf, engineOf } from '../src/data/cars.js';
 import { CAR, newCar, stepCar, bodyOf } from '../src/sim/car.js';
 import { newGame, apply, readSave, carCount, garageSlots, activeCar, STATE_VERSION } from '../src/rules/game.js';
 import { carValue, fuelPerKm } from '../src/data/economy.js';
@@ -99,7 +99,10 @@ describe('the small vehicles', () => {
   it('every one can be built, with wheels that turn and a rider that falls', () => {
     for (const r of RIDES) {
       const m = createRideModel(r, { paint: r.paint });
-      expect(m.group.children[0].children.length, r.id).toBeGreaterThan(3);
+      // (A board's own parts are a group of their own, so it can turn under his feet.)
+      let parts = 0;
+      m.group.traverse((o) => (parts += o.isMesh ? 1 : 0));
+      expect(parts, r.id).toBeGreaterThan(20);
       m.roll(5, 0.5, 1 / 60);
       expect(Math.abs(m.lean)).toBeGreaterThan(0.01);
       m.fall(true);
@@ -178,7 +181,6 @@ describe('a board is pushed with a foot and glides', () => {
     expect(CAR_BY_ID.longboard.shape.L).toBeGreaterThan(CAR_BY_ID.board.shape.L);
     expect(P('board').steerRate).toBeLessThan(P('cykel').steerRate);
     expect(P('board').hops).toBe(true);
-    expect(P('cykel').hops).toBeUndefined();
   });
 
   it('the rider stands on his board with a pose for every moment, and kicks', () => {
@@ -194,5 +196,52 @@ describe('a board is pushed with a foot and glides', () => {
       expect(bad).toBe(0);
       m.dispose();
     }
+  });
+});
+
+// Robin, 2026-11-21: "Add some fun ones that you drive on road"; "You should also be able to jump when tapping with
+// left thumb on screen when riding skateboard/bike/etc that makes sense, and do a trick if tapping again while in air".
+describe('more small ones, the jump and the trick', () => {
+  it('a go-kart and a motorcycle are sold; a mower and a golf cart wait to be found', () => {
+    expect(MORE_RIDES.map((r) => r.id).sort()).toEqual(['gokart', 'golfbil', 'mc', 'mower']);
+    expect(ALL_RIDES).toHaveLength(16);
+    expect(MORE_RIDES.filter((r) => r.unlock).map((r) => r.id).sort()).toEqual(['golfbil', 'mower']);
+    // On four wheels nobody falls off; on two he does.
+    expect(P('gokart').light).toBe(false);
+    expect(P('mower').light).toBe(false);
+    expect(P('mc').light).toBe(true);
+    for (const r of MORE_RIDES) {
+      const m = createRideModel(r);
+      m.roll(5, 0.5, 1 / 60);
+      expect(Math.abs(m.lean) > 0.01, r.id).toBe(!r.solid);
+      m.dispose();
+    }
+  });
+
+  it('a board, a bicycle and a kick-scooter jump; what has an engine and a seat does not', () => {
+    for (const id of ['board', 'longboard', 'elboard', 'cykel', 'mtb', 'spark', 'elspark']) expect(P(id).hops, id).toBe(true);
+    for (const id of ['moped', 'vespa', 'mc', 'gokart', 'mower', 'golfbil', 'up']) expect(P(id).hops, id).toBeUndefined();
+  });
+
+  it('a trick takes its time: done, it has a name; cut short early it is a fall, late it counts', () => {
+    const m = createRideModel(CAR_BY_ID.board);
+    expect(m.trick()).toBe('Kickflip');
+    expect(m.trick()).toBeNull(); // one at a time
+    for (let i = 0; i < 30; i++) m.roll(5, 0, 1 / 60, { flying: true });
+    expect(m.tricking).toBe(false);
+    expect(m.landed).toBe('Kickflip');
+    // The next is another one; the wheels touch a tenth of a second in: not done.
+    m.landed = null;
+    expect(m.trick()).toBe('Shove-it');
+    for (let i = 0; i < 6; i++) m.roll(5, 0, 1 / 60, { flying: true });
+    expect(m.cancelTrick()).toBe(false);
+    expect(m.landed).toBeNull();
+    // Nearly round when they touch: it counts.
+    m.trick();
+    for (let i = 0; i < 16; i++) m.roll(5, 0, 1 / 60, { flying: true });
+    expect(m.cancelTrick()).toBe(true);
+    expect(m.landed).toBe('Heelflip');
+    // A bicycle goes once round.
+    expect(createRideModel(CAR_BY_ID.cykel).trick()).toBe('360');
   });
 });

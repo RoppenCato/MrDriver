@@ -17,6 +17,19 @@ game day (`src\data\blocket.js`). The numbers now: a job of 2 km pays about 1 80
 level; levels `300 × (l − 1)^1.4`; the cars 5 000 to 280 000 kr; the rent 1 500 kr a week; a meal 90 to 140 kr for
 ten minutes. `test\life.test.js` holds them to Robin's "2-3 missions ... 10-15 missions".
 
+## Version 5 (2026-11-21, the achievements)
+
+The state gained `ach []` (the achievements done), `unlocked []` (the vehicles they opened at the dealer) and
+`found []` (the hidden vehicles found); the stats `raceWins` and `knocked`. The goals are data
+(`src\data\achievements.js`: `ACHIEVEMENTS`, each `{ id, group, goal, of(state), money | unlock }`; `HIDDEN`, the
+three vehicles to find). `apply` runs the action (`applyAction`) and then hands out every achievement that is due:
+money at once, or the vehicle's id into `unlocked`, with an event `achievement { id, unlock, money }`. A refused
+action hands nothing out. A vehicle with `unlock: true` in the catalog is refused by `buyCar` until its id is in
+`unlocked`, and Blocket never offers it. New actions: `found { id }` (a hidden vehicle, once), `knocked { n }`
+(things of the street knocked over). A race won is a `jobDone` of kind 'race' with three stars. A save of version
+4 is migrated; what the player had done before is handed out at his first action. Where the hidden vehicles stand
+is `hiddenOf` in `src\sim\sights.js` (pure, the same for every player). `test\achievements.test.js`.
+
 ## The state (version 1)
 
 `{ v, town, money, xp, level, cars[{ uid, model, look, perf, fuel, dirt, condition, km }], active, nextUid,

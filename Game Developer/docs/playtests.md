@@ -156,6 +156,20 @@ human models".
 
 Not tried on his phone; the numbers are mine.
 
-## Round 10, _date_: _…_
+## Round 10, 2026-11-21: the rider on his phone (the driving game, live build of groups 12 and 13)
+
+Robin, with a picture of the rider on a board beside a car: "Characters need to be a little slimmer and smaller
+heads. You should also be able to jump when tapping with left thumb on screen when riding skateboard/bike/etc that
+makes sense, and do a trick if tapping again while in air."
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "a little slimmer and smaller heads" | the street game's toy look, picked at walking distance, is too round seen from a car's camera | the head a quarter smaller, the body a sixth thinner, the legs longer | a look picked in one camera is looked at again in the other |
+| "jump when tapping with left thumb" | the jump was a button beside the lights | a short tap anywhere off the stick jumps; the button stays | what is done often is a tap on the picture, not a button to find |
+| "a trick if tapping again while in air" | a stutter of the frame ended a jump at once (found in the pane), which would have made every trick a fall | three tricks on a board, one on a bicycle; a long frame in the air counts as a short one | a rule that punishes (a fall) is tested against a slow frame |
+
+Not tried on his phone; the numbers are mine.
+
+## Round 11, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

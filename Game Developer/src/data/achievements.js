@@ -1,0 +1,58 @@
+// The achievements (Robin, 2026-11-21: he asked for a list of achievements "with different goals and challenges.
+// Some of the vehicles can come from there, like some fancy cars but also fun stupid ones. They should fit their
+// respective achievement theme, like winning 10, 25, 50 races gets you race cars. Finding certain fun vehicles on
+// the map (that are a bit hidden and out of the way) could make them unlock. When unlocked you should be able to
+// buy them after that."). Each is a goal counted from the save, with a reward: money, or a vehicle unlocked at the
+// dealer (it is still bought there). Which goals, how many and what each gives are mine (Arthur, GD). Pure data
+// and pure functions; the rules (rules/game.js) hand the rewards out.
+
+/** The vehicles that stand hidden in the town, found by stopping at them: the model's id, and a hint. */
+export const HIDDEN = [
+  { id: 'mower', hint: 'Den står vid en park långt från centrum.' },
+  { id: 'golfbil', hint: 'Den står vid en idrottsplan i utkanten av stan.' },
+  { id: 'glassbil', hint: 'Den står i slutet av en återvändsgata, längst ut i stan.' },
+];
+
+const wins = (s) => s.stats.raceWins || 0;
+const found = (s) => (s.found || []).length;
+
+/**
+ * { id, group, icon, name, text, goal, of(state) → how far he is, and one of: money (kr), unlock (a vehicle's id) }.
+ * `hint`: where to look, for a find.
+ */
+export const ACHIEVEMENTS = [
+  // Races won (first against other cars, or three stars against the clock): race cars.
+  { id: 'win10', group: 'Gatulopp', icon: '🏁', name: 'Vinnare', text: 'Vinn 10 gatulopp', goal: 10, of: wins, unlock: 'rally' },
+  { id: 'win25', group: 'Gatulopp', icon: '🏆', name: 'Mästare', text: 'Vinn 25 gatulopp', goal: 25, of: wins, unlock: 'formel' },
+  { id: 'win50', group: 'Gatulopp', icon: '🚀', name: 'Legend', text: 'Vinn 50 gatulopp', goal: 50, of: wins, unlock: 'raket' },
+  // Jobs done: money, then the car a driver for hire dreams of.
+  { id: 'jobs10', group: 'Jobb', icon: '💼', name: 'På väg', text: 'Gör 10 jobb', goal: 10, of: (s) => s.stats.jobs, money: 3000 },
+  { id: 'jobs50', group: 'Jobb', icon: '💼', name: 'Flitig', text: 'Gör 50 jobb', goal: 50, of: (s) => s.stats.jobs, money: 10000 },
+  { id: 'jobs100', group: 'Jobb', icon: '🎩', name: 'Privatchaufför', text: 'Gör 100 jobb', goal: 100, of: (s) => s.stats.jobs, unlock: 'limo' },
+  // The hidden vehicles: each found is its own, and all of them pay.
+  ...HIDDEN.map((h) => ({ id: `find:${h.id}`, group: 'Gömda fordon', icon: '🔎', name: null, model: h.id, text: 'Hitta den i stan', hint: h.hint, goal: 1, of: (s) => ((s.found || []).includes(h.id) ? 1 : 0), unlock: h.id })),
+  { id: 'findAll', group: 'Gömda fordon', icon: '🗝️', name: 'Skattletare', text: 'Hitta alla gömda fordon', goal: HIDDEN.length, of: found, money: 10000 },
+  // The town: its sights, the road itself.
+  { id: 'sights', group: 'Stan', icon: '📸', name: 'Turist', text: 'Hitta 13 sevärdheter', goal: 13, of: (s) => (s.sights || []).length, unlock: 'buss' },
+  { id: 'km100', group: 'Stan', icon: '🛣️', name: 'Långkörare', text: 'Kör 100 km', goal: 100, of: (s) => Math.floor(s.stats.km), money: 5000 },
+  { id: 'knock100', group: 'Stan', icon: '🚧', name: 'Bråkstake', text: 'Kör ner 100 koner, tunnor, skyltar och stolpar', goal: 100, of: (s) => s.stats.knocked || 0, money: 3000 },
+  // Money and the garage: the fancy one.
+  { id: 'own5', group: 'Rikedom', icon: '🅿️', name: 'Samlare', text: 'Äg 5 fordon samtidigt', goal: 5, of: (s) => s.cars.length, money: 5000 },
+  { id: 'rich', group: 'Rikedom', icon: '👑', name: 'Guldkant', text: 'Tjäna 500 000 kr sammanlagt', goal: 500000, of: (s) => Math.floor(s.stats.earned), unlock: 'guld' },
+];
+export const ACHIEVEMENT_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
+
+/** The achievement that unlocks a vehicle, or undefined. */
+export const unlockedBy = (modelId) => ACHIEVEMENTS.find((a) => a.unlock === modelId);
+
+/** How he stands on each: [{ ...achievement, n (clamped to the goal), done }]. */
+export function achievementProgress(state) {
+  const got = new Set(state.ach || []);
+  return ACHIEVEMENTS.map((a) => ({ ...a, n: Math.max(0, Math.min(a.goal, a.of(state))), done: got.has(a.id) }));
+}
+
+/** The achievements reached and not yet handed out. */
+export function achievementsDue(state) {
+  const got = new Set(state.ach || []);
+  return ACHIEVEMENTS.filter((a) => !got.has(a.id) && a.of(state) >= a.goal);
+}

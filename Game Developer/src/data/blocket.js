@@ -20,7 +20,7 @@ export const usedBase = (model) => model.price || 5000;
  */
 export function blocketOffers(day, level = 1) {
   const rand = mulberry32(hash(`blocket:${day}`));
-  const pool = CARS.filter((c) => c.level <= level + 3).sort((a, b) => usedBase(a) - usedBase(b));
+  const pool = CARS.filter((c) => !c.unlock && c.level <= level + 3).sort((a, b) => usedBase(a) - usedBase(b));
   const out = [];
   for (let i = 0; i < OFFERS_A_DAY; i++) {
     // The first is always one of the two cheapest; the rest from the whole pool, the dear ones more seldom.

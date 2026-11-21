@@ -96,7 +96,8 @@ describe('money that adds up', () => {
     expect(cheapest / job(1)).toBeLessThan(3);
     expect(CAR_BY_ID.v240.price / job(1)).toBeGreaterThanOrEqual(2);
     expect(CAR_BY_ID.v240.price / job(1)).toBeLessThanOrEqual(3);
-    for (const c of CARS.filter((x) => x.price > 0)) {
+    // (A car an achievement unlocks is gated by the achievement, not by a level.)
+    for (const c of CARS.filter((x) => x.price > 0 && !x.unlock)) {
       const n = c.price / job(c.level);
       expect(n, c.name).toBeGreaterThanOrEqual(2);
       expect(n, c.name).toBeLessThanOrEqual(15);

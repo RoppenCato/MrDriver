@@ -117,6 +117,11 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   `Game Developer\docs\plan-drive-2.md`).
 - 2026-11-21: "Add three teslas, a monstertruck and then publish" (Robin). The Model 3, the Model Y and the
   Cybertruck, and a monster truck (which three and all the numbers are mine; group 13).
+- 2026-11-21: fun vehicles for the road; achievements, some of which unlock vehicles that are then bought ("winning
+  10, 25, 50 races gets you race cars"; "Finding certain fun vehicles on the map ... could make them unlock"); a
+  line on the map on what a store sells; the people "a little slimmer and smaller heads"; a jump on a tap of the
+  left thumb on a board or a bicycle, and a trick on a second tap in the air (all Robin; which vehicles, goals
+  and numbers are mine; group 14).
 
 ## Open questions
 

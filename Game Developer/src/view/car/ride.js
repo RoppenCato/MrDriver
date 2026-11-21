@@ -82,6 +82,8 @@ export function createRideModel(model, look = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group(); // leans into a turn; the first child, as a car's body is
   group.add(body);
+  const rig = new THREE.Group(); // a board itself, apart from its rider: it turns under his feet in a trick
+  body.add(rig);
   group.name = model.id;
   const paint = new THREE.Color(look.paint ?? model.paint);
   const mats = {
@@ -97,12 +99,13 @@ export function createRideModel(model, look = {}) {
   };
   const wheels = [];
   let fork = null; // what turns with the bars
+  const forks = []; // on four wheels: each front wheel's own pivot
   const half = sh.wb / 2;
   const r = sh.wr;
   const kind = model.ride;
   const electric = model.engine === 'electric';
   // Him: a cap on a board, a helmet on everything with a saddle or bars.
-  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' ? {} : { hairStyle: 'helmet', hat: 0xf2f3f0 }) });
+  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' || kind === 'mower' || kind === 'golf' ? {} : { hairStyle: 'helmet', hat: kind === 'mc' ? 0x15171a : kind === 'kart' ? 0xc8102e : 0xf2f3f0 }) });
   const H = HERO_LOOK.h;
   const man = doll.group;
   body.add(man);
@@ -155,6 +158,84 @@ export function createRideModel(model, look = {}) {
     if (electric) box(0.16, 0.07, sh.wb * 0.5, mats.dark, 0, r - 0.03, 0.08, body);
     deckY = r + 0.05;
     man.position.z = 0.1;
+  } else if (kind === 'mc') {
+    // A motorcycle: a fork and bars, a tank in its paint, the engine under it, a seat, a pipe.
+    fork = new THREE.Group();
+    fork.position.set(0, 0, -half);
+    body.add(fork);
+    wheels.push(wheel(r, 0.12, mats, 0, r, 0, fork), wheel(r, 0.16, mats, 0, r, half, body));
+    box(0.07, 0.7, 0.07, mats.metal, 0, r + 0.3, 0.08, fork).rotation.x = -0.42;
+    box(0.6, 0.05, 0.05, mats.dark, 0, r + 0.62, 0.24, fork);
+    box(0.16, 0.16, 0.08, mats.lightF, 0, r + 0.42, 0.06, fork);
+    box(0.3, 0.3, 0.5, mats.metal, 0, r + 0.08, -0.05, body);
+    box(0.3, 0.2, 0.52, mats.paint, 0, r + 0.36, -0.12, body);
+    box(0.28, 0.1, 0.6, mats.dark, 0, r + 0.34, half * 0.5, body);
+    box(0.2, 0.14, 0.34, mats.paint, 0, r + 0.3, half * 0.95, body);
+    box(0.12, 0.07, 0.05, mats.lightR, 0, r + 0.3, half + 0.33, body);
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 8).rotateX(Math.PI / 2), mats.metal);
+    pipe.position.set(0.2, r + 0.02, half * 0.6);
+    body.add(pipe);
+    seatY = r + 0.44;
+    man.position.z = half * 0.3;
+  } else if (kind === 'kart' || kind === 'mower' || kind === 'golf') {
+    // On four wheels with a seat and a steering wheel; each front wheel on its own pivot.
+    const W2 = sh.W / 2;
+    const fw = kind === 'kart' ? 0.13 : 0.14;
+    const rr = kind === 'golf' ? r : r * 1.2;
+    for (const s of [-1, 1]) {
+      const pv = new THREE.Group();
+      pv.position.set(s * (W2 - fw / 2), 0, -half);
+      body.add(pv);
+      forks.push(pv);
+      wheels.push(wheel(kind === 'mower' ? r * 0.75 : r, fw, mats, 0, kind === 'mower' ? r * 0.75 : r, 0, pv));
+      wheels.push(wheel(rr, fw * 1.3, mats, s * (W2 - fw * 0.65), rr, half, body));
+    }
+    const wheelAt = (y, z, tilt) => {
+      const col = box(0.04, 0.4, 0.04, mats.metal, 0, y - 0.14, z + 0.1, body);
+      col.rotation.x = -tilt;
+      const sw = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 14), mats.dark);
+      sw.position.set(0, y, z);
+      sw.rotation.x = Math.PI / 2 - tilt;
+      body.add(sw);
+    };
+    if (kind === 'kart') {
+      // A flat frame near the ground, a nose, two side pods, a seat's back, the engine beside it.
+      box(sh.W * 0.5, 0.05, sh.L * 0.9, mats.dark, 0, r + 0.0, 0, body);
+      box(0.4, 0.14, 0.45, mats.paint, 0, r + 0.08, -half - 0.1, body);
+      for (const s of [-1, 1]) box(0.22, 0.14, sh.wb * 0.55, mats.paint, s * (W2 - 0.36), r + 0.08, 0.02, body);
+      box(0.42, 0.42, 0.08, mats.paint, 0, r + 0.26, half * 0.62, body).rotation.x = 0.25;
+      box(0.26, 0.24, 0.3, mats.metal, 0.3, r + 0.16, half * 0.75, body);
+      box(sh.W * 0.8, 0.06, 0.06, mats.metal, 0, r + 0.05, half + 0.26, body);
+      wheelAt(r + 0.42, -0.12, 0.9);
+      seatY = r + 0.14;
+      man.position.z = half * 0.42;
+    } else if (kind === 'mower') {
+      // A hood in its paint in front, the cutting deck under it, a seat on a spring behind.
+      box(sh.W * 0.62, 0.34, 0.75, mats.paint, 0, r + 0.3, -half * 0.75, body);
+      box(0.3, 0.1, 0.06, mats.lightF, 0, r + 0.36, -half * 0.75 - 0.38, body);
+      box(sh.W * 0.55, 0.08, sh.L * 0.8, mats.dark, 0, r + 0.08, 0, body);
+      box(sh.W * 1.05, 0.1, 0.7, mats.urethane, 0, r * 0.55, -0.05, body);
+      box(0.4, 0.08, 0.4, mats.dark, 0, r + 0.42, half * 0.55, body);
+      box(0.4, 0.3, 0.07, mats.dark, 0, r + 0.6, half * 0.55 + 0.2, body);
+      box(sh.W * 0.5, 0.3, 0.3, mats.paint, 0, r + 0.25, half + 0.05, body);
+      wheelAt(r + 0.78, -0.12, 0.6);
+      seatY = r + 0.5;
+      man.position.z = half * 0.5;
+    } else {
+      // A golf cart: a floor, a cowl in front, a bench, a roof on four posts, the bags' well behind.
+      box(sh.W * 0.9, 0.1, sh.L * 0.92, mats.dark, 0, r + 0.1, 0, body);
+      box(sh.W * 0.9, 0.4, 0.5, mats.paint, 0, r + 0.36, -half - 0.05, body);
+      for (const s of [-1, 1]) box(0.14, 0.08, 0.05, mats.lightF, s * 0.36, r + 0.42, -half - 0.31, body);
+      box(sh.W * 0.86, 0.12, 0.45, mats.urethane, 0, r + 0.5, half * 0.3, body);
+      box(sh.W * 0.86, 0.4, 0.1, mats.urethane, 0, r + 0.74, half * 0.3 + 0.24, body);
+      box(sh.W * 0.9, 0.36, 0.5, mats.paint, 0, r + 0.36, half + 0.02, body);
+      for (const s of [-1, 1]) for (const z of [-half * 0.55, half * 0.75]) box(0.05, 1.25, 0.05, mats.metal, s * (W2 - 0.08), r + 1.0, z, body);
+      box(sh.W * 1.02, 0.06, sh.L * 0.7, mats.paint, 0, r + 1.64, half * 0.1, body);
+      wheelAt(r + 0.86, -half * 0.45, 0.6);
+      seatY = r + 0.58;
+      man.position.z = half * 0.3;
+      man.position.x = -0.22;
+    }
   } else {
     // A board. Three of them: a street board with a nose and a tail turned up; a long pintail that is flat; an
     // electric one, black, with a battery under it and fat wheels.
@@ -166,16 +247,16 @@ export function createRideModel(model, look = {}) {
     const deck = new THREE.Mesh(geo, [long ? mats.wood : mats.grip, electric ? mats.dark : long ? mats.paint : mats.paint]);
     deck.position.y = deckY - 0.016;
     deck.castShadow = true;
-    body.add(deck);
+    rig.add(deck);
     // A stripe of the paint down a long board's wood; a stripe across the grip of the others, so it is his.
-    if (long) box(0.05, 0.004, sh.L * 0.7, mats.paint, 0, deckY + 0.001, -0.04, body);
-    else box(W * 0.9, 0.004, 0.05, electric ? mats.paint : mats.urethane, 0, deckY + 0.001, 0.02, body);
-    if (electric) box(W * 0.8, 0.05, sh.wb * 0.55, mats.grip, 0, deckY - 0.045, 0, body);
+    if (long) box(0.05, 0.004, sh.L * 0.7, mats.paint, 0, deckY + 0.001, -0.04, rig);
+    else box(W * 0.9, 0.004, 0.05, electric ? mats.paint : mats.urethane, 0, deckY + 0.001, 0.02, rig);
+    if (electric) box(W * 0.8, 0.05, sh.wb * 0.55, mats.grip, 0, deckY - 0.045, 0, rig);
     for (const z of [-half, half]) {
-      box(0.08, 0.014, 0.1, mats.metal, 0, deckY - 0.024, z, body);
-      box(0.045, deckY - 0.03 - axle, 0.045, mats.metal, 0, (deckY - 0.03 + axle) / 2, z, body);
-      box(W + 0.03, 0.028, 0.03, mats.metal, 0, axle, z, body);
-      for (const s of [-1, 1]) wheels.push(wheel(r, 0.05, mats, s * (W / 2 + 0.012), r, z, body, electric ? mats.paint : mats.urethane));
+      box(0.08, 0.014, 0.1, mats.metal, 0, deckY - 0.024, z, rig);
+      box(0.045, deckY - 0.03 - axle, 0.045, mats.metal, 0, (deckY - 0.03 + axle) / 2, z, rig);
+      box(W + 0.03, 0.028, 0.03, mats.metal, 0, axle, z, rig);
+      for (const s of [-1, 1]) wheels.push(wheel(r, 0.05, mats, s * (W / 2 + 0.012), r, z, rig, electric ? mats.paint : mats.urethane));
     }
   }
 
@@ -186,6 +267,11 @@ export function createRideModel(model, look = {}) {
   let airT = 0;
   let land = 0;
   let sway = 0;
+  // A trick in the air (Robin, 2026-11-21: "do a trick if tapping again while in air"): which, and how far
+  // through it he is (seconds). A board turns under his feet; a bicycle or a kick-scooter goes once round with him.
+  const TRICKS = kind === 'board' ? [['Kickflip', 0.36], ['Shove-it', 0.34], ['Heelflip', 0.36]] : [['360', 0.42]];
+  let trick = null;
+  let trickN = 0;
   const P = {};
   const top = (model.stats.top || 20) / 3.6;
   // How far apart his feet stand on a board: over the trucks.
@@ -241,6 +327,11 @@ export function createRideModel(model, look = {}) {
       man.position.y = deckY;
       // The nose comes up as he pops, and levels out.
       body.rotation.x = ex.flying ? 0.5 * Math.max(0, 1 - airT / 0.28) : 0;
+      // The trick: the board alone turns, about its length (a flip) or flat (a shove-it); his feet lift clear.
+      const tk = trick ? ease(Math.min(1, trick.t / trick.dur)) : 0;
+      rig.rotation.z = trick && trick.name !== 'Shove-it' ? (trick.name === 'Heelflip' ? -1 : 1) * tk * Math.PI * 2 : 0;
+      rig.rotation.y = trick && trick.name === 'Shove-it' ? tk * Math.PI : 0;
+      if (trick) man.position.y = deckY + 0.16 * Math.sin(Math.min(1, trick.t / trick.dur) * Math.PI);
     } else if (kind === 'kick') {
       // On the deck behind the bars, both hands on them; without a motor one leg kicks.
       const c = 0.18 + 0.1 * sp + 0.4 * land;
@@ -265,7 +356,8 @@ export function createRideModel(model, look = {}) {
       man.position.x = 0.09 * pushAmt;
       man.position.y = deckY;
     } else {
-      // In a saddle. A bicycle's legs go round with the wheels; a moped's feet rest on its floor.
+      // In a saddle. A bicycle's legs go round with the wheels; a moped's feet rest on its floor. In a go-kart
+      // the legs lie out in front; on a mower and in a golf cart he sits as on a chair, his hands on the wheel.
       const bike = kind === 'bike';
       const turn = spin * 0.45;
       P.hipL = bike ? 1.0 + 0.38 * Math.sin(turn) : 1.3;
@@ -285,9 +377,47 @@ export function createRideModel(model, look = {}) {
       P.twist = -steer * 0.15;
       P.headYaw = -steer * 0.3;
       P.headPitch = bike ? 0.3 : 0.1;
+      if (kind === 'kart') {
+        P.hipL = 1.5;
+        P.hipR = 1.5;
+        P.kneeL = 0.35;
+        P.kneeR = 0.35;
+        P.spine = -0.15;
+        P.headPitch = 0;
+      } else if (kind === 'mower' || kind === 'golf') {
+        P.hipL = 1.4;
+        P.hipR = 1.4;
+        P.kneeL = 1.35;
+        P.kneeR = 1.35;
+        P.spine = 0.05;
+        P.headPitch = 0;
+      } else if (kind === 'mc') {
+        P.spine = 0.45 + 0.2 * sp;
+        P.shL = 1.45;
+        P.shR = 1.45;
+        P.headPitch = 0.35;
+      }
+      if (model.solid) {
+        // Both hands on the wheel, turning with it.
+        P.shL = 1.25 + steer * 0.25;
+        P.shR = 1.25 - steer * 0.25;
+        P.elL = 0.45;
+        P.elR = 0.45;
+        P.abL = -0.1;
+        P.abR = -0.1;
+      }
       hipsAt(seatY, P.y);
     }
     doll.pose(P);
+    // Once round, bicycle and all.
+    if (kind !== 'board') body.rotation.y = trick ? ease(Math.min(1, trick.t / trick.dur)) * Math.PI * 2 : 0;
+    if (trick) {
+      trick.t += dt;
+      if (trick.t >= trick.dur) {
+        api.landed = trick.name;
+        trick = null;
+      }
+    }
   }
 
   const api = {
@@ -311,12 +441,32 @@ export function createRideModel(model, look = {}) {
       spin -= (speed * dt) / Math.max(0.05, r);
       for (const w of wheels) w.rotation.x = spin;
       if (fork) fork.rotation.y = -steer * 0.5;
+      for (const f of forks) f.rotation.y = -steer * 0.5;
       // A board is steered by leaning: it leans far, and at a walking pace already.
-      const lean = -steer * Math.min(1, Math.abs(speed) / (kind === 'board' ? 3.5 : 6)) * (kind === 'board' ? 0.4 : 0.3);
+      const lean = model.solid ? 0 : -steer * Math.min(1, Math.abs(speed) / (kind === 'board' ? 3.5 : 6)) * (kind === 'board' ? 0.4 : kind === 'mc' ? 0.45 : 0.3);
       fallen += ((api.down ? 1 : 0) - fallen) * Math.min(1, dt * 9);
       api.lean = lean * (1 - fallen) + 1.35 * fallen;
       pose(speed, steer, dt, ex);
     },
+    /** Starts a trick (in the air); returns its name, or null when one is already on. */
+    trick() {
+      if (trick) return null;
+      const [name, dur] = TRICKS[trickN++ % TRICKS.length];
+      trick = { name, dur, t: 0 };
+      return name;
+    },
+    /** True while a trick is not yet done; `cancel` drops it (he landed in the middle of it). */
+    get tricking() {
+      return !!trick;
+    },
+    /** He is down on the ground: a trick mostly done counts as done (true); one barely begun is dropped (false). */
+    cancelTrick() {
+      const ok = trick && trick.t / trick.dur >= 0.6;
+      if (ok) api.landed = trick.name;
+      trick = null;
+      return !!ok;
+    },
+    landed: null, // the name of the trick just done, until read
     /** The rider comes off (a hard hit) or is up again. */
     fall(on) {
       api.down = !!on;

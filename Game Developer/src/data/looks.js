@@ -51,9 +51,9 @@ export function lookOf(seed) {
     shoes: pick(SHOES),
     pack: r() < 0.22,
     h: 0.9 + r() * 0.2,
-    w: 0.88 + r() * 0.3,
+    w: 0.9 + r() * 0.22,
   };
 }
 
 /** The rider (him): a yellow jacket, jeans, a red cap, white shoes and a dark bag, so he reads from behind at a glance. */
-export const HERO_LOOK = { skin: 0xe0b48f, hair: 0x3a2a20, hairStyle: 'cap', hat: 0xc8102e, top: 0xf2b705, sleeves: 'long', bottom: 0x27405e, legs: 'long', shoes: 0xf1f1ee, pack: true, packColor: 0x1f2937, h: 1.08, w: 1.08 };
+export const HERO_LOOK = { skin: 0xe0b48f, hair: 0x3a2a20, hairStyle: 'cap', hat: 0xc8102e, top: 0xf2b705, sleeves: 'long', bottom: 0x27405e, legs: 'long', shoes: 0xf1f1ee, pack: true, packColor: 0x1f2937, h: 1.04, w: 1.0 };

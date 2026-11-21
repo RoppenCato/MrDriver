@@ -324,6 +324,33 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     wheels.push(wheel);
   }
   body.position.y = -look.lower * 0.03;
+  // What a few cars carry (`extra` in the catalog): an EPA tractor's triangle for a slow vehicle on its tail; an
+  // ice-cream van's cone on its roof; a formula car's front wing; a rocket car's jet.
+  if (model.extra === 'epa') {
+    const tri = add(new THREE.CircleGeometry(0.2, 3), mats.lightR, 0, sh.tail - 0.24, sh.L / 2 + 0.03);
+    tri.rotation.z = Math.PI / 2;
+    const inner = add(new THREE.CircleGeometry(0.11, 3), mats.lightF, 0, sh.tail - 0.25, sh.L / 2 + 0.035);
+    inner.rotation.z = Math.PI / 2;
+  }
+  if (model.extra === 'glass') {
+    mats.cone = new THREE.MeshLambertMaterial({ color: 0xd9a55b });
+    mats.scoop = new THREE.MeshLambertMaterial({ color: 0xf7a8c8 });
+    const z = zOf(0.45, sh.L);
+    add(new THREE.ConeGeometry(0.34, 0.8, 10).rotateX(Math.PI), mats.cone, 0, sh.H + 0.38, z);
+    add(new THREE.SphereGeometry(0.36, 10, 8), mats.scoop, 0, sh.H + 0.9, z);
+    add(new THREE.SphereGeometry(0.1, 8, 6), mats.lightR, 0.05, sh.H + 1.27, z);
+  }
+  if (model.extra === 'formel') {
+    add(new THREE.BoxGeometry(1.75, 0.04, 0.34), mats.paint, 0, 0.16, -sh.L / 2 + 0.12);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.22, 0.4), mats.trim, s * 0.87, 0.24, -sh.L / 2 + 0.12);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.42, 0.3, 1.5), mats.paint, s * 0.6, 0.3, 0.3);
+  }
+  if (model.extra === 'raket') {
+    add(new THREE.CylinderGeometry(0.42, 0.34, 1.6, 12).rotateX(Math.PI / 2), mats.chrome, 0, sh.belt + 0.05, sh.L / 2 - 0.5);
+    add(new THREE.ConeGeometry(0.3, 0.9, 12).rotateX(Math.PI / 2), mats.lightR, 0, sh.belt + 0.05, sh.L / 2 + 0.7);
+    add(new THREE.ConeGeometry(0.16, 0.6, 10).rotateX(Math.PI / 2), mats.lightF, 0, sh.belt + 0.05, sh.L / 2 + 0.55);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.06, 0.7, 0.9), mats.paint, s * 0.3, sh.belt + 0.55, sh.L / 2 - 0.6).rotation.z = s * -0.35;
+  }
   // A monster truck: the axles, the springs up to the body, and a bar of lamps on the roof.
   if (model.cls === 'monster') {
     for (const z of [zf, zr]) {

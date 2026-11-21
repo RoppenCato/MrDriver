@@ -41,7 +41,11 @@ import { createThings } from './sim/things.js';
 import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
-import { sightsOf, villaOf } from './sim/sights.js';
+import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
+import { ACHIEVEMENT_BY_ID } from './data/achievements.js';
+import { createAchievementsUi } from './ui/achievements.js';
+import { createCarModel } from './view/car/build.js';
+import { createRideModel } from './view/car/ride.js';
 import { createTrams, withTrams } from './sim/tram.js';
 import { createTramView } from './view/tram.js';
 import { lowCarGeometry } from './view/car/low.js';
@@ -139,6 +143,16 @@ rescueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 rescueBtn.addEventListener('click', () => rescue());
 document.getElementById('hud').appendChild(rescueBtn);
 
+// The jump (Robin, 2026-11-21: "You should also be able to jump when tapping with left thumb on screen when riding
+// skateboard/bike/etc that makes sense, and do a trick if tapping again while in air"): a tap jumps a board, a
+// bicycle or a kick-scooter; a second tap in the air is a trick. Landing in the middle of one is a fall (mine).
+function jumpOrTrick() {
+  if (!state.running || !state.car || !driving.P || !driving.P.hops || state.fallUntil) return;
+  if (carMesh.flying) carMesh.trick();
+  else carMesh.hop(4.3);
+}
+controls.onTap(jumpOrTrick);
+
 // The horn (step 14): a tap honks, and the people near jump.
 const hornBtn = document.createElement('button');
 hornBtn.id = 'hornBtn';
@@ -151,8 +165,8 @@ hornBtn.addEventListener('pointerdown', (e) => {
   sound.unlock();
   // A board has no horn: the button is its jump (an ollie; mine, Arthur, GD). In the air he clears what a car
   // knocks over.
-  if (driving.P && driving.P.hops) {
-    if (!state.fallUntil) carMesh.hop(2.9);
+  if (driving.P && driving.P.hops && driving.entry.ride === 'board') {
+    jumpOrTrick();
     return;
   }
   sound.horn();
@@ -287,6 +301,7 @@ const thingsView = createThingsView(view.scene, look);
 // The trams, and the villa's green car on its drive (group 9).
 const tramView = createTramView(view.scene);
 let villaCar = null;
+const hiddenModels = [];
 // The juice (step 15): tyre marks, smoke, sparks.
 const fx = createFx(view.scene);
 
@@ -304,6 +319,8 @@ const houseList = createHouseList({
 });
 doors.add('houses');
 doorHandlers.houses = () => openHouses();
+// A hidden vehicle found: a minute and a half in it, from where he stands.
+doorHandlers.hiddenDrive = (p) => testDrive(p.model, { seconds: 90, from: 'villa' });
 // The villa's green car: a minute and a half in it, from where he stands.
 doorHandlers.villaDrive = () => {
   if (villaCar) villaCar.visible = false;
@@ -330,6 +347,7 @@ const pauseMenu = createPauseMenu({
   map: openMap,
   jobs: openBoard,
   cars: () => openShop('cars'),
+  achievements: () => achievementsUi.show(),
   settings: () => settingsUi.show(),
   start: openMenu,
 });
@@ -360,6 +378,11 @@ const howto = createHowTo({
   },
 });
 document.getElementById('howtoBtn').addEventListener('click', () => howto.show());
+// The achievements: from the pause menu (back to the road when closed) and from the start screen.
+const achievementsUi = createAchievementsUi({ session, onClose: () => {
+  if (state.car && document.getElementById('menu').hidden) resume();
+} });
+document.getElementById('achBtn').addEventListener('click', () => achievementsUi.show());
 session.on((events, s) => {
   status.events(events);
   for (const e of events) {
@@ -370,6 +393,13 @@ session.on((events, s) => {
       status.celebrate(`Nivå ${e.level}!`, 'Nya bilar och bättre jobb väntar');
     }
     else if (e.t === 'refused') sound.ui('error');
+    // An achievement done: what it was, and what it gave.
+    else if (e.t === 'achievement') {
+      const a = ACHIEVEMENT_BY_ID[e.id];
+      const car = e.unlock ? CAR_BY_ID[e.unlock] : null;
+      setTimeout(() => sound.ui('level'), 500);
+      status.celebrate('Utmaning klar!', car ? `${a.name || car.name}: ${car.name} finns nu i bilhallen` : `${a.name}: +${kr(e.money)}`);
+    }
     // The clock: a sleep moves the sky; the rent of the week.
     else if (e.t === 'slept') {
       state.hour = e.hour;
@@ -537,6 +567,23 @@ async function startTown(id, { at = null } = {}) {
     villaCar.position.set(c.x, state.world.groundAt(c.x, c.z), c.z);
     villaCar.rotation.y = -c.heading;
     view.scene.add(villaCar);
+  }
+  // The vehicles hidden far out (the achievements): each stands by its ring, with nobody on it.
+  for (const m of hiddenModels) {
+    view.scene.remove(m.group);
+    m.dispose();
+  }
+  hiddenModels.length = 0;
+  state.hidden = hiddenOf(town, state.graph, roomFor);
+  state.basePlaces.push(...state.hidden);
+  for (const h of state.hidden) {
+    const entry = CAR_BY_ID[h.model];
+    const m = entry.ride ? createRideModel(entry) : createCarModel(entry, defaultLook(entry), { env: view.envMap });
+    if (m.doll) m.doll.group.visible = false;
+    m.group.position.set(h.carAt.x, state.world.groundAt(h.carAt.x, h.carAt.z), h.carAt.z);
+    m.group.rotation.y = -h.carAt.heading;
+    view.scene.add(m.group);
+    hiddenModels.push(m);
   }
   state.trams = createTrams(town, { seed: hash(`tram:${id}`), count: 3 });
   tramView.clear();
@@ -908,6 +955,12 @@ function openPlace(p) {
     if (f) status.toast(`Du hittade ${p.name}! ${f.found} av ${f.total} sevärdheter.`, 'level', 4000);
     if (r.events.some((e) => e.t === 'sightsAll')) status.celebrate('Alla sevärdheter!', 'Du kan stan utan och innan');
   }
+  // A hidden vehicle stopped at for the first time is found: its achievement unlocks it at the dealer.
+  if (p.kind === 'hidden' && !session.state.found.includes(p.model)) {
+    const r = session.act({ t: 'found', id: p.model });
+    const f = r.events.find((e) => e.t === 'foundHidden');
+    if (f) status.toast(`Du hittade en ${CAR_BY_ID[p.model].name.toLowerCase()}! ${f.found} av ${f.total} gömda fordon.`, 'level', 5000);
+  }
   placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
   sound.ui('door');
 }
@@ -1148,6 +1201,8 @@ function step(input) {
   if (state.things && !(driving.P.hops && carMesh.flying)) {
     const th = state.things.hit(state.car, driving.P);
     state.car = th.car;
+    const down = th.hits.filter((h) => !h.stood).length;
+    if (down && !driving.test) session.act({ t: 'knocked', n: down });
     for (const h of th.hits) {
       if (h.stood) continue;
       if (h.k === 'lamp') hideLamp(state.group, h.id);
@@ -1256,7 +1311,16 @@ function updateFx(dt, landed) {
   state.driftFor = slide > 0.15 ? (state.driftFor || 0) + dt : Math.max(0, (state.driftFor || 0) - dt * 3);
   const power = slide * (0.55 + Math.min(1.6, state.driftFor * 0.55) * Math.min(1.2, Math.abs(car.speed) / 18));
   fx.update(dt, wheels, slide, power, !car.onRoad);
-  if (landed > 3) {
+  // A trick done: its name; one not done when the wheels touch: off he comes.
+  const did = carMesh.takeTrick();
+  if (did) status.toast(`${did}!`, 'level', 1300);
+  if (carMesh.takeBotch() && !state.fallUntil) {
+    state.fallUntil = state.time + 1.5;
+    carMesh.fall(true);
+    sound.crash(0.25);
+    status.toast('Aj! Du landade mitt i tricket.', 'warn', 2200);
+  }
+  if (landed > (driving.P.hops ? 5 : 3)) {
     chase.shake(Math.min(0.25, landed * 0.04));
     sound.crash(Math.min(0.45, landed * 0.07));
   }
@@ -1402,6 +1466,8 @@ window.dev = {
   shop: (kind = 'dealer') => openShop(kind),
   shopFrame: () => shop.frame(),
   shopApi: shop,
+  carMesh,
+  jump: () => jumpOrTrick(),
   /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */
   driving: () => driving,
   /** The jobs (step 8): the board, the job running, taking one, a race. */

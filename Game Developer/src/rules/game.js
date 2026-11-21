@@ -3,12 +3,13 @@
 // changed in place; a refused action gives the same state and a `refused` event with its reason (in Swedish, for the
 // screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
 // The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
+import { HIDDEN, achievementsDue } from '../data/achievements.js';
 import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart } from '../data/cars.js';
 import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR } from '../data/economy.js';
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 4;
+export const STATE_VERSION = 5;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
@@ -30,11 +31,21 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } 
     day: 0,
     daily: [],
     boostUntil: 0,
-    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {} },
+    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0 },
     flags: { tutorialDone: false },
     ...since2(),
     ...since3(),
+    ...since5(),
   };
+}
+
+/**
+ * What version 5 added (Robin, 2026-11-21, of the achievements: "Some of the vehicles can come from there"):
+ * the achievements done, the vehicles they unlocked at the dealer, the hidden vehicles found in the town.
+ * (Two counts with them, in the stats: the races won and the things knocked over.)
+ */
+function since5() {
+  return { ach: [], unlocked: [], found: [] };
 }
 
 /** What version 3 added (groups 9 and 10 of his list): the sights found, and a bicycle beside the car. */
@@ -165,8 +176,29 @@ function keepParts(s, car) {
 
 const newCar = (uid, m, plate) => ({ uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 });
 
-/** Applies one action. Unknown actions are refused. */
+/**
+ * Applies one action. Unknown actions are refused. After any action that went through, the achievements it
+ * completed are handed out: money at once, or a vehicle unlocked at the dealer (events 'achievement').
+ */
 export function apply(state, action, ctx = {}) {
+  const r = applyAction(state, action, ctx);
+  if (r.state === state) return r;
+  const s = r.state;
+  // A reward of money may complete another (the money earned): until nothing more is due.
+  for (let round = 0; round < 4; round++) {
+    const due = achievementsDue(s);
+    if (!due.length) break;
+    for (const a of due) {
+      s.ach.push(a.id);
+      if (a.unlock && !s.unlocked.includes(a.unlock)) s.unlocked.push(a.unlock);
+      if (a.money) earn(s, a.money, 150, r.events, `achievement:${a.id}`);
+      r.events.push({ t: 'achievement', id: a.id, unlock: a.unlock || null, money: a.money || 0 });
+    }
+  }
+  return r;
+}
+
+function applyAction(state, action, ctx = {}) {
   const s = clone(state);
   const ev = [];
   const car = s.cars.find((c) => c.uid === (action.uid || s.active)) || activeCar(s);
@@ -301,6 +333,7 @@ export function apply(state, action, ctx = {}) {
       const m = CAR_BY_ID[action.model];
       if (!m) return refuse(state, 'Den bilen finns inte');
       if (s.level < m.level) return refuse(state, `Kräver nivå ${m.level}`);
+      if (m.unlock && !s.unlocked.includes(m.id)) return refuse(state, 'Den är inte upplåst än: se Utmaningar');
       let credit = 0;
       if (action.t === 'tradeIn') {
         if (s.cars.length < 2 && car.model === m.id) return refuse(state, 'Du har redan den bilen');
@@ -350,6 +383,8 @@ export function apply(state, action, ctx = {}) {
       const amount = fare + Math.max(0, Math.min(5000, action.tip || 0));
       s.stats.jobs++;
       s.stats.stars += stars;
+      // A race won: first against other cars, or three stars against the clock.
+      if (action.kind === 'race' && stars === 3) s.stats.raceWins = (s.stats.raceWins || 0) + 1;
       earn(s, amount, Math.round(jobXp(km, stars) * (meal && meal.kind === 'xp' ? 1 + meal.by : 1)), ev, `job:${action.kind}`);
       // What he owes on the flat comes off his pay first.
       if (s.rental.debt > 0 && s.money > 0) {
@@ -444,6 +479,21 @@ export function apply(state, action, ctx = {}) {
       if (s.rental.debt > 0) return refuse(state, 'Betala hyran först');
       s.rental.on = false;
       ev.push({ t: 'rentalEnded' });
+      return { state: s, events: ev };
+    }
+
+    // A hidden vehicle found in the town (its model's id): once each; its achievement unlocks it at the dealer.
+    case 'found': {
+      if (!HIDDEN.some((h) => h.id === action.id)) return refuse(state, 'Det fordonet finns inte');
+      if (s.found.includes(action.id)) return refuse(state, 'Den har du redan hittat');
+      s.found.push(action.id);
+      earn(s, 0, 150, ev, 'found');
+      ev.push({ t: 'foundHidden', id: action.id, found: s.found.length, total: HIDDEN.length });
+      return { state: s, events: ev };
+    }
+    // Things of the street knocked over (cones, bins, signs, posts): counted for an achievement.
+    case 'knocked': {
+      s.stats.knocked = (s.stats.knocked || 0) + Math.max(1, Math.min(20, action.n | 0));
       return { state: s, events: ev };
     }
 
@@ -631,6 +681,9 @@ const MIGRATIONS = {
     const n = s.nextUid || cars.length + 1;
     return { ...s, v: 4, cars: [...cars, starterBike(`c${n}`, cars[0] && cars[0].look ? cars[0].look.plate : undefined)], nextUid: n + 1 };
   },
+  // 5 (2026-11-21): the achievements, what they unlocked, the hidden vehicles found. What a player had already
+  // done counts: the first action after loading hands out what is due.
+  4: (s) => ({ ...s, v: 5, ...since5() }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -650,6 +703,7 @@ export function readSave(raw) {
     const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, clock: { ...fresh.clock, ...s.clock }, rental: { ...fresh.rental, ...s.rental }, blocket: { ...fresh.blocket, ...s.blocket } };
     if (!Array.isArray(out.parts)) out.parts = [];
     if (!Array.isArray(out.sights)) out.sights = [];
+    for (const k of ['ach', 'unlocked', 'found']) if (!Array.isArray(out[k])) out[k] = [];
     if (!Number.isFinite(out.clock.hours)) out.clock.hours = START_HOUR;
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
     out.level = levelOf(out.xp);

@@ -942,6 +942,76 @@
       #mapScreen .pick small {
         opacity: 0.7;
       }
+      #mapScreen .pick small.what {
+        opacity: 0.9;
+        margin-top: 4px;
+        font-size: 13px;
+        line-height: 1.3;
+      }
+      /* The achievements: a row a goal, its bar, what it gives. */
+      #achievements {
+        background: #0f1722;
+      }
+      #achievements .achSum {
+        opacity: 0.75;
+        font-size: 13px;
+        margin: 0 0 6px;
+      }
+      #achievements .ach {
+        display: grid;
+        grid-template-columns: 34px 1fr auto;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.07);
+      }
+      #achievements .ach .ai {
+        font-size: 24px;
+        text-align: center;
+      }
+      #achievements .ach .at,
+      #achievements .ach .ar {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      #achievements .ach .at b {
+        font-size: 15px;
+      }
+      #achievements .ach small {
+        opacity: 0.75;
+        font-size: 12.5px;
+        line-height: 1.3;
+      }
+      #achievements .ach i {
+        height: 6px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.15);
+        overflow: hidden;
+        margin-top: 2px;
+      }
+      #achievements .ach em {
+        display: block;
+        height: 100%;
+        background: #ffd34d;
+      }
+      #achievements .ach .ar {
+        text-align: right;
+        max-width: 120px;
+      }
+      #achievements .ach .ar b {
+        font-size: 13px;
+        color: #ffd34d;
+      }
+      #achievements .ach.done {
+        background: rgba(34, 197, 94, 0.16);
+      }
+      #achievements .ach.done em {
+        background: #22c55e;
+      }
       /* The place's panel (step 7): over the pedals, big rows for a thumb. */
       #placePanel {
         position: fixed;
@@ -2190,7 +2260,7 @@
       <div class="startBtns">
         <button id="continueBtn" type="button" data-ui class="big">Kör</button>
         <div class="row2"><button id="carsBtn" type="button" data-ui>🚗 Dina bilar</button><button id="settingsBtn" type="button" data-ui>⚙️ Inställningar</button></div>
-        <button id="howtoBtn" type="button" data-ui>❓ Så spelar du</button>
+        <div class="row2"><button id="achBtn" type="button" data-ui>🏆 Utmaningar</button><button id="howtoBtn" type="button" data-ui>❓ Så spelar du</button></div>
       </div>
       <h3 class="pick">Välj stad</h3>
       <div id="towns"></div>

@@ -14,14 +14,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const CAP = 80; // figures at once
 const OUTLINE_REACH = 46; // metres from the camera a figure still gets its line (further off it is a few pixels)
 
-/** The toy's measures, metres: where the joints are, then each part's size. */
+/**
+ * The toy's measures, metres: where the joints are, then each part's size. Slimmer and with a smaller head than
+ * the street game's (Robin, 2026-11-21, of the rider on his phone: "Characters need to be a little slimmer and
+ * smaller heads"): the head 0.46 where it was 0.6, the body and the limbs a sixth thinner, the legs a little
+ * longer. How much is mine.
+ */
 export const TOY = {
-  hipY: 0.5, hipX: 0.09, thigh: 0.22, shin: 0.2, ankle: 0.035, chest: 0.47, shX: 0.215, shY: 0.345, upper: 0.19, fore: 0.17,
-  thighW: [0.17, 0.18], shinW: [0.15, 0.16], foot: [0.16, 0.115, 0.28],
-  upperW: [0.125, 0.13], foreW: [0.115, 0.12], hand: [0.14, 0.15, 0.14], handY: 0.02,
-  torso: [0.46, 0.46], skirt: [0.5, 0.3, 0.5], skirtY: 0.13, pack: [0.27, 0.3, 0.15], packAt: [0.2, 0.215],
-  head: [0.6, 0.6, 0.58], headY: -0.035, beanie: 1.03, shadow: 0.9, stride: [0.95, 1.7],
-  line: 0.02, ink: 0x241a2e,
+  hipY: 0.58, hipX: 0.075, thigh: 0.26, shin: 0.24, ankle: 0.035, chest: 0.46, shX: 0.18, shY: 0.35, upper: 0.2, fore: 0.18,
+  thighW: [0.14, 0.15], shinW: [0.125, 0.13], foot: [0.135, 0.105, 0.25],
+  upperW: [0.105, 0.11], foreW: [0.095, 0.1], hand: [0.115, 0.125, 0.115], handY: 0.02,
+  torso: [0.37, 0.39], skirt: [0.42, 0.32, 0.42], skirtY: 0.13, pack: [0.23, 0.27, 0.13], packAt: [0.2, 0.18],
+  head: [0.46, 0.46, 0.45], headY: -0.03, beanie: 1.03, shadow: 0.72, stride: [1.05, 1.9],
+  line: 0.018, ink: 0x241a2e,
 };
 const Ms = TOY;
 

@@ -251,7 +251,7 @@ export function createMapScreen(root, { onPick, onClose, nearestRoad } = {}) {
     <div class="bar"><button class="back" type="button">‹ Tillbaka</button><b>Karta</b><span></span></div>
     <div class="chips"></div>
     <div class="zoom"><button type="button" class="in">+</button><button type="button" class="out">−</button></div>
-    <div class="pick" hidden><div><b class="name"></b><small class="dist"></small></div><button type="button" class="go">Kör dit</button></div>`;
+    <div class="pick" hidden><div><b class="name"></b><small class="dist"></small><small class="what"></small></div><button type="button" class="go">Kör dit</button></div>`;
   root.appendChild(el);
   const canvas = el.querySelector('canvas');
   const g = canvas.getContext('2d');
@@ -331,6 +331,11 @@ export function createMapScreen(root, { onPick, onClose, nearestRoad } = {}) {
     } else {
       pick.hidden = false;
       pick.querySelector('.name').textContent = c.name;
+      // What the place is for: a line under its name (a street has none).
+      const info = c.place ? PLACE_KINDS[c.place.t] : null;
+      const what = pick.querySelector('.what');
+      what.textContent = info && info.what ? info.what : '';
+      what.hidden = !what.textContent;
       const d = car ? Math.hypot(c.x - car.x, c.z - car.z) : 0;
       pick.querySelector('.dist').textContent = d > 950 ? `${(d / 1000).toFixed(1).replace('.', ',')} km fågelvägen` : `${Math.round(d / 10) * 10} m fågelvägen`;
     }

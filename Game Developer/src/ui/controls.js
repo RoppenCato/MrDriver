@@ -26,6 +26,8 @@ const HOLD_MS = 350;
 // A second finger held this long while another steers is the drift (Robin, 2026-11-20: "you should be able to press
 // a second finger down to drift"); shorter, it is the other thumb taking over the steering. Mine.
 export const DRIFT_MS = 150;
+// A touch shorter than this that hardly moved is a tap: the jump. Mine.
+export const TAP_MS = 240;
 
 /** The stick's rows from the bottom, km/h: back up, stand still, then the pedals' notches. Mine until felt. */
 export const STICK_ROWS = [REVERSE_KMH, 0, 15, 30, 50, 70, 90];
@@ -85,6 +87,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   let latch = 0;
   let row = null; // the stick's row under the thumb
   let rowChanged = null; // a listener (the click)
+  let tapped = null; // a listener: a short tap of the left thumb on the picture
   const knob = overlay.querySelector('.stick .knob');
   const rowEls = [...overlay.querySelectorAll('.stick .row')].reverse(); // bottom first, as STICK_ROWS
   // Tilt steering (step 10, a setting): the phone's left-right lean, held upright; null until the phone tells it.
@@ -176,7 +179,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   surface.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-ui]')) return;
     const zone = zoneOf(e.clientX, e.clientY);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, zone, at: now() });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, zone, at: now() });
     if (zone === 'gas' || zone === 'brake') pedalDown(zone);
     if (zone === 'stick') {
       // The newest thumb on the stick drives; two quick taps pull the handbrake.
@@ -197,6 +200,9 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   const release = (e) => {
     const p = pointers.get(e.pointerId);
     if (p && p.zone === 'brake') pedalUp();
+    // A short tap on the picture with the left thumb (anywhere off the stick; with the pedals, the left half): a
+    // jump, for what can jump (Robin, 2026-11-21). Shorter than the drift's hold, and hardly moved.
+    if (p && tapped && e.type === 'pointerup' && now() - p.at < TAP_MS && Math.hypot(p.x - p.x0, p.y - p.y0) < 24 && (p.zone === 'view' || p.zone === 'left')) tapped();
     if (e.pointerId === stickId) {
       stickId = null;
       latch = 0;
@@ -223,6 +229,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       setNotch(0);
       stopping = true;
     }
+    if (e.code === 'KeyJ' && tapped) tapped();
   });
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
@@ -325,6 +332,10 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     setNotch,
     onNotch(fn) {
       changed = fn;
+    },
+    /** `fn()` on a short tap of the left thumb on the picture (the jump, and the trick in the air). */
+    onTap(fn) {
+      tapped = fn;
     },
     pressed: () => ({ ...on, notch, stopping }),
     /** Tilt steering on or off. On iPhones the page must ask first, from a tap (`requestTilt`). */

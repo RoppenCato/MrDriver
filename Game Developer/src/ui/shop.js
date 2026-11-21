@@ -7,7 +7,8 @@
 // - Your cars: swipe between them, pick the one to drive, sell one.
 // The money moves only through the rules (`session.act`). The words are Swedish.
 import { createShowroom } from '../view/showroom.js';
-import { CARS, RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
+import { unlockedBy } from '../data/achievements.js';
+import { CARS, ALL_RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
 import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
 import { carValue } from '../data/economy.js';
@@ -31,7 +32,7 @@ const STATS = [
   { key: 'brake', name: 'Bromsar', get: (p) => p.brake },
 ];
 const FULL = { engine: 3, tyres: 3, brakes: 3, weight: 3 };
-const MAX = Object.fromEntries(STATS.map((s) => [s.key, Math.max(...CARS.map((c) => s.get(physicsOf(c, FULL, CAR))))]));
+const MAX = Object.fromEntries(STATS.map((s) => [s.key, Math.max(...CARS.filter((c) => !c.unlock).map((c) => s.get(physicsOf(c, FULL, CAR))))]));
 
 function statBars(model, perf, preview = null) {
   const p = physicsOf(model, perf, CAR);
@@ -103,7 +104,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   const state = () => session.state;
   const car = () => activeCar(session.state);
   // The hall sells the small vehicles too, the cheapest first (bikes, boards, scooters, mopeds, then the cars).
-  const dealerCars = () => [...RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
+  const dealerCars = () => [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -175,17 +176,22 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     const full = !m.ride && carCount(s) >= garageSlots(s);
     const value = carValue(mine);
     const tradeNet = m.price - value;
+    // A vehicle an achievement gives: locked until it is done (or, for a hidden one, found in the town).
+    const ach = m.unlock && !(s.unlocked || []).includes(m.id) ? unlockedBy(m.id) : null;
     let buttons;
-    if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
+    if (ach) buttons = `<button type="button" class="buy" disabled>🔒 ${ach.text}</button>`;
+    else if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
     else if (full) buttons = `<button type="button" class="trade" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din ${CAR_BY_ID[mine.model].name.split(' ').slice(-1)[0]} <small>du betalar ${kr(Math.max(0, tradeNet))}</small></button>`;
     else buttons = `<button type="button" class="buy" ${s.money < m.price ? 'disabled' : ''}>Köp för ${kr(m.price)}</button>${s.cars.length && !m.ride ? `<button type="button" class="trade alt" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din bil <small>${kr(Math.max(0, tradeNet))}</small></button>` : ''}`;
     panel.innerHTML = `
-      <div class="price"><b>${kr(m.price)}</b><span>${locked ? `nivå ${m.level}` : owned ? `du har ${owned === 1 ? 'en' : owned}` : full ? 'garaget är fullt' : ''}</span></div>
+      <div class="price"><b>${kr(m.price)}</b><span>${ach ? 'utmaning' : locked ? `nivå ${m.level}` : owned ? `du har ${owned === 1 ? 'en' : owned}` : full ? 'garaget är fullt' : ''}</span></div>
       ${statBars(m, {})}
-      <div class="btns"><button type="button" class="drive">🔑 Provkör</button>${buttons}</div>
+      ${ach ? `<small class="hint">${ach.hint || 'Se Utmaningar i menyn.'}</small>` : ''}
+      <div class="btns"><button type="button" class="drive" ${ach ? 'disabled' : ''}>🔑 Provkör</button>${buttons}</div>
       <button type="button" class="link sell">Sälj en av dina bilar ›</button>
       ${sellOpen ? sellList() : ''}`;
     panel.querySelector('.drive').addEventListener('click', () => {
+      if (ach) return;
       api.close();
       if (onTestDrive) onTestDrive(m.id);
     });

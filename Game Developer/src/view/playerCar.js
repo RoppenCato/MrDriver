@@ -12,6 +12,7 @@ export function createPlayerCar(env) {
   let night = 0;
   let full = false;
   let len = 3.5;
+  let botched = false; // he landed in the middle of a trick
   // Headlights at night: one spot light ahead of the car (no shadow, cheap).
   const beam = new THREE.SpotLight(0xfff1cf, 0, 60, 0.55, 0.6, 1.2);
   const target = new THREE.Object3D();
@@ -84,6 +85,9 @@ export function createPlayerCar(env) {
       // The body's own height: it follows the ground up, but the ground falling away faster than gravity lets the car
       // fall is a jump. A long step (a test's leap, a pause) just puts it down.
       let landed = 0;
+      // (In the air a long step is taken as a short one: a stutter of the phone must not end a jump, or a trick
+      // in the middle of it would be a fall he did not earn.)
+      if (air && air.flying && dt > 0.05) dt = 0.05;
       if (!air || dt > 0.08 || dt <= 0 || Math.abs(air.y - ground) > 6) {
         air = { y: ground, vy: 0, flying: false, pitch: 0 };
       } else {
@@ -118,6 +122,10 @@ export function createPlayerCar(env) {
       // The body leans a little out of a fast corner and shivers on a hit.
       const lean = (car.drift || 0) * 0.25 + car.steer * Math.min(1, Math.abs(car.speed) / 25) * 0.035;
       group.rotation.set(pitch, -car.heading, roll + lean, 'YXZ');
+      // Down on the ground with a trick half done: that is a fall.
+      if (!air.flying && model.tricking) {
+        if (!model.cancelTrick()) botched = true;
+      }
       model.roll(car.speed, car.steer, dt, { push: Math.max(0, car.push || 0), flying: air.flying });
       // A car shivers on a hit; a bicycle leans into its turn, and lies down when its rider is off.
       model.group.children[0].rotation.z = model.lean !== undefined ? model.lean : car.crash * 0.06 * Math.sin(performance.now() * 0.05);
@@ -130,6 +138,21 @@ export function createPlayerCar(env) {
       air.y += 0.06;
       air.flying = true;
       return true;
+    },
+    /** A trick in the air, for a model that has any; its name, or null. */
+    trick() {
+      return model && model.trick && air && air.flying ? model.trick() : null;
+    },
+    /** The trick just done (its name, once), and whether he came down in the middle of one (once). */
+    takeTrick() {
+      const name = model && model.landed;
+      if (name) model.landed = null;
+      return name || null;
+    },
+    takeBotch() {
+      const b = botched;
+      botched = false;
+      return b;
     },
     /** True while the car is in the air. */
     get flying() {

@@ -3,6 +3,7 @@
 // screens (the garage's shop, the dealer, the houses, the jobs) when the game has them. The words are Swedish.
 import { priceOf, activeCar, gameDay, buffNow, WAKE_HOURS } from '../rules/game.js';
 import { houseIncome, HOUSE_SLOTS, RENT_WEEK, MEALS, MEAL_BY_ID, MEAL_MINUTES } from '../data/economy.js';
+import { CAR_BY_ID } from '../data/cars.js';
 import { kr } from '../ui/status.js';
 import { JOB_KINDS } from '../sim/jobs.js';
 
@@ -118,6 +119,12 @@ export function rowsFor(place, state, doors, ctx = {}) {
         const town = place.id.split(':')[1];
         const found = state.sights.filter((x) => x.split(':')[1] === town).length;
         rows.push({ key, icon: '📸', label: state.sights.includes(place.id) ? 'Hittad!' : 'En sevärdhet', note: `${found} av ${ctx.sights || '?'} sevärdheter i stan`, disabled: true });
+        break;
+      }
+      case 'hiddenDrive': {
+        const m = CAR_BY_ID[place.model];
+        rows.push({ key, icon: '🔎', label: `Du hittade en ${m.name.toLowerCase()}!`, note: `Den finns i bilhallen nu, för ${kr(m.price)}`, disabled: true });
+        rows.push({ key, icon: '🔑', label: 'Provkör den', note: 'En och en halv minut', go: true });
         break;
       }
       case 'villaDrive':

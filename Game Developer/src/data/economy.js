@@ -21,7 +21,7 @@ export function levelOf(xp) {
 }
 
 // The services: per car class a factor (a big car's tank and repairs cost more).
-const CLASS_FACTOR = { bike: 0.3, board: 0.3, kick: 0.3, moped: 0.4, small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4, monster: 2.6 };
+const CLASS_FACTOR = { bike: 0.3, board: 0.3, kick: 0.3, moped: 0.4, small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4, monster: 2.6, bus: 2, limo: 2, race: 2.2, rocket: 4, kart: 0.5, mower: 0.4, golf: 0.3, mc: 0.8 };
 export const classFactor = (model) => CLASS_FACTOR[model.cls] ?? 1;
 
 export const PRICES = {
