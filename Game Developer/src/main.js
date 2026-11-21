@@ -8,7 +8,7 @@ import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
-import { CAR_BY_ID, physicsOf, defaultLook } from './data/cars.js';
+import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook } from './data/cars.js';
 import { createChase } from './view/chase.js';
 import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -43,6 +43,8 @@ import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight } from './sim/ramps.js';
+import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
+import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { parksOf } from './sim/jobs.js';
 import { ACHIEVEMENT_BY_ID } from './data/achievements.js';
@@ -352,6 +354,7 @@ const pauseMenu = createPauseMenu({
   jobs: openBoard,
   cars: () => openShop('cars'),
   achievements: () => achievementsUi.show(),
+  range: () => (state.town && state.town.range ? openRangePanel() : enterRange()),
   settings: () => settingsUi.show(),
   start: openMenu,
 });
@@ -382,6 +385,73 @@ const howto = createHowTo({
   },
 });
 document.getElementById('howtoBtn').addEventListener('click', () => howto.show());
+// The test ground (Robin, 2026-11-21: "a driving range you can go to through the menu, to test your vehicles. Also
+// make options with some ramps and stuff to jump or skate"): its own place, entered from the start screen or the
+// pause menu. There a vehicle is tried without a clock, petrol or wear, and nothing done counts for the save (it is
+// a test drive that does not end). Any vehicle he owns or could buy may be tried; what an achievement still locks
+// may not. Its panel picks the layout and the vehicle, and leads back to his town.
+const rangeBtn = document.createElement('button');
+rangeBtn.id = 'rangeBtn';
+rangeBtn.type = 'button';
+rangeBtn.dataset.ui = '';
+rangeBtn.hidden = true;
+rangeBtn.textContent = '🧪 Testbanan';
+rangeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+rangeBtn.addEventListener('click', () => openRangePanel());
+document.getElementById('hud').appendChild(rangeBtn);
+/** The vehicle driven on the test ground: a test drive with no end. */
+function rangeDrive(model) {
+  driving.test = { model, until: Infinity, from: 'range' };
+  setDriving(CAR_BY_ID[model], defaultLook(CAR_BY_ID[model]), {});
+  carMesh.setWear(0, 1);
+  driving.P = driving.base;
+  jobUi.hideCard();
+}
+/** Back on the start line, standing still. */
+function rangeRestart() {
+  const sp = state.town.spawn;
+  state.car = { ...newCar(sp), odometer: state.car ? state.car.odometer : 0 };
+  state.fallUntil = 0;
+  carMesh.fall(false);
+  controls.setNotch(0);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+}
+async function enterRange() {
+  const model = driving.test && driving.test.from === 'range' ? driving.test.model : session.car.model;
+  await startTown(RANGE_ID);
+  if (!state.town || !state.town.range) return;
+  rangeDrive(model);
+  status.toast('Testbanan: tryck på den lila knappen för att byta fordon eller bana.', 'level', 5000);
+}
+function openRangePanel() {
+  state.running = false;
+  controls.clear();
+  const s = session.state;
+  const owned = new Set(s.cars.map((c) => c.model));
+  const vehicles = [...ALL_RIDES, ...CARS].filter((c) => owned.has(c.id) || !c.unlock || (s.unlocked || []).includes(c.id)).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: owned.has(c.id) }));
+  rangeUi.show({ vehicles, layout: settings.rangeLayout || 'ramps', vehicle: driving.test ? driving.test.model : session.car.model });
+}
+const rangeUi = createRangeUi({
+  onLayout: (l) => {
+    applySetting({ rangeLayout: l });
+    state.ramps = rangeRamps(l);
+    rampsView.build(state.ramps, state.world.groundAt);
+    rangeRestart();
+    resume();
+  },
+  onVehicle: (id) => {
+    rangeDrive(id);
+    rangeRestart();
+    resume();
+  },
+  onRestart: () => {
+    rangeRestart();
+    resume();
+  },
+  onLeave: () => startTown(session.state.town),
+  onClose: () => resume(),
+});
+document.getElementById('rangeStartBtn').addEventListener('click', () => enterRange());
 // The achievements: from the pause menu (back to the road when closed) and from the start screen.
 const achievementsUi = createAchievementsUi({ session, onClose: () => {
   if (state.car && document.getElementById('menu').hidden) resume();
@@ -543,7 +613,7 @@ async function startTown(id, { at = null } = {}) {
   menu.say(`Laddar ${entry ? entry.name : id}…`);
   let town;
   try {
-    town = await loadTown(id);
+    town = id === RANGE_ID ? rangeTown() : await loadTown(id);
   } catch (err) {
     menu.say(`Kunde inte ladda ${id}: ${err.message}`);
     errors.push(String(err));
@@ -551,7 +621,10 @@ async function startTown(id, { at = null } = {}) {
   }
   state.town = town;
   // The start screen's choice of town is free; the save follows the town being driven.
-  if (session.state.town !== id) session.act({ t: 'travel', town: id, free: true });
+  // (The test ground is no town: the save stays where it was.)
+  if (!town.range && session.state.town !== id) session.act({ t: 'travel', town: id, free: true });
+  document.body.classList.toggle('range', !!town.range);
+  rangeBtn.hidden = !town.range;
   if (driving.test) driving.test = null;
   state.graph = buildRoadGraph(town.roads);
   state.world = buildWorld(town);
@@ -574,7 +647,7 @@ async function startTown(id, { at = null } = {}) {
     view.scene.add(villaCar);
   }
   // The ramps on the squares and car parks, and the skatepark; the parks, for the ice-cream van and the mower.
-  state.ramps = rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
+  state.ramps = town.range ? rangeRamps(settings.rangeLayout || 'ramps') : rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
   rampsView.build(state.ramps, state.world.groundAt);
   state.parks = parksOf(town, state.graph, roomFor);
   if (state.ramps.park && !town.skateparkAdded) {
@@ -591,7 +664,7 @@ async function startTown(id, { at = null } = {}) {
     m.dispose();
   }
   hiddenModels.length = 0;
-  state.hidden = hiddenOf(town, state.graph, roomFor);
+  state.hidden = town.range ? [] : hiddenOf(town, state.graph, roomFor);
   state.basePlaces.push(...state.hidden);
   for (const h of state.hidden) {
     const entry = CAR_BY_ID[h.model];
@@ -629,8 +702,8 @@ async function startTown(id, { at = null } = {}) {
   state.races = raceCourses(town, state.graph);
   state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
-  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: QUALITY[level].traffic, signals: state.signals });
-  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: QUALITY[level].people });
+  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals });
+  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : QUALITY[level].people });
   state.worldT = withTrams(withTraffic(state.world, state.traffic), state.trams);
   state.rivals = null;
   state.worldR = null;
@@ -672,7 +745,7 @@ async function startTown(id, { at = null } = {}) {
     hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   }
   // The guided first fare for a new player, after the controls' hint.
-  if (!session.state.flags.tutorialDone && !jobs.active) {
+  if (!town.range && !session.state.flags.tutorialDone && !jobs.active) {
     const first = jobs.firstFare();
     if (first) setTimeout(() => hud.hint(`Ditt första uppdrag: ${first.who} väntar på taxi. Följ den blå linjen och stanna i ringen.`), 6500);
   }
@@ -1277,6 +1350,7 @@ function everySecond() {
   }
   // The game's clock: the hours driven go to the rules (the rent's weeks), a few times a minute.
   state.clockOwed = (state.clockOwed || 0) + 1 / 120;
+  if (state.town && state.town.range) state.clockOwed = 0; // the game's clock stands still on the test ground
   if (state.clockOwed >= 0.04) {
     session.act({ t: 'tick', hours: state.clockOwed });
     state.clockOwed = 0;
@@ -1374,7 +1448,9 @@ function update(dt) {
   state.slowFor = Math.abs(c.speed) < 2 ? (state.slowFor || 0) + dt : 0;
   const afterHit = state.time - (state.touchedAt ?? -99) < 8 && state.slowFor > 0.5;
   rescueBtn.hidden = jobs.holdCar || !(afterHit || state.stuckFor > 2.5 || state.offFor > 10);
-  if (driving.test) {
+  if (driving.test && driving.test.from === 'range') {
+    // On the test ground a vehicle is tried for as long as he likes: no clock, no card.
+  } else if (driving.test) {
     const left = driving.test.until - state.time;
     jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);
     if (left <= 0) endTestDrive();
@@ -1499,6 +1575,8 @@ window.dev = {
   carMesh,
   jump: () => jumpOrTrick(),
   ramps: () => state.ramps,
+  enterRange: () => enterRange(),
+  rangePanel: () => openRangePanel(),
   /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */
   driving: () => driving,
   /** The jobs (step 8): the board, the job running, taking one, a race. */

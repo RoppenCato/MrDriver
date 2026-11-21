@@ -23,6 +23,7 @@ export function createPauseMenu(handlers) {
     ['jobs', '💼', 'Jobb och gatulopp'],
     ['cars', '🚗', 'Dina bilar'],
     ['achievements', '🏆', 'Utmaningar'],
+    ['range', '🧪', 'Testbanan'],
     ['settings', '⚙️', 'Inställningar'],
     ['start', '🏠', 'Till startskärmen'],
   ];

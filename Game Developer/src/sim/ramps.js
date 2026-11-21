@@ -33,7 +33,7 @@ export function rampHeight(ramps, x, z) {
 }
 
 /** A ramp: its foot's middle at (x, z), going up along `heading` for `len` metres, `w` wide, `h` high. */
-function ramp(x, z, heading, len, w, h, profile = 'kicker', park = false) {
+export function makeRamp(x, z, heading, len, w, h, profile = 'kicker', park = false) {
   return { x, z, heading, fx: Math.sin(heading), fz: -Math.cos(heading), len, w, h, profile, park, reach: len + w };
 }
 
@@ -102,11 +102,11 @@ export function rampsOf(town, clear = () => true) {
     const at = (u, v) => [x + fx * u - fz * v, z + fz * u + fx * v];
     park = { x, z, heading: h, len: L, w: W, name: 'Skateparken', lot: lot.a };
     // A quarter pipe at each end, rising outward; a box down one side; two kickers facing each other; a rail.
-    ramps.push(ramp(...at(L / 2 - 3.2, 0), h, 3.2, W - 4, 1.5, 'quarter', true));
-    ramps.push(ramp(...at(-(L / 2 - 3.2), 0), h + Math.PI, 3.2, W - 4, 1.5, 'quarter', true));
-    ramps.push(ramp(...at(-4.5, -5), h, 9, 4.5, 0.75, 'box', true));
-    ramps.push(ramp(...at(-7, 5.5), h, 2.6, 3.2, 0.75, 'kicker', true));
-    ramps.push(ramp(...at(7, 5.5), h + Math.PI, 2.6, 3.2, 0.75, 'kicker', true));
+    ramps.push(makeRamp(...at(L / 2 - 3.2, 0), h, 3.2, W - 4, 1.5, 'quarter', true));
+    ramps.push(makeRamp(...at(-(L / 2 - 3.2), 0), h + Math.PI, 3.2, W - 4, 1.5, 'quarter', true));
+    ramps.push(makeRamp(...at(-4.5, -5), h, 9, 4.5, 0.75, 'box', true));
+    ramps.push(makeRamp(...at(-7, 5.5), h, 2.6, 3.2, 0.75, 'kicker', true));
+    ramps.push(makeRamp(...at(7, 5.5), h + Math.PI, 2.6, 3.2, 0.75, 'kicker', true));
     const [rx, rz] = at(0, 0.6);
     rails.push({ x: rx, z: rz, heading: h, len: 7 });
     break;
@@ -122,7 +122,7 @@ export function rampsOf(town, clear = () => true) {
     const len = big ? 6 : 2.8;
     const w = big ? 5 : 3.4;
     if (!fits(lot, x, z, lot.heading, len + (big ? 26 : 10), w + 2)) continue;
-    ramps.push(ramp(x - Math.sin(lot.heading) * (len / 2), z + Math.cos(lot.heading) * (len / 2), lot.heading, len, w, big ? 1.5 : 0.8));
+    ramps.push(makeRamp(x - Math.sin(lot.heading) * (len / 2), z + Math.cos(lot.heading) * (len / 2), lot.heading, len, w, big ? 1.5 : 0.8));
     n++;
   }
   return { park, ramps, rails };

@@ -124,6 +124,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   and numbers are mine; group 14).
 - 2026-11-21: of nine things offered to do next, "Do 4,5 and 8" (Robin): a skatepark and ramps, jobs for the new
   vehicles, more hidden vehicles and more goals (group 15; what and how many are mine).
+- 2026-11-21: "a driving range you can go to through the menu, to test your vehicles. Also make options with some
+  ramps and stuff to jump or skate" (Robin): the test ground, with three layouts (group 16; mine).
 
 ## Open questions
 

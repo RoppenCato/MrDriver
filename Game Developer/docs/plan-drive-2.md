@@ -228,6 +228,26 @@ drives through one on a car park's lane); a ramp driven onto from its side is a 
 the mowing were tested by their rules, not driven in the pane (the bus's round was driven: four stops, paid);
 nothing has a sound; the police car has no siren.
 
+## 16. The test ground (Robin, 2026-11-21) [x]
+
+"I want you to make a driving range you can go to through the menu, to test your vehicles. Also make options with
+some ramps and stuff to jump or skate."
+
+- [x] a. "Testbanan": a place of its own, from the start screen and the pause menu. A paved square 840 m across
+  with a round track and a straight of 800 m; no houses, no traffic, nobody about.
+- [x] b. Nothing costs there: no petrol, no wear, the game's clock stands still, and nothing done there counts
+  for the save (no tricks, no knocks, no achievements). The save stays in his town.
+- [x] c. A purple button opens its panel: the layout, the vehicle, back to the start line, and the way out.
+  Any vehicle he owns or could buy may be driven there; what an achievement still locks may not.
+- [x] d. Three layouts: "Öppen yta" (nothing on it); "Ramper" (a small, a big and a huge ramp in a row with a
+  landing after the huge one, a row of six bumps, a long box, two ramps facing each other to jump across, and one
+  3.2 m ramp on the straight for the fastest cars); "Skate" (three kickers in a row, a mini ramp of two quarter
+  pipes, a pyramid, boxes, quarter pipes round it, three rails).
+
+What stands where and every size are mine. **Not done or not seen**: the huge ramp and its landing were not
+jumped in the pane (the layouts were looked at from the start line, and switching layout and vehicle was tried);
+the rails are to look at; the minimap shows only the track and the straight, not the ramps.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

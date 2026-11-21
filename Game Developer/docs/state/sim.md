@@ -203,6 +203,15 @@ to the ground. Only the view knows them: `main.js` adds `rampHeight` to its `hei
 capped (0.75 of the speed plus 1.5 m/s), so a ramp entered from its side is a step, not a launch. The simulation's
 world has no ramps: no wall, no slope on the speed, nothing for the traffic. `view\ramps.js` draws them.
 
+## The test ground (`range.js`, 2026-11-21)
+
+`rangeTown()` is a town's data made in code (id 'range', `range: true`): a paved square, a ring road, a straight, a
+flat height grid, nothing else. `rangeRamps(layout)` gives the ramps of 'open', 'ramps' or 'skate' in the form
+`rampsOf` gives a town's. `main.js` loads it like a town (`startTown('range')`) but skips what a town has: the
+save's town, traffic, people, hidden vehicles, the first fare, the clock's tick. A vehicle there is a test drive
+that does not end (`driving.test.from === 'range'`), so nothing reaches the rules. The layout is a setting
+(`rangeLayout`). The panel is `ui\range.js`.
+
 ## A vehicle's own jobs (`jobs.js`, 2026-11-21)
 
 `TOUR_KINDS` (bus, ice, mow), `tourOf(modelId)`, `parksOf(town, graph, free)` and `makeTour(kind, ctx, seed)`: a
