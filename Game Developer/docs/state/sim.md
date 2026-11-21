@@ -193,6 +193,23 @@ now. `ownedPlace`: a house the player owns as a place (start here, switch cars).
   `carMesh.hop(2.9)` (a jump of the picture only, 0.34 m), and while it is in the air `things.hit` is not asked.
   The three boards have their own `shape` (`extra.shape` in `ride(...)`). 2026-11-21, all mine.
 
+## Ramps and the skatepark (`ramps.js`, 2026-11-21)
+
+`rampsOf(town, clear)` gives `{ park, ramps, rails }`: the town's ramps on its squares and car parks (which the
+world counts as road), the nearest big lot to the start as the skatepark. A ramp is `{ x, z, heading, len, w, h,
+profile }` ('kicker' straight, 'quarter' curved, 'box' up-across-down); `rampHeight(ramps, x, z)` is what it adds
+to the ground. Only the view knows them: `main.js` adds `rampHeight` to its `heightAt`, and the player's model
+(`view\playerCar.js`), which already flew when the ground fell away under it, flies off a ramp's end. The climb is
+capped (0.75 of the speed plus 1.5 m/s), so a ramp entered from its side is a step, not a launch. The simulation's
+world has no ramps: no wall, no slope on the speed, nothing for the traffic. `view\ramps.js` draws them.
+
+## A vehicle's own jobs (`jobs.js`, 2026-11-21)
+
+`TOUR_KINDS` (bus, ice, mow), `tourOf(modelId)`, `parksOf(town, graph, free)` and `makeTour(kind, ctx, seed)`: a
+round of stops (the bus: sights; the ice-cream van: parks) or a lawn to mow (metres driven off the road within
+160 m of a park's middle). `game\jobs.js` runs it (`active.type === 'tour'`) and pays it as a `jobDone` of its
+kind with three stars; the rules count it in `stats.tours` and pay a taxi fare double in a limousine.
+
 ## A race's other cars (`rivals.js`, 2026-11-20)
 
 `courseLine(race)`: the course's route as a line with a speed for every 4 m (by how much it turns, the brakes, the

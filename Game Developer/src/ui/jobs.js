@@ -1,7 +1,7 @@
 // The jobs on screen (step 8 of the plan): the job button (left, under the minimap), the job board (jobs near you,
 // the street races, the day's challenges), the job card while a job runs (top right: what to do, the clock), the
 // countdown before a race, and the job-done sheet with its stars and its pay. The words are Swedish.
-import { JOB_KINDS, RACE } from '../sim/jobs.js';
+import { JOB_KINDS, RACE, TOUR_KINDS } from '../sim/jobs.js';
 import { kr } from './status.js';
 
 export const clock = (s) => {
@@ -63,7 +63,8 @@ export function createJobUi(hudRoot, { onOpenBoard, onTake, onRace, onCancel, on
     /** The board: the jobs near the car, the races with the best times, the day's challenges, the locked kinds. */
     showBoard({ jobs, races, best, daily, level }) {
       const rows = jobs.map((j, i) => {
-        const K = JOB_KINDS[j.kind];
+        const K = JOB_KINDS[j.kind] || TOUR_KINDS[j.kind];
+        if (j.tour) return `<button type="button" class="row" data-job="${i}"><span class="ri">${K.icon}</span><span class="rt"><b>${K.name}</b><small>${j.kind === 'mow' ? `${j.metres} m gräs i ${j.from.name}` : `${j.stops.length} stopp, först ${j.from.name}`} · ${String(j.km).replace('.', ',')} km</small></span><span class="rp">≈ ${kr(j.pay)}</span></button>`;
         const what = j.kind === 'taxi' ? `${j.who} till ${j.to.name}` : j.kind === 'cardelivery' ? `En kunds bil till ${j.to.name}` : `Till ${j.to.name}`;
         return `<button type="button" class="row" data-job="${i}"><span class="ri">${K.icon}</span><span class="rt"><b>${K.name}: ${what}</b><small>Från ${j.from.name || ''} · ${String(j.km).replace('.', ',')} km · ${clock(j.limit)}</small></span><span class="rp">≈ ${kr(j.pay)}</span></button>`;
       });

@@ -201,6 +201,33 @@ looked at where they stand (the find itself was tried: the ring, the toast, the 
 10.5 m long and only its ends meet a wall; nothing has a sound of its own; a trick gives no money or experience;
 with the pedals (not the stick) a jump tap also steers for a moment; the map's line was not looked at on screen.
 
+## 15. A skatepark and ramps, jobs for the new vehicles, more to find (Robin, 2026-11-21) [x]
+
+Asked what to do next, Arthur, GD listed nine things; Robin: "Do 4,5 and 8". 4 was "A skatepark and ramps.
+Somewhere to use the jump"; 5 "Jobs for the new vehicles. Bus routes with passengers ..., ice-cream selling in the
+parks with the ice-cream van, mowing a park with the mower, limousine fares that pay more"; 8 "More hidden
+vehicles and more goals".
+
+- [x] a. **Ramps.** A ramp is a wedge on the ground; what drives up it and off its end is in the air, a board or
+  a car alike. Norrköping has 36 on its squares and car parks, a quarter of a kilometre apart at least; every
+  third is a big one (1.5 m high, 6 m long) for cars. Nothing about a ramp is a wall.
+- [x] b. **The skatepark**, 160 m from his flat, on a square: two quarter pipes, a box to ride over, two kickers
+  and a rail, in plywood, with a sign and its own mark on the map ("Skateparken"). Knivsta has one too.
+- [x] c. **Jobs of a vehicle's own**, on the job board when he drives it: the sightseeing bus goes round four of
+  the town's sights and stops at each; the ice-cream van goes round four parks; the mower mows 220 m of grass in
+  a park near him. A fare in the limousine pays double.
+- [x] d. **Three more hidden vehicles**: a shopping trolley (pushed with a foot) by a food shop far out, a tractor
+  by a field, a police car at the end of a dead-end street. Six in all now; finding all pays 20 000 kr.
+- [x] e. **Four more goals**: 25 tricks give a BMX, 100 a pro board (both jump higher); a second and a half in
+  the air in one jump gives 4 000 kr; twenty rounds with the bus, the van or the mower give 8 000 kr.
+  Twenty-two goals in all.
+
+All the numbers are mine. **Not done or not seen**: the rail is to look at, nothing grinds on it; no bowl; a kerb
+or a parked car is not jumped; the traffic and the people do not know the ramps are there (a car of the traffic
+drives through one on a car park's lane); a ramp driven onto from its side is a step up; the ice-cream round and
+the mowing were tested by their rules, not driven in the pane (the bus's round was driven: four stops, paid);
+nothing has a sound; the police car has no siren.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

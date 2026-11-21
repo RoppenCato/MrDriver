@@ -31,6 +31,9 @@ export const CAR_CLASSES = {
   mower: { name: 'Åkgräsklippare', engine: 'small' },
   golf: { name: 'Golfbil', engine: 'electric' },
   mc: { name: 'Motorcykel', engine: 'sporty' },
+  cart: { name: 'Kundvagn', engine: 'none' },
+  tractor: { name: 'Traktor', engine: 'big' },
+  police: { name: 'Polisbil', engine: 'big' },
   // The small vehicles (group 10 of Robin's second list).
   bike: { name: 'Cykel', engine: 'none' },
   board: { name: 'Skateboard', engine: 'none' },
@@ -158,6 +161,12 @@ export const CARS = [
     shape: { L: 4.52, W: 1.93, H: 1.17, wb: 2.62, wr: 0.35, sill: 0.14, belt: 0.8, hood: 0.7, nose: 0.48, tail: 0.88, rg: 0.2, rr: 0.36, rf: 0.6, wb0: 0.67, style: 'sports', p: 2.5 },
   },
   {
+    // Hidden in the town: a police car, blue lamps on its roof.
+    id: 'polis', name: 'Polisbil', year: 2021, cls: 'police', price: 55000, level: 1, paint: 0xf2f3f0, unlock: true, extra: 'polis',
+    stats: { top: 230, accel: 13, brake: 17, grip: 1.15, steer: 1.0, mass: 1.3 },
+    shape: { L: 4.82, W: 1.86, H: 1.55, wb: 2.82, wr: 0.33, sill: 0.25, belt: 1.0, hood: 0.95, nose: 0.72, tail: 0.95, rg: 0.03, rr: 0.08, rf: 0.6, wb0: 0.71, style: 'wagon', p: 3.4 },
+  },
+  {
     // Hidden in the town: an ice-cream van with a cone on its roof.
     id: 'glassbil', name: 'Glassbil', year: 2005, cls: 'van', price: 18000, level: 1, paint: 0xbfe6f5, unlock: true, extra: 'glass',
     stats: { top: 105, accel: 5.5, brake: 11, grip: 0.9, steer: 0.85, mass: 1.6 },
@@ -218,6 +227,15 @@ export const MORE_RIDES = [
   { ...ride('mower', 'Åkgräsklippare', 'mower', 3000, 1, 0x2f8f3a, 14, 2.5, { solid: true, steer: 1.1, mass: 0.25, brake: 6, offRoad: 1.0, shape: { L: 1.8, W: 1.0, H: 1.3, wb: 1.2, pwb: 1.3, wr: 0.2 } }), unlock: true },
   { ...ride('golfbil', 'Golfbil', 'golf', 6000, 1, 0xf2f3f0, 28, 4, { solid: true, steer: 1.0, mass: 0.4, brake: 8, offRoad: 0.9, shape: { L: 2.4, W: 1.2, H: 1.9, wb: 1.7, pwb: 1.7, wr: 0.2 } }), unlock: true },
 ];
+// And from the second round of achievements (2026-11-21): a BMX and a pro board that jump higher (`hop`, the speed
+// up off the ground), given for tricks; a shopping trolley (pushed with a foot, as a kick-scooter is) and a
+// tractor, hidden in the town.
+MORE_RIDES.push(
+  { ...ride('bmx', 'BMX-cykel', 'bike', 4000, 1, 0xf2b705, 34, 4.2, { brake: 10, steer: 1.05, offRoad: 0.8 }), unlock: true, hop: 5.3 },
+  { ...ride('proboard', 'Proffsbräda', 'board', 3500, 1, 0x7c3aed, 30, 3.2, { brake: 5, steer: 1.05, mass: 0.07, offRoad: 0.4 }), unlock: true, hop: 5.3 },
+  { ...ride('kundvagn', 'Kundvagn', 'cart', 400, 1, 0xc9ccd1, 16, 2.2, { solid: true, steer: 1.1, brake: 4, mass: 0.1, offRoad: 0.3, shape: { L: 1.3, W: 0.75, H: 1.6, wb: 0.8, pwb: 1.1, wr: 0.07 } }), unlock: true },
+  { ...ride('traktor', 'Traktor', 'tractor', 25000, 1, 0xc8102e, 40, 4, { solid: true, steer: 0.9, mass: 1.2, brake: 8, offRoad: 1.0, shape: { L: 3.2, W: 1.8, H: 2.4, wb: 2.0, pwb: 2.2, wr: 0.38 } }), unlock: true },
+);
 export const ALL_RIDES = [...RIDES, ...MORE_RIDES];
 /** The engine a vehicle sounds like and drinks like: its own, or its class's. */
 export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine;
@@ -277,7 +295,7 @@ export function physicsOf(model, perf = {}, base = {}) {
   // On four wheels (a go-kart, a mower, a golf cart): nobody falls off, and it backs up like a car.
   if (model.ride && model.solid) Object.assign(small, { light: false, maxReverse: 4, driftMax: 0.35 });
   if (model.ride && engineOf(model) === 'none') Object.assign(small, { rolling: 0.22, drag: 0.07 });
-  if (engineOf(model) === 'none' && (model.ride === 'board' || model.ride === 'kick')) small.push = 0.85;
+  if (engineOf(model) === 'none' && (model.ride === 'board' || model.ride === 'kick' || model.ride === 'cart')) small.push = 0.85;
   if (model.ride === 'board') Object.assign(small, { steerRate: 3.6, driftMax: 0.3 });
   // What can be jumped with (a tap of the left thumb; Robin, 2026-11-21: "when riding skateboard/bike/etc that
   // makes sense"): a board, a bicycle and a kick-scooter. Not what has an engine and a seat.

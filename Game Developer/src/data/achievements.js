@@ -11,6 +11,10 @@ export const HIDDEN = [
   { id: 'mower', hint: 'Den står vid en park långt från centrum.' },
   { id: 'golfbil', hint: 'Den står vid en idrottsplan i utkanten av stan.' },
   { id: 'glassbil', hint: 'Den står i slutet av en återvändsgata, längst ut i stan.' },
+  // Three more (Robin, 2026-11-21: "Do 4, 5 and 8"; 8 was more hidden vehicles and more goals).
+  { id: 'kundvagn', hint: 'Den står vid en mataffär långt från centrum.' },
+  { id: 'traktor', hint: 'Den står vid en åker utanför stan.' },
+  { id: 'polis', hint: 'Den står i slutet av en återvändsgata, långt från de andra.' },
 ];
 
 const wins = (s) => s.stats.raceWins || 0;
@@ -31,7 +35,13 @@ export const ACHIEVEMENTS = [
   { id: 'jobs100', group: 'Jobb', icon: '🎩', name: 'Privatchaufför', text: 'Gör 100 jobb', goal: 100, of: (s) => s.stats.jobs, unlock: 'limo' },
   // The hidden vehicles: each found is its own, and all of them pay.
   ...HIDDEN.map((h) => ({ id: `find:${h.id}`, group: 'Gömda fordon', icon: '🔎', name: null, model: h.id, text: 'Hitta den i stan', hint: h.hint, goal: 1, of: (s) => ((s.found || []).includes(h.id) ? 1 : 0), unlock: h.id })),
-  { id: 'findAll', group: 'Gömda fordon', icon: '🗝️', name: 'Skattletare', text: 'Hitta alla gömda fordon', goal: HIDDEN.length, of: found, money: 10000 },
+  { id: 'findAll', group: 'Gömda fordon', icon: '🗝️', name: 'Skattletare', text: 'Hitta alla gömda fordon', goal: HIDDEN.length, of: found, money: 20000 },
+  // Tricks and jumps (the skatepark and the ramps): a bicycle and a board made for it, that jump higher.
+  { id: 'trick25', group: 'Trick och hopp', icon: '🛹', name: 'Trixare', text: 'Gör 25 trick i luften', goal: 25, of: (s) => s.stats.tricks || 0, unlock: 'bmx' },
+  { id: 'trick100', group: 'Trick och hopp', icon: '🤸', name: 'Proffs', text: 'Gör 100 trick i luften', goal: 100, of: (s) => s.stats.tricks || 0, unlock: 'proboard' },
+  { id: 'air', group: 'Trick och hopp', icon: '🪽', name: 'Flygare', text: 'Var i luften i 1,5 sekunder i ett enda hopp. Ta en stor ramp med en snabb bil.', goal: 1, of: (s) => ((s.stats.bestAir || 0) >= 1.5 ? 1 : 0), money: 4000 },
+  // A vehicle's own jobs: the bus's rounds, the ice-cream van's, the mower's lawns.
+  { id: 'tours20', group: 'Jobb', icon: '🍦', name: 'Arbetsmyra', text: 'Gör 20 turer med bussen, glassbilen eller gräsklipparen', goal: 20, of: (s) => s.stats.tours || 0, money: 8000 },
   // The town: its sights, the road itself.
   { id: 'sights', group: 'Stan', icon: '📸', name: 'Turist', text: 'Hitta 13 sevärdheter', goal: 13, of: (s) => (s.sights || []).length, unlock: 'buss' },
   { id: 'km100', group: 'Stan', icon: '🛣️', name: 'Långkörare', text: 'Kör 100 km', goal: 100, of: (s) => Math.floor(s.stats.km), money: 5000 },

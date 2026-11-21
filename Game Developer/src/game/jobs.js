@@ -2,7 +2,7 @@
 // ring, the load gets in, drive to the drop-off against the clock, stop in its ring), the street races (go to the
 // start, a countdown, the checkpoints in order, the ghost of your best run), and the pay through the rules. What a
 // job is and how many stars it earns is pure (src/sim/jobs.js); this is the part with a clock and a screen.
-import { makeJob, makeBoard, starsFor, tipFor, raceStars, raceStart, JOB_KINDS, RACE } from '../sim/jobs.js';
+import { makeJob, makeBoard, starsFor, tipFor, raceStars, raceStart, JOB_KINDS, RACE, TOUR_KINDS, tourOf, makeTour } from '../sim/jobs.js';
 import { jobPay, jobXp } from '../data/economy.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { createRivals } from '../sim/rivals.js';
@@ -48,7 +48,7 @@ export function createJobs(deps) {
   const ctx = () => {
     const t = deps.town();
     const car = deps.car();
-    return { graph: t.graph, places: t.places, homes: t.homes, level: level(), near: { x: car.x, z: car.z } };
+    return { graph: t.graph, places: t.places, homes: t.homes, parks: t.parks || [], level: level(), near: { x: car.x, z: car.z } };
   };
   const spotOf = (s) => ({ x: s.sx, z: s.sz, name: s.name || null });
   const stoppedAt = (x, z, r = 5.5) => {
@@ -67,7 +67,15 @@ export function createJobs(deps) {
     board = makeBoard(ctx(), seed, 3);
     // On a bicycle, a board or a moped he carries parcels, food and medicine; a fare and a customer's car need a car.
     if (onRide()) board = board.filter((j) => ['delivery', 'food', 'pharmacy'].includes(j.kind));
-    for (const j of board) j.pay = jobPay(j.kind, j.km, level(), 2);
+    for (const j of board) j.pay = jobPay(j.kind, j.km, level(), 2) * (j.kind === 'taxi' && CAR_BY_ID[session.car.model].cls === 'limo' ? 2 : 1);
+    // A vehicle with a job of its own: the bus drives the sights and nothing else, the mower mows and nothing
+    // else, the ice-cream van sells ice-cream first of all.
+    const tk = tourOf(session.car.model);
+    if (tk) {
+      const tours = [makeTour(tk, ctx(), seed), makeTour(tk, ctx(), seed + 7919)].filter(Boolean).filter((t, i, all) => i === 0 || t.from.id !== all[0].from.id);
+      for (const t of tours) t.pay = jobPay(t.kind, t.km, level(), 3);
+      board = tk === 'ice' ? [...tours, ...board].slice(0, 4) : tours;
+    }
     boardAt = deps.time();
     boardNear = { x: car.x, z: car.z };
     return board;
@@ -75,6 +83,12 @@ export function createJobs(deps) {
 
   function begin(job, { here = false } = {}) {
     if (active) cancel(true);
+    if (job.tour) {
+      active = { type: 'tour', tour: job, i: 0, hits: 0, t0: deps.time(), mown: 0, waitUntil: 0, at: false };
+      board = board.filter((j) => j !== job);
+      deps.navigate(spotOf(job.stops[0]), { quiet: false, onArrive: () => {} });
+      return;
+    }
     active = { type: 'job', job, phase: 'toPickup', hits: 0, t0: 0 };
     board = board.filter((j) => j !== job);
     if (here) pickup();
@@ -128,6 +142,23 @@ export function createJobs(deps) {
     deps.pause(true);
     beep('jobDone');
     ui.showDone({ icon: K.icon, title, stars, amount: paid ? paid.amount : fare + tip, tip, xp: jobXp(j.km, stars), seconds, limit: j.limit, hits, note });
+  }
+
+  /** A tour done: all its stops made, or its lawn mown. Paid as a job of its kind, three stars. */
+  function finishTour() {
+    const tour = active.tour;
+    const K = TOUR_KINDS[tour.kind];
+    const hits = active.hits;
+    const seconds = deps.time() - active.t0;
+    const r = session.act({ t: 'jobDone', kind: tour.kind, km: tour.km, stars: 3, hits });
+    const paid = r.events.find((e) => e.t === 'jobPaid');
+    active = null;
+    deps.clearNav();
+    ui.hideCard();
+    board = [];
+    deps.pause(true);
+    beep('jobDone');
+    ui.showDone({ icon: K.icon, title: tour.kind === 'mow' ? 'Gräset är klippt!' : tour.kind === 'ice' ? 'Glassen är slut!' : 'Turen är klar!', stars: 3, amount: paid ? paid.amount : 0, tip: 0, xp: jobXp(tour.km, 3), seconds, limit: Math.max(tour.limit, seconds + 1), hits, note: null });
   }
 
   // A race against others is over: the streets fill again.
@@ -236,6 +267,45 @@ export function createJobs(deps) {
         const who = j.kind === 'taxi' ? `${j.who} till` : j.kind === 'food' ? 'Maten till' : j.kind === 'cardelivery' ? 'Bilen till' : 'Till';
         ui.card(K.icon, `${who} ${j.to.name}`, el > j.limit ? 'Sen! Kör ändå fram' : active.hits ? `${active.hits} ${active.hits === 1 ? 'krock' : 'krockar'}` : 'Inga krockar', j.limit - el, el > j.limit);
         if (stoppedAt(j.to.sx, j.to.sz)) finishJob(el);
+      }
+      return;
+    }
+    if (active.type === 'tour') {
+      const tour = active.tour;
+      const K = TOUR_KINDS[tour.kind];
+      const s = tour.stops[active.i];
+      if (tour.kind === 'mow') {
+        // To the park, then onto its grass: every metre driven on the grass there is a metre mown.
+        const inPark = Math.hypot(car.x - tour.park.x, car.z - tour.park.z) < 160;
+        if (!active.at) {
+          ui.card(K.icon, K.name, `Kör till ${s.name}`, null, false);
+          if (inPark && !car.onRoad) {
+            active.at = true;
+            deps.clearNav();
+            status.toast('Kör runt på gräset tills allt är klippt.', 'level', 3200);
+          }
+        } else {
+          if (inPark && !car.onRoad) active.mown += Math.abs(car.speed) * dt;
+          ui.card(K.icon, K.name, inPark ? `${Math.max(0, Math.round(tour.metres - active.mown))} m gräs kvar` : 'Tillbaka till parken!', null, !inPark);
+          if (active.mown >= tour.metres) finishTour();
+        }
+        return;
+      }
+      const n = tour.stops.length;
+      if (active.waitUntil) {
+        ui.card(K.icon, `${K.stopWord} ${active.i + 1} av ${n}`, K.arrive, null, false);
+        if (t >= active.waitUntil) {
+          active.waitUntil = 0;
+          active.i++;
+          if (active.i >= n) finishTour();
+          else deps.navigate(spotOf(tour.stops[active.i]), { quiet: true, onArrive: () => {} });
+        }
+      } else {
+        ui.card(K.icon, `${K.stopWord} ${active.i + 1} av ${n}`, `vid ${s.name}`, null, false);
+        if (stoppedAt(s.sx, s.sz, 7)) {
+          active.waitUntil = t + K.wait;
+          beep('pickup');
+        }
       }
       return;
     }
@@ -359,6 +429,10 @@ export function createJobs(deps) {
     /** The rings a job wants drawn: its pickup or drop-off, or the race's start or next checkpoint. */
     spots() {
       if (!active) return null;
+      if (active.type === 'tour') {
+        const s = active.tour.kind === 'mow' ? null : active.tour.stops[active.i];
+        return s && !s.always ? [{ id: `tour:${active.i}`, kind: 'home', sx: s.sx, sz: s.sz, road: null, scale: 1.6 }] : null;
+      }
       if (active.type === 'job') {
         const s = active.phase === 'toPickup' ? active.job.from : active.phase === 'toDrop' ? active.job.to : null;
         return s && !s.always ? [s] : null;
@@ -374,12 +448,14 @@ export function createJobs(deps) {
     /** True when the place's panel must stay shut: the job uses this spot, or just did. */
     claims(place) {
       if (lastUsed.id === place.id && deps.time() - lastUsed.at < 6) return true;
+      // A tour's stop at a sight is the tour's: no panel in the way of the passengers.
+      if (active && active.type === 'tour') return active.tour.stops.some((s) => s.id === place.id);
       if (!active || active.type !== 'job') return false;
       return (active.phase === 'toPickup' && active.job.from.id === place.id) || (active.phase === 'toDrop' && active.job.to.id === place.id);
     },
     /** A hit while a job runs: counted (a customer's car takes it, not the player's). */
     hit() {
-      if (active && (active.phase === 'toDrop' || active.phase === 'racing')) active.hits++;
+      if (active && (active.phase === 'toDrop' || active.phase === 'racing' || active.type === 'tour')) active.hits++;
     },
     /** The car must stand still (the race's countdown). */
     get holdCar() {

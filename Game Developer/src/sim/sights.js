@@ -68,7 +68,7 @@ export function villaOf(town, graph, free = () => true) {
  * street furthest out. `models`: the ids, in that order. The same places for every player of the town; not on the
  * map until found. Pure.
  */
-export function hiddenOf(town, graph, free = () => true, models = ['mower', 'golfbil', 'glassbil']) {
+export function hiddenOf(town, graph, free = () => true, models = ['mower', 'golfbil', 'glassbil', 'kundvagn', 'traktor', 'polis']) {
   const c = town.spawn || { x: 0, z: 0 };
   const far = (x, z) => Math.hypot(x - c.x, z - c.z);
   const centre = (a) => {
@@ -116,5 +116,14 @@ export function hiddenOf(town, graph, free = () => true, models = ['mower', 'gol
   // The ice-cream van: at the end of a dead-end street, the furthest out there is.
   const ends = graph.nodes.filter((n) => n.out.length === 1).sort((a, b) => far(b.x, b.z) - far(a.x, a.z));
   for (const n of ends.slice(0, 200)) if (place(models[2], n.x, n.z, 30)) break;
+  // The shopping trolley: by the food shop furthest out.
+  if (models[3]) {
+    const shops = (town.places || town.landmarks || []).filter((p) => p.t === 'supermarket').sort((a, b) => far(b.x, b.z) - far(a.x, a.z));
+    for (const p of shops.slice(0, 30)) if (place(models[3], p.x, p.z, 160)) break;
+  }
+  // The tractor: by a field, the furthest out.
+  if (models[4] && !tryAreas(models[4], ['farm'], (a) => far(a.c[0], a.c[1]))) tryAreas(models[4], ['wood', 'meadow', 'grass'], (a) => far(a.c[0], a.c[1]));
+  // The police car: at the end of another dead-end street far out, away from all the others.
+  if (models[5]) for (const n of ends.slice(0, 400)) if (place(models[5], n.x, n.z, 30)) break;
   return out;
 }

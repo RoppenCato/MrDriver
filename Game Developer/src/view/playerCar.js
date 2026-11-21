@@ -102,7 +102,9 @@ export function createPlayerCar(env) {
             air.flying = air.vy > 0.3;
             air.squash = Math.min(0.14, landed * 0.025);
           } else {
-            air.vy = Math.max(0, (ground - air.y) / dt);
+            // (The ground can rise under it only as fast as it drives up a steep ramp: driving onto a ramp from
+            // its side is a step up, not a leap into the sky.)
+            air.vy = Math.min(Math.abs(car.speed) * 0.75 + 1.5, Math.max(0, (ground - air.y) / dt));
             air.y = ground;
             air.flying = false;
           }

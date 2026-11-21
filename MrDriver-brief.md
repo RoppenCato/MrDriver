@@ -122,6 +122,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   line on the map on what a store sells; the people "a little slimmer and smaller heads"; a jump on a tap of the
   left thumb on a board or a bicycle, and a trick on a second tap in the air (all Robin; which vehicles, goals
   and numbers are mine; group 14).
+- 2026-11-21: of nine things offered to do next, "Do 4,5 and 8" (Robin): a skatepark and ramps, jobs for the new
+  vehicles, more hidden vehicles and more goals (group 15; what and how many are mine).
 
 ## Open questions
 

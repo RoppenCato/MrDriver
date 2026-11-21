@@ -340,6 +340,20 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     add(new THREE.SphereGeometry(0.36, 10, 8), mats.scoop, 0, sh.H + 0.9, z);
     add(new THREE.SphereGeometry(0.1, 8, 6), mats.lightR, 0.05, sh.H + 1.27, z);
   }
+  if (model.extra === 'polis') {
+    mats.blue = new THREE.MeshLambertMaterial({ color: 0x1d4ed8, emissive: 0x1d4ed8, emissiveIntensity: 0.6 });
+    mats.yellow = new THREE.MeshLambertMaterial({ color: 0xf2e21c });
+    const z = zOf((sh.rr + sh.rf) / 2 + 0.08, sh.L);
+    add(new THREE.BoxGeometry(sh.W * 0.62, 0.05, 0.22), mats.trim, 0, sh.H + 0.03, z);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(sh.W * 0.26, 0.12, 0.2), mats.blue, s * sh.W * 0.17, sh.H + 0.11, z);
+    // The blue and yellow squares along the sides.
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 8; k++) {
+        const u = 0.14 + k * 0.095;
+        add(new THREE.BoxGeometry(0.02, 0.2, sh.L * 0.09), k % 2 ? mats.yellow : mats.blue, s * (hw(u) * 0.955 + 0.004), sh.sill + (sh.belt - sh.sill) * 0.55, zOf(u, sh.L));
+      }
+    }
+  }
   if (model.extra === 'formel') {
     add(new THREE.BoxGeometry(1.75, 0.04, 0.34), mats.paint, 0, 0.16, -sh.L / 2 + 0.12);
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.04, 0.22, 0.4), mats.trim, s * 0.87, 0.24, -sh.L / 2 + 0.12);

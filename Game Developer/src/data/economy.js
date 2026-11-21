@@ -21,7 +21,7 @@ export function levelOf(xp) {
 }
 
 // The services: per car class a factor (a big car's tank and repairs cost more).
-const CLASS_FACTOR = { bike: 0.3, board: 0.3, kick: 0.3, moped: 0.4, small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4, monster: 2.6, bus: 2, limo: 2, race: 2.2, rocket: 4, kart: 0.5, mower: 0.4, golf: 0.3, mc: 0.8 };
+const CLASS_FACTOR = { bike: 0.3, board: 0.3, kick: 0.3, moped: 0.4, small: 1, hatch: 1, hot: 1.4, estate: 1.25, classic: 1.15, van: 1.4, suv: 1.6, electric: 0.7, sports: 2.2, super: 4, monster: 2.6, bus: 2, limo: 2, race: 2.2, rocket: 4, kart: 0.5, mower: 0.4, golf: 0.3, mc: 0.8, cart: 0.2, tractor: 1, police: 1.4 };
 export const classFactor = (model) => CLASS_FACTOR[model.cls] ?? 1;
 
 export const PRICES = {
@@ -76,6 +76,11 @@ export const JOB_PAY = {
   pharmacy: { base: 410, perKm: 670 },
   race: { base: 330, perKm: 740 }, // as a taxi fare: a win against five cars pays twice that, never a car in one race
   cardelivery: { base: 1020, perKm: 950 },
+  // A vehicle's own jobs (sim/jobs.js, TOUR_KINDS): a round of the sights with the bus, of the parks with the
+  // ice-cream van, a lawn mowed. A little better than a fare of the same length: the vehicle had to be earned.
+  bus: { base: 500, perKm: 900 },
+  ice: { base: 450, perKm: 850 },
+  mow: { base: 1300, perKm: 0 },
 };
 export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
 export const levelFactor = (level) => 1.135 ** (level - 1);

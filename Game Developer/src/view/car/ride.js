@@ -105,7 +105,7 @@ export function createRideModel(model, look = {}) {
   const kind = model.ride;
   const electric = model.engine === 'electric';
   // Him: a cap on a board, a helmet on everything with a saddle or bars.
-  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' || kind === 'mower' || kind === 'golf' ? {} : { hairStyle: 'helmet', hat: kind === 'mc' ? 0x15171a : kind === 'kart' ? 0xc8102e : 0xf2f3f0 }) });
+  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' || kind === 'mower' || kind === 'golf' || kind === 'cart' || kind === 'tractor' ? {} : { hairStyle: 'helmet', hat: kind === 'mc' ? 0x15171a : kind === 'kart' ? 0xc8102e : 0xf2f3f0 }) });
   const H = HERO_LOOK.h;
   const man = doll.group;
   body.add(man);
@@ -177,6 +177,52 @@ export function createRideModel(model, look = {}) {
     body.add(pipe);
     seatY = r + 0.44;
     man.position.z = half * 0.3;
+  } else if (kind === 'cart') {
+    // A shopping trolley: a wire basket on four small wheels, a handle; he stands on its back and kicks.
+    const W2 = sh.W / 2;
+    for (const s of [-1, 1]) for (const z of [-half, half]) wheels.push(wheel(r, 0.04, mats, s * (W2 - 0.08), r, z, body));
+    box(sh.W * 0.8, 0.03, sh.L * 0.8, mats.metal, 0, r * 2 + 0.12, -0.05, body);
+    const by = r * 2 + 0.42;
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 3; k++) box(0.02, 0.02, sh.L * 0.78, mats.metal, s * (W2 - 0.08), by - 0.26 + k * 0.26, -0.08, body);
+      for (let k = 0; k < 5; k++) box(0.02, 0.56, 0.02, mats.metal, s * (W2 - 0.08), by, -0.08 - sh.L * 0.39 + k * sh.L * 0.195, body);
+    }
+    for (const z of [-0.08 - sh.L * 0.39, -0.08 + sh.L * 0.39]) {
+      for (let k = 0; k < 3; k++) box(sh.W - 0.16, 0.02, 0.02, mats.metal, 0, by - 0.26 + k * 0.26, z, body);
+      for (let k = -1; k <= 1; k++) box(0.02, 0.56, 0.02, mats.metal, k * 0.2, by, z, body);
+    }
+    box(sh.W - 0.1, 0.045, 0.045, mats.paint, 0, by + 0.34, sh.L * 0.42, body);
+    box(sh.W * 0.7, 0.03, 0.16, mats.dark, 0, r * 2 + 0.04, half + 0.14, body);
+    deckY = r * 2 + 0.06;
+    man.position.z = half + 0.16;
+  } else if (kind === 'tractor') {
+    // A tractor: small wheels in front, big ones behind, a long hood, a cab of four posts and a roof, a pipe.
+    const W2 = sh.W / 2;
+    const rr = r * 1.9;
+    for (const s of [-1, 1]) {
+      const pv = new THREE.Group();
+      pv.position.set(s * (W2 - 0.3), 0, -half);
+      body.add(pv);
+      forks.push(pv);
+      wheels.push(wheel(r, 0.22, mats, 0, r, 0, pv));
+      wheels.push(wheel(rr, 0.36, mats, s * (W2 - 0.18), rr, half * 0.75, body));
+    }
+    box(0.7, 0.55, sh.L * 0.5, mats.paint, 0, r + 0.55, -half * 0.55, body);
+    box(0.62, 0.3, 0.06, mats.dark, 0, r + 0.55, -half * 0.55 - sh.L * 0.25, body);
+    for (const s of [-1, 1]) box(0.12, 0.1, 0.05, mats.lightF, s * 0.22, r + 0.72, -half * 0.55 - sh.L * 0.25 - 0.03, body);
+    box(0.9, 0.3, sh.L * 0.55, mats.dark, 0, r + 0.3, half * 0.2, body);
+    box(0.08, 0.7, 0.08, mats.metal, 0.28, r + 1.15, -half * 0.5, body);
+    box(0.5, 0.1, 0.45, mats.dark, 0, r + 0.72, half * 0.6, body);
+    box(0.5, 0.4, 0.08, mats.dark, 0, r + 0.95, half * 0.6 + 0.24, body);
+    for (const s of [-1, 1]) for (const z of [half * 0.05, half * 0.95]) box(0.06, 1.25, 0.06, mats.dark, s * 0.5, r + 1.3, z, body);
+    box(1.2, 0.07, sh.L * 0.42, mats.paint, 0, r + 1.95, half * 0.5, body);
+    for (const s of [-1, 1]) box(0.4, 0.06, rr * 1.5, mats.paint, s * (W2 - 0.18), rr * 2 + 0.06, half * 0.75, body);
+    const sw = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.025, 6, 14), mats.dark);
+    sw.position.set(0, r + 1.1, half * 0.15);
+    sw.rotation.x = Math.PI / 2 - 0.6;
+    body.add(sw);
+    seatY = r + 0.8;
+    man.position.z = half * 0.6;
   } else if (kind === 'kart' || kind === 'mower' || kind === 'golf') {
     // On four wheels with a seat and a steering wheel; each front wheel on its own pivot.
     const W2 = sh.W / 2;
@@ -332,7 +378,7 @@ export function createRideModel(model, look = {}) {
       rig.rotation.z = trick && trick.name !== 'Shove-it' ? (trick.name === 'Heelflip' ? -1 : 1) * tk * Math.PI * 2 : 0;
       rig.rotation.y = trick && trick.name === 'Shove-it' ? tk * Math.PI : 0;
       if (trick) man.position.y = deckY + 0.16 * Math.sin(Math.min(1, trick.t / trick.dur) * Math.PI);
-    } else if (kind === 'kick') {
+    } else if (kind === 'kick' || kind === 'cart') {
       // On the deck behind the bars, both hands on them; without a motor one leg kicks.
       const c = 0.18 + 0.1 * sp + 0.4 * land;
       const hipL = lerp(c, 0.5, pushAmt);
@@ -384,7 +430,7 @@ export function createRideModel(model, look = {}) {
         P.kneeR = 0.35;
         P.spine = -0.15;
         P.headPitch = 0;
-      } else if (kind === 'mower' || kind === 'golf') {
+      } else if (kind === 'mower' || kind === 'golf' || kind === 'tractor') {
         P.hipL = 1.4;
         P.hipR = 1.4;
         P.kneeL = 1.35;

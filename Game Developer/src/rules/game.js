@@ -31,7 +31,7 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } 
     day: 0,
     daily: [],
     boostUntil: 0,
-    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0 },
+    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0, tricks: 0, bestAir: 0, tours: 0 },
     flags: { tutorialDone: false },
     ...since2(),
     ...since3(),
@@ -378,13 +378,16 @@ function applyAction(state, action, ctx = {}) {
       const km = Math.max(0, Math.min(20, action.km || 0));
       // A race against others pays more; a meal may add to the pay or to what is learnt.
       const meal = buffNow(s, ctx.now || 0);
-      const mode = action.kind === 'race' ? RACE_MODE_FACTOR[action.mode] || 1 : 1;
+      // (And a fare in a limousine pays double: the car he is in is the rules' to know.)
+      const mode = action.kind === 'race' ? RACE_MODE_FACTOR[action.mode] || 1 : action.kind === 'taxi' && model.cls === 'limo' ? 2 : 1;
       const fare = Math.round((jobPay(action.kind, km, s.level, stars) * mode * (meal && meal.kind === 'pay' ? 1 + meal.by : 1)) / 10) * 10;
       const amount = fare + Math.max(0, Math.min(5000, action.tip || 0));
       s.stats.jobs++;
       s.stats.stars += stars;
       // A race won: first against other cars, or three stars against the clock.
       if (action.kind === 'race' && stars === 3) s.stats.raceWins = (s.stats.raceWins || 0) + 1;
+      // A vehicle's own job: a round with the bus or the ice-cream van, a lawn mown.
+      if (action.kind === 'bus' || action.kind === 'ice' || action.kind === 'mow') s.stats.tours = (s.stats.tours || 0) + 1;
       earn(s, amount, Math.round(jobXp(km, stars) * (meal && meal.kind === 'xp' ? 1 + meal.by : 1)), ev, `job:${action.kind}`);
       // What he owes on the flat comes off his pay first.
       if (s.rental.debt > 0 && s.money > 0) {
@@ -489,6 +492,20 @@ function applyAction(state, action, ctx = {}) {
       s.found.push(action.id);
       earn(s, 0, 150, ev, 'found');
       ev.push({ t: 'foundHidden', id: action.id, found: s.found.length, total: HIDDEN.length });
+      return { state: s, events: ev };
+    }
+    // A trick done in the air, and the longest he has been in the air in one jump: counted for the achievements.
+    // (A trick pays nothing: a tap every two seconds would out-earn any job.)
+    case 'trick': {
+      s.stats.tricks = (s.stats.tricks || 0) + 1;
+      s.xp += 10;
+      s.level = Math.max(s.level, levelOf(s.xp));
+      return { state: s, events: ev };
+    }
+    case 'air': {
+      const sec = Math.max(0, Math.min(10, Number(action.seconds) || 0));
+      if (sec <= (s.stats.bestAir || 0)) return refuse(state, 'Inget nytt rekord');
+      s.stats.bestAir = sec;
       return { state: s, events: ev };
     }
     // Things of the street knocked over (cones, bins, signs, posts): counted for an achievement.

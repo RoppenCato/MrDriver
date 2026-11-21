@@ -237,3 +237,66 @@ export function raceStars(race, seconds) {
 
 /** Whether (x, z) is on a drivable road near a spot, for a test. */
 export const nearRoad = (graph, x, z, r = 5) => !!snapToRoad(graph, x, z, r);
+
+// ---- The jobs of a vehicle's own (Robin, 2026-11-21: "Do 4, 5 and 8"; 5 was "Jobs for the new vehicles. Bus
+// routes with passengers, ice-cream selling in the parks with the ice-cream van, mowing a park with the mower,
+// limousine fares that pay more"). A tour is a round of stops (the bus: the town's sights; the ice-cream van:
+// parks), or a lawn to mow (so many metres driven on the grass of a park). Offered only to who drives the vehicle.
+// The limousine's fare is a taxi job the rules pay double. Pure; the numbers are mine.
+export const TOUR_KINDS = {
+  bus: { name: 'Sightseeingtur', icon: '🚌', model: 'buss', stops: 4, stopWord: 'Hållplats', wait: 2.2, arrive: 'Turisterna kliver av och på.' },
+  ice: { name: 'Glassrunda', icon: '🍦', model: 'glassbil', stops: 4, stopWord: 'Park', wait: 3, arrive: 'Barnen köper glass!' },
+  mow: { name: 'Klipp gräset', icon: '🌱', model: 'mower', metres: 220 },
+};
+/** The tour a vehicle does, or null. */
+export const tourOf = (modelId) => Object.keys(TOUR_KINDS).find((k) => TOUR_KINDS[k].model === modelId) || null;
+
+/** The parks worth a stop: [{ id, name, x, z (its middle), sx, sz (a spot on a street by it) }], biggest first. */
+export function parksOf(town, graph, free = () => true, max = 60) {
+  const out = [];
+  const parks = (town.areas || []).filter((a) => a.k === 'park' && a.p && a.p.length >= 6).map((a) => ({ a, size: Math.abs(signedArea(a.p)) })).filter((p) => p.size >= 2500).sort((a, b) => b.size - a.size);
+  for (const p of parks) {
+    if (out.length >= max) break;
+    const [x, z] = centroidOf(p.a.p);
+    const spot = spotFor(graph, x, z, 160);
+    if (!spot || !free(spot.x, spot.z)) continue;
+    if (out.some((o) => Math.hypot(o.sx - spot.x, o.sz - spot.z) < 150)) continue;
+    out.push({ id: `park:${out.length}`, name: `parken vid ${spot.road.n || 'gatan'}`, x, z, sx: spot.x, sz: spot.z, size: p.size });
+  }
+  return out;
+}
+
+/**
+ * A tour of a kind: { kind, tour: true, from, to (its first and last stop, for the board), stops: [{ name, sx, sz }],
+ * km, limit, park (to mow: { x, z }), metres } or null when the town has not the places. `ctx`: { places, parks,
+ * near: { x, z } }.
+ */
+export function makeTour(kind, ctx, seed = 0) {
+  const K = TOUR_KINDS[kind];
+  if (!K) return null;
+  const near = ctx.near || { x: 0, z: 0 };
+  const rng = mulberry32(hash(`tour:${kind}:${seed}`));
+  const d = (a, b) => Math.hypot(a.sx - b.sx, a.sz - b.sz);
+  if (kind === 'mow') {
+    const parks = (ctx.parks || []).slice().sort((a, b) => Math.hypot(a.sx - near.x, a.sz - near.z) - Math.hypot(b.sx - near.x, b.sz - near.z));
+    const p = parks[Math.floor(rng() * Math.min(3, parks.length))];
+    if (!p) return null;
+    return { id: `tour:mow:${seed}`, kind, tour: true, from: p, to: p, stops: [p], park: { x: p.x, z: p.z }, metres: K.metres, km: 0.3, limit: 240 };
+  }
+  const pool = kind === 'bus' ? (ctx.places || []).filter((p) => p.kind === 'sight') : ctx.parks || [];
+  if (pool.length < 3) return null;
+  // The first stop: one of the three nearest; then the nearest not yet visited, each time.
+  const byNear = pool.slice().sort((a, b) => Math.hypot(a.sx - near.x, a.sz - near.z) - Math.hypot(b.sx - near.x, b.sz - near.z));
+  const stops = [byNear[Math.floor(rng() * Math.min(3, byNear.length))]];
+  while (stops.length < Math.min(K.stops, pool.length)) {
+    const last = stops[stops.length - 1];
+    const rest = pool.filter((p) => !stops.includes(p) && d(p, last) > 120).sort((a, b) => d(a, last) - d(b, last));
+    if (!rest.length) break;
+    stops.push(rest[Math.floor(rng() * Math.min(2, rest.length))]);
+  }
+  if (stops.length < 3) return null;
+  let m = Math.hypot(stops[0].sx - near.x, stops[0].sz - near.z);
+  for (let i = 1; i < stops.length; i++) m += d(stops[i], stops[i - 1]);
+  const km = Math.round((m * 1.3) / 100) / 10;
+  return { id: `tour:${kind}:${seed}`, kind, tour: true, from: stops[0], to: stops[stops.length - 1], stops, km, limit: Math.round(km * 1000 / 6 + stops.length * 12) };
+}

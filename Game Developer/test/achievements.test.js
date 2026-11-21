@@ -54,7 +54,7 @@ describe('the achievements', () => {
 
   it('a hidden vehicle is found once, and found it can be bought; all of them pay', () => {
     let s = newGame();
-    expect(HIDDEN.map((h) => h.id)).toEqual(['mower', 'golfbil', 'glassbil']);
+    expect(HIDDEN.map((h) => h.id)).toEqual(['mower', 'golfbil', 'glassbil', 'kundvagn', 'traktor', 'polis']);
     for (const h of HIDDEN) expect(unlockedBy(h.id).hint).toBeTruthy();
     expect(act(s, { t: 'buyCar', model: 'mower' }).events[0].t).toBe('refused');
     let r = act(s, { t: 'found', id: 'mower' });
@@ -65,10 +65,14 @@ describe('the achievements', () => {
     s = { ...r.state, money: 5000 };
     expect(act(s, { t: 'buyCar', model: 'mower' }).state.cars.some((c) => c.model === 'mower')).toBe(true);
     const before = s.money;
-    r = act(s, { t: 'found', id: 'golfbil' });
-    r = act(r.state, { t: 'found', id: 'glassbil' });
+    r = { state: s };
+    for (const id of ['golfbil', 'glassbil', 'kundvagn', 'traktor']) {
+      r = act(r.state, { t: 'found', id });
+      expect(r.events.some((e) => e.t === 'achievement' && e.id === 'findAll')).toBe(false);
+    }
+    r = act(r.state, { t: 'found', id: 'polis' });
     expect(r.events.some((e) => e.t === 'achievement' && e.id === 'findAll')).toBe(true);
-    expect(r.state.money).toBe(before + 10000);
+    expect(r.state.money).toBe(before + 20000);
   });
 
   it('money is handed out once, and the list shows how far he is', () => {
@@ -117,8 +121,8 @@ describe('the hidden vehicles in the town', () => {
   const free = (x, z) => !world.collide(x, z, 2).hit;
   const hidden = hiddenOf(town, graph, free);
 
-  it('are three, far from the centre and far from each other, each standing clear beside its ring', () => {
-    expect(hidden.map((h) => h.model)).toEqual(['mower', 'golfbil', 'glassbil']);
+  it('are six, far from the centre and far from each other, each standing clear beside its ring', () => {
+    expect(hidden.map((h) => h.model)).toEqual(['mower', 'golfbil', 'glassbil', 'kundvagn', 'traktor', 'polis']);
     const c = town.spawn || { x: 0, z: 0 };
     for (const h of hidden) {
       expect(Math.hypot(h.sx - c.x, h.sz - c.z), h.model).toBeGreaterThan(1500);
@@ -138,5 +142,45 @@ describe('the map tells what a place is for', () => {
     expect(PLACE_KINDS.dealer.what).toMatch(/bilar/);
     expect(PLACE_KINDS.dealer.what).toMatch(/cyklar/);
     expect(PLACE_KINDS.garage.what).toMatch(/fälgar/);
+  });
+});
+
+// Robin, 2026-11-21, to "A skatepark and ramps", "Jobs for the new vehicles" and "More hidden vehicles and more
+// goals": "Do 4, 5 and 8".
+describe('tricks, jumps and a vehicle\'s own jobs count', () => {
+  it('twenty-five tricks give a BMX, a hundred a pro board; a trick pays no money', () => {
+    let s = newGame();
+    const m0 = s.money;
+    const got = [];
+    for (let i = 1; i <= 100; i++) {
+      const r = act(s, { t: 'trick', name: 'Kickflip' });
+      s = r.state;
+      for (const e of r.events) if (e.t === 'achievement') got.push([i, e.unlock]);
+    }
+    expect(got).toEqual([[25, 'bmx'], [100, 'proboard']]);
+    expect(s.money).toBe(m0);
+    expect(s.stats.tricks).toBe(100);
+  });
+
+  it('the longest jump is kept, and a second and a half in the air is an achievement', () => {
+    let s = newGame();
+    s = act(s, { t: 'air', seconds: 1.1 }).state;
+    expect(s.stats.bestAir).toBe(1.1);
+    expect(s.ach).not.toContain('air');
+    expect(act(s, { t: 'air', seconds: 0.9 }).events[0].t).toBe('refused');
+    const r = act(s, { t: 'air', seconds: 1.7 });
+    expect(r.state.ach).toContain('air');
+    expect(r.state.money).toBe(s.money + 4000);
+  });
+
+  it('a round with the bus is paid and counted; a fare in a limousine pays double', () => {
+    let s = { ...newGame({ bike: false }), level: 3 };
+    const r = act(s, { t: 'jobDone', kind: 'bus', km: 2, stars: 3 });
+    expect(r.state.stats.tours).toBe(1);
+    expect(r.events.find((e) => e.t === 'jobPaid').amount).toBeGreaterThan(1500);
+    const plain = act(s, { t: 'jobDone', kind: 'taxi', km: 2, stars: 2 }).events.find((e) => e.t === 'jobPaid').amount;
+    s = { ...s, cars: [{ ...s.cars[0], model: 'limo' }] };
+    const vip = act(s, { t: 'jobDone', kind: 'taxi', km: 2, stars: 2 }).events.find((e) => e.t === 'jobPaid').amount;
+    expect(vip).toBe(plain * 2);
   });
 });

@@ -203,9 +203,13 @@ describe('a board is pushed with a foot and glides', () => {
 // left thumb on screen when riding skateboard/bike/etc that makes sense, and do a trick if tapping again while in air".
 describe('more small ones, the jump and the trick', () => {
   it('a go-kart and a motorcycle are sold; a mower and a golf cart wait to be found', () => {
-    expect(MORE_RIDES.map((r) => r.id).sort()).toEqual(['gokart', 'golfbil', 'mc', 'mower']);
-    expect(ALL_RIDES).toHaveLength(16);
-    expect(MORE_RIDES.filter((r) => r.unlock).map((r) => r.id).sort()).toEqual(['golfbil', 'mower']);
+    expect(MORE_RIDES.map((r) => r.id).sort()).toEqual(['bmx', 'gokart', 'golfbil', 'kundvagn', 'mc', 'mower', 'proboard', 'traktor']);
+    expect(ALL_RIDES).toHaveLength(20);
+    expect(MORE_RIDES.filter((r) => !r.unlock).map((r) => r.id).sort()).toEqual(['gokart', 'mc']);
+    // A shopping trolley is pushed with a foot; a BMX and a pro board jump higher than the others.
+    expect(P('kundvagn').push).toBeGreaterThan(0);
+    expect(CAR_BY_ID.bmx.hop).toBeGreaterThan(4.3);
+    expect(CAR_BY_ID.proboard.hop).toBeGreaterThan(4.3);
     // On four wheels nobody falls off; on two he does.
     expect(P('gokart').light).toBe(false);
     expect(P('mower').light).toBe(false);
@@ -214,13 +218,15 @@ describe('more small ones, the jump and the trick', () => {
       const m = createRideModel(r);
       m.roll(5, 0.5, 1 / 60);
       expect(Math.abs(m.lean) > 0.01, r.id).toBe(!r.solid);
+      m.group.updateMatrixWorld(true);
+      m.group.traverse((o) => expect(o.matrixWorld.elements.every((v) => Number.isFinite(v)), r.id).toBe(true));
       m.dispose();
     }
   });
 
   it('a board, a bicycle and a kick-scooter jump; what has an engine and a seat does not', () => {
     for (const id of ['board', 'longboard', 'elboard', 'cykel', 'mtb', 'spark', 'elspark']) expect(P(id).hops, id).toBe(true);
-    for (const id of ['moped', 'vespa', 'mc', 'gokart', 'mower', 'golfbil', 'up']) expect(P(id).hops, id).toBeUndefined();
+    for (const id of ['moped', 'vespa', 'mc', 'gokart', 'mower', 'golfbil', 'kundvagn', 'traktor', 'up']) expect(P(id).hops, id).toBeUndefined();
   });
 
   it('a trick takes its time: done, it has a name; cut short early it is a fall, late it counts', () => {

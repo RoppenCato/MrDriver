@@ -42,6 +42,9 @@ import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
+import { rampsOf, rampHeight } from './sim/ramps.js';
+import { createRampsView } from './view/ramps.js';
+import { parksOf } from './sim/jobs.js';
 import { ACHIEVEMENT_BY_ID } from './data/achievements.js';
 import { createAchievementsUi } from './ui/achievements.js';
 import { createCarModel } from './view/car/build.js';
@@ -149,7 +152,7 @@ document.getElementById('hud').appendChild(rescueBtn);
 function jumpOrTrick() {
   if (!state.running || !state.car || !driving.P || !driving.P.hops || state.fallUntil) return;
   if (carMesh.flying) carMesh.trick();
-  else carMesh.hop(4.3);
+  else carMesh.hop(driving.entry.hop || 4.3);
 }
 controls.onTap(jumpOrTrick);
 
@@ -240,7 +243,7 @@ const jobs = createJobs({
   status,
   ui: jobUi,
   ghost,
-  town: () => ({ graph: state.graph, places: state.places, homes: state.homes }),
+  town: () => ({ graph: state.graph, places: state.places, homes: state.homes, parks: state.parks }),
   car: () => state.car,
   carY: () => heightAt(state.car.x, state.car.z),
   time: () => state.time,
@@ -302,6 +305,7 @@ const thingsView = createThingsView(view.scene, look);
 const tramView = createTramView(view.scene);
 let villaCar = null;
 const hiddenModels = [];
+const rampsView = createRampsView(view.scene);
 // The juice (step 15): tyre marks, smoke, sparks.
 const fx = createFx(view.scene);
 
@@ -480,7 +484,8 @@ const state = { index: null, town: null, world: null, car: null, group: null, ki
 const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, offFor: 0, routedAt: -10, arrivedAt: null, onArrive: null };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // The ground under the car, or the deck of the bridge it drove onto (never a bridge it passes under).
-const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) : 0);
+// (With what a ramp adds, on the ground: what drives up one and off its end is in the air.)
+const heightAt = (x, z) => (state.world ? state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0) : 0);
 // The open roof over a point (a canopy), for the camera to keep under.
 const ceilingAt = (x, z) => (state.world ? state.world.ceilingAt(x, z) : null);
 // The top of a building at a point, for the camera to keep out of it.
@@ -567,6 +572,18 @@ async function startTown(id, { at = null } = {}) {
     villaCar.position.set(c.x, state.world.groundAt(c.x, c.z), c.z);
     villaCar.rotation.y = -c.heading;
     view.scene.add(villaCar);
+  }
+  // The ramps on the squares and car parks, and the skatepark; the parks, for the ice-cream van and the mower.
+  state.ramps = rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
+  rampsView.build(state.ramps, state.world.groundAt);
+  state.parks = parksOf(town, state.graph, roomFor);
+  if (state.ramps.park && !town.skateparkAdded) {
+    town.skateparkAdded = true;
+    // (Its sign at the side of it, not in the middle of the ramps.)
+    const sp = state.ramps.park;
+    const p = { n: 'Skateparken', t: 'skatepark', x: sp.x + Math.cos(sp.heading) * (sp.w / 2 + 2.5), z: sp.z + Math.sin(sp.heading) * (sp.w / 2 + 2.5) };
+    town.landmarks.push(p);
+    if (town.places) town.places.push(p);
   }
   // The vehicles hidden far out (the achievements): each stands by its ring, with nobody on it.
   for (const m of hiddenModels) {
@@ -1313,7 +1330,20 @@ function updateFx(dt, landed) {
   fx.update(dt, wheels, slide, power, !car.onRoad);
   // A trick done: its name; one not done when the wheels touch: off he comes.
   const did = carMesh.takeTrick();
-  if (did) status.toast(`${did}!`, 'level', 1300);
+  if (did) {
+    status.toast(`${did}!`, 'level', 1300);
+    if (!driving.test) session.act({ t: 'trick', name: did });
+  }
+  // How long he was in the air, for the longest jump (kept only when it beats his best).
+  if (carMesh.flying) state.airT = (state.airT || 0) + dt;
+  else if (state.airT) {
+    const sec = Math.round(state.airT * 10) / 10;
+    state.airT = 0;
+    if (!driving.test && sec >= 0.8 && sec > (session.state.stats.bestAir || 0)) {
+      session.act({ t: 'air', seconds: sec });
+      status.toast(`Längsta hoppet: ${String(sec).replace('.', ',')} s i luften!`, 'level', 2200);
+    }
+  }
   if (carMesh.takeBotch() && !state.fallUntil) {
     state.fallUntil = state.time + 1.5;
     carMesh.fall(true);
@@ -1468,6 +1498,7 @@ window.dev = {
   shopApi: shop,
   carMesh,
   jump: () => jumpOrTrick(),
+  ramps: () => state.ramps,
   /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */
   driving: () => driving,
   /** The jobs (step 8): the board, the job running, taking one, a race. */
