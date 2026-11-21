@@ -130,6 +130,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   ideas offered: "Do 1,3,4 and 13. I think car meetings are usually at big parkings like ica maxi etc. For 13 i
   want you to look up intersting things in norrköping": a garage to walk through, car meets, deeper tuning, more
   real places with a fact each (group 17; the numbers and which places are mine).
+- 2026-11-21: "Try a first person driving also, from inside the car" (Robin): a second view, changed with a
+  button (group 18; where the eye sits is mine).
 
 ## Open questions
 

@@ -86,7 +86,8 @@ and its meshes, and runs the loop.
   46 m, each person's look from `data\looks.js` by their number; startled, hands up and the other face), moved
   every frame in steps of at most 1/30 s. The rider of a small vehicle is the same figure as a tree of joints
   (`createDoll`) inside the model of `view\car\ride.js`, posed there every frame from the speed, the steering,
-  the kick and the jump. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
+  the kick and the jump. The view from inside (`chase.setInside({ fwd, up })`, the setting `view`: 'chase' or
+  'inside', the button `#camBtn`; 2026-11-21) fixes the camera to the car at the driver's place. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
   kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
 - **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or left

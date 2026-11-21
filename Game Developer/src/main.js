@@ -201,6 +201,35 @@ beamBtn.addEventListener('pointerdown', (e) => {
   carMesh.setBeam(fullBeam);
 });
 document.getElementById('hud').appendChild(beamBtn);
+// The view (Robin, 2026-11-21: "Try a first person driving also, from inside the car"): a tap changes between the
+// view from behind and the view from inside; the choice is remembered. Inside a car the eye is at the foot of the
+// windscreen, over the bonnet (the car has no inside to draw; mine, Arthur, GD); on a bicycle or a board it is at
+// the rider's head, and the rider himself is not drawn.
+const camBtn = document.createElement('button');
+camBtn.id = 'camBtn';
+camBtn.type = 'button';
+camBtn.dataset.ui = '';
+camBtn.textContent = '🎥';
+camBtn.setAttribute('aria-label', 'Byt vy: bakom bilen eller inifrån');
+function applyView() {
+  const on = settings.view === 'inside';
+  camBtn.classList.toggle('on', on);
+  const e = driving.entry;
+  const sh = e.shape;
+  let spec = null;
+  if (on) spec = e.ride ? { fwd: e.ride === 'board' || e.ride === 'kick' ? 0.1 : 0.25, up: e.solid ? (e.ride === 'kart' ? 0.95 : sh.H * 0.72) : 1.55 } : { fwd: (sh.wb0 - 0.5) * sh.L + 0.05, up: sh.hood + 0.3 };
+  chase.setInside(spec);
+  // His own rider would be in the way of his eyes.
+  const m = carMesh.model;
+  if (m && m.doll) m.doll.group.visible = !on;
+}
+camBtn.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  applySetting({ view: settings.view === 'inside' ? 'chase' : 'inside' });
+  applyView();
+  if (state.car) chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+});
+document.getElementById('hud').appendChild(camBtn);
 // The radio (group 11): the town's local channel of Sveriges Radio, off until tapped.
 const radio = createRadio({ muted: flags.mute, volume: () => settings.volume.master * settings.volume.music });
 const radioBtn = document.createElement('button');
@@ -535,6 +564,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   carMesh.setCar(entry, look);
   // A small thing is followed from nearer, or it is a dot on the phone; a board's horn button is its jump.
   chase.setNear(entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride ? 0.72 : entry.cls === 'monster' ? 1.3 : 1);
+  applyView();
   hornBtn.textContent = entry.ride === 'board' ? '⤴' : '📯';
   hornBtn.setAttribute('aria-label', entry.ride === 'board' ? 'Hoppa' : 'Tuta');
   // Each car its own voice within its kind: a heavy one lower, a fast one higher, a quick one brighter.
@@ -1502,6 +1532,7 @@ function update(dt) {
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   const landed = carMesh.update(state.car, dt, heightAt);
   updateFx(dt, landed);
+  chase.setBodyY(carMesh.group.position.y);
   chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt, solidAt);
   view.followLight(state.car.x, state.car.z);
   state.shown = state.chunks.update(view.camera.position.x, view.camera.position.z, view.drawDistance());
@@ -1614,6 +1645,12 @@ window.dev = {
   shopFrame: () => shop.frame(),
   shopApi: shop,
   carMesh,
+  chase,
+  setView: (v) => {
+    applySetting({ view: v });
+    applyView();
+    if (state.car) chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+  },
   jump: () => jumpOrTrick(),
   ramps: () => state.ramps,
   meet: () => state.meet,

@@ -278,6 +278,22 @@ only those the sources agreed on, and places where they did not have none; the s
 are not sights because they already have a ring of their own; Carl Johans park and its cactus bed are not in the
 map's names.
 
+## 18. The view from inside (Robin, 2026-11-21) [x]
+
+"Try a first person driving also, from inside the car."
+
+- [x] A button with a film camera, over the lights' button, changes between the view from behind and the view
+  from inside; it is blue when inside, and the choice is remembered.
+- [x] In a car the eye is at the foot of the windscreen, looking out over the bonnet. The car has no inside to
+  draw (no dashboard, no wheel, no pillars): this is the honest half of "from inside". On a bicycle, a board or
+  any small vehicle the eye is at the rider's head and the rider is not drawn.
+- [x] The view is fixed to the car: it turns at once with the wheel, tips with the hill, leans a little in a turn
+  and a slide, goes up in a jump, and widens with the speed.
+
+Where the eye sits and how wide the lens is are mine. **Not done or not seen**: no dashboard or steering wheel;
+only the Up and the bicycle were looked at from inside (36 km/h on a street); not tried in a race, at night, on a
+ramp or in the tall vehicles; the script's size budget went from 900 to 1 000 kB the same day (it was 907).
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

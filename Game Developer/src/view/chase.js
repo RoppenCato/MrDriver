@@ -16,10 +16,42 @@ export function createChase(camera) {
   let shakeAmp = 0;
   let shakeT = 0;
   let near = 1; // 1 for a car; under it for a bicycle or a board, which is a quarter of a car's size
+  // The view from inside (Robin, 2026-11-21: "Try a first person driving also, from inside the car"): the eye at
+  // the driver's place, over the bonnet for a car and at the rider's head for a small vehicle, looking where the
+  // car points. `inside`: { fwd, up } metres from the car's middle and the ground, or null for the view behind.
+  let inside = null;
+  let bodyY = null; // the model's own height (it jumps), told each frame
   function update(car, dt, portrait, heightAt = () => 0, ceilingAt = null, solidAt = null) {
     const fx = Math.sin(car.heading);
     const fz = -Math.cos(car.heading);
     const sp = Math.min(1, Math.abs(car.speed) / 27);
+    if (inside) {
+      // Fixed to the car: no easing behind it, so a turn of the wheel is a turn of the view at once. The nose
+      // follows the hill under the wheels; in a jump the eye goes up with the car.
+      const ground = heightAt(car.x, car.z);
+      const y = (bodyY !== null && Math.abs(bodyY - ground) < 8 ? bodyY : ground) + inside.up;
+      const slope = Math.atan2(heightAt(car.x + fx * 2, car.z + fz * 2) - heightAt(car.x - fx * 2, car.z - fz * 2), 4);
+      camera.position.set(car.x + fx * inside.fwd, y, car.z + fz * inside.fwd);
+      if (shakeAmp > 0.001) {
+        shakeT += dt * 60;
+        camera.position.y += Math.sin(shakeT * 2.3 + 1) * shakeAmp * 0.5;
+        shakeAmp *= Math.exp(-dt * 7);
+      }
+      camera.up.set(0, 1, 0);
+      camera.lookAt(camera.position.x + fx * 20, y + Math.tan(slope) * 20 - 1.2, camera.position.z + fz * 20);
+      const wantLean = -car.steer * sp * 0.05 - (car.drift || 0) * 0.15;
+      lean += (wantLean - lean) * (ready ? 1 - Math.exp(-dt * 6) : 1);
+      camera.rotateZ(lean);
+      const wantFov = (portrait ? 78 : 66) + sp * 8;
+      if (Math.abs(wantFov - camera.fov) > 0.01) {
+        camera.fov += (wantFov - camera.fov) * (ready ? 1 - Math.exp(-dt * 3) : 1);
+        camera.updateProjectionMatrix();
+      }
+      pos.copy(camera.position);
+      look.set(car.x + fx * 12, y, car.z + fz * 12);
+      ready = true;
+      return;
+    }
     const dist = ((portrait ? 11 : 9) + sp * 3.5) * near;
     const height = ((portrait ? 6.5 : 4.5) - sp * 1.6) * near;
     const carY = heightAt(car.x, car.z);
@@ -96,6 +128,18 @@ export function createChase(camera) {
     /** A shake of `amount` metres (a bump: 0.05 to 0.3). */
     shake(amount) {
       shakeAmp = Math.max(shakeAmp, amount);
+    },
+    /** The view from inside ({ fwd, up }), or null for the view from behind. */
+    setInside(spec) {
+      inside = spec;
+      ready = false;
+    },
+    get inside() {
+      return !!inside;
+    },
+    /** The model's own height this frame (it leaves the ground in a jump). */
+    setBodyY(y) {
+      bodyY = y;
     },
     /** How near the camera follows: 1 a car, less a small thing. */
     setNear(k) {
