@@ -126,6 +126,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   vehicles, more hidden vehicles and more goals (group 15; what and how many are mine).
 - 2026-11-21: "a driving range you can go to through the menu, to test your vehicles. Also make options with some
   ramps and stuff to jump or skate" (Robin): the test ground, with three layouts (group 16; mine).
+- 2026-11-21: the game is "mainly for my brother. He loves cars, vehicles in general, norrköping" (Robin). Of the
+  ideas offered: "Do 1,3,4 and 13. I think car meetings are usually at big parkings like ica maxi etc. For 13 i
+  want you to look up intersting things in norrköping": a garage to walk through, car meets, deeper tuning, more
+  real places with a fact each (group 17; the numbers and which places are mine).
 
 ## Open questions
 

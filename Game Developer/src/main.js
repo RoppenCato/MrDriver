@@ -43,6 +43,8 @@ import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight } from './sim/ramps.js';
+import { meetSpotsOf, meetSpot, meetCars, withMeet } from './sim/meets.js';
+import { MEET_HOURS } from './data/meets.js';
 import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
@@ -325,6 +327,36 @@ const houseList = createHouseList({
 });
 doors.add('houses');
 doorHandlers.houses = () => openHouses();
+// The evening's car meet (Robin, 2026-11-21: "car meetings are usually at big parkings like ica maxi etc"): from six
+// to midnight by the game's clock the day's car park fills with cars and has a ring; outside those hours it is an
+// ordinary car park again.
+function updateMeet() {
+  if (!state.town || !state.meetSpots) return;
+  const hour = gameHour(session.state);
+  const day = gameDay(session.state);
+  const on = hour >= MEET_HOURS[0] && hour < MEET_HOURS[1] && state.meetSpots.length > 0;
+  const key = on ? day : -1;
+  if ((state.meet ? state.meet.day : -1) === key) return;
+  if (state.meet) state.basePlaces = state.basePlaces.filter((p) => p !== state.meet.spot);
+  state.meet = null;
+  if (on) {
+    const spot = meetSpot(state.meetSpots, day);
+    state.meet = { day, spot, cars: meetCars(spot, state.town.id, day) };
+    state.basePlaces.push(spot);
+    status.toast(`${spot.name} i kväll! Den finns på kartan.`, 'level', 6000);
+  }
+  refreshPlaces();
+}
+doorHandlers.meetShow = (p) => {
+  const r = session.act({ t: 'meet', town: state.town.id });
+  const j = r.events.find((e) => e.t === 'meetJudged');
+  if (j) {
+    const names = ['Snyggast på träffen!', 'Tvåa på träffen', 'Trea på träffen'];
+    if (j.place <= 3) status.celebrate(names[j.place - 1], `Plats ${j.place} av ${j.of}: +${kr(j.prize)}`);
+    else status.toast(`Plats ${j.place} av ${j.of}. Tack för att du kom: +${kr(j.prize)}. Tvätta bilen och skruva på den till nästa gång!`, 'level', 6000);
+  }
+  placePanel.show(p, rowsFor(p, session.state, doors, placeCtx()));
+};
 // A hidden vehicle found: a minute and a half in it, from where he stands.
 doorHandlers.hiddenDrive = (p) => testDrive(p.model, { seconds: 90, from: 'villa' });
 // The villa's green car: a minute and a half in it, from where he stands.
@@ -497,7 +529,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.entry = entry;
   driving.look = look;
   driving.perf = perf;
-  driving.base = physicsOf(entry, perf, CAR);
+  driving.base = physicsOf(entry, perf, CAR, look);
   driving.P = driving.base;
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
@@ -507,7 +539,9 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   hornBtn.setAttribute('aria-label', entry.ride === 'board' ? 'Hoppa' : 'Tuta');
   // Each car its own voice within its kind: a heavy one lower, a fast one higher, a quick one brighter.
   const st = entry.stats;
-  sound.setEngine(engineOf(entry), { pitch: Math.max(0.75, Math.min(1.45, 1.3 - st.mass * 0.35 + (st.top - 150) / 600)), bright: Math.max(0.7, Math.min(1.6, 0.6 + st.accel / 20)) });
+  // (A sport exhaust is deeper and brighter, a race one more so: Robin, 2026-11-21, "Exhausts that change the sound".)
+  const exh = look.exhaust === 'race' ? { p: 0.86, b: 1.7 } : look.exhaust === 'sport' ? { p: 0.93, b: 1.3 } : { p: 1, b: 1 };
+  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) });
 }
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {
@@ -658,6 +692,9 @@ async function startTown(id, { at = null } = {}) {
     town.landmarks.push(p);
     if (town.places) town.places.push(p);
   }
+  // The car parks where a meet can be held (the evening's is set by the clock: updateMeet).
+  state.meetSpots = town.range ? [] : meetSpotsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit, state.ramps.ramps);
+  state.meet = null;
   // The vehicles hidden far out (the achievements): each stands by its ring, with nobody on it.
   for (const m of hiddenModels) {
     view.scene.remove(m.group);
@@ -704,7 +741,8 @@ async function startTown(id, { at = null } = {}) {
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : QUALITY[level].people });
-  state.worldT = withTrams(withTraffic(state.world, state.traffic), state.trams);
+  // (The cars of the evening's meet stand in the way too.)
+  state.worldT = withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams);
   state.rivals = null;
   state.worldR = null;
   streetLife.clear();
@@ -1024,7 +1062,7 @@ function updatePlaces(dt) {
 
 function placeCtx() {
   const other = state.index ? state.index.towns.find((t) => t.id !== state.town.id) : null;
-  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null, sights: state.sights ? state.sights.length : 0 };
+  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null, sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
 }
 
 function openPlace(p) {
@@ -1215,7 +1253,7 @@ function refreshPlaces() {
   const rental = state.rental && session.state.rental.on ? [{ ...state.rental, home: !session.state.houses.some((h) => h.id === session.state.home && h.town === id), kindName: 'Din lägenhet · hyrd' }] : [];
   state.places = [...state.basePlaces, ...rental, ...houses];
   rings.setPlaces(state.places);
-  const mapPlaces = [...(state.town.places || state.town.landmarks), ...houses.map((h) => ({ n: h.name, t: h.kind, x: h.x, z: h.z }))];
+  const mapPlaces = [...(state.town.places || state.town.landmarks), ...houses.map((h) => ({ n: h.name, t: h.kind, x: h.x, z: h.z })), ...(state.meet ? [{ n: state.meet.spot.name, t: 'meet', x: state.meet.spot.x, z: state.meet.spot.z }] : [])];
   minimap.setTown(state.baked, mapPlaces);
   mapScreen.setTown(state.baked, mapPlaces);
 }
@@ -1250,7 +1288,8 @@ function updateStreetLife(dt) {
   }
   // The cars of the traffic, and a race's rivals with them.
   const carHeight = (c) => (c.rival ? state.world.groundAt(c.x, c.z) : roadHeight(c.x, c.z, state.graph.edges[c.e].road));
-  const onStreet = state.rivals ? state.traffic.cars.concat(state.rivals.cars) : state.traffic.cars;
+  let onStreet = state.rivals ? state.traffic.cars.concat(state.rivals.cars) : state.traffic.cars;
+  if (state.meet) onStreet = onStreet.concat(state.meet.cars);
   streetLife.cars(onStreet, carHeight);
   streetLife.lights(onStreet, carHeight, view.light() ? view.light().night : 0);
   tramView.update(state.trams.trams, state.world.heightAt);
@@ -1350,6 +1389,8 @@ function everySecond() {
   }
   // The game's clock: the hours driven go to the rules (the rent's weeks), a few times a minute.
   state.clockOwed = (state.clockOwed || 0) + 1 / 120;
+  state.meetCheck = (state.meetCheck || 0) + 1;
+  if (state.meetCheck % 60 === 0) updateMeet();
   if (state.town && state.town.range) state.clockOwed = 0; // the game's clock stands still on the test ground
   if (state.clockOwed >= 0.04) {
     session.act({ t: 'tick', hours: state.clockOwed });
@@ -1575,6 +1616,9 @@ window.dev = {
   carMesh,
   jump: () => jumpOrTrick(),
   ramps: () => state.ramps,
+  meet: () => state.meet,
+  meetSpots: () => state.meetSpots,
+  updateMeet: () => updateMeet(),
   enterRange: () => enterRange(),
   rangePanel: () => openRangePanel(),
   /** The car being driven: its catalog entry, its look, its upgrades, the simulation's numbers now. */

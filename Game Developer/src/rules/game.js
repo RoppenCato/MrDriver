@@ -3,13 +3,14 @@
 // changed in place; a refused action gives the same state and a `refused` event with its reason (in Swedish, for the
 // screen). `ctx` brings what the rules cannot know: the time (`now`, ms) and the day's number (`day`).
 // The screen draws from the events; intents go in ("buy the rims"), never results ("I have 2 000 kr").
+import { MEET_HOURS, showScore, meetRivals, meetPlace } from '../data/meets.js';
 import { HIDDEN, achievementsDue } from '../data/achievements.js';
-import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart } from '../data/cars.js';
+import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, EXHAUSTS, KITS, NEONS, OWNED_PARTS, OWNED_PERF, stockPart } from '../data/cars.js';
 import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR } from '../data/economy.js';
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 5;
+export const STATE_VERSION = 6;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
@@ -31,12 +32,18 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } 
     day: 0,
     daily: [],
     boostUntil: 0,
-    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0, tricks: 0, bestAir: 0, tours: 0 },
+    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0, tricks: 0, bestAir: 0, tours: 0, meetWins: 0, meets: 0 },
     flags: { tutorialDone: false },
     ...since2(),
     ...since3(),
     ...since5(),
+    ...since6(),
   };
+}
+
+/** What version 6 added (2026-11-21, the car meets): the last evening he showed a car at one. */
+function since6() {
+  return { meet: { day: -1 } };
 }
 
 /**
@@ -494,6 +501,23 @@ function applyAction(state, action, ctx = {}) {
       ev.push({ t: 'foundHidden', id: action.id, found: s.found.length, total: HIDDEN.length });
       return { state: s, events: ev };
     }
+    // A car shown at the evening's meet (data/meets.js): once an evening, between six and midnight, a car only.
+    // The judges place it among the cars that came; the first three win money, the rest a little for coming.
+    case 'meet': {
+      if (model.ride) return refuse(state, 'Träffen är för bilar');
+      const hour = gameHour(s);
+      if (hour < MEET_HOURS[0] || hour >= MEET_HOURS[1]) return refuse(state, 'Träffen är mellan 18 och midnatt');
+      const day = gameDay(s);
+      if (s.meet.day === day) return refuse(state, 'Du har redan visat upp en bil i kväll');
+      const score = showScore(car);
+      const res = meetPlace(score, meetRivals(action.town || s.town, day));
+      s.meet = { day };
+      s.stats.meets = (s.stats.meets || 0) + 1;
+      if (res.place === 1) s.stats.meetWins = (s.stats.meetWins || 0) + 1;
+      earn(s, res.prize, res.place <= 3 ? 200 : 60, ev, 'meet');
+      ev.push({ t: 'meetJudged', place: res.place, of: res.of, prize: res.prize, score });
+      return { state: s, events: ev };
+    }
     // A trick done in the air, and the longest he has been in the air in one jump: counted for the achievements.
     // (A trick pays nothing: a tap every two seconds would out-earn any job.)
     case 'trick': {
@@ -647,6 +671,9 @@ export function partPrice(kind, value) {
   if (kind === 'plate') return /^[A-ZÅÄÖ0-9 ]{2,7}$/.test(String(value || '')) ? PART_PRICES.plate : null;
   if (kind === 'paint') return value && Number.isInteger(value.color) && PART_PRICES.paint[value.finish] ? PART_PRICES.paint[value.finish] : null;
   if (kind === 'rimColor') return Number.isInteger(value) ? PART_PRICES.rimColor : null;
+  if (kind === 'exhaust') return EXHAUSTS.includes(value) ? PART_PRICES.exhaust[value] : null;
+  if (kind === 'kit') return KITS.includes(value) ? PART_PRICES.kit[value] : null;
+  if (kind === 'neon') return value === null ? 0 : NEONS.includes(value) ? PART_PRICES.neon : null;
   return null;
 }
 
@@ -701,6 +728,8 @@ const MIGRATIONS = {
   // 5 (2026-11-21): the achievements, what they unlocked, the hidden vehicles found. What a player had already
   // done counts: the first action after loading hands out what is due.
   4: (s) => ({ ...s, v: 5, ...since5() }),
+  // 6 (2026-11-21): the car meets.
+  5: (s) => ({ ...s, v: 6, ...since6() }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -721,6 +750,7 @@ export function readSave(raw) {
     if (!Array.isArray(out.parts)) out.parts = [];
     if (!Array.isArray(out.sights)) out.sights = [];
     for (const k of ['ach', 'unlocked', 'found']) if (!Array.isArray(out[k])) out[k] = [];
+    out.meet = { ...fresh.meet, ...(s.meet || {}) };
     if (!Number.isFinite(out.clock.hours)) out.clock.hours = START_HOUR;
     if (!out.cars.some((c) => c.uid === out.active)) out.active = out.cars[0].uid;
     out.level = levelOf(out.xp);

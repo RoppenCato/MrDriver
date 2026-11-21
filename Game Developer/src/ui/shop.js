@@ -8,6 +8,7 @@
 // The money moves only through the rules (`session.act`). The words are Swedish.
 import { createShowroom } from '../view/showroom.js';
 import { unlockedBy } from '../data/achievements.js';
+import { EXHAUSTS, KITS, NEONS } from '../data/cars.js';
 import { CARS, ALL_RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
 import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
@@ -97,7 +98,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   el.addEventListener('touchend', (e) => {
     if (!swipe) return;
     const dx = e.changedTouches[0].clientX - swipe.x;
-    if (Math.abs(dx) > 70 && performance.now() - swipe.t < 400 && mode !== 'garage') step(dx < 0 ? 1 : -1);
+    // (Among his own cars the garage itself follows the finger from bay to bay.)
+    if (Math.abs(dx) > 70 && performance.now() - swipe.t < 400 && mode !== 'garage' && mode !== 'cars') step(dx < 0 ? 1 : -1);
     swipe = null;
   }, { passive: true });
 
@@ -293,7 +295,12 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       if (atHome) body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s])) + row('Takbox', 'roofbox', [false, true], ['Nej', 'Ja']) + `<small class="hint">${state().parts.length ? `I förrådet: ${state().parts.map((p) => (p.k === 'rim' ? `${RIM_NAMES[p.v]}-fälgar` : p.k === 'spoiler' ? SPOILER_NAMES[p.v].toLowerCase() : p.k === 'tyres' ? `däck nivå ${p.v}` : p.k === 'brakes' ? `bromsar nivå ${p.v}` : 'takbox')).join(', ')}.` : 'Förrådet är tomt. Delar du köper i en verkstad och sedan tar av hamnar här.'}</small>`;
       else body = row('Spoiler', 'spoiler', SPOILERS, SPOILERS.map((s) => SPOILER_NAMES[s]))
         + row('Dekal på taket', 'decal', [null, ...DECALS], ['Ingen', ...DECALS.map((d) => DECAL_NAMES[d])])
+        + row('Avgassystem', 'exhaust', EXHAUSTS, ['Original', 'Sport', 'Race'])
+        + '<small class="hint">Ett sportavgas låter mer och ger lite mer drag.</small>'
+        + row('Kjolpaket', 'kit', KITS, ['Inget', 'Street', 'Bredbygge'])
         + row('Sänkning', 'lower', [0, 1, 2, 3], ['Ingen', 'Lite', 'Mer', 'Mest'])
+        + '<small class="hint">Sänkt bil har bättre grepp och svänger snabbare, men är sämre på gräs.</small>'
+        + `<h5>Ljus under bilen · ${kr(partPrice('neon', NEONS[1]))}</h5><div class="swatches small">${NEONS.map((p, i) => `<button type="button" data-kind="neon" data-i="${i}" style="background:${p === null ? 'transparent' : hex(p)}" class="${(draft.neon ?? null) === p ? 'on' : ''} ${p === null ? 'none' : ''}">${p === null ? '✕' : ''}</button>`).join('')}</div>`
         + row('Tonade rutor', 'tint', [0, 1, 2, 3], ['Inga', 'Ljusa', 'Mörka', 'Svarta'])
         + `<h5>Ränder</h5><div class="swatches small">${STRIPES.map((p, i) => `<button type="button" data-kind="stripes" data-i="${i}" style="background:${p === null ? 'transparent' : hex(p)}" class="${draft.stripes === p ? 'on' : ''} ${p === null ? 'none' : ''}">${p === null ? '✕' : ''}</button>`).join('')}</div>`
         + row('Takbox', 'roofbox', [false, true], ['Nej', 'Ja']);
@@ -348,8 +355,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     panel.querySelectorAll('[data-kind]').forEach((b) => b.addEventListener('click', () => {
       const kind = b.dataset.kind;
       const i = Number(b.dataset.i);
-      const values = { spoiler: SPOILERS, lower: [0, 1, 2, 3], tint: [0, 1, 2, 3], stripes: STRIPES, roofbox: [false, true], decal: [null, ...DECALS] }[kind];
-      const names = { spoiler: 'Spoiler', lower: 'Sänkning', tint: 'Tonade rutor', stripes: 'Ränder', roofbox: 'Takbox', decal: 'Dekal' };
+      const values = { spoiler: SPOILERS, lower: [0, 1, 2, 3], tint: [0, 1, 2, 3], stripes: STRIPES, roofbox: [false, true], decal: [null, ...DECALS], exhaust: EXHAUSTS, kit: KITS, neon: NEONS }[kind];
+      const names = { spoiler: 'Spoiler', lower: 'Sänkning', tint: 'Tonade rutor', stripes: 'Ränder', roofbox: 'Takbox', decal: 'Dekal', exhaust: 'Avgassystem', kit: 'Kjolpaket', neon: 'Ljus under bilen' };
       preview(kind, values[i], names[kind]);
     }));
     const plateBtn = panel.querySelector('.setplate');
@@ -404,10 +411,13 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     const c = s.cars[ci];
     const m = CAR_BY_ID[c.model];
     // How many he has, then how many he has room for: "1 av 2 platser" read as two cars (Robin, 2026-11-20).
-    title.textContent = s.cars.length === 1 ? `Din bil · plats för ${garageSlots(s)}` : `Dina bilar · bil ${ci + 1} av ${s.cars.length}`;
-    room.show(m, c.look);
-    room.car.setDirt(c.dirt);
-    room.car.setCondition(c.condition);
+    title.textContent = s.cars.length === 1 ? `Ditt garage · plats för ${garageSlots(s)}` : `Ditt garage · ${ci + 1} av ${s.cars.length}`;
+    // His garage: every vehicle in its bay; a drag along the row walks to another.
+    room.showRow(s.cars.map((x) => ({ key: x.uid, entry: CAR_BY_ID[x.model], look: x.look, dirt: x.dirt, condition: x.condition })), ci, (i) => {
+      if (mode !== 'cars') return;
+      ci = i;
+      render();
+    });
     nameB.textContent = m.name;
     nameS.textContent = `${c.look.plate} · ${m.year}`;
     const driving = c.uid === s.active;

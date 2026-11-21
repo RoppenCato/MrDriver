@@ -30,6 +30,14 @@ action hands nothing out. A vehicle with `unlock: true` in the catalog is refuse
 4 is migrated; what the player had done before is handed out at his first action. Where the hidden vehicles stand
 is `hiddenOf` in `src\sim\sights.js` (pure, the same for every player). `test\achievements.test.js`.
 
+## Version 6 (2026-11-21, the car meets and deeper tuning)
+
+The state gained `meet { day }` (the last evening he showed a car) and the stats `meets`, `meetWins`. A look
+gained `exhaust` ('stock' | 'sport' | 'race'), `kit` ('none' | 'street' | 'wide') and `neon` (null or a colour of
+`NEONS`), bought with `buyPart` like any part (`PART_PRICES`). New action `meet { town }`: between 18 and 24 by the
+game's clock, a car only, once a game day; `showScore(car)` against `meetRivals(town, day)` gives the place and the
+prize (`data\meets.js`, pure). `physicsOf(model, perf, base, look)` takes the look: `lookHandling(look)`.
+
 ## The state (version 1)
 
 `{ v, town, money, xp, level, cars[{ uid, model, look, perf, fuel, dirt, condition, km }], active, nextUid,

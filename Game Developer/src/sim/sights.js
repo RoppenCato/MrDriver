@@ -8,7 +8,33 @@ import { signedArea } from './geom.js';
 
 /** The sights by town, by the names the map has for them. */
 export const SIGHTS = {
-  norrkoping: ['Rådhuset', 'Louis De Geer Konsert', 'Arbetets Museum', 'Visualiseringscenter C', 'Norrköpings stadsmuseum', 'Stora teatern', 'Sankt Olai kyrka', 'Hedvigs kyrka', 'Matteus kyrka', 'Idrottsparken', 'Stadium Arena', 'Lindö kapell', 'Östra Eneby kyrka', 'Cnema'],
+  // The first fourteen (group 9), then more of the town he knows (Robin, 2026-11-21: "For 13 i want you to look up
+  // intersting things in norrköping"): only added at the end, so a place found keeps its number in a save.
+  norrkoping: ['Rådhuset', 'Louis De Geer Konsert', 'Arbetets Museum', 'Visualiseringscenter C', 'Norrköpings stadsmuseum', 'Stora teatern', 'Sankt Olai kyrka', 'Hedvigs kyrka', 'Matteus kyrka', 'Idrottsparken', 'Stadium Arena', 'Lindö kapell', 'Östra Eneby kyrka', 'Cnema',
+    'Hällristningsmuséet', 'Färgargården', 'Campus Norrköping', 'Norrköpings synagoga', 'Stadsbiblioteket', 'Himmelstalundshallen', 'Medley Centralbadet', 'Raceland Gokart', 'Norrköpings Skatehall', 'Mässhallen', 'Vrinnevisjukhuset', 'Polishuset', 'IKEA', 'Ingelsta Shopping', 'Bergsbrogården', 'Lilla teatern', 'Curlinghallen', 'Racketstadion'],
+};
+/**
+ * A line about a place, shown when he stops there. Looked up 2026-11-21 (the town's tourist pages, Wikipedia,
+ * travel guides); only what the sources agreed on, and nothing about a place where they did not.
+ */
+export const SIGHT_FACTS = {
+  'Rådhuset': 'Stadens rådhus. Högst upp på tornet står Sankt Olof, stadens skyddshelgon.',
+  'Louis De Geer Konsert': 'Konserthuset i Industrilandskapet ligger i ett gammalt pappersbruk.',
+  'Arbetets Museum': 'Huset kallas Strykjärnet och har sju kanter. Det var ett väveri och är museum sedan 1991.',
+  'Visualiseringscenter C': 'Här finns en domteater där filmen visas runt hela taket.',
+  'Norrköpings stadsmuseum': 'Stadens egen historia, i de gamla fabrikerna vid Motala ström.',
+  'Hedvigs kyrka': 'Kallas också Tyska kyrkan.',
+  'Idrottsparken': 'IFK Norrköpings hemmaplan.',
+  'Stadium Arena': 'Här spelar Norrköping Dolphins basket.',
+  'Hällristningsmuséet': 'Vid Himmelstalund finns över 1 600 hällristningar från bronsåldern.',
+  'Färgargården': 'En gammal färgargård i Åbackarna, vid Motala ström.',
+  'Campus Norrköping': 'Linköpings universitet finns här, i gamla fabrikshus mitt i stan.',
+  'Himmelstalundshallen': 'Ishallen där Vita Hästen spelar hockey.',
+  'Medley Centralbadet': 'Stadens badhus.',
+  'Raceland Gokart': 'Gokart inomhus. Du kan köpa en egen i bilhallen.',
+  'Norrköpings Skatehall': 'Skate inomhus. Ute finns Skateparken på kartan.',
+  'Vrinnevisjukhuset': 'Stadens sjukhus.',
+  'Stadsbiblioteket': 'Stadens bibliotek.',
 };
 /** Where the made-up villa stands, by town: near this point, in a big house with no name of its own. */
 export const VILLA = { norrkoping: { near: [3250, -1800], name: 'Villan i Lindö', car: 'huracan' } };
@@ -23,7 +49,7 @@ export function sightsOf(town, graph, free = () => true) {
     if (!spot || !free(spot.x, spot.z)) continue;
     // Not on top of another sight's ring.
     if (out.some((o) => Math.hypot(o.sx - spot.x, o.sz - spot.z) < 12)) continue;
-    out.push({ id: `sight:${town.id}:${out.length}`, kind: 'sight', name, x: p.x, z: p.z, sx: spot.x, sz: spot.z, heading: spot.heading, road: spot.road, services: ['sight'], always: true });
+    out.push({ id: `sight:${town.id}:${out.length}`, kind: 'sight', name, fact: SIGHT_FACTS[name] || null, x: p.x, z: p.z, sx: spot.x, sz: spot.z, heading: spot.heading, road: spot.road, services: ['sight'], always: true });
   }
   return out;
 }

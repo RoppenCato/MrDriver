@@ -19,6 +19,8 @@ export const PLACE_KINDS = {
   // The sights to find and the made-up villa (group 9 of Robin's second list).
   sight: { name: 'Sevärdhet', near: 'Sevärdhet', color: '#d946ef', icon: '📸', what: 'En sevärdhet: stanna i ringen första gången för en belöning.' },
   villa: { name: 'Villa', near: 'Villan', color: '#39d353', icon: '🏰', what: 'En grön Lamborghini står på uppfarten att provköra.' },
+  // The evening's car meet (data/meets.js): on a big shop's car park, from six to midnight.
+  meet: { name: 'Bilträff', near: 'Bilträffen', color: '#f97316', icon: '🚘', what: 'Kvällens bilträff, 18 till midnatt. Visa upp din bil: de tre snyggaste vinner pengar.' },
   // The skatepark (on the map only: it has no ring and no panel).
   skatepark: { name: 'Skatepark', near: 'Skateparken', color: '#a855f7', icon: '🛹', what: 'Ramper, en box och en rail. Hoppa med ett tryck på vänster tumme, och tryck igen i luften för ett trick.' },
   // A vehicle hidden in the town (the achievements): its ring, seen only when he is there.

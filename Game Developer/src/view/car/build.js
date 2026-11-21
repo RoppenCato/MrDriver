@@ -324,6 +324,35 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     wheels.push(wheel);
   }
   body.position.y = -look.lower * 0.03;
+  // Deeper tuning (Robin, 2026-11-21): a louder exhaust shows as bigger pipes, a body kit as a splitter and side
+  // skirts (the wide one with flared arches and a diffuser), and a light under the car glows on the road.
+  {
+    const ex = look.exhaust || 'stock';
+    const hr2 = (sh.W / 2) * 0.55;
+    if (ex === 'sport' && model.cls !== 'electric') for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.055, 0.055, 0.22, 10).rotateX(Math.PI / 2), mats.chrome, s * hr2, sh.sill + 0.09, sh.L / 2 + 0.02);
+    if (ex === 'race' && model.cls !== 'electric') for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.08, 0.075, 0.3, 12).rotateX(Math.PI / 2), mats.chrome, s * 0.13, sh.sill + 0.12, sh.L / 2 + 0.05);
+    const kit = look.kit || 'none';
+    if (kit !== 'none') {
+      const wide = kit === 'wide';
+      // The splitter under the nose, and a skirt along each sill between the wheels.
+      add(new THREE.BoxGeometry(sh.W * 0.88, 0.035, 0.34), mats.trim, 0, sh.sill - 0.02, -sh.L / 2 + 0.1);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(wide ? 0.12 : 0.07, 0.1, sh.wb - sh.wr * 2.9), mats.paint, s * (sh.W / 2 * 0.95 - 0.02), sh.sill + 0.02, (zf + zr) / 2);
+      if (wide) {
+        // Flared arches over each wheel, and a diffuser's fins under the tail.
+        for (const s of [-1, 1]) for (const z of [zf, zr]) add(new THREE.BoxGeometry(0.07, 0.07, sh.wr * 2.6), mats.paint, s * (sh.W / 2 * 0.95), sh.wr * 2 + 0.06, z);
+        add(new THREE.BoxGeometry(sh.W * 0.7, 0.03, 0.3), mats.trim, 0, sh.sill - 0.01, sh.L / 2 - 0.12);
+        for (let k = -2; k <= 2; k++) add(new THREE.BoxGeometry(0.025, 0.1, 0.3), mats.trim, k * sh.W * 0.14, sh.sill + 0.02, sh.L / 2 - 0.1);
+      }
+    }
+    if (look.neon !== null && look.neon !== undefined) {
+      mats.neon = new THREE.MeshBasicMaterial({ color: look.neon, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      mats.neonBar = new THREE.MeshBasicMaterial({ color: look.neon, toneMapped: false });
+      const glow = new THREE.Mesh(new THREE.PlaneGeometry(sh.W * 1.3, sh.L * 1.06).rotateX(-Math.PI / 2), mats.neon);
+      glow.position.set(0, 0.04, 0);
+      group.add(glow);
+      for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.03, 0.03, sh.wb * 0.8), mats.neonBar, s * sh.W * 0.4, sh.sill - 0.03, (zf + zr) / 2);
+    }
+  }
   // What a few cars carry (`extra` in the catalog): an EPA tractor's triangle for a slow vehicle on its tail; an
   // ice-cream van's cone on its roof; a formula car's front wing; a rocket car's jet.
   if (model.extra === 'epa') {

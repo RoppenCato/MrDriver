@@ -118,13 +118,23 @@ export function rowsFor(place, state, doors, ctx = {}) {
       case 'sight': {
         const town = place.id.split(':')[1];
         const found = state.sights.filter((x) => x.split(':')[1] === town).length;
-        rows.push({ key, icon: '📸', label: state.sights.includes(place.id) ? 'Hittad!' : 'En sevärdhet', note: `${found} av ${ctx.sights || '?'} sevärdheter i stan`, disabled: true });
+        rows.push({ key, icon: '📸', label: state.sights.includes(place.id) ? 'Hittad!' : 'En sevärdhet', note: `${found} av ${ctx.sights || '?'} kända platser i stan`, disabled: true });
+        if (place.fact) rows.push({ key, icon: '💡', label: 'Visste du?', note: place.fact, disabled: true });
         break;
       }
       case 'hiddenDrive': {
         const m = CAR_BY_ID[place.model];
         rows.push({ key, icon: '🔎', label: `Du hittade en ${m.name.toLowerCase()}!`, note: `Den finns i bilhallen nu, för ${kr(m.price)}`, disabled: true });
         rows.push({ key, icon: '🔑', label: 'Provkör den', note: 'En och en halv minut', go: true });
+        break;
+      }
+      case 'meetShow': {
+        const shown = state.meet && state.meet.day === gameDay(state);
+        const model = CAR_BY_ID[activeCar(state).model];
+        rows.push({ key, icon: '🚘', label: `${ctx.meetCars || 'Några'} bilar har kommit i kväll`, note: 'Kör runt och titta. Träffen håller på till midnatt.', disabled: true });
+        if (shown) rows.push({ key, icon: '🏅', label: 'Du har visat upp en bil i kväll', note: 'Kom tillbaka i morgon kväll, då är träffen på ett annat ställe.', disabled: true });
+        else if (model.ride) rows.push({ key, icon: '🚗', label: 'Träffen är för bilar', note: 'Byt till en bil hemma och kom tillbaka.', disabled: true });
+        else rows.push({ key, icon: '🏆', label: `Visa upp din ${model.name}`, note: 'Domarna tittar på bilen, vad du gjort med den och om den är ren och hel.', go: true });
         break;
       }
       case 'villaDrive':

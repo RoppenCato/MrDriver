@@ -57,6 +57,9 @@ export const PART_PRICES = {
   plate: 1000,
   paint: { gloss: 4000, metallic: 7500, matte: 9000 },
   rimColor: 800,
+  exhaust: { stock: 0, sport: 3500, race: 8000 },
+  kit: { none: 0, street: 6000, wide: 14000 },
+  neon: 2500,
 };
 export const PERF_PRICES = { engine: [0, 6000, 14000, 28000], tyres: [0, 3000, 7000, 13000], brakes: [0, 2500, 6000, 11000], weight: [0, 5000, 12000, 24000] };
 export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's level needs

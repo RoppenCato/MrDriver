@@ -248,6 +248,36 @@ What stands where and every size are mine. **Not done or not seen**: the huge ra
 jumped in the pane (the layouts were looked at from the start line, and switching layout and vehicle was tried);
 the rails are to look at; the minimap shows only the track and the straight, not the ramps.
 
+## 17. A garage, car meets, deeper tuning, more of Norrköping (Robin, 2026-11-21) [x]
+
+Of twenty-one ideas for his brother ("He loves cars, vehicles in general, norrköping") Robin said: "Do 1,3,4 and
+13. I think car meetings are usually at big parkings like ica maxi etc. For 13 i want you to look up intersting
+things in norrköping."
+
+- [x] 1. **The garage.** "Dina bilar" is a hall now: every vehicle in its own bay under a lamp. A finger dragged
+  along the row walks to the next one; the arrows and the names under it do the same.
+- [x] 3. **Car meets.** Every evening from 18 to midnight (the game's clock) a car park by a big shop fills with
+  nine to twelve cars, a new place each evening in turn: ICA Maxi, City Gross, Willys, ICA Kvantum, IKEA, Ingelsta
+  Shopping. It is on the map and a note says so at six. In the orange ring he shows his car, once an evening:
+  judges place it among the others by the car itself, what he has done to it, and how clean and whole it is.
+  First 3 000 kr, second 1 500, third 800, else 200 for coming. Three wins is a goal (6 000 kr).
+- [x] 4. **Deeper tuning**, in the workshop's "Kaross": an exhaust (sport, race: bigger pipes, a deeper and
+  brighter engine, 2% and 4% more pull), a body kit (street: splitter and skirts; wide: flared arches and a
+  diffuser too, 3% more grip), a light under the car in six colours. Lowering now changes the driving: 2.5% more
+  grip and a 2% quicker wheel a step, 12% worse off the road. (His own plate text was there already.)
+- [x] 13. **More of Norrköping.** Looked up 2026-11-21 and matched to what the map has: sixteen more places to
+  find (29 in all), among them the rock carvings' museum at Himmelstalund, Färgargården, Campus Norrköping,
+  Himmelstalundshallen, Centralbadet, Raceland Gokart, the skate hall, Mässhallen, Vrinnevisjukhuset, IKEA and
+  Ingelsta Shopping. Seventeen places have a line of fact ("Visste du?") shown when he stops there. Twenty-eight
+  found is a goal (15 000 kr).
+
+All prices, points and percentages are mine. **Not done or not seen**: showing a car at a meet was not clicked
+through in the pane (its rules are tested; the cars and the ring at ICA Maxi were seen at sunset); the garage's
+framing on an upright phone was changed last and seen only once; the exhaust's sound is unheard; the facts are
+only those the sources agreed on, and places where they did not have none; the station, ICA Maxi and Knäppingsborg
+are not sights because they already have a ring of their own; Carl Johans park and its cactus bed are not in the
+map's names.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

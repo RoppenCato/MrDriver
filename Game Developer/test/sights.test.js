@@ -43,7 +43,8 @@ describe('the sights', () => {
       s = r.state;
     }
     expect(r.events.some((e) => e.t === 'sightsAll')).toBe(true);
-    expect(s.money).toBe(newGame().money + total * SIGHT_REWARD.money + SIGHT_REWARD.all);
+    // (Twenty-eight of them is an achievement too: 15 000 kr.)
+    expect(s.money).toBe(newGame().money + total * SIGHT_REWARD.money + SIGHT_REWARD.all + (total >= 28 ? 15000 : 0));
   });
 
   it('a save from before the sights reads', () => {

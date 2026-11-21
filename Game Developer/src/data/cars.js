@@ -248,6 +248,24 @@ export const RIMS = ['steel', 'five', 'mesh', 'turbine', 'split', 'aero'];
 export const SPOILERS = ['none', 'lip', 'wing', 'gt'];
 // Ready-made decals for the roof (Robin, 2026-11-20: "adding pre-made decals").
 export const DECALS = ['flames', 'star', 'seven', 'checker', 'bolt'];
+// Deeper tuning (Robin, 2026-11-21: "Do 1,3,4 and 13"; 4 was "Deeper tuning. Exhausts that change the sound,
+// lowering that changes how it handles, body kits, neon under the car, his own number plate text"): an exhaust (it
+// changes the engine's voice and gives a little pull), a body kit (skirts and a splitter; the wide one flares the
+// arches and holds the road a little better), a light under the car. Lowering now changes the driving: more grip
+// and a quicker turn-in a step, and worse off the road. Mine: the steps and the numbers.
+export const EXHAUSTS = ['stock', 'sport', 'race'];
+export const KITS = ['none', 'street', 'wide'];
+export const NEONS = [null, 0x22d3ee, 0xa855f7, 0x22c55e, 0xef4444, 0xf2b705, 0xffffff];
+/** What a car's look does to how it drives: { grip, steer, accel, offRoad } as factors. */
+export function lookHandling(look = {}) {
+  const lower = look.lower || 0;
+  return {
+    grip: (1 + 0.025 * lower) * (look.kit === 'wide' ? 1.03 : 1),
+    steer: 1 + 0.02 * lower,
+    accel: look.exhaust === 'race' ? 1.04 : look.exhaust === 'sport' ? 1.02 : 1,
+    offRoad: 1 - 0.12 * lower,
+  };
+}
 // The parts that are things he owns and moves between his cars ("Vehicle parts should be things you own, so they
 // are swappable between vehicles"): a set of rims, a spoiler, a roof box. Paint, tint, lowering and the engine's
 // work stay with the car they were done on.
@@ -266,7 +284,7 @@ export function stockPart(model, kind, value) {
 
 /** A car's look as bought: its own paint, the first rims, nothing fitted. */
 export function defaultLook(model) {
-  return { paint: model.paint, finish: 'gloss', rim: model.cls === 'classic' ? 'turbine' : model.cls === 'small' || model.cls === 'van' ? 'steel' : 'five', rimColor: 0xc9ccd1, spoiler: 'none', lower: 0, tint: 0, stripes: null, decal: null, roofbox: false, plate: 'MRD 001', ...(model.look || {}) };
+  return { paint: model.paint, finish: 'gloss', rim: model.cls === 'classic' ? 'turbine' : model.cls === 'small' || model.cls === 'van' ? 'steel' : 'five', rimColor: 0xc9ccd1, spoiler: 'none', lower: 0, tint: 0, stripes: null, decal: null, roofbox: false, exhaust: 'stock', kit: 'none', neon: null, plate: 'MRD 001', ...(model.look || {}) };
 }
 
 // The engine, tyres, brakes and weight in levels 0..3, each a step on the car's own numbers (step 9).
@@ -277,7 +295,7 @@ export const PERF_STEP = { engine: { top: 0.06, accel: 0.12 }, tyres: { grip: 0.
  * how far the wheels turn, how much the tail slides and how fast the grip catches it. `base` is the simulation's own
  * defaults (`CAR` in sim/car.js), passed in so this file needs nothing from the simulation.
  */
-export function physicsOf(model, perf = {}, base = {}) {
+export function physicsOf(model, perf = {}, base = {}, look = null) {
   const s = { ...model.stats };
   for (const [part, level] of Object.entries(perf)) {
     const step = PERF_STEP[part];
@@ -300,6 +318,14 @@ export function physicsOf(model, perf = {}, base = {}) {
   // What can be jumped with (a tap of the left thumb; Robin, 2026-11-21: "when riding skateboard/bike/etc that
   // makes sense"): a board, a bicycle and a kick-scooter. Not what has an engine and a seat.
   if (['board', 'bike', 'kick'].includes(model.ride)) small.hops = true;
+  // What the car's look does to it (lowering, a wide kit, an exhaust): cars only.
+  if (look && !model.ride) {
+    const h = lookHandling(look);
+    s.grip *= h.grip;
+    s.steer *= h.steer;
+    s.accel *= h.accel;
+    small.offRoadFactor = (small.offRoadFactor ?? base.offRoadFactor ?? 0.35) * h.offRoad;
+  }
   return {
     ...base,
     ...small,
