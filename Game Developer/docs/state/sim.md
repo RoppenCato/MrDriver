@@ -215,6 +215,44 @@ jumps off. At the end "Grind 7 m!" and the rules' `grind` (`stats.grinds`, `stat
 achievement "Räckesåkare", 20 rails, 3 000 kr). A rail is no wall: on the ground a board rides through it. Only
 boards grind; the numbers and the yellow paint are mine.
 
+## Money in the street and more to knock down (2026-11-23)
+
+Robin: "Add more things you can knock down or trash with your vehicles. Make them occasionally drop money", "Add
+some money along the roads so theres something happening and it makes you want to drive around."
+
+- `furniture.js`: seven more kinds after the old ones (whose numbers the tiles' lamp posts go by): `box`, `sack`
+  and `pot` on the left of a street, `meter` and `mailbox` on the right, `barrel` in threes on a big road's edge,
+  `crate` in groups on the squares. Norrköping: 2 114 boxes, 1 344 sacks, 1 342 meters, 768 letter boxes, 743
+  pots, 466 crates, 93 barrels. `THINGS[k].money` is how often a kind drops money; `moneyIn(p)` the kronor a thing
+  holds (0 for five in six; else 20 to 150, a parking meter up to 250; the same thing always the same). A hit
+  that knocks it down carries `money`; `main.js` pays it through the rules' `loot`.
+- `coins.js`: `coinsOf(town, free)` rows of five coins 5 m apart over the right-hand lane of streets and big roads
+  (not on bridges), about three in ten of the places 220 m apart: 3 010 in Norrköping, 76 of them big (the last
+  of a row). `createCoins(list)`: `collect(x, z, reach, time)` takes those within 2.3 m; a coin comes back after
+  240 s. 20 kr a coin, 100 a big one; paid a row at a time (`loot` with `coins`, counted in `stats.coins`; the
+  achievement "Myntsamlare", 300 coins, 5 000 kr). `view\coins.js` draws the near ones turning.
+
+## Jobs since 2026-11-23
+
+Robin: "Remove the reward cost for hitting your car into things during missions. Its not fun. Instead give bonus
+if you do it in half the time limit (and make it reasonably easy)", "Double the reward money", "Some drives are
+too long". `starsFor` goes by the time alone; `fastFor(job, seconds)` is true within half the limit and the rules'
+`jobDone` with `fast` pays half again more (`FAST_BONUS`, mine). The limit is a base of 25 to 35 s plus the way at
+5 m/s (18 km/h), stretched on anything slower than 60 km/h; so the bonus asks 37 km/h at most. A job is 300 to
+1 100 m as the crow flies and at most `MAX_ROUTE` (1 700 m) by the streets, on average 1 100 m; its start within
+650 m. `JOB_PAY` is doubled.
+
+## Bridges since 2026-11-23
+
+Robin: "Look especially at bridges for graphical errors. I saw a lot of them looking weird." Found and mended:
+the ground stood over the deck on 22 of Norrköping's 159 bridges (one by five metres): `makeDeck` now humps the
+deck over any ground between its ends (read every 3 m at the middle and both edges; nine metres at most). A
+bridge's wall stood across a road that met it, the other carriageway or the next piece of the bridge: the view
+(`roads.js`) leaves a length of wall out where another road is driven within 1.6 m of the deck's height there
+(`roadIndex.otherCovering`). Under each end of a deck there is now an end wall into the ground. **Not mended**: a
+bridge over another road still climbs all its height by itself (the roads to it are not raised), so a short one
+is a steep hump; two carriageways each have their own hump.
+
 ## The test ground (`range.js`, 2026-11-21)
 
 `rangeTown()` is a town's data made in code (id 'range', `range: true`): a paved square, a ring road, a straight, a

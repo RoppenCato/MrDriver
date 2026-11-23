@@ -224,6 +224,22 @@ export function roadIndex(town) {
       }
       return false;
     },
+    /** Another drivable road whose surface (x, z) is on, with how far along that road the point is: { road, along }, or null. */
+    otherCovering(x, z, road) {
+      for (const s of grid.query(x, z, 14, scratch)) {
+        if (s.road === road) continue;
+        const c = distPointSeg(x, z, s.ax, s.az, s.bx, s.bz);
+        if (c.d >= s.road.w / 2) continue;
+        const p = s.road.p;
+        let along = 0;
+        for (let i = 2; i < p.length; i += 2) {
+          if (p[i - 2] === s.ax && p[i - 1] === s.az && p[i] === s.bx && p[i + 1] === s.bz) break;
+          along += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        }
+        return { road: s.road, along: along + Math.hypot(c.cx - s.ax, c.cz - s.az) };
+      }
+      return null;
+    },
     /** True when (x, z) is on a drivable road's surface, or within `margin` metres of its edge. */
     covers(x, z, margin = 0) {
       for (const s of grid.query(x, z, 14 + margin, scratch)) {

@@ -104,7 +104,7 @@ function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look, index) {
         strip(-half - 0.24, -half, yRoad + 0.006, look.kerb, roadMb);
       }
     }
-    if (deck) addBridgePiece(roadMb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look);
+    if (deck) addBridgePiece(roadMb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look, road, index);
   }
   for (let i = 1; i < n - 1; i++) {
     const j = joins[i];
@@ -139,7 +139,7 @@ function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look, index) {
 }
 
 /** One piece of a bridge: concrete walls on both sides, the body under the deck, a pier to the ground now and then. */
-function addBridgePiece(mb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look) {
+function addBridgePiece(mb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look, road, index) {
   const wallH = 1.1;
   const thick = 0.35;
   const body = 0.9;
@@ -156,10 +156,38 @@ function addBridgePiece(mb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, loo
     const b0 = at(i + 1, half * s);
     const a1 = at(i, (half + thick) * s);
     const b1 = at(i + 1, (half + thick) * s);
-    mb.wall([a1[0], a1[1] - body, a1[2]], [b1[0], b1[1] - body, b1[2]], body + wallH, [nx * s, 0, nz * s], concrete);
-    mb.wall(a0, b0, wallH, [-nx * s, 0, -nz * s], concrete);
-    const top = (q) => [q[0], q[1] + wallH, q[2]];
-    mb.quad(top(a0), top(a1), top(b1), top(b0), concrete);
+    // The wall in four lengths, each left out where another road is driven at the deck's own height there: a
+    // street that joins on the bridge, the other carriageway, the next piece of the same bridge (Robin,
+    // 2026-11-23: bridges "looking weird": a bridge's wall stood across the road that met it).
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const N = 4;
+    for (let k = 0; k < N; k++) {
+      const p0 = mix(a0, b0, k / N);
+      const q0 = mix(a0, b0, (k + 1) / N);
+      const p1 = mix(a1, b1, k / N);
+      const q1 = mix(a1, b1, (k + 1) / N);
+      const mid = mix(p1, q1, 0.5);
+      const other = index && road ? index.otherCovering(mid[0], mid[2], road) : null;
+      if (other) {
+        const oy = other.road.b && other.road.deck ? deckHeight(other.road.deck, other.along) : hAt(mid[0], mid[2]);
+        if (Math.abs(oy - mid[1]) < 1.6) continue;
+      }
+      mb.wall([p1[0], p1[1] - body, p1[2]], [q1[0], q1[1] - body, q1[2]], body + wallH, [nx * s, 0, nz * s], concrete);
+      mb.wall(p0, q0, wallH, [-nx * s, 0, -nz * s], concrete);
+      const top = (q) => [q[0], q[1] + wallH, q[2]];
+      mb.quad(top(p0), top(p1), top(q1), top(q0), concrete);
+    }
+  }
+  // An end wall under each end of the deck, down into the ground: nothing is seen through under the bridge's
+  // first and last piece, where the ground falls away before the deck has left it.
+  const last = dirs.length - 1;
+  if (i === 0 || i === last) {
+    const v = i === 0 ? i : i + 1;
+    const l = at(v, half + thick);
+    const r = at(v, -(half + thick));
+    const base = Math.min(hAt(l[0], l[2]), hAt(r[0], r[2]), l[1] - body) - 0.6;
+    const out = i === 0 ? -1 : 1;
+    mb.wall([l[0], base, l[2]], [r[0], base, r[2]], Math.max(l[1], r[1]) - base - 0.02, [dx * out, 0, dz * out], scaled(concrete, 0.9));
   }
   const lo = (q) => [q[0], q[1] - body, q[2]];
   const aL = at(i, half + thick);

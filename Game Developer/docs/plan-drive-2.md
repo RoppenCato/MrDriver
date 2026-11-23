@@ -328,6 +328,27 @@ to grind on with the skateboard."
 along the bar (no slide across it, no trick on it); only boards grind, not the BMX; a rail is no wall on the
 ground; Blocket has no shelves (it is a short list); nothing tried on a phone, the grind only by script.
 
+## 21. Sounds, music, money in the street, kinder jobs, bridges (Robin, 2026-11-23) [x]
+
+"Add a grind sound for the rails. Also add other sounds you were planning." "Remove the reward cost for hitting
+your car into things during missions. Its not fun. Instead give bonus if you do it in half the time limit (and
+make it reasonably easy)." "Double the reward money. Its too little now." "Look especially at bridges for graphical
+errors. I saw a lot of them looking weird." "Add more things you can knock down or trash with your vehicles. Make
+them occasionally drop money." "Add some money along the roads so theres something happening and it makes you want
+to drive around." "Some drives are too long it feels like." "Add drifting sound." "Add some ambient background
+music", from a piece of his own, "more happy, casual and more fitting of a car game".
+
+- [x] A hit costs nothing in a job; half the time pays half again more; the pay doubled; no job over 1.7 km.
+- [x] Seven new things to knock down; about one in six drops money.
+- [x] Rows of coins along the streets, coming back after four minutes.
+- [x] The grind's sound, the drift's, a knock for each thing, a coin, the bonus, a jump, a trick.
+- [x] Three pieces of music while driving, picked in the settings.
+- [x] Bridges: no deck under the ground, no wall across a joining road, an end wall under each end.
+
+**Not done or not seen**: nobody has heard a sound or a song (the pane is muted; the levels were measured);
+Gordon, SD has made none of it; which of the three songs stays is Robin's pick; a bridge over a road is still a
+steep hump; the new things and the coins have my stand-in look (Walter, AD may redraw); nothing tried on a phone.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

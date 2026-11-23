@@ -139,6 +139,13 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   already own the vehicle in the shop so you dont buy it twice", "vehicle cathegories in the stores", "rails to
   grind on with the skateboard" (Robin): group 20 (the shelves, that an owned vehicle is not sold twice in the hall,
   and how a grind feels are mine).
+- 2026-11-23: "Remove the reward cost for hitting your car into things during missions. Its not fun. Instead give
+  bonus if you do it in half the time limit (and make it reasonably easy)", "Double the reward money", "Some drives
+  are too long", "Add more things you can knock down... Make them occasionally drop money", "Add some money along
+  the roads", "Add a grind sound", "Add drifting sound", "Add some ambient background music... more happy, casual
+  and more fitting of a car game", "Look especially at bridges" (Robin): group 21. The bonus is half again more,
+  the time is reckoned at 18 km/h, a job is 1.7 km at most, and every note and number of the rest: mine. Open for
+  him: which of the three songs stays.
 
 ## Open questions
 

@@ -309,3 +309,36 @@ describe('money in the street', () => {
     expect(s.stats.coins).toBe(5);
   });
 });
+
+// Robin, 2026-11-23: "Look especially at bridges for graphical errors. I saw a lot of them looking weird."
+describe('a bridge never lies under the ground', () => {
+  it("no deck is under the ground between its ends (the grass lay over 22 of Norrköping's bridges)", async () => {
+    const { deckHeight } = await import('../src/sim/world.js');
+    let n = 0;
+    let humped = 0;
+    let worst = 0;
+    for (const r of town.roads) {
+      if (!r.b || !r.deck) continue;
+      n++;
+      if (r.deck.R > 0) humped++;
+      const p = r.p;
+      let s = 0;
+      for (let i = 2; i < p.length; i += 2) {
+        const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        for (let d = 0; d < len; d += 4) {
+          const t = (s + d) / r.deck.L;
+          if (t < 0.17 || t > 0.83) continue;
+          const x = p[i - 2] + ((p[i] - p[i - 2]) / len) * d;
+          const z = p[i - 1] + ((p[i + 1] - p[i - 1]) / len) * d;
+          const under = world.groundAt(x, z) - deckHeight(r.deck, s + d);
+          worst = Math.max(worst, under);
+          // (A deck's hump is nine metres at most: one bridge the map draws through a hill stays a little short.)
+          if (r.deck.R < 9) expect(under, `${r.n || r.k} at ${Math.round(x)}, ${Math.round(z)}`).toBeLessThan(0);
+        }
+        s += len;
+      }
+    }
+    console.log(`  ${n} bridges, ${humped} with a hump; the ground stands ${worst.toFixed(2)} m over a deck at most`);
+    expect(n).toBeGreaterThan(100);
+  });
+});

@@ -10,6 +10,7 @@ import { scatterParked } from './parked.js';
 import { scatterFurniture } from './furniture.js';
 
 const CLEARANCE = 4.6; // metres under a bridge that crosses a road
+const DECK_OVER = 0.15; // and over the ground anywhere between them, at least
 const DECK_LIFT = 0.3; // a bridge's deck over the ground at its ends (a kerb's step)
 
 /** The height of a bridge's deck `along` metres from its start: a line between its ends plus a hump if it needs clearance. */
@@ -75,6 +76,32 @@ export function buildWorld(town, { terrainScale } = {}) {
         const flat = h0 + (h1 - h0) * t;
         const need = groundAt(hit.x, hit.z) + CLEARANCE - flat;
         if (need > 0) R = Math.max(R, need / Math.max(0.25, Math.sin(Math.PI * t)));
+      }
+      s0 += len;
+    }
+    // Never under the ground (Robin, 2026-11-23: "Look especially at bridges for graphical errors. I saw a lot of
+    // them looking weird"): where the ground between a bridge's ends stands higher than the straight line between
+    // them (a bridge the map draws over a rise), the deck humps over it; else the grass lay over the road. Read
+    // at the middle and at both edges, every 3 m.
+    const half = (line.w || 1.6) / 2 + 0.4;
+    s0 = 0;
+    for (let i = 2; i < p.length; i += 2) {
+      const ax = p[i - 2];
+      const az = p[i - 1];
+      const len = Math.hypot(p[i] - ax, p[i + 1] - az);
+      if (len < 1e-6) continue;
+      const ux = (p[i] - ax) / len;
+      const uz = (p[i + 1] - az) / len;
+      for (let d = 0; d < len; d += 3) {
+        const t = (s0 + d) / L;
+        if (t < 0.08 || t > 0.92) continue;
+        const flat = h0 + (h1 - h0) * t;
+        let g = -Infinity;
+        for (const o of [-half, 0, half]) g = Math.max(g, groundAt(ax + ux * d - uz * o, az + uz * d + ux * o));
+        const need = g + DECK_OVER - flat;
+        // (Near an end the hump is low whatever its size: a rise there is left a little under-covered rather
+        // than answered with a hill in the middle.)
+        if (need > 0) R = Math.max(R, need / Math.max(0.5, Math.sin(Math.PI * t)));
       }
       s0 += len;
     }

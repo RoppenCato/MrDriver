@@ -23,6 +23,28 @@ The volumes are the settings' (all, music, the car and the town), applied at onc
 the horn and the till at once stay under full scale (peak 0.7 measured offline). The context is suspended when the
 page is hidden.
 
+## Added 2026-11-23 (Robin: "Add a grind sound for the rails. Also add other sounds you were planning", "Add
+drifting sound", "Add some ambient background music")
+
+Still made in the browser, by Arthur, GD: Gordon, SD's chat was not open. All of it is his to replace.
+
+- **The grind**: a bright band of noise and three square tones (2.1, 3.2, 4.7 kHz) while a board is on a rail,
+  louder and brighter with its speed (`drive({ grind })`).
+- **The drift**: two saw notes a fifth apart that waver, through a narrow band, over the hiss that was there; from
+  a slide of 0.05 above 4 m/s, higher with the speed.
+- **Knocks** (`knock(kind)`): a box, a barrel, a sack, a pot (it breaks), a crate, a bin and a cone each have
+  their own.
+- **Little ones** (`ui`): `coin`, `coinBig`, `bonus` (a job in half its time), `hop`, `trick`.
+- **Music while driving** (`src\audio\songs.js`, `song(id)`): three pieces on a 16-step grid (a soft pad, a
+  plucked melody with an echo, a bass, a light kick, snare and hat, a hall): **Solsken** (96 a minute; his four
+  chords from their bright side: Bbmaj7, F(add9), Gm7, Ebmaj7), **Kvällstur** (82; his chords in his order and his
+  melody's notes), **Landsväg** (112; D, G, Bm, A with a rolling bass). Picked in the settings ("Musik när du
+  kör", or "Av"); Solsken is the default (mine). The radio, when on, plays instead; the start screen keeps its own
+  four chords. The music's volume is the settings' "Musik".
+
+Checked offline (`dev.soundCheck(what, seconds)`, an `OfflineAudioContext`): the songs RMS 0.04 to 0.055, peak
+0.26; a drift with the engine RMS 0.10; a grind 0.08. **Nobody has heard any of it.**
+
 ## How it was checked
 
 Offline (an `OfflineAudioContext` in the page, nothing to the speakers): every sound renders, RMS 0.17, peak 0.71
