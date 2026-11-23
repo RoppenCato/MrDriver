@@ -67,6 +67,7 @@ import { createPeople } from './sim/people.js';
 import { createStreetLife } from './view/traffic.js';
 import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
+import { SONGS } from './audio/songs.js';
 import { createFx } from './view/fx.js';
 import { drive as driveRoute, newDriver } from './sim/autopilot.js';
 import { CAR_CLASSES } from './data/cars.js';
@@ -241,17 +242,33 @@ radioBtn.id = 'radioBtn';
 radioBtn.type = 'button';
 radioBtn.dataset.ui = '';
 radioBtn.textContent = '📻';
-radioBtn.setAttribute('aria-label', 'Radio');
+radioBtn.setAttribute('aria-label', 'Musik och radio');
+radioBtn.classList.toggle('on', settings.song !== 'off');
 radioBtn.addEventListener('pointerdown', async (e) => {
   e.preventDefault();
   e.stopPropagation();
   if (!state.town) return;
-  radioBtn.classList.add('wait');
-  const r = await radio.toggle(state.town.id);
-  radioBtn.classList.remove('wait');
-  radioBtn.classList.toggle('on', !!r.on);
-  if (r.error) status.toast(r.error, 'warn', 3000);
-  else status.toast(r.on ? `Radio: ${r.name}, direkt från Sveriges Radio` : 'Radion är av', 'info', 3000);
+  // One tap steps on (Robin, 2026-11-23: "Let me change song in game"): the three songs, then the town's radio,
+  // then silence, then the first song again. The order is mine.
+  const order = ['solsken', 'kvall', 'landsvag', 'radio', 'off'];
+  const now = radio.on ? 'radio' : settings.song || 'solsken';
+  let next = order[(order.indexOf(now) + 1) % order.length];
+  if (radio.on) radio.off();
+  if (next === 'radio') {
+    radioBtn.classList.add('wait');
+    const r = await radio.toggle(state.town.id);
+    radioBtn.classList.remove('wait');
+    if (r.on) {
+      radioBtn.classList.add('on');
+      status.toast(`Radio: ${r.name}, direkt från Sveriges Radio`, 'info', 3000);
+      return;
+    }
+    // No radio just now: on to silence.
+    next = 'off';
+  }
+  applySetting({ song: next });
+  radioBtn.classList.toggle('on', next !== 'off');
+  status.toast(next === 'off' ? 'Musiken är av' : `Musik: ${SONGS[next].name}`, 'info', 2200);
 });
 document.getElementById('hud').appendChild(radioBtn);
 
