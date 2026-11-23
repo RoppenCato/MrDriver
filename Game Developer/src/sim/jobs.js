@@ -7,16 +7,28 @@ import { spotFor } from './places.js';
 import { mulberry32, hash } from './rand.js';
 import { signedArea } from './geom.js';
 import { CARS } from '../data/cars.js';
+import { FAST_BONUS } from '../data/economy.js';
 
 // The kinds: the Swedish name, the icon, the level that opens it, where it starts, how far it goes (metres, as the
-// crow flies), the seconds it may take (a base plus a speed in m/s along the route), and how a hit counts.
+// crow flies), and the seconds it may take (a base plus a speed in m/s along the route).
+// Shorter than they were (Robin, 2026-11-23: "Some drives are too long it feels like"): 1 100 m as the crow flies
+// at most (it was 1 800, and 2 200 for a customer's car), and never a way round of more than `MAX_ROUTE`. And
+// more time (Robin, 2026-11-23: a bonus "if you do it in half the time limit (and make it reasonably easy)"): the
+// time is reckoned at 18 km/h or so, so half of it is a town's ordinary 35 to 40 km/h. Mine.
 export const JOB_KINDS = {
-  taxi: { name: 'Taxi', icon: '🚕', level: 1, from: ['station', 'hotel', 'supermarket', 'home'], dist: [450, 1800], base: 20, speed: 8.5 },
-  delivery: { name: 'Varuleverans', icon: '🛒', level: 1, from: ['supermarket'], dist: [350, 1500], base: 25, speed: 8.5 },
-  food: { name: 'Matleverans', icon: '🍕', level: 1, from: ['food'], dist: [350, 1300], base: 15, speed: 10, hot: true },
-  pharmacy: { name: 'Medicin', icon: '💊', level: 2, from: ['pharmacy'], dist: [400, 1600], base: 25, speed: 8, fragile: true },
-  cardelivery: { name: 'Billeverans', icon: '🔑', level: 3, from: ['dealer'], dist: [800, 2200], base: 30, speed: 8, fragile: true },
+  taxi: { name: 'Taxi', icon: '🚕', level: 1, from: ['station', 'hotel', 'supermarket', 'home'], dist: [350, 1100], base: 30, speed: 5 },
+  delivery: { name: 'Varuleverans', icon: '🛒', level: 1, from: ['supermarket'], dist: [300, 1000], base: 30, speed: 5 },
+  food: { name: 'Matleverans', icon: '🍕', level: 1, from: ['food'], dist: [300, 900], base: 25, speed: 5.5, hot: true },
+  pharmacy: { name: 'Medicin', icon: '💊', level: 2, from: ['pharmacy'], dist: [350, 1000], base: 30, speed: 5 },
+  cardelivery: { name: 'Billeverans', icon: '🔑', level: 3, from: ['dealer'], dist: [450, 1300], base: 35, speed: 5 },
 };
+/** The longest way a job may be along the streets, metres. */
+export const MAX_ROUTE = 1700;
+/** A job done within this share of its time pays the bonus (Robin, 2026-11-23: "half the time limit"). */
+export const FAST_SHARE = 0.5;
+export { FAST_BONUS };
+/** True when a job done in `seconds` earns the bonus. */
+export const fastFor = (job, seconds) => seconds <= job.limit * FAST_SHARE;
 export const RACE = { name: 'Gatulopp', icon: '🏁', level: 2 };
 
 export const PASSENGERS = ['Anna', 'Erik', 'Maja', 'Lars', 'Elsa', 'Omar', 'Sara', 'Johan', 'Fatima', 'Nils', 'Ebba', 'Ali', 'Karin', 'Oskar', 'Lina', 'Ahmed', 'Ingrid', 'Mohammed', 'Saga', 'Viktor', 'Leila', 'Gustav', 'Alva', 'Hassan'];
@@ -73,7 +85,7 @@ export function makeJob(kind, ctx, seed, from = null) {
       const list = k === 'home' ? homes : places.filter((p) => p.kind === k);
       for (const p of list) {
         const d = Math.hypot(p.sx - near.x, p.sz - near.z);
-        if (d > 80 && d < 900) pool.push(p);
+        if (d > 80 && d < 650) pool.push(p);
       }
     }
     if (!pool.length) {
@@ -91,10 +103,10 @@ export function makeJob(kind, ctx, seed, from = null) {
     const d = Math.hypot(h.sx - start.sx, h.sz - start.sz);
     return d >= dMin && d <= dMax && h.id !== start.id;
   });
-  for (let tries = 0; tries < 6 && ends.length; tries++) {
+  for (let tries = 0; tries < 12 && ends.length; tries++) {
     const end = ends.splice(Math.floor(rng() * ends.length), 1)[0];
     const r = route(graph, at(start), at(end));
-    if (!r || r.length < 250) continue;
+    if (!r || r.length < 250 || r.length > MAX_ROUTE) continue;
     const limit = Math.round((K.base + r.length / K.speed) / 5) * 5;
     const job = {
       id: `${kind}:${seed}`,
@@ -141,20 +153,17 @@ export function makeBoard(ctx, seed, n = 3) {
 }
 
 /**
- * The stars for a job done in `seconds` with `hits`: three within 80% of the time, two within the time, one within
- * 140%, else none; a fragile load loses a star a hit, anything else one for every two; a car under half condition
- * earns two at most (the pay is lower until it is repaired).
+ * The stars for a job done in `seconds`: three within 80% of the time, two within the time, one within 140%, else
+ * none. A hit costs nothing (Robin, 2026-11-23: "Remove the reward cost for hitting your car into things during
+ * missions. Its not fun"), and neither does a worn car.
  */
 export function starsFor(job, seconds, hits = 0, condition = 1) {
   const t = seconds / Math.max(1, job.limit);
-  let s = t <= 0.8 ? 3 : t <= 1 ? 2 : t <= 1.4 ? 1 : 0;
-  s -= job.fragile ? hits : Math.floor(hits / 2);
-  if (condition < 0.5) s = Math.min(s, 2);
-  return Math.max(0, Math.min(3, s));
+  return t <= 0.8 ? 3 : t <= 1 ? 2 : t <= 1.4 ? 1 : 0;
 }
 
-/** A taxi's tip: a tenth of the fare for three stars and no hits. */
-export const tipFor = (job, stars, hits, fare) => (job.kind === 'taxi' && stars === 3 && hits === 0 ? Math.round(fare / 100) * 10 : 0);
+/** A taxi's tip: a tenth of the fare for three stars (a hit costs nothing). */
+export const tipFor = (job, stars, hits, fare) => (job.kind === 'taxi' && stars === 3 ? Math.round(fare / 100) * 10 : 0);
 
 const RACE_NAMES = ['Centrumvarvet', 'Kvarterssprinten', 'Stora rundan'];
 

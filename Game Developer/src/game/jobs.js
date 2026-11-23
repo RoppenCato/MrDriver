@@ -2,6 +2,7 @@
 // ring, the load gets in, drive to the drop-off against the clock, stop in its ring), the street races (go to the
 // start, a countdown, the checkpoints in order, the ghost of your best run), and the pay through the rules. What a
 // job is and how many stars it earns is pure (src/sim/jobs.js); this is the part with a clock and a screen.
+import { fastFor, FAST_SHARE, FAST_BONUS } from '../sim/jobs.js';
 import { makeJob, makeBoard, starsFor, tipFor, raceStars, raceStart, JOB_KINDS, RACE, TOUR_KINDS, tourOf, makeTour } from '../sim/jobs.js';
 import { jobPay, jobXp } from '../data/economy.js';
 import { CAR_BY_ID } from '../data/cars.js';
@@ -89,6 +90,13 @@ export function createJobs(deps) {
       deps.navigate(spotOf(job.stops[0]), { quiet: false, onArrive: () => {} });
       return;
     }
+    // On something slow (a bicycle, a board, a mower) the time is longer by as much as it is slower than 60 km/h,
+    // so the bonus for half the time can be had on it too (mine).
+    const top = (CAR_BY_ID[session.car.model].stats || {}).top || 100;
+    if (!job.stretched && top < 60) {
+      job.limit = Math.round((job.limit * Math.min(2.5, 60 / top)) / 5) * 5;
+      job.stretched = true;
+    }
     active = { type: 'job', job, phase: 'toPickup', hits: 0, t0: 0 };
     board = board.filter((j) => j !== job);
     if (here) pickup();
@@ -109,9 +117,9 @@ export function createJobs(deps) {
     else if (j.kind === 'cardelivery') {
       deps.borrow(j.model);
       borrowed = true;
-      status.toast(`Kundens ${CAR_BY_ID[j.model].name}. Inte en skråma!`, 'level', 3200);
+      status.toast(`Kundens ${CAR_BY_ID[j.model].name}. Kör den till kunden!`, 'level', 3200);
     } else if (j.kind === 'food') status.toast('Maten är varm. Kör fort!', 'level', 2600);
-    else if (j.kind === 'pharmacy') status.toast('Ömtålig last. Kör mjukt!', 'level', 2600);
+    else if (j.kind === 'pharmacy') status.toast('Medicinen är i bilen. Kör!', 'level', 2600);
     else status.toast(`${K.name}: lasten är i bilen.`, 'level', 2600);
   }
 
@@ -121,27 +129,27 @@ export function createJobs(deps) {
     use(j.to.id);
     const condition = borrowed ? 1 : session.car.condition;
     const stars = starsFor(j, seconds, hits, condition);
-    const fare = jobPay(j.kind, j.km, level(), stars);
+    const fast = fastFor(j, seconds);
+    const fare = Math.round((jobPay(j.kind, j.km, level(), stars) * (fast ? 1 + FAST_BONUS : 1)) / 10) * 10;
     const tip = tipFor(j, stars, hits, fare);
-    const r = session.act({ t: 'jobDone', kind: j.kind, km: j.km, stars, tip, hits });
+    const r = session.act({ t: 'jobDone', kind: j.kind, km: j.km, stars, tip, hits, fast });
     const paid = r.events.find((e) => e.t === 'jobPaid');
     if (borrowed) {
       deps.giveBack();
       borrowed = false;
     }
     const K = JOB_KINDS[j.kind];
-    const title = stars === 3 ? 'Perfekt!' : stars === 2 ? 'Bra kört!' : stars === 1 ? 'Framme till slut' : 'Sent, men framme';
+    const title = fast ? 'Blixtsnabbt!' : stars === 3 ? 'Perfekt!' : stars === 2 ? 'Bra kört!' : stars === 1 ? 'Framme till slut' : 'Sent, men framme';
     let note = null;
     if (j.kind === 'cardelivery') note = 'Kunden tar över sin bil. Din egen står här.';
-    if (!borrowed && session.car.condition < 0.5) note = 'Bilen är skadad: högst två stjärnor tills den är lagad.';
     active = null;
     deps.clearNav();
     ui.hideCard();
     board = [];
     if (!session.state.flags.tutorialDone) session.act({ t: 'tutorialDone' });
     deps.pause(true);
-    beep('jobDone');
-    ui.showDone({ icon: K.icon, title, stars, amount: paid ? paid.amount : fare + tip, tip, xp: jobXp(j.km, stars), seconds, limit: j.limit, hits, note });
+    beep(fast ? 'bonus' : 'jobDone');
+    ui.showDone({ icon: K.icon, title, stars, amount: paid ? paid.amount : fare + tip, tip, xp: jobXp(j.km, stars), seconds, limit: j.limit, hits, note, fast });
   }
 
   /** A tour done: all its stops made, or its lawn mown. Paid as a job of its kind, three stars. */
@@ -265,7 +273,9 @@ export function createJobs(deps) {
       } else if (active.phase === 'toDrop') {
         const el = t - active.t0;
         const who = j.kind === 'taxi' ? `${j.who} till` : j.kind === 'food' ? 'Maten till' : j.kind === 'cardelivery' ? 'Bilen till' : 'Till';
-        ui.card(K.icon, `${who} ${j.to.name}`, el > j.limit ? 'Sen! Kör ändå fram' : active.hits ? `${active.hits} ${active.hits === 1 ? 'krock' : 'krockar'}` : 'Inga krockar', j.limit - el, el > j.limit);
+        // The bonus's own clock while it can still be had, then the time that is left.
+        const bonusLeft = j.limit * FAST_SHARE - el;
+        ui.card(K.icon, `${who} ${j.to.name}`, el > j.limit ? 'Sen! Kör ändå fram' : bonusLeft > 0 ? `⚡ Bonus +${Math.round(FAST_BONUS * 100)} % om du hinner` : 'Bonusen gick, men du hinner', bonusLeft > 0 ? bonusLeft : j.limit - el, el > j.limit);
         if (stoppedAt(j.to.sx, j.to.sz)) finishJob(el);
       }
       return;

@@ -124,14 +124,15 @@ export function createJobUi(hudRoot, { onOpenBoard, onTake, onRace, onCancel, on
       count.textContent = text || '';
     },
     /** The sheet after a job: the stars, the pay, the time, the hits; "Fler jobb" and "Kör vidare". */
-    showDone({ icon, title, stars, amount, tip, xp, seconds, limit, hits, best, note }) {
+    showDone({ icon, title, stars, amount, tip, xp, seconds, limit, hits, best, note, fast }) {
       const starHtml = [0, 1, 2].map((i) => `<span class="star ${i < stars ? 'on' : ''}" style="animation-delay:${0.15 + i * 0.22}s">★</span>`).join('');
       done.innerHTML = `
         <div class="dh">${icon} ${title}</div>
         <div class="stars">${starHtml}</div>
         <div class="pay">+${kr(amount)}</div>
+        ${fast ? '<div class="tip fast">⚡ Bonus +50 %: framme på halva tiden!</div>' : ''}
         ${tip ? `<div class="tip">varav dricks ${kr(tip)}</div>` : ''}
-        <div class="facts"><span>⏱ ${clock(seconds)}${limit ? ` av ${clock(limit)}` : ''}</span><span>💥 ${hits} ${hits === 1 ? 'krock' : 'krockar'}</span><span>⭐ +${xp} XP</span></div>
+        <div class="facts"><span>⏱ ${clock(seconds)}${limit ? ` av ${clock(limit)}` : ''}</span><span>⭐ +${xp} XP</span></div>
         ${best ? `<div class="best">${best}</div>` : ''}
         ${note ? `<div class="note">${note}</div>` : ''}
         <div class="btns"><button type="button" class="more">Fler jobb</button><button type="button" class="go">Kör vidare</button></div>`;

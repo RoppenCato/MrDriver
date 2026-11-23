@@ -87,8 +87,9 @@ describe('the clock, the sleep and the rent', () => {
 });
 
 describe('money that adds up', () => {
-  // An ordinary job, as the board offers them: two kilometres, two stars.
-  const job = (level) => jobPay('taxi', 2, level, 2);
+  // An ordinary job, as the board offers them since 2026-11-23 (shorter, and paid double): 1.2 kilometres, two
+  // stars, no bonus. With three stars and the bonus for half the time a job pays nearly twice this.
+  const job = (level) => jobPay('taxi', 1.2, level, 2);
 
   it('a simple car is two or three jobs away, every car new at most fifteen at the level that opens it', () => {
     const offers = blocketOffers(3, 1);

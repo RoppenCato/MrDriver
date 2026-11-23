@@ -6,7 +6,7 @@
 import { MEET_HOURS, showScore, meetRivals, meetPlace } from '../data/meets.js';
 import { HIDDEN, achievementsDue } from '../data/achievements.js';
 import { CAR_BY_ID, defaultLook, RIMS, SPOILERS, DECALS, EXHAUSTS, KITS, NEONS, OWNED_PARTS, OWNED_PERF, stockPart } from '../data/cars.js';
-import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR } from '../data/economy.js';
+import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm, carValue, PART_PRICES, PERF_PRICES, PERF_LEVEL_NEEDED, jobPay, jobXp, HOUSE_SLOTS, houseIncome, RENT_WEEK, MEAL_BY_ID, MEAL_MINUTES, RACE_MODE_FACTOR, FAST_BONUS } from '../data/economy.js';
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
@@ -387,7 +387,9 @@ function applyAction(state, action, ctx = {}) {
       const meal = buffNow(s, ctx.now || 0);
       // (And a fare in a limousine pays double: the car he is in is the rules' to know.)
       const mode = action.kind === 'race' ? RACE_MODE_FACTOR[action.mode] || 1 : action.kind === 'taxi' && model.cls === 'limo' ? 2 : 1;
-      const fare = Math.round((jobPay(action.kind, km, s.level, stars) * mode * (meal && meal.kind === 'pay' ? 1 + meal.by : 1)) / 10) * 10;
+      // Done in half its time: half again more (Robin, 2026-11-23).
+      const fast = action.fast ? 1 + FAST_BONUS : 1;
+      const fare = Math.round((jobPay(action.kind, km, s.level, stars) * mode * fast * (meal && meal.kind === 'pay' ? 1 + meal.by : 1)) / 10) * 10;
       const amount = fare + Math.max(0, Math.min(5000, action.tip || 0));
       s.stats.jobs++;
       s.stats.stars += stars;

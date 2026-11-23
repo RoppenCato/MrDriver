@@ -72,19 +72,23 @@ export const PERF_LEVEL_NEEDED = [0, 2, 6, 12]; // the driver's level a part's l
 // of two kilometres pays about 1 800 kr, a used car on Blocket costs 2 500 to 4 500 and the Volvo 240 new 5 000;
 // the pay grows 13.5% a level, so at level 20 a job is about 19 000 kr and the Koenigsegg (280 000) fourteen of
 // them. Mine.
+// Doubled (Robin, 2026-11-23: "Double the reward money. Its too little now"), and the jobs are shorter since the
+// same day, so a job pays about what it did and a good one, with the bonus for half the time, half again more.
 export const JOB_PAY = {
-  taxi: { base: 310, perKm: 720 },
-  delivery: { base: 360, perKm: 630 },
-  food: { base: 270, perKm: 810 },
-  pharmacy: { base: 410, perKm: 670 },
-  race: { base: 330, perKm: 740 }, // as a taxi fare: a win against five cars pays twice that, never a car in one race
-  cardelivery: { base: 1020, perKm: 950 },
+  taxi: { base: 620, perKm: 1440 },
+  delivery: { base: 720, perKm: 1260 },
+  food: { base: 540, perKm: 1620 },
+  pharmacy: { base: 820, perKm: 1340 },
+  race: { base: 660, perKm: 1480 }, // as a taxi fare: a win against five cars pays twice that
+  cardelivery: { base: 2040, perKm: 1900 },
   // A vehicle's own jobs (sim/jobs.js, TOUR_KINDS): a round of the sights with the bus, of the parks with the
   // ice-cream van, a lawn mowed. A little better than a fare of the same length: the vehicle had to be earned.
-  bus: { base: 500, perKm: 900 },
-  ice: { base: 450, perKm: 850 },
-  mow: { base: 1300, perKm: 0 },
+  bus: { base: 1000, perKm: 1800 },
+  ice: { base: 900, perKm: 1700 },
+  mow: { base: 2600, perKm: 0 },
 };
+/** What a job done in half its time adds to its pay (Robin, 2026-11-23: a bonus; how much is mine). */
+export const FAST_BONUS = 0.5;
 export const STAR_FACTOR = [0.6, 0.8, 1.0, 1.25]; // by stars 0..3
 export const levelFactor = (level) => 1.135 ** (level - 1);
 // A race against others pays more than one against the clock (group 8 of his list).

@@ -59,17 +59,16 @@ describe('the jobs of the real towns', () => {
 
 describe('stars and tips', () => {
   const job = { kind: 'taxi', limit: 100, fragile: false };
-  it('gives stars by the time, takes them for hits, caps a worn car', () => {
+  it('gives stars by the time alone: a hit and a worn car cost nothing (Robin, 2026-11-23)', () => {
     expect(starsFor(job, 70)).toBe(3);
     expect(starsFor(job, 95)).toBe(2);
     expect(starsFor(job, 130)).toBe(1);
     expect(starsFor(job, 150)).toBe(0);
-    expect(starsFor(job, 70, 1)).toBe(3);
-    expect(starsFor(job, 70, 2)).toBe(2);
-    expect(starsFor({ ...job, fragile: true }, 70, 2)).toBe(1);
-    expect(starsFor(job, 70, 0, 0.4)).toBe(2);
+    expect(starsFor(job, 70, 5)).toBe(3);
+    expect(starsFor({ ...job, fragile: true }, 70, 5)).toBe(3);
+    expect(starsFor(job, 70, 0, 0.1)).toBe(3);
     expect(tipFor(job, 3, 0, 780)).toBe(80);
-    expect(tipFor(job, 3, 1, 780)).toBe(0);
+    expect(tipFor(job, 3, 4, 780)).toBe(80);
     expect(tipFor({ kind: 'food' }, 3, 0, 780)).toBe(0);
   });
 });
@@ -90,4 +89,42 @@ describe('street races', () => {
       expect(raceCourses(town, graph)).toEqual(races);
     });
   }
+});
+
+// Robin, 2026-11-23: "Some drives are too long it feels like", and a bonus "if you do it in half the time limit
+// (and make it reasonably easy)".
+describe('shorter jobs with a bonus for half the time', () => {
+  it('no job is longer than 1.7 km by the streets, and half its time is a town speed', async () => {
+    const { MAX_ROUTE, fastFor, FAST_BONUS } = await import('../src/sim/jobs.js');
+    const { apply, newGame } = await import('../src/rules/game.js');
+    const { jobPay } = await import('../src/data/economy.js');
+    const ctx = ctxFor('norrkoping');
+    let n = 0;
+    let sum = 0;
+    let worst = 0;
+    let fastest = 0;
+    for (let seed = 0; seed < 60; seed++) {
+      for (const kind of Object.keys(JOB_KINDS)) {
+        const job = makeJob(kind, { ...ctx, level: 5, near: { x: (seed % 7) * 150 - 450, z: (seed % 5) * 160 - 320 } }, seed);
+        if (!job) continue;
+        n++;
+        sum += job.length;
+        worst = Math.max(worst, job.length);
+        expect(job.length, job.id).toBeLessThanOrEqual(MAX_ROUTE);
+        // The speed the bonus asks for, the whole way: never over 45 km/h.
+        const need = (job.length / (job.limit * 0.5)) * 3.6;
+        fastest = Math.max(fastest, need);
+        expect(need, job.id).toBeLessThan(45);
+        expect(fastFor(job, job.limit * 0.5)).toBe(true);
+        expect(fastFor(job, job.limit * 0.5 + 1)).toBe(false);
+      }
+    }
+    expect(n).toBeGreaterThan(150);
+    console.log(`  ${n} jobs: ${Math.round(sum / n)} m on average, ${Math.round(worst)} m the longest; the bonus asks ${fastest.toFixed(0)} km/h at most`);
+    const s = newGame();
+    const plain = apply(s, { t: 'jobDone', kind: 'taxi', km: 1, stars: 3 }, {}).events.find((e) => e.t === 'jobPaid').amount;
+    const fast = apply(s, { t: 'jobDone', kind: 'taxi', km: 1, stars: 3, fast: true }, {}).events.find((e) => e.t === 'jobPaid').amount;
+    expect(plain).toBe(jobPay('taxi', 1, 1, 3));
+    expect(fast).toBeCloseTo(plain * (1 + FAST_BONUS), -1);
+  });
 });
