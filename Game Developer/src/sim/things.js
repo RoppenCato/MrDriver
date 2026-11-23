@@ -5,7 +5,7 @@
 // list of them never changes. Pure: no clock, no randomness but the thing's own number.
 import { Grid } from './geom.js';
 import { unit } from './rand.js';
-import { THINGS } from './furniture.js';
+import { THINGS, moneyIn } from './furniture.js';
 import { bodyOf } from './car.js';
 
 const LYING = 70; // the fallen things remembered where they lie; an older one is cleared away
@@ -82,7 +82,7 @@ export function createThings(props = []) {
             // Down it goes; the car loses speed by how heavy the thing is against it.
             const loss = Math.min(0.6, (T.mass / (mass + T.mass)) * 2.2);
             knock(p, Math.sin(travel) * speed, -Math.cos(travel) * speed);
-            hits.push({ id: p.id, k: p.k, x: p.x, z: p.z, speed: v, stood: false });
+            hits.push({ id: p.id, k: p.k, x: p.x, z: p.z, speed: v, stood: false, money: moneyIn(p) });
             speed *= 1 - loss;
             crash = Math.max(crash, Math.min(0.7, loss * 2.5 * Math.min(1, v / 14)));
           } else {
@@ -126,7 +126,7 @@ export function createThings(props = []) {
             }
           }
           const v = Math.hypot(f.vx, f.vz);
-          const nv = Math.max(0, v - (f.p.k === 'cone' ? 6 : 9) * dt);
+          const nv = Math.max(0, v - (THINGS[f.p.k].mass < 0.01 ? 6 : 9) * dt);
           f.vx *= v > 0 ? nv / v : 0;
           f.vz *= v > 0 ? nv / v : 0;
           f.spin += f.turn * dt * Math.min(1, nv / 4);

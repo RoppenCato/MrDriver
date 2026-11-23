@@ -31,7 +31,47 @@ function geometries(look) {
   cone.box(0, 0.05, 0, 0.3, 0.22, 0.3, C(0xf26a1b));
   cone.box(0, 0.27, 0, 0.22, 0.14, 0.22, C(0xf4f4f0));
   cone.box(0, 0.41, 0, 0.14, 0.24, 0.14, C(0xf26a1b));
-  return { lamp: lamp.build(), sign: sign.build(), bin: bin.build(), cone: cone.build() };
+  // The newer things (Robin, 2026-11-23: "more things you can knock down or trash"). Mine; Walter, AD may redraw.
+  // Cardboard boxes: one big, one on it, one beside.
+  const box = new MeshBuilder();
+  box.box(0, 0, 0, 0.55, 0.5, 0.5, C(0xb8915a));
+  box.box(0.03, 0.5, 0.02, 0.42, 0.36, 0.4, C(0xa67f4c));
+  box.box(-0.02, 0.24, 0, 0.57, 0.04, 0.1, C(0x8a6a3c));
+  // A roadwork barrel: orange with two white bands.
+  const barrel = new MeshBuilder();
+  barrel.box(0, 0, 0, 0.5, 0.95, 0.5, C(0xf26a1b));
+  barrel.box(0, 0.25, 0, 0.53, 0.13, 0.53, C(0xf4f4f0));
+  barrel.box(0, 0.6, 0, 0.53, 0.13, 0.53, C(0xf4f4f0));
+  barrel.box(0, 0, 0, 0.6, 0.06, 0.6, C(0x20242a));
+  // A letter box: yellow on a post, a dark slot.
+  const mailbox = new MeshBuilder();
+  mailbox.box(0, 0, 0, 0.1, 0.9, 0.1, pole);
+  mailbox.box(0, 0.85, 0, 0.44, 0.56, 0.3, C(0xf6c800));
+  mailbox.box(0, 1.2, 0.14, 0.3, 0.05, 0.04, C(0x20242a));
+  mailbox.box(0, 0.95, 0.14, 0.2, 0.14, 0.03, C(0x1d4ed8));
+  // A parking meter: a thin post, a dark head with a light face.
+  const meter = new MeshBuilder();
+  meter.box(0, 0, 0, 0.08, 1.15, 0.08, pole);
+  meter.box(0, 1.1, 0, 0.24, 0.36, 0.16, C(0x2b3038));
+  meter.box(0, 1.24, 0.07, 0.16, 0.12, 0.04, C(0x9fe3ff));
+  // Rubbish sacks: a black bag with its knot.
+  const sack = new MeshBuilder();
+  sack.box(0, 0, 0, 0.56, 0.42, 0.5, C(0x1d2126));
+  sack.box(0.04, 0.42, 0, 0.3, 0.14, 0.28, C(0x262b31));
+  sack.box(0.04, 0.56, 0, 0.1, 0.1, 0.1, C(0x1d2126));
+  // A flower pot: terracotta, a green bush, red flowers.
+  const pot = new MeshBuilder();
+  pot.box(0, 0, 0, 0.5, 0.42, 0.5, C(0xb5562f));
+  pot.box(0, 0.42, 0, 0.62, 0.4, 0.62, C(0x3f8f45));
+  pot.box(0.12, 0.8, 0.1, 0.16, 0.1, 0.16, C(0xe23d4e));
+  pot.box(-0.14, 0.8, -0.08, 0.16, 0.1, 0.16, C(0xf2b705));
+  // A fruit crate: wood, oranges and apples on top.
+  const crate = new MeshBuilder();
+  crate.box(0, 0, 0, 0.64, 0.4, 0.5, C(0xa8743a));
+  crate.box(0, 0.16, 0, 0.66, 0.05, 0.52, C(0x80562a));
+  crate.box(-0.15, 0.4, 0, 0.28, 0.12, 0.42, C(0xf29a1b));
+  crate.box(0.15, 0.4, 0, 0.28, 0.12, 0.42, C(0xd4212c));
+  return { lamp: lamp.build(), sign: sign.build(), bin: bin.build(), cone: cone.build(), box: box.build(), barrel: barrel.build(), mailbox: mailbox.build(), meter: meter.build(), sack: sack.build(), pot: pot.build(), crate: crate.build() };
 }
 
 export function createThingsView(scene, look = {}) {
@@ -88,7 +128,7 @@ export function createThingsView(scene, look = {}) {
       // The standing ones are written again only when the car has moved on or something fell.
       const fresh = Math.hypot(x - standing.x, z - standing.z) > 25 || things.version !== standing.version;
       if (fresh) {
-        const counts = { lamp: 0, sign: 0, bin: 0, cone: 0 };
+        const counts = Object.fromEntries(Object.keys(meshes).map((k) => [k, 0]));
         for (const p of things.near(x, z, REACH, near)) {
           if (p.k === 'lamp') continue; // in the tiles
           const i = counts[p.k];
@@ -104,7 +144,7 @@ export function createThingsView(scene, look = {}) {
         const k = f.p.k;
         if (n[k] >= CAP) continue;
         // Lying, a thing rests on its side: lifted by half its width.
-        const lift = (k === 'lamp' ? 0.08 : k === 'sign' ? 0.05 : k === 'bin' ? 0.2 : 0.2) * (f.tilt / (Math.PI / 2));
+        const lift = (k === 'lamp' ? 0.08 : k === 'sign' || k === 'meter' ? 0.05 : k === 'mailbox' ? 0.15 : 0.22) * (f.tilt / (Math.PI / 2));
         put(meshes[k], n[k], f.x, groundAt(f.x, f.z) + lift, f.z, f.p.rot + f.spin, f.tilt, f.fx, f.fz);
         n[k]++;
       }

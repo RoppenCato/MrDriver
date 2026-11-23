@@ -38,6 +38,9 @@ import { createHowTo } from './ui/howto.js';
 import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
+import { THINGS } from './sim/furniture.js';
+import { coinsOf, createCoins, worth, COIN } from './sim/coins.js';
+import { createCoinsView } from './view/coins.js';
 import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
@@ -155,8 +158,9 @@ document.getElementById('hud').appendChild(rescueBtn);
 // bicycle or a kick-scooter; a second tap in the air is a trick. Landing in the middle of one is a fall (mine).
 function jumpOrTrick() {
   if (!state.running || !state.car || !driving.P || !driving.P.hops || state.fallUntil) return;
-  if (carMesh.flying) carMesh.trick();
-  else carMesh.hop(driving.entry.hop || 4.3);
+  if (carMesh.flying) {
+    if (carMesh.trick()) sound.ui('trick');
+  } else if (carMesh.hop(driving.entry.hop || 4.3)) sound.ui('hop');
 }
 controls.onTap(jumpOrTrick);
 
@@ -334,6 +338,7 @@ doorHandlers.dealer = (p) => {
 const streetLife = createStreetLife(view.scene);
 // The street's furniture that a car knocks over, and the traffic lights' lit lamps.
 const thingsView = createThingsView(view.scene, look);
+const coinsView = createCoinsView(view.scene);
 // The trams, and the villa's green car on its drive (group 9).
 const tramView = createTramView(view.scene);
 let villaCar = null;
@@ -521,7 +526,7 @@ document.getElementById('achBtn').addEventListener('click', () => achievementsUi
 session.on((events, s) => {
   status.events(events);
   for (const e of events) {
-    if (e.t === 'earned' && e.amount > 0) sound.ui('cash');
+    if (e.t === 'earned' && e.amount > 0 && e.why !== 'coins') sound.ui('cash');
     else if (e.t === 'paid' && e.amount > 0) sound.ui('buy');
     else if (e.t === 'levelUp') {
       setTimeout(() => sound.ui('level'), 350);
@@ -810,6 +815,9 @@ async function startTown(id, { at = null } = {}) {
   }
   // The street's furniture as things to knock over, and the junctions with traffic lights.
   state.things = createThings(state.world.props);
+  // Money along the roads (Robin, 2026-11-23): rows of coins over the streets.
+  state.coins = createCoins(coinsOf(town, (x, z) => !state.world.collide(x, z, 0.6).hit));
+  state.purse = { kr: 0, n: 0, at: 0 };
   state.signals = buildSignals(town, state.graph, (x, z) => state.world.free(x, z, 0.3));
   thingsView.clear();
   buildMeshes();
@@ -1385,6 +1393,7 @@ function updateStreetLife(dt) {
   streetLife.lights(onStreet, carHeight, view.light() ? view.light().night : 0);
   tramView.update(state.trams.trams, state.world.heightAt);
   thingsView.update(state.things, car.x, car.z, state.world.groundAt);
+  coinsView.update(state.coins, car.x, car.z, state.time, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
 }
@@ -1427,10 +1436,29 @@ function step(input) {
     for (const h of th.hits) {
       if (h.stood) continue;
       if (h.k === 'lamp') hideLamp(state.group, h.id);
-      if (h.k === 'cone' || h.k === 'bin') sound.crash(h.k === 'cone' ? 0.1 : 0.18);
+      // What a thing drops (Robin, 2026-11-23: "Make them occasionally drop money").
+      if (h.money) {
+        session.act({ t: 'loot', amount: h.money });
+        fx.sparks(h.x, heightAt(h.x, h.z) + 0.8, h.z, 0, 0, 0.25);
+      }
+      if (!THINGS[h.k].falls) sound.knock(h.k);
       else fx.sparks(h.x, heightAt(h.x, h.z) + 0.6, h.z, Math.sin(state.car.heading), -Math.cos(state.car.heading), h.k === 'lamp' ? 0.7 : 0.3);
     }
     state.things.step(DT, state.world.collide);
+  }
+  // The coins along the road: taken by driving through them; paid a row at a time.
+  if (state.coins) {
+    const got = state.coins.collect(state.car.x, state.car.z, COIN.reach, state.time);
+    if (got.length) {
+      state.purse.kr += worth(got);
+      state.purse.n += got.length;
+      state.purse.at = state.time;
+      sound.ui(got.some((c) => c.big) ? 'coinBig' : 'coin');
+    }
+    if (state.purse.kr && (state.time - state.purse.at > 0.45 || state.purse.n >= 20)) {
+      session.act({ t: 'loot', amount: state.purse.kr, coins: state.purse.n });
+      state.purse = { kr: 0, n: 0, at: state.time };
+    }
   }
   // Hit nose first (or tail first, backing up): the speed asked for that way comes off, so the car does not ram on,
   // and the control that gets it out flashes: one tap on BRAKE backs up, or the thumb down to BACKA on the stick
@@ -1575,7 +1603,10 @@ function update(dt) {
   state.frameNo++;
   updateStreetLife(dt);
   const c = state.car;
-  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true });
+  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true, grind: state.grind && state.grind.landed ? state.grind.v : 0 });
+  // The music while driving (Robin, 2026-11-23): the song of the settings, unless the radio plays.
+  const song = radio.on || settings.song === 'off' ? null : settings.song || 'solsken';
+  if (sound.songPlaying !== song) sound.song(song);
   // "🛟 Till vägen" (Robin, 2026-11-05: "a button to get you back on the road, if you have hit a wall and feel
   // stuck"): after a hit while the car stands or crawls (8 s after it, from half a second slow); the pedals asking
   // for speed and nothing moving; a long while slow off the roads. Always in the pause menu too.
@@ -1765,6 +1796,33 @@ window.dev = {
   jump: () => jumpOrTrick(),
   ramps: () => state.ramps,
   grinding: () => state.grind,
+  /**
+   * The sounds checked without a speaker (the pane is muted): `what` a song's id, 'drift', 'grind' or 'knocks',
+   * rendered offline for `seconds`; gives the level (RMS) and the peak.
+   */
+  async soundCheck(what, seconds = 8) {
+    const off = new OfflineAudioContext(2, 44100 * seconds, 44100);
+    const s = createSound({ volume: settings.volume, context: off });
+    s.unlock();
+    if (what === 'drift') s.drive({ speed: 16, top: 40, pull: 0.5, drift: 0.4, offRoad: false, running: true });
+    else if (what === 'grind') s.drive({ speed: 5, top: 8, pull: 0, drift: 0, offRoad: false, running: true, grind: 5 });
+    else if (what === 'knocks') for (const k of ['box', 'barrel', 'sack', 'pot', 'crate', 'bin', 'cone']) s.knock(k);
+    else if (what === 'ui') for (const k of ['coin', 'coinBig', 'bonus', 'hop', 'trick']) s.ui(k);
+    else {
+      s.song(what);
+      s.scheduleSong(seconds);
+    }
+    const buf = await off.startRendering();
+    let peak = 0;
+    let sum = 0;
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      peak = Math.max(peak, Math.abs(d[i]));
+      sum += d[i] * d[i];
+    }
+    return { what, seconds, rms: Math.round(Math.sqrt(sum / d.length) * 1000) / 1000, peak: Math.round(peak * 1000) / 1000 };
+  },
+  coins: () => state.coins,
   meet: () => state.meet,
   meetSpots: () => state.meetSpots,
   updateMeet: () => updateMeet(),

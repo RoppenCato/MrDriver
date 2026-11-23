@@ -545,6 +545,14 @@ function applyAction(state, action, ctx = {}) {
       return { state: s, events: ev };
     }
     // Things of the street knocked over (cones, bins, signs, posts): counted for an achievement.
+    // Money found in the street (Robin, 2026-11-23): coins along the roads, and what a thing knocked down drops.
+    case 'loot': {
+      const amount = Math.max(0, Math.min(2000, Math.round(action.amount || 0)));
+      if (!amount) return refuse(state, 'Inget att ta');
+      earn(s, amount, 0, ev, action.coins ? 'coins' : 'loot');
+      if (action.coins) s.stats.coins = (s.stats.coins || 0) + Math.max(0, Math.min(100, action.coins | 0));
+      return { state: s, events: ev };
+    }
     case 'knocked': {
       s.stats.knocked = (s.stats.knocked || 0) + Math.max(1, Math.min(20, action.n | 0));
       return { state: s, events: ev };

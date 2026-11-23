@@ -26,13 +26,17 @@ describe('nothing stands in a street', () => {
     const kinds = {};
     for (const p of world.props) {
       kinds[p.k] = (kinds[p.k] || 0) + 1;
-      if (p.k !== 'cone') expect(index.covers(p.x, p.z, 0.2), `${p.k} at ${p.x}, ${p.z}`).toBe(false);
+      // (Cones and barrels stand on a street's own edge, the crates on a square: on the road, by design.)
+      if (!['cone', 'barrel', 'crate'].includes(p.k)) expect(index.covers(p.x, p.z, 0.2), `${p.k} at ${p.x}, ${p.z}`).toBe(false);
       expect(world.solidAt(p.x, p.z), `${p.k} in a house at ${p.x}, ${p.z}`).toBe(null);
     }
     expect(kinds.lamp).toBeGreaterThan(3000);
     expect(kinds.sign).toBeGreaterThan(500);
     expect(kinds.bin).toBeGreaterThan(500);
     expect(kinds.cone).toBeGreaterThan(100);
+    // More to knock down (Robin, 2026-11-23).
+    console.log('  the things of the street:', JSON.stringify(kinds));
+    for (const k of ['box', 'barrel', 'mailbox', 'meter', 'sack', 'pot', 'crate']) expect(kinds[k], k).toBeGreaterThan(20);
     for (const t of world.trees) {
       expect(index.covers(t.x, t.z, 0.5), `a tree at ${t.x}, ${t.z}`).toBe(false);
       expect(world.solidAt(t.x, t.z)).toBe(null);
@@ -247,5 +251,61 @@ describe('the traffic', () => {
     expect(big.least).toBeGreaterThan(small.least + 1.5);
     expect(small.moved).toBeGreaterThan(1.5);
     expect(big.moved).toBeGreaterThan(small.moved);
+  });
+});
+
+// Robin, 2026-11-23: "Add more things you can knock down or trash with your vehicles. Make them occasionally drop
+// money", and "Add some money along the roads".
+describe('money in the street', () => {
+  it('some things drop money when they go down, most do not, a cone never; the same every time', async () => {
+    const { moneyIn } = await import('../src/sim/furniture.js');
+    const n = {};
+    const paid = {};
+    let sum = 0;
+    for (const p of world.props) {
+      n[p.k] = (n[p.k] || 0) + 1;
+      const m = moneyIn(p);
+      expect(m).toBe(moneyIn(p));
+      if (m) {
+        paid[p.k] = (paid[p.k] || 0) + 1;
+        sum += m;
+        expect(m).toBeGreaterThanOrEqual(20);
+        expect(m).toBeLessThanOrEqual(250);
+      }
+    }
+    expect(paid.cone || 0).toBe(0);
+    expect(paid.meter / n.meter).toBeGreaterThan(0.6);
+    expect(paid.lamp / n.lamp).toBeLessThan(0.12);
+    const all = Object.values(paid).reduce((a, b) => a + b, 0);
+    console.log(`  ${all} of ${world.props.length} things drop money, ${Math.round(sum / all)} kr on average`);
+    const things = createThings(world.props);
+    const meter = world.props.find((p) => p.k === 'meter' && moneyIn(p));
+    const hit = things.hit({ x: meter.x, z: meter.z - 1.5, heading: Math.PI, speed: 12, steer: 0, drift: 0, crash: 0 }, CAR);
+    expect(hit.hits[0]).toMatchObject({ k: 'meter', money: moneyIn(meter), stood: false });
+  });
+
+  it('coins lie in rows over the streets, are taken by driving through, and come back', async () => {
+    const { coinsOf, createCoins, worth, COIN } = await import('../src/sim/coins.js');
+    const list = coinsOf(town, (x, z) => !world.collide(x, z, 0.6).hit);
+    expect(list.length).toBeGreaterThan(800);
+    expect(list.length).toBeLessThan(5000);
+    let off = 0;
+    for (const c of list) if (!world.onRoad(c.x, c.z)) off++;
+    expect(off / list.length).toBeLessThan(0.05);
+    const big = list.filter((c) => c.big).length;
+    console.log(`  ${list.length} coins, ${big} big, ${off} off the road; all of them ${worth(list)} kr`);
+    expect(big).toBeGreaterThan(10);
+    const coins = createCoins(list);
+    const c = list[40];
+    expect(coins.near(c.x, c.z, 30, 0).length).toBeGreaterThanOrEqual(3);
+    const got = coins.collect(c.x, c.z, COIN.reach, 10);
+    expect(got).toContain(c);
+    expect(coins.collect(c.x, c.z, COIN.reach, 11)).toEqual([]);
+    expect(coins.near(c.x, c.z, 1, 12)).toEqual([]);
+    expect(coins.near(c.x, c.z, 1, 10 + COIN.back + 1)).toContain(c);
+    const { apply, newGame } = await import('../src/rules/game.js');
+    const s = apply(newGame(), { t: 'loot', amount: 100, coins: 5 }, {}).state;
+    expect(s.money).toBe(newGame().money + 100);
+    expect(s.stats.coins).toBe(5);
   });
 });

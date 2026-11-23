@@ -48,6 +48,7 @@ export const ACHIEVEMENTS = [
   { id: 'sights30', group: 'Stan', icon: '🗺️', name: 'Norrköpingskännare', text: 'Hitta 28 kända platser i stan', goal: 28, of: (s) => (s.sights || []).length, money: 15000 },
   { id: 'sights', group: 'Stan', icon: '📸', name: 'Turist', text: 'Hitta 13 sevärdheter', goal: 13, of: (s) => (s.sights || []).length, unlock: 'buss' },
   { id: 'km100', group: 'Stan', icon: '🛣️', name: 'Långkörare', text: 'Kör 100 km', goal: 100, of: (s) => Math.floor(s.stats.km), money: 5000 },
+  { id: 'coins300', group: 'Stan', icon: '🪙', name: 'Myntsamlare', text: 'Plocka 300 mynt längs vägarna', goal: 300, of: (s) => s.stats.coins || 0, money: 5000 },
   { id: 'knock100', group: 'Stan', icon: '🚧', name: 'Bråkstake', text: 'Kör ner 100 koner, tunnor, skyltar och stolpar', goal: 100, of: (s) => s.stats.knocked || 0, money: 3000 },
   // Money and the garage: the fancy one.
   { id: 'own5', group: 'Rikedom', icon: '🅿️', name: 'Samlare', text: 'Äg 5 fordon samtidigt', goal: 5, of: (s) => s.cars.length, money: 5000 },

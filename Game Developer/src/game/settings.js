@@ -17,6 +17,7 @@ export function defaultSettings() {
     steering: 'touch', // 'touch' | 'tilt'
     sensitivity: 1,
     fuelWear: true,
+    song: 'solsken', // the music while driving: 'solsken' | 'kvall' | 'landsvag' | 'off' (Robin, 2026-11-23; the default is mine)
     howtoSeen: false, // "Så spelar du" shown once at the first start (step 17)
   };
 }

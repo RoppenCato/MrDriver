@@ -65,6 +65,8 @@ export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
       ${slider('volume.master', 'Allt ljud', s.volume.master)}
       ${slider('volume.music', 'Musik', s.volume.music)}
       ${slider('volume.sfx', 'Bilen och stan', s.volume.sfx)}
+      <p class="note">Musik när du kör:</p>
+      ${seg('song', [['solsken', 'Solsken'], ['kvall', 'Kvällstur'], ['landsvag', 'Landsväg'], ['off', 'Av']], s.song || 'solsken')}
       <h4>Grafik</h4>
       ${seg('quality', [['auto', 'Auto'], ...Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])], s.quality)}
       <h4>Kontroller</h4>

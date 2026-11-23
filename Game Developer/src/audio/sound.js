@@ -5,6 +5,20 @@
 // tune on the start screen. Volumes from the settings: all, music, the car and the town. Nothing plays before the
 // first tap (the browsers' rule), and nothing at all with `?mute=1`.
 
+import { createSongs, SONGS } from './songs.js';
+
+// What a thing of the street sounds like when it is knocked away (Robin, 2026-11-23: more to knock down): the
+// noise's filter and its pitch, how loud, how long, and a tone under it (a hollow barrel, a wooden crate).
+const KNOCKS = {
+  cone: { type: 'bandpass', freq: 900, q: 1.5, gain: 0.16, dur: 0.09, tone: 420 },
+  bin: { type: 'bandpass', freq: 600, q: 2, gain: 0.3, dur: 0.2, tone: 300 },
+  box: { type: 'lowpass', freq: 800, q: 0.7, gain: 0.34, dur: 0.14, tone: 0 },
+  barrel: { type: 'bandpass', freq: 320, q: 3, gain: 0.4, dur: 0.3, tone: 150 },
+  sack: { type: 'lowpass', freq: 450, q: 0.6, gain: 0.3, dur: 0.16, tone: 0 },
+  pot: { type: 'highpass', freq: 2400, q: 0.8, gain: 0.26, dur: 0.22, tone: 0 },
+  crate: { type: 'bandpass', freq: 750, q: 1.6, gain: 0.34, dur: 0.16, tone: 230 },
+};
+
 const UI_NOTES = {
   tap: [[880, 0.035, 'sine', 0.18]],
   tick: [[1500, 0.02, 'sine', 0.09]],
@@ -18,6 +32,13 @@ const UI_NOTES = {
   countdown: [[440, 0.18, 'square', 0.12]],
   go: [[880, 0.45, 'square', 0.14]],
   pickup: [[659, 0.08, 'sine', 0.2], [880, 0.14, 'sine', 0.2, 0.08]],
+  // A coin of the road, a big one, and the bonus for a job done in half its time (2026-11-23).
+  coin: [[1976, 0.05, 'triangle', 0.16], [2637, 0.2, 'triangle', 0.16, 0.05]],
+  coinBig: [[1568, 0.07, 'triangle', 0.18], [1976, 0.07, 'triangle', 0.18, 0.07], [2637, 0.07, 'triangle', 0.18, 0.14], [3136, 0.3, 'triangle', 0.18, 0.21]],
+  bonus: [[784, 0.09, 'triangle', 0.22], [988, 0.09, 'triangle', 0.22, 0.09], [1175, 0.09, 'triangle', 0.22, 0.18], [1568, 0.14, 'triangle', 0.22, 0.27], [1175, 0.09, 'triangle', 0.2, 0.42], [1568, 0.45, 'triangle', 0.24, 0.51]],
+  // A board's or a bicycle's jump: a quick pop upward.
+  hop: [[220, 0.05, 'triangle', 0.16], [440, 0.09, 'sine', 0.14, 0.03]],
+  trick: [[880, 0.06, 'sine', 0.14], [1318, 0.06, 'sine', 0.14, 0.06], [1760, 0.18, 'sine', 0.14, 0.12]],
 };
 // The engine by its kind: the lowest and highest pitch of a gear (Hz), how bright, how loud.
 const ENGINES = {
@@ -30,7 +51,7 @@ const ENGINES = {
   none: { lo: 60, hi: 120, bright: 0.3, gain: 0, wave: 'sine' },
 };
 
-export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false } = {}) {
+export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false, context = null } = {}) {
   let ctx = null;
   let master = null;
   let sfx = null;
@@ -49,6 +70,10 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let birdsAt = 0;
   let tune = null;
   let day = true;
+  let squeal = null; // the tyres' own note in a slide
+  let scrape = null; // a board on a rail
+  let songs = null;
+  let wantSong = null; // the song asked for before the first tap
 
   function noiseBuffer() {
     const len = ctx.sampleRate * 2;
@@ -82,8 +107,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   function start() {
     if (ctx || muted) return;
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctx = new AC();
+    if (!AC && !context) return;
+    ctx = context || new AC();
     master = ctx.createGain();
     // A limiter last: a crash, the horn and the till at once never clip a phone's speaker.
     const limit = ctx.createDynamicsCompressor();
@@ -122,6 +147,51 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     hum = loopNoise('lowpass', 220, 0.5);
     // The wind and the road, rising with the speed: what a bicycle is heard by, and what fills a long straight.
     wind = loopNoise('bandpass', 700, 0.6);
+    // The drift (Robin, 2026-11-23: "Add drifting sound"): the tyres sing as well as hiss. Two notes a fifth
+    // apart that never hold still, through a narrow band, under the hiss that was there before.
+    {
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 1500;
+      f.Q.value = 5;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      const os = [1, 1.498].map((ratio, i) => {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.value = 900 * ratio;
+        const lfo = ctx.createOscillator();
+        lfo.frequency.value = 5.5 + i * 2.3;
+        const depth = ctx.createGain();
+        depth.gain.value = 22;
+        lfo.connect(depth).connect(o.frequency);
+        lfo.start();
+        o.connect(f);
+        o.start();
+        return { o, ratio };
+      });
+      f.connect(g).connect(sfx);
+      squeal = { os, f, g };
+    }
+    // The grind (Robin, 2026-11-23: "Add a grind sound for the rails"): steel on steel, a bright hiss with a ring.
+    {
+      const n = loopNoise('bandpass', 3200, 2.5);
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      const os = [2140, 3210, 4730].map((freq) => {
+        const o = ctx.createOscillator();
+        o.type = 'square';
+        o.frequency.value = freq;
+        o.connect(g);
+        o.start();
+        return o;
+      });
+      g.connect(sfx);
+      scrape = { n, g, os };
+    }
+    songs = createSongs(ctx, music, noise);
+    if (wantSong) songs.play(wantSong);
+    if (context) return;
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
       if (document.visibilityState === 'hidden') ctx.suspend();
@@ -183,7 +253,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     /** The first tap: the browser lets sound start. */
     unlock() {
       start();
-      if (ctx && ctx.state === 'suspended') ctx.resume();
+      if (ctx && !context && ctx.state === 'suspended') ctx.resume();
     },
     get ready() {
       return !!ctx;
@@ -201,7 +271,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
      * Each frame while driving: the speed (m/s), the car's top speed, the pull (0..1: the cruise asking for more),
      * the slide (the car's drift), off the road, and whether the game runs (a pause hushes the car).
      */
-    drive({ speed, top, pull, drift, offRoad, running }) {
+    drive({ speed, top, pull, drift, offRoad, running, grind = 0 }) {
       if (!ctx) return;
       const t = ctx.currentTime;
       const E = ENGINES[kind];
@@ -231,9 +301,19 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       wind.g.gain.setTargetAtTime(running ? Math.min(0.11, v * 0.0042) : 0, t, 0.2);
       wind.f.frequency.setTargetAtTime(500 + v * 28, t, 0.2);
       // The tyres in a slide, the rumble off the road, the town's hum.
-      const squeal = running && v > 6 ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.06) * 5)) : 0;
-      tyre.g.gain.setTargetAtTime(squeal * 0.12, t, 0.06);
+      const slide = running && v > 4 ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.05) * 5)) : 0;
+      tyre.g.gain.setTargetAtTime(slide * 0.15, t, 0.06);
       tyre.f.frequency.setTargetAtTime(1300 + v * 25, t, 0.1);
+      // The tyres' note: higher the faster and the further round the car is, wavering.
+      const note = 760 + v * 9 + slide * 160 + 30 * Math.sin(t * 3.1);
+      for (const s of squeal.os) s.o.frequency.setTargetAtTime(note * s.ratio, t, 0.08);
+      squeal.f.frequency.setTargetAtTime(note * 1.6, t, 0.08);
+      squeal.g.gain.setTargetAtTime(slide * slide * 0.05, t, slide > 0 ? 0.05 : 0.12);
+      // A board on a rail: louder and brighter the faster it slides.
+      const gr = running && grind > 0 ? Math.min(1, grind / 8) : 0;
+      scrape.n.g.gain.setTargetAtTime(gr ? 0.1 + 0.12 * gr : 0, t, 0.03);
+      scrape.n.f.frequency.setTargetAtTime(2600 + 1800 * gr, t, 0.05);
+      scrape.g.gain.setTargetAtTime(gr ? 0.006 + 0.008 * gr : 0, t, 0.03);
       rumble.g.gain.setTargetAtTime(running && offRoad ? Math.min(0.25, v * 0.02) : 0, t, 0.1);
       hum.g.gain.setTargetAtTime(running ? 0.05 : 0.02, t, 0.5);
       // Birds now and then by day.
@@ -263,6 +343,27 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       src.start(t, Math.random());
       src.stop(t + 0.6);
       tone([60 + 30 * Math.random(), 0.25, 'sine', 0.45 * s]);
+    },
+    /** A light thing of the street knocked away: a box, a barrel, a sack, a pot, a crate, a bin, a cone. */
+    knock(kind) {
+      if (!ctx) return;
+      const K = KNOCKS[kind] || KNOCKS.bin;
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const f = ctx.createBiquadFilter();
+      f.type = K.type;
+      f.frequency.value = K.freq * (0.9 + Math.random() * 0.2);
+      f.Q.value = K.q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(K.gain, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + K.dur);
+      src.connect(f).connect(g).connect(sfx);
+      src.start(t, Math.random());
+      src.stop(t + K.dur + 0.05);
+      if (K.tone) tone([K.tone * (0.92 + Math.random() * 0.16), K.dur * 1.2, 'triangle', K.gain * 0.5]);
+      // A pot breaks: a few bright clicks after.
+      if (kind === 'pot') for (let i = 0; i < 4; i++) tone([2800 + Math.random() * 2600, 0.03, 'square', 0.035, 0.03 + i * 0.035 + Math.random() * 0.02]);
     },
     horn() {
       if (!ctx) return;
@@ -299,6 +400,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
         return;
       }
       if (tune) return;
+      wantSong = null;
+      if (songs) songs.play(null);
       const chords = [[262, 330, 392], [220, 262, 330], [175, 220, 262], [196, 247, 294]];
       let i = 0;
       const play = () => {
@@ -308,6 +411,18 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       };
       play();
       tune = setInterval(play, 2000);
+    },
+    /** The music while driving: one of `SONGS` (audio/songs.js), or null for none. */
+    song(id) {
+      wantSong = id && SONGS[id] ? id : null;
+      if (songs) songs.play(wantSong);
+    },
+    get songPlaying() {
+      return songs ? songs.playing : null;
+    },
+    /** For an offline check: the song's notes written up to `seconds` of the context's time. */
+    scheduleSong(seconds) {
+      if (songs) songs.schedule(seconds);
     },
   };
 }
