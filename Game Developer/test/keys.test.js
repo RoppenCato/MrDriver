@@ -32,8 +32,10 @@ describe('the map tool', () => {
   });
   it('the two towns name each other as the town a road leads to', () => {
     const cfg = Object.fromEntries(TOWNS.map((t) => [t.id, t]));
-    expect(cfg.miami.gates.map((g) => g.to)).toContain('keywest');
-    expect(cfg.keywest.gates.map((g) => g.to)).toEqual(['miami']);
+    // (Down the Keys by way of the Seven Mile Bridge, which lies between the two: test/bridge.test.js.)
+    expect(cfg.miami.gates.map((g) => g.to)).toContain('sevenmile');
+    expect(cfg.keywest.gates.map((g) => g.to)).toEqual(['sevenmile']);
+    expect(cfg.sevenmile.gates.map((g) => g.to)).toEqual(['miami', 'keywest']);
     for (const t of TOWNS) for (const g of t.gates || []) expect(cfg[g.to], `${t.id} → ${g.to}`).toBeTruthy();
   });
 });
@@ -104,10 +106,10 @@ describe.runIf(have)('the road between Miami and the Keys', () => {
   const graphs = { miami: buildRoadGraph(towns.miami.roads), keywest: buildRoadGraph(towns.keywest.roads) };
   const worlds = { miami: buildWorld(towns.miami), keywest: buildWorld(towns.keywest) };
   // (Miami has a second road, to the Everglades: test/everglades.test.js.)
-  const gates = { miami: gatesOf(towns.miami, graphs.miami, names).filter((g) => g.to === 'keywest'), keywest: gatesOf(towns.keywest, graphs.keywest, names) };
+  const gates = { miami: gatesOf(towns.miami, graphs.miami, names).filter((g) => g.to === 'sevenmile'), keywest: gatesOf(towns.keywest, graphs.keywest, names) };
 
   it('each town has one gate to the other: a ring on a big named road, inside the map, clear of the houses', () => {
-    for (const [id, other] of [['miami', 'keywest'], ['keywest', 'miami']]) {
+    for (const [id, other] of [['miami', 'sevenmile'], ['keywest', 'sevenmile']]) {
       expect(gates[id]).toHaveLength(1);
       const g = gates[id][0];
       const b = towns[id].bounds;
@@ -133,12 +135,12 @@ describe.runIf(have)('the road between Miami and the Keys', () => {
   it('the names on the panel say where the road goes', () => {
     const s = newGame();
     const [row] = rowsFor(gates.miami[0], s, new Set(), {});
-    expect(row).toMatchObject({ key: 'road:keywest', label: 'Kör ner till The Keys', go: true });
+    expect(row).toMatchObject({ key: 'road:sevenmile', label: 'Kör ner till The Keys', go: true });
     expect(row.price).toBeUndefined();
-    expect(rowsFor(gates.keywest[0], s, new Set(), {})[0]).toMatchObject({ key: 'road:miami', label: 'Kör upp till Miami' });
+    expect(rowsFor(gates.keywest[0], s, new Set(), {})[0]).toMatchObject({ key: 'road:sevenmile', label: 'Kör upp längs The Keys' });
     expect(PLACE_KINDS.road.icon).toBe('🛣️');
     // A road with no words of its own is named after the town it goes to.
-    const plain = gatesOf({ id: 'a', gates: [{ to: 'keywest', ...towns.miami.gates[0] }] }, graphs.miami, names);
+    const plain = gatesOf({ id: 'a', gates: [{ ...towns.miami.gates[0], to: 'keywest' }] }, graphs.miami, names);
     expect(plain[0]).toMatchObject({ name: 'Vägen till Key West', label: 'Kör till Key West' });
   });
 

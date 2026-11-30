@@ -200,6 +200,8 @@ hornBtn.addEventListener('pointerdown', (e) => {
   }
   sound.horn();
   if (state.people && state.car) state.people.honk(state.car.x, state.car.z);
+  // (The animals hear it too: flamingos take off, an alligator on the road hurries over.)
+  if (state.animals && state.car) state.animals.honk(state.car.x, state.car.z);
 });
 document.getElementById('hud').appendChild(hornBtn);
 // The headlights (Robin, 2026-11-20: "Car lights needs to work, with half and full lights"): a tap changes between
@@ -906,7 +908,7 @@ async function startTown(id, { at = null } = {}) {
   state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals, models: modelsOf(id) });
-  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : town.swamp ? Math.min(6, QUALITY[level].people) : QUALITY[level].people });
+  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : town.swamp || town.only === 'road' ? Math.min(6, QUALITY[level].people) : QUALITY[level].people });
   // (The cars of the evening's meet stand in the way too.)
   state.worldT = withAnimals(withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams), state.animals);
   state.rivals = null;
@@ -951,6 +953,12 @@ async function startTown(id, { at = null } = {}) {
     saveSettings(settings);
     hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   }
+  // On the Seven Mile Bridge: what it is, and his fastest over it.
+  if (town.id === 'sevenmile') {
+    const best = session.state.stats.bridgeTop || 0;
+    setTimeout(() => hud.hint(`Sjumilabron: elva kilometer rakt fram över havet. ${best ? `Ditt rekord här: ${best} km/h.` : 'Hur fort vågar du?'}`), 1200);
+  }
+  state.bridgePeak = 0;
   // In the swamp: what there is to do there.
   if (town.swamp) setTimeout(() => hud.hint('Everglades: stanna i en ring med ⛵, hyr en sumpbåt och kör nära alligatorerna. Varje ny du hittar ger pengar.'), 1200);
   // The guided first fare for a new player, after the controls' hint.
@@ -1362,6 +1370,26 @@ function updatePlaces(dt) {
 }
 
 /**
+ * The record on the Seven Mile Bridge: the fastest he has been on its road. A run's best is kept when he has
+ * slowed a little from it (so one run is one record, not a hundred).
+ */
+function updateBridgeRecord() {
+  if (!state.town || state.town.id !== 'sevenmile' || state.afloat || driving.test || !state.car) return;
+  const v = state.car.onRoad ? Math.abs(state.car.speed) : 0;
+  if (v > state.bridgePeak) {
+    state.bridgePeak = v;
+    return;
+  }
+  if (state.bridgePeak < 8 || v > state.bridgePeak - 2.5) return;
+  const kmh = Math.round(state.bridgePeak * 3.6);
+  state.bridgePeak = v;
+  const r = session.act({ t: 'bridgeTop', kmh });
+  const rec = r.events.find((e) => e.t === 'bridgeRecord');
+  if (rec && rec.before > 0) status.toast(`🌉 Nytt rekord på Sjumilabron: ${rec.kmh} km/h! (Förra: ${rec.before})`, 'level', 3600);
+  else if (rec) status.toast(`🌉 Din första fart på Sjumilabron: ${rec.kmh} km/h. Slå den!`, 'level', 3600);
+}
+
+/**
  * The alligators (Robin, 2026-11-30: "scout for crocodiles"): one he comes near for the first time is found, for
  * a little money; looked for three times a second.
  */
@@ -1694,6 +1722,12 @@ function step(input) {
     return;
   }
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
+  // An alligator run into turns its jaws to the car; he is told once what moves it.
+  const bit = state.animals ? state.animals.takeHit() : null;
+  if (bit && Math.abs(before.speed) > 2.5 && state.time - (state.bitAt ?? -9) > 5) {
+    state.bitAt = state.time;
+    status.toast(bit.croc ? '🐊 Krokodilen högg efter bilen! Tuta, så flyttar den sig.' : '🐊 Alligatorn högg efter bilen! Tuta, så flyttar den sig.', 'warn', 3000);
+  }
   grind();
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
   // comes down and costs speed; slowly, a post stands and stops the car.
@@ -1926,6 +1960,7 @@ function update(dt) {
   updatePlaces(dt);
   updateGators(dt);
   updateSafari(dt);
+  updateBridgeRecord();
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   const landed = carMesh.update(state.car, dt, heightAt);
   updateFx(dt, landed);

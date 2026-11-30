@@ -110,6 +110,34 @@
       "fetched": "2026-11-30"
     },
     {
+      "id": "sevenmile",
+      "name": "Seven Mile Bridge",
+      "country": "USA",
+      "only": "road",
+      "file": "towns/sevenmile.json",
+      "center": [
+        24.694,
+        -81.1775
+      ],
+      "radius": 6200,
+      "stats": {
+        "clearedCorners": 8,
+        "roads": 71,
+        "drivable": 48,
+        "oneway": 2,
+        "rails": 0,
+        "buildings": 70,
+        "addresses": 4,
+        "areas": 24,
+        "barriers": 5,
+        "spots": 3,
+        "landmarks": 13,
+        "places": 13
+      },
+      "kb": 49,
+      "fetched": "2026-11-30"
+    },
+    {
       "id": "everglades",
       "name": "Everglades",
       "country": "USA",

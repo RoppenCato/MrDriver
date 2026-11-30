@@ -13,7 +13,7 @@
 import { mulberry32, hash } from './rand.js';
 
 // How near he must be for them to wake, run or slide, and how fast each goes (m/s). Mine.
-export const ANIMAL = { wake: 340, fleeAt: 11, slideAt: 10, flamingoWalk: 0.55, flamingoRun: 3.6, gatorCrawl: 1.7, gatorSwim: 1.0, gatorCross: 0.85, crossFrom: 24, crossTo: 170 };
+export const ANIMAL = { wake: 340, fleeAt: 11, slideAt: 10, flamingoWalk: 0.55, flamingoRun: 3.6, gatorCrawl: 1.7, gatorSwim: 1.0, gatorCross: 0.85, crossFrom: 24, crossTo: 170, flyFrom: 5, flyAt: 16, flySpeed: 8.5, flyHigh: 7, honk: 70 };
 const CELL = 80;
 
 const turn = (from, to, max) => {
@@ -37,7 +37,7 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
   (wild || []).forEach((w, i) => {
     if (w.k !== 'flamingo' && w.k !== 'gator') return;
     const rng = mulberry32(hash(`animal:${seed}:${i}`));
-    const a = { ...w, n: list.length, hx: w.x, hz: w.z, hrot: w.rot, state: w.k === 'gator' ? (w.low ? 'swim' : 'bask') : w.pose ? 'feed' : 'stand', pose: w.pose || 0, t: 1 + rng() * (w.k === 'gator' ? 40 : 7), gait: rng() * 6, sunk: w.low ? 1 : 0, moving: false, dir: w.rot, side: 0, rng };
+    const a = { ...w, n: list.length, alt: 0, hx: w.x, hz: w.z, hrot: w.rot, state: w.k === 'gator' ? (w.low ? 'swim' : 'bask') : w.pose ? 'feed' : 'stand', pose: w.pose || 0, t: 1 + rng() * (w.k === 'gator' ? 40 : 7), gait: rng() * 6, sunk: w.low ? 1 : 0, moving: false, dir: w.rot, side: 0, rng };
     list.push(a);
     const key = `${Math.floor(a.hx / CELL)},${Math.floor(a.hz / CELL)}`;
     if (!grid.has(key)) grid.set(key, []);
@@ -75,8 +75,50 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
     return true;
   }
 
+  /** Up it goes: away from (x, z), round over its place, and down again where it stood. */
+  function takeOff(a, x, z) {
+    a.state = 'fly';
+    a.t = 9 + a.rng() * 6;
+    a.dir = headingTo(x, z, a.x, a.z) + (a.rng() - 0.5) * 0.7;
+    a.rot = a.dir;
+    a.turn = a.rng() < 0.5 ? 1 : -1;
+    a.high = ANIMAL.flyHigh + a.rng() * 5;
+    a.round = 16 + a.rng() * 12;
+  }
+
   function stepFlamingo(a, dt, p, d, fast) {
     const own = a.inWater ? wet : (x, z) => !wet(x, z) && world.free(x, z, 0.4);
+    if (a.state === 'fly') {
+      // In the air: out and round its place, then home and down. No ground holds it.
+      a.t -= dt;
+      const home = Math.hypot(a.hx - a.x, a.hz - a.z);
+      const landing = a.t <= 0;
+      if (landing) a.dir = headingTo(a.x, a.z, a.hx, a.hz);
+      else if (home > a.round) a.dir = headingTo(a.x, a.z, a.hx, a.hz) + a.turn * 1.25; // round it, not over it
+      a.rot = turn(a.rot, a.dir, dt * 1.6);
+      const v = landing ? Math.min(ANIMAL.flySpeed, 2 + home * 0.8) : ANIMAL.flySpeed;
+      a.x += Math.sin(a.rot) * v * dt;
+      a.z -= Math.cos(a.rot) * v * dt;
+      const want = landing ? Math.min(a.high, home * 0.55) : a.high;
+      a.alt += Math.max(-dt * 4, Math.min(dt * 3.2, want - a.alt));
+      a.gait += dt * 16;
+      a.moving = true;
+      a.pose = 0;
+      if (landing && home < 1.2) {
+        a.x = a.hx;
+        a.z = a.hz;
+        a.alt = 0;
+        a.state = 'stand';
+        a.t = 4 + a.rng() * 6;
+        a.rot = a.hrot;
+      }
+      return;
+    }
+    // A car or a boat coming fast: it takes off. Coming slowly: it runs a few steps.
+    if (d < ANIMAL.flyAt && Math.abs(p.speed || 0) > ANIMAL.flyFrom) {
+      takeOff(a, p.x, p.z);
+      return;
+    }
     if (d < ANIMAL.fleeAt && fast && a.state !== 'flee') {
       a.state = 'flee';
       a.t = 1.5 + a.rng() * 1.3;
@@ -173,14 +215,15 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
     } else if (a.state === 'cross') {
       const [tx, tz] = a.side ? [a.hx, a.hz] : a.cross;
       // (It stops for a car that is nearly on it, and goes on when the car has stopped or passed.)
-      const waits = d < 7 && fast;
-      const there = waits ? false : crawlTo(tx, tz, ANIMAL.gatorCross);
+      const waits = d < 7 && fast && !a.hurry;
+      const there = waits ? false : crawlTo(tx, tz, ANIMAL.gatorCross * (a.hurry ? 2.6 : 1));
       a.waiting = waits;
       if (there || a.t <= 0) {
         a.x = tx;
         a.z = tz;
         a.side = a.side ? 0 : 1;
         a.state = 'bask';
+        a.hurry = false;
         a.t = 25 + a.rng() * 45;
       }
     }
@@ -193,9 +236,39 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
   }
 
   const scratch = [];
+  const heard = [];
+  let lastHit = null;
   return {
     list,
     near,
+    /**
+     * The horn at (x, z): the flamingos that hear it take off, an alligator crossing the road hurries over, one
+     * on a bank by the water slides in. Returns how many animals minded.
+     */
+    honk(x, z) {
+      let n = 0;
+      for (const a of near(x, z, ANIMAL.honk, heard)) {
+        if (a.k === 'flamingo') {
+          if (a.state === 'fly') continue;
+          takeOff(a, x, z);
+          n++;
+        } else if (a.state === 'cross') {
+          a.hurry = true;
+          n++;
+        } else if (a.state === 'bask' && a.to && Math.hypot(a.x - x, a.z - z) < 25) {
+          a.state = 'slide';
+          a.t = 9;
+          n++;
+        }
+      }
+      return n;
+    },
+    /** The alligator a car last ran into, once (it turns its jaws to the car): or null. */
+    takeHit() {
+      const a = lastHit;
+      lastHit = null;
+      return a;
+    },
     /** A step of `dt` seconds: the animals within `ANIMAL.wake` of the player { x, z, speed } live it. */
     step(dt, p) {
       if (!list.length || !p) return;
@@ -235,6 +308,7 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
         for (const a of list2) {
           if (Math.abs(a.x - x) > 7 || Math.abs(a.z - z) > 7) continue;
           if (a.k === 'flamingo') {
+            if (a.alt > 1.5) continue; // (over the car's roof)
             const before = res.hit;
             push(a.x, a.z, 0.3, a);
             if (res.hit && !before && a.state !== 'flee') {
@@ -243,7 +317,12 @@ export function createAnimals(wild, world, { seed = 1, solids = [] } = {}) {
               a.dir = headingTo(x, z, a.x, a.z);
             }
           } else if (a.sunk < 0.5) {
+            const before = res.hit;
             for (const e of [-1.3, 0, 1.3]) push(a.x + Math.sin(a.rot) * e * a.s, a.z - Math.cos(a.rot) * e * a.s, 0.45 * a.s, a);
+            if (res.hit && !before && res.animal === a) {
+              lastHit = a;
+              if (a.state === 'bask') a.dir = headingTo(a.x, a.z, x, z); // its jaws to what hit it
+            }
           }
         }
       }

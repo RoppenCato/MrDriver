@@ -386,7 +386,7 @@ export const BOATS = [
 ];
 export const ALL_RIDES = [...RIDES, ...MORE_RIDES, ...MIAMI_RIDES, ...BOATS];
 // Whose cars a town's dealers sell (a vehicle's `town`): the Keys sell what Miami sells. Mine.
-const MARKET = { keywest: 'miami', everglades: 'miami' };
+const MARKET = { keywest: 'miami', everglades: 'miami', sevenmile: 'miami' };
 // What a swamp's boat stations have: an airboat goes over the grass, a kayak through it; nothing with a keel.
 export const SWAMP_BOATS = ['kajak', 'sumpbat'];
 export const marketOf = (townId) => MARKET[townId] || townId;

@@ -114,6 +114,36 @@ export function animalShapes() {
     painted(at(new THREE.ConeGeometry(0.03, 0.08, 5).rotateX(tilt - 0.45), x, y + Math.cos(tilt) * 0.12 + Math.cos(tilt - 0.45) * 0.03, z + Math.sin(tilt) * 0.12 + Math.sin(tilt - 0.45) * 0.03), black),
   ];
   const flamingoStand = merge([...trunk(), neck([[0, 0.84, -0.2], [0, 1.0, -0.33], [0, 1.18, -0.26], [0, 1.34, -0.3], [0, 1.4, -0.36]]), ...head(0, 1.41, -0.39, -(Math.PI / 2 + 0.5))]);
+  // In the air: the neck out straight ahead (the legs trail behind, the wings are their own shape and beat).
+  const flamingoFly = merge([...trunk(), neck([[0, 0.82, -0.22], [0, 0.85, -0.5], [0, 0.87, -0.8], [0, 0.88, -1.0]]), ...head(0, 0.88, -1.04, -(Math.PI / 2 + 0.25))]);
+  // A wing, out to +x from the shoulder: pink, with the black flight feathers a flamingo shows only in the air.
+  // (Both of its faces, since it is seen from above and below.)
+  const wing = (() => {
+    const pos = [];
+    const col = [];
+    const tri = (a, b, c, color) => {
+      for (const order of [[a, b, c], [a, c, b]]) for (const p of order) {
+        pos.push(...p);
+        col.push(color.r, color.g, color.b);
+      }
+    };
+    const r0 = [0, 0, -0.14];
+    const r1 = [0, 0, 0.16];
+    const m0 = [0.5, 0.02, -0.12];
+    const m1 = [0.5, 0.02, 0.2];
+    const t0 = [0.92, 0, 0.02];
+    const t1 = [0.86, 0, 0.22];
+    tri(r0, m0, m1, deep);
+    tri(r0, m1, r1, deep);
+    tri(m0, t0, t1, black);
+    tri(m0, t1, m1, black);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  })();
   const flamingoFeed = merge([...trunk(), neck([[0, 0.8, -0.24], [0, 0.72, -0.42], [0, 0.45, -0.5], [0, 0.2, -0.47], [0, 0.12, -0.44]]), ...head(0, 0.09, -0.43, Math.PI + 0.35)]);
   // A leg: from the hip (its own middle) straight down, with a foot.
   const leg = merge([painted(at(new THREE.CylinderGeometry(0.014, 0.014, 0.66, 4), 0, -0.33, 0), deep), painted(at(new THREE.BoxGeometry(0.06, 0.014, 0.1), 0, -0.655, -0.03), deep)]);
@@ -143,7 +173,7 @@ export function animalShapes() {
   const gator = merge(gatorParts).scale(K, K * 1.25, K);
   const gatorTail = merge(tailParts).scale(K, K * 1.25, K);
   for (const g of [gator, gatorTail]) g.computeBoundingSphere();
-  return { flamingoStand, flamingoFeed, leg, gator, gatorTail };
+  return { flamingoStand, flamingoFeed, flamingoFly, wing, leg, gator, gatorTail };
 }
 
 /**
@@ -167,6 +197,10 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
   const stand = pool(S.flamingoStand, matF, FLAMINGOS, 'flamingo');
   const feed = pool(S.flamingoFeed, matF, FLAMINGOS, 'flamingoFeed');
   const legs = pool(S.leg, matF, FLAMINGOS * 2, 'flamingoLeg');
+  const flying = pool(S.flamingoFly, matF, FLAMINGOS, 'flamingoFly');
+  const wings = pool(S.wing, matF, FLAMINGOS * 2, 'flamingoWing');
+  const mirror = new THREE.Matrix4();
+  const SHOULDER = [0.1, 0.86, 0];
   const body = pool(S.gator, matG, GATORS, 'gator');
   const tail = pool(S.gatorTail, matG, GATORS, 'gatorTail');
   const plain = C(0xffffff);
@@ -179,7 +213,7 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
   const sc = new THREE.Vector3();
   const Y = new THREE.Vector3(0, 1, 0);
   const scratch = [];
-  const all = [stand, feed, legs, body, tail];
+  const all = [stand, feed, legs, flying, wings, body, tail];
 
   return {
     range: RANGE,
@@ -188,11 +222,32 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
       let nf = 0;
       let nl = 0;
       let ng = 0;
+      let nfl = 0;
+      let nw = 0;
       if (animals && animals.list.length) {
         for (const a of animals.near(eye.x, eye.z, RANGE, scratch)) {
           const ground = heightAt(a.x, a.z);
           if (a.k === 'flamingo') {
-            if (ns + nf >= FLAMINGOS) continue;
+            if (ns + nf + nfl >= FLAMINGOS) continue;
+            if (a.state === 'fly') {
+              // In the air: the body level, banking a little, the legs trailing, the wings beating.
+              p.set(a.x, ground + a.alt * a.s, a.z);
+              q.setFromAxisAngle(Y, -a.rot);
+              sc.set(a.s, a.s, a.s);
+              base.compose(p, q, sc);
+              flying.setMatrixAt(nfl++, base);
+              const beat = Math.sin(a.gait) * 0.85 + 0.15;
+              for (const sx of [-1, 1]) {
+                part.makeRotationZ(beat);
+                part.setPosition(SHOULDER[0], SHOULDER[1], SHOULDER[2]);
+                if (sx < 0) part.premultiply(mirror.makeScale(-1, 1, 1));
+                wings.setMatrixAt(nw++, m.multiplyMatrices(base, part));
+                part.makeRotationX(-1.45);
+                part.setPosition(HIP[0] * sx, HIP[1], HIP[2] + 0.2);
+                legs.setMatrixAt(nl++, m.multiplyMatrices(base, part));
+              }
+              continue;
+            }
             // (A walking bird bobs a little; one in the water stands to its knees in it.)
             const bob = a.moving ? Math.abs(Math.sin(a.gait)) * 0.035 : 0;
             p.set(a.x, ground - (a.inWater ? 0.2 : 0) + bob * a.s, a.z);
@@ -240,13 +295,15 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
       stand.count = ns;
       feed.count = nf;
       legs.count = nl;
+      flying.count = nfl;
+      wings.count = nw;
       body.count = ng;
       tail.count = ng;
       for (const mesh of all) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
-      return ns + nf + ng;
+      return ns + nf + nfl + ng;
     },
     clear() {
       for (const mesh of all) mesh.count = 0;

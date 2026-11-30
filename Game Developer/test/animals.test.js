@@ -97,7 +97,7 @@ describe.runIf(have)('the animals that live', () => {
     const a = fresh();
     const bird = a.list.find((x) => x.k === 'flamingo' && x.inWater);
     const from = { x: bird.x, z: bird.z };
-    const p = { x: bird.x + 6, z: bird.z, speed: 8 };
+    const p = { x: bird.x + 6, z: bird.z, speed: 3 }; // (coming slowly: it runs; fast, it flies)
     a.step(1 / 30, p);
     expect(bird.state).toBe('flee');
     run(a, 1.2, p);

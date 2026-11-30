@@ -23,13 +23,20 @@ export const TOWNS = [
   // 10th Street. `look`: its own colours (src/view/look.js). `gates`: the roads to other towns: `out` is where he
   // drives out (a ring on the road), `in` where he comes in from there. Miami's is Brickell Avenue at the map's
   // south-west corner, the road that becomes US 1 to the Keys.
-  { id: 'miami', name: 'Miami', country: 'USA', center: [25.779, -80.155], radius: 4200, sea: true, flat: 0, lang: 'en', lanes: true, maxHeight: 260, noSidewalks: true, noRails: ['light_rail'], spawn: [25.7803, -80.1303], look: 'miami', gates: [{ to: 'keywest', out: [25.7564, -80.19523], in: [25.75648, -80.19486] }, { to: 'everglades', out: [25.76731, -80.1955], in: [25.76637, -80.19493] }] },
+  { id: 'miami', name: 'Miami', country: 'USA', center: [25.779, -80.155], radius: 4200, sea: true, flat: 0, lang: 'en', lanes: true, maxHeight: 260, noSidewalks: true, noRails: ['light_rail'], spawn: [25.7803, -80.1303], look: 'miami', gates: [{ to: 'sevenmile', out: [25.7564, -80.19523], in: [25.75648, -80.19486] }, { to: 'everglades', out: [25.76731, -80.1955], in: [25.76637, -80.19493] }] },
   // The Keys (Robin, 2026-11-30: "Jag vill att man ska kunna åka ner till The keys också"). Which part is mine: the
   // end of the road, Key West, whole, with Stock Island and the bridge over Boca Chica Channel that the road from
   // Miami comes in on: an 11 km square, most of it sea. `spawn`: Duval Street in the old town. Its gate is the
   // Overseas Highway on Boca Chica Key, east of the bridge: he comes in there and drives the bridge into town.
   // `airport`: the name of its airport (the map has the terminal as a building with no name).
-  { id: 'keywest', name: 'Key West', country: 'USA', center: [24.563, -81.76], radius: 5500, sea: true, flat: 0, lang: 'en', lanes: true, noSidewalks: true, spawn: [24.5545, -81.8018], look: 'miami', airport: 'Key West Airport', gates: [{ to: 'miami', out: [24.57888, -81.70912], in: [24.57928, -81.70846] }] },
+  { id: 'keywest', name: 'Key West', country: 'USA', center: [24.563, -81.76], radius: 5500, sea: true, flat: 0, lang: 'en', lanes: true, noSidewalks: true, spawn: [24.5545, -81.8018], look: 'miami', airport: 'Key West Airport', gates: [{ to: 'sevenmile', out: [24.57888, -81.70912], in: [24.57928, -81.70846] }] },
+  // The Seven Mile Bridge (2026-11-30, mine: the drive down the Keys itself, which Robin's "åka ner till The keys"
+  // asks for and the first cut left out): the Overseas Highway from Knights Key at Marathon over eleven kilometres
+  // of open sea to Little Duck Key, a twelve-kilometre square with the bridge across it. He drives it on the way
+  // from Miami to Key West and back. `only: 'road'`: no train or flight goes to a bridge. Its two gates: the east
+  // end on Knights Key (to and from Miami), the west end on Little Duck Key (to and from Key West). `spawn`: the
+  // east end, the bridge ahead.
+  { id: 'sevenmile', name: 'Seven Mile Bridge', country: 'USA', center: [24.694, -81.1775], radius: 6200, sea: true, flat: 0, lang: 'en', lanes: true, noSidewalks: true, look: 'miami', only: 'road', spawn: [24.707276, -81.121736], gates: [{ to: 'miami', out: [24.707362, -81.120945], in: [24.707276, -81.121736] }, { to: 'keywest', out: [24.680103, -81.233067], in: [24.680471, -81.232473] }] },
   // The Everglades (Robin, 2026-11-30: "add Everglades to the west of Miami, and that you can drive one of those
   // hover-thingies ... in the swamps and scout for crocodiles. Needs to be swampy and gators. Also gators around
   // the roads outside the city"). Which part is mine: eight kilometres of the Tamiami Trail forty kilometres west

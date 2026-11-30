@@ -32,7 +32,7 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } 
     day: 0,
     daily: [],
     boostUntil: 0,
-    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0, tricks: 0, bestAir: 0, tours: 0, meetWins: 0, meets: 0 },
+    stats: { jobs: 0, km: 0, earned: 0, spent: 0, hits: 0, stars: 0, races: {}, raceWins: 0, knocked: 0, tricks: 0, bestAir: 0, tours: 0, meetWins: 0, meets: 0, bridgeTop: 0 },
     flags: { tutorialDone: false },
     ...since2(),
     ...since3(),
@@ -611,6 +611,16 @@ function applyAction(state, action, ctx = {}) {
         earn(s, GATOR_REWARD.all, 300, ev, 'gators');
         ev.push({ t: 'gatorsAll', town });
       }
+      return { state: s, events: ev };
+    }
+
+    // His fastest over the Seven Mile Bridge (km/h): kept when it beats the last.
+    case 'bridgeTop': {
+      const kmh = Math.round(Math.max(0, Math.min(600, Number(action.kmh) || 0)));
+      if (kmh <= (s.stats.bridgeTop || 0)) return { state, events: [] };
+      const before = s.stats.bridgeTop || 0;
+      s.stats.bridgeTop = kmh;
+      ev.push({ t: 'bridgeRecord', kmh, before });
       return { state: s, events: ev };
     }
 

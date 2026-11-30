@@ -64,8 +64,11 @@ export function buildWorld(town, { terrainScale } = {}) {
     const h0 = groundAt(p[0], p[1]) + DECK_LIFT + (lifts.get(`${line.p[0]},${line.p[1]}`) || 0);
     const h1 = groundAt(p[p.length - 2], p[p.length - 1]) + DECK_LIFT + (lifts.get(`${line.p[line.p.length - 2]},${line.p[line.p.length - 1]}`) || 0);
     let R = 0;
-    // A bridge of one piece over the sea (both its ends on the land): it arches, as high as its length lets it.
-    if (seaMask && line.w && L >= 45 && h0 - groundAt(p[0], p[1]) < 1 && h1 - groundAt(p[p.length - 2], p[p.length - 1]) < 1) {
+    // A bridge of one piece over the sea: it arches, as high as its length lets it, so that a boat passes under
+    // its middle. (An end already lifted, where it meets another bridge, counts toward that height. What lies
+    // outside the town is not looked at: the sea is only known inside it. 2026-11-30: the Seven Mile Bridge, one
+    // piece of ten kilometres, and the Everglades' bridge that leaves the map.)
+    if (seaMask && line.w && L >= 45) {
       let wet = 0;
       let n = 0;
       let s = 0;
@@ -74,12 +77,16 @@ export function buildWorld(town, { terrainScale } = {}) {
         for (let d = 0; d < len; d += 6) {
           const t = (s + d) / L;
           if (t < 0.25 || t > 0.75) continue;
+          const x = p[i - 2] + ((p[i] - p[i - 2]) * d) / len;
+          const z = p[i - 1] + ((p[i + 1] - p[i - 1]) * d) / len;
+          if (x < bounds.minX || x > bounds.maxX || z < bounds.minZ || z > bounds.maxZ) continue;
           n++;
-          if (seaCell(p[i - 2] + ((p[i] - p[i - 2]) * d) / len, p[i - 1] + ((p[i + 1] - p[i - 1]) * d) / len)) wet++;
+          if (seaCell(x, z)) wet++;
         }
         s += len;
       }
-      if (n && wet / n > 0.6) R = Math.min(BOAT_CLEAR, L * 0.05);
+      const lifted = (h0 - groundAt(p[0], p[1]) + h1 - groundAt(p[p.length - 2], p[p.length - 1])) / 2 - DECK_LIFT;
+      if (n && wet / n > 0.6) R = Math.max(0, Math.min(BOAT_CLEAR, L * 0.05) - lifted);
     }
     let s0 = 0;
     for (let i = 2; i < p.length; i += 2) {
@@ -725,6 +732,9 @@ export function buildWorld(town, { terrainScale } = {}) {
       for (const s of shores.query(px, pz, r, scratch)) {
         const c = distPointSeg(px, pz, s.ax, s.az, s.bx, s.bz);
         if (c.d >= r) continue;
+        // Where one water runs into another (a canal or a river into the sea) its edge is no shore: there is water
+        // on both sides of it, and a boat goes through. (2026-11-30: Miami's canals were shut off by it.)
+        if (waterAt(c.cx + s.nx * 2.5, c.cz + s.nz * 2.5) !== null) continue;
         const side = (px - c.cx) * s.nx + (pz - c.cz) * s.nz; // over 0 on the land
         let dx;
         let dz;

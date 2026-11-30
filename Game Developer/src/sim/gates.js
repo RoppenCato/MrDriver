@@ -6,8 +6,12 @@ import { snapToRoad } from './roads.js';
 
 // The words of each road, from → to. Mine. (Miami to Key West is 265 km by road: 26 mil.)
 export const ROAD_WORDS = {
-  'miami>keywest': { name: 'Vägen till The Keys', label: 'Kör ner till The Keys', note: 'Till Key West, där vägen tar slut. 26 mil söderut, över broarna.' },
-  'keywest>miami': { name: 'Vägen till Miami', label: 'Kör upp till Miami', note: '26 mil norrut, över broarna.' },
+  // Down the Keys by way of the Seven Mile Bridge, which he drives (Miami to Marathon 18 mil, the bridge to Key
+  // West 6 mil).
+  'miami>sevenmile': { name: 'Vägen till The Keys', label: 'Kör ner till The Keys', note: 'Över Sjumilabron till Key West, där vägen tar slut. 26 mil söderut.' },
+  'sevenmile>keywest': { name: 'Vägen till Key West', label: 'Kör vidare till Key West', note: 'De sista sex milen, över de små öarna.' },
+  'keywest>sevenmile': { name: 'Vägen till Miami', label: 'Kör upp längs The Keys', note: 'Över Sjumilabron, och sedan vidare till Miami.' },
+  'sevenmile>miami': { name: 'Vägen till Miami', label: 'Kör upp till Miami', note: '18 mil norrut, över de sista broarna.' },
   // (Miami to the airboat parks on the Tamiami Trail is 40 km: 4 mil.)
   'miami>everglades': { name: 'Vägen till Everglades', label: 'Kör ut till Everglades', note: 'Träsket väster om stan: sumpbåtar och alligatorer. 4 mil västerut.' },
   'everglades>miami': { name: 'Vägen till Miami', label: 'Kör in till Miami', note: '4 mil österut, tillbaka till stan.' },
