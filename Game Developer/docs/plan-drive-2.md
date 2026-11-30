@@ -614,11 +614,21 @@ sun. Pictures: `docs\pictures\mangrove1-tunnel.jpg`, `mangrove2-gator.jpg`, `man
   dit på vägen". The three are parts of it (`of: 'miami'` in the towns' config and index) and are reached by
   its roads, as before.
 
+- [x] **Choose the part in the menu** (Robin, 2026-11-30: "you can do whats practical. Maybe you can choose in
+  the menu?"): under Miami's card are four buttons, Miami, Key West, Seven Mile Bridge, Everglades; each starts
+  him there.
+- [x] **The bath house and Nolaskolan have rings** (Robin: "Google it"): Örnsköldsvik has seven places to find.
+  Nolaskolan stands at the house the map has as Viktoriaesplanaden 31 (the town's own pages give that address).
+  The bath house, Paradiset, is Lasarettsgatan 15: the map has no house of that number, so its ring is at the
+  large house on that side of the street by the sports hall, which is my reading. The five others are the map's
+  own (the library, a museum, a theatre, the sports hall, Palladium). `PLACED` in `src\sim\sights.js`.
+- [ ] **Candy World**: the chain's own list of shops has none in Örnsköldsvik (it has Sundsvall and
+  Norrköping's Ingelsta), and no search found one there. Not placed. Robin's to say where it is.
+
 **Mine**: the square, the start, that a part is hidden from the list.
 
 **Not done or not seen**: Miami's four parts are still four maps with a ring between them, not one map driven
-through without a stop: that is a big piece of work and Robin's to ask for. The map names neither the bath
-house, Nolaskolan nor Candy World, so they have no ring or sign, and I could not find where Candy World is.
+through without a stop: that is a big piece of work and Robin's to ask for. The bath house's ring may be at the wrong house (see above).
 Car parks on a slope are drawn rough. Nothing tried on a phone. Pictures: `docs\pictures\ovik1-centre.jpg`,
 `ovik2-willys.jpg`.
 

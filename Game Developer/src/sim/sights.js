@@ -67,13 +67,26 @@ Object.assign(SIGHT_FACTS, {
 });
 
 /** Where the made-up villa stands, by town: near this point, in a big house with no name of its own. */
+// Örnsköldsvik (Robin, 2026-11-30: "Inkludera minst allt kring Tranvägen 7, Willys, Mcdonalds, badhuset, Candy
+// World, Nolaskolan"). The map names neither the bath house nor Nolaskolan, so they are placed here (`PLACED`,
+// in the town's own metres): Nolaskolan at the house the map has as Viktoriaesplanaden 31, its address by the
+// town's own pages; the bath house, Paradiset, Lasarettsgatan 15, at the large house on that side of that street
+// by the sports hall, which is mine. The rest are the map's own names.
+export const PLACED = {
+  ornskoldsvik: [
+    { n: 'Paradiset', t: 'sport', x: -221, z: 860 },
+    { n: 'Nolaskolan', t: 'school', x: -9, z: 492 },
+  ],
+};
+Object.assign(SIGHTS, { ornskoldsvik: ['Paradiset', 'Nolaskolan', 'Arkenbiblioteket', 'Hans Hedberg museum', 'Folkan Teater', 'Örnsköldsviks sporthall', 'Palladium'] });
+Object.assign(SIGHT_FACTS, { Paradiset: 'Stadens badhus, ett äventyrsbad mitt i stan.', Nolaskolan: 'En av gymnasiets två skolor. Den andra är Parkskolan.' });
 export const VILLA = { norrkoping: { near: [3250, -1800], name: 'Villan i Lindö', car: 'huracan' } };
 
 /** The sights as places of kind 'sight': { id, kind, name, x, z, sx, sz, heading, road, services, always }. */
 export function sightsOf(town, graph, free = () => true) {
   const out = [];
   for (const name of SIGHTS[town.id] || []) {
-    const p = (town.places || town.landmarks || []).find((m) => m.n === name);
+    const p = (town.places || town.landmarks || []).find((m) => m.n === name) || (PLACED[town.id] || []).find((m) => m.n === name);
     if (!p) continue;
     const spot = spotFor(graph, p.x, p.z, 140);
     if (!spot || !free(spot.x, spot.z)) continue;
