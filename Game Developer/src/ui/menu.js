@@ -23,6 +23,9 @@ export function createMenu(root, { onPick, onLog, onContinue, onCars, onSettings
     setTowns(towns) {
       list.textContent = '';
       for (const t of towns) {
+        // (A part of another town, Key West of Miami, is not listed: he drives there from the town.)
+        if (t.of) continue;
+        const parts = towns.filter((o) => o.of === t.id).map((o) => o.name);
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'town';
@@ -30,7 +33,7 @@ export function createMenu(root, { onPick, onLog, onContinue, onCars, onSettings
         const km2 = ((t.radius * 2) ** 2 / 1e6).toFixed(1).replace('.', ',');
         card.innerHTML = `<span class="name"></span><span class="meta"></span>`;
         card.querySelector('.name').textContent = t.name;
-        card.querySelector('.meta').textContent = `${km2} km² · ${t.stats.roads} gator · ${t.stats.buildings} hus`;
+        card.querySelector('.meta').textContent = parts.length ? `Med ${parts.slice(0, -1).join(', ')}${parts.length > 1 ? ' och ' : ''}${parts[parts.length - 1]}: kör dit på vägen` : `${km2} km² · ${t.stats.roads} gator · ${t.stats.buildings} hus`;
         card.addEventListener('click', () => onPick(t.id));
         list.appendChild(card);
       }

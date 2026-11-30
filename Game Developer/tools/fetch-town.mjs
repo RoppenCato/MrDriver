@@ -115,7 +115,7 @@ function writeIndex() {
     if (!existsSync(file)) continue;
     const town = JSON.parse(readFileSync(file, 'utf8'));
     // (`only: 'road'`: a place reached by road alone, the Everglades: no train or flight is sold to it.)
-    towns.push({ id: cfg.id, name: cfg.name, country: cfg.country, ...(cfg.only ? { only: cfg.only } : {}), file: `towns/${cfg.id}.json`, center: cfg.center, radius: cfg.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched });
+    towns.push({ id: cfg.id, name: cfg.name, country: cfg.country, ...(cfg.only ? { only: cfg.only } : {}), ...(cfg.of ? { of: cfg.of } : {}), file: `towns/${cfg.id}.json`, center: cfg.center, radius: cfg.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched });
   }
   const index = { v: 1, towns };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');

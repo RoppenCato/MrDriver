@@ -601,6 +601,27 @@ round its start, was 709k); a tree's leaves are two blunt shapes, not Walter, AD
 and he must turn; the safari's alligators may lie behind a wall from the station; the glitter is small in full
 sun. Pictures: `docs\pictures\mangrove1-tunnel.jpg`, `mangrove2-gator.jpg`, `mangrove3-glitter.jpg`.
 
+## 30. Örnsköldsvik, and one Miami in the list (Robin, 2026-11-30) [x]
+
+"Borde inte alla de ställena sitta ihop som 'Miami'? Det borde inte vara olika delar. Jag vill också ha
+Örnsköldsvik. Inkludera minst allt kring Tranvägen 7, Willys, Mcdonalds, badhuset, Candy World, Nolaskolan."
+
+- [x] **Örnsköldsvik** is a town of the game: an 8.4 km square (2 849 roads, 7 302 houses, hills to 243 m, the
+  bay as sea with 16 boat stations), from the harbour and the centre north past Tranvägen, which lies two
+  kilometres inside the north edge. He starts in the centre, on Fabriksgatan. Willys and McDonald's are places
+  with rings. The bath house's street (Lasarettsgatan) is in the centre of it. No address is marked.
+- [x] **One Miami.** The start screen lists Miami once, "Med Key West, Seven Mile Bridge och Everglades: kör
+  dit på vägen". The three are parts of it (`of: 'miami'` in the towns' config and index) and are reached by
+  its roads, as before.
+
+**Mine**: the square, the start, that a part is hidden from the list.
+
+**Not done or not seen**: Miami's four parts are still four maps with a ring between them, not one map driven
+through without a stop: that is a big piece of work and Robin's to ask for. The map names neither the bath
+house, Nolaskolan nor Candy World, so they have no ring or sign, and I could not find where Candy World is.
+Car parks on a slope are drawn rough. Nothing tried on a phone. Pictures: `docs\pictures\ovik1-centre.jpg`,
+`ovik2-willys.jpg`.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

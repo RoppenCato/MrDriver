@@ -56,6 +56,33 @@
       "fetched": "2026-11-20"
     },
     {
+      "id": "ornskoldsvik",
+      "name": "Örnsköldsvik",
+      "country": "Sweden",
+      "file": "towns/ornskoldsvik.json",
+      "center": [
+        63.2985,
+        18.716
+      ],
+      "radius": 4200,
+      "stats": {
+        "clearedCorners": 533,
+        "roads": 2849,
+        "drivable": 1820,
+        "oneway": 174,
+        "rails": 84,
+        "buildings": 7302,
+        "addresses": 435,
+        "areas": 529,
+        "barriers": 40,
+        "spots": 153,
+        "landmarks": 175,
+        "places": 175
+      },
+      "kb": 3523,
+      "fetched": "2026-11-30"
+    },
+    {
       "id": "miami",
       "name": "Miami",
       "country": "USA",
@@ -86,6 +113,7 @@
       "id": "keywest",
       "name": "Key West",
       "country": "USA",
+      "of": "miami",
       "file": "towns/keywest.json",
       "center": [
         24.563,
@@ -114,6 +142,7 @@
       "name": "Seven Mile Bridge",
       "country": "USA",
       "only": "road",
+      "of": "miami",
       "file": "towns/sevenmile.json",
       "center": [
         24.694,
@@ -142,6 +171,7 @@
       "name": "Everglades",
       "country": "USA",
       "only": "road",
+      "of": "miami",
       "file": "towns/everglades.json",
       "center": [
         25.7615,

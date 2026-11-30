@@ -152,6 +152,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "Borde inte alla de ställena sitta ihop som 'Miami'? Det borde inte vara olika delar", "Jag
+  vill också ha Örnsköldsvik. Inkludera minst allt kring Tranvägen 7, Willys, Mcdonalds, badhuset, Candy World,
+  Nolaskolan" (Robin): group 30. Örnsköldsvik's square and start are mine; Miami is one name in the list, its
+  parts still maps of their own until he says how joined he wants them.
 - 2026-11-30: "Everglades borde ha mangroves som man åker emellan, alltså som tunnlar osv överallt. Nu är det
   bara ett öppet träsk", "Alligatorer borde också vara större. De är ju generellt sätt större än människor",
   "Saker i världen som man kan köra på för att få pengar borde glittra lite" (Robin): group 29. How the
