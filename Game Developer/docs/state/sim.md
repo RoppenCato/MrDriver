@@ -318,6 +318,14 @@ water."
   is given to the traffic with the people. `pushOut(x, z, r)`: three rounds along an alligator that is not
   swimming, one for a flamingo (it then runs), one for each of `solids` (the domino tables); `withAnimals(world,
   animals)` puts that into `collide`. Each animal has its own stream of numbers from the seed.
+- **More of the animals (2026-11-30)**: a flamingo `fly`s from what comes at over 5 m/s within 16 m: out,
+  round its place (`alt` its height, 7 to 12 m), home and down. `honk(x, z)`: flamingos within 70 m take off, a
+  crossing alligator hurries (2.6 times as fast), a basking one by the water within 25 m slides in.
+  `takeHit()`: the alligator a car last ran into, once. A flying bird is not in the way.
+- **On the water** (`coins.js`): `seaCoinsOf(marinas, world, from)` lays three rows and a big coin straight out
+  from every jetty, in open water; `buoyCourse(station, world)` gives up to six buoys round a place 200 m out, or
+  none where the water is too narrow. `collideBoat` lets a boat through a water's edge that has water on both
+  sides (a canal's mouth). A bridge of one piece arches over the sea by what its lifted ends leave to 4.4 m.
 - **An airport** is a place of kind `airport` (services as a station: the travel rows and a taxi fare). Its ring
   is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
   cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.

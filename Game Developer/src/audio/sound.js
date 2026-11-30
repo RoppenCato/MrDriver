@@ -83,6 +83,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let scrape = null; // a board on a rail
   let songs = null;
   let wantSong = null; // the song asked for before the first tap
+  let place = null; // 'sea' | 'marsh' | null: whose voices are heard for birds
   let wash = null; // a hull through the water
   let roar = null; // an airboat's propeller
   let strokeAt = 0; // when the next paddle stroke falls
@@ -271,6 +272,46 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     src.start(t, Math.random() * 1.5, 0.45);
   }
 
+  /** A gull: two or three cries that fall, far off. */
+  function gull(t) {
+    const n = 2 + Math.floor(Math.random() * 2);
+    const base = 1500 + Math.random() * 500;
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      const g = ctx.createGain();
+      const s = t + i * 0.34;
+      o.frequency.setValueAtTime(base * 1.25, s);
+      o.frequency.exponentialRampToValueAtTime(base * 0.72, s + 0.26);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.02, s + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.3);
+      o.connect(g).connect(sfx);
+      o.start(s);
+      o.stop(s + 0.34);
+    }
+  }
+
+  /** A frog: a few short low croaks; `k` how loud (the night's are louder). */
+  function croak(t, k = 1) {
+    const n = 2 + Math.floor(Math.random() * 3);
+    const base = 170 + Math.random() * 110;
+    for (let i = 0; i < n; i++) {
+      const o = ctx.createOscillator();
+      o.type = 'square';
+      const g = ctx.createGain();
+      const s = t + i * 0.17;
+      o.frequency.setValueAtTime(base, s);
+      o.frequency.linearRampToValueAtTime(base * 1.18, s + 0.09);
+      g.gain.setValueAtTime(0, s);
+      g.gain.linearRampToValueAtTime(0.016 * k, s + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, s + 0.11);
+      o.connect(g).connect(sfx);
+      o.start(s);
+      o.stop(s + 0.14);
+    }
+  }
+
   function chirp(t) {
     // A small bird: two or three quick rising whistles.
     const n = 2 + Math.floor(Math.random() * 3);
@@ -376,10 +417,17 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       rumble.g.gain.setTargetAtTime(running && offRoad && !E.water ? Math.min(0.25, v * 0.02) : 0, t, 0.1);
       hum.g.gain.setTargetAtTime(E.water ? 0.012 : running ? 0.05 : 0.02, t, 0.5);
       // Birds now and then by day.
-      if (running && day && t > birdsAt) {
-        chirp(t);
-        birdsAt = t + 2.5 + Math.random() * 6;
+      // (By the sea the gulls cry instead; in the marsh the frogs croak, by day and louder by night.)
+      if (running && t > birdsAt && (day || place === 'marsh')) {
+        if (place === 'marsh') croak(t, day ? 0.6 : 1);
+        else if (place === 'sea') gull(t);
+        else chirp(t);
+        birdsAt = t + (place === 'marsh' ? 1.2 + Math.random() * 3 : 2.5 + Math.random() * 6);
       }
+    },
+    /** Where he is: null (a town inland), 'sea' (gulls for birds) or 'marsh' (frogs). */
+    setPlace(p) {
+      place = p || null;
     },
     /** Day or night (no birds at night). */
     setDay(isDay) {

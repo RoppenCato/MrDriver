@@ -82,6 +82,8 @@ export function rowsFor(place, state, doors, ctx = {}) {
         // alligators. Any other has the boats and the jet skis.
         if (doors.has(key) && place.swamp) rows.push({ key, icon: '🚤', label: 'Sumpbåt och kajak', note: 'Hyr för en tur eller köp, kör ut i träsket och leta alligatorer', go: true });
         else if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
+        // (On the sea: a race round buoys, on the station's jet ski.)
+        if (!place.swamp && doors.has('buoys')) rows.push({ key: 'buoys', icon: '🚩', label: 'Kör ett bojlopp', note: 'Runda bojarna på två och en halv minut. Vattenskotern ingår, och du får betalt.', go: true });
         if (place.swamp && doors.has('safari')) rows.push({ key: 'safari', icon: '🐊', label: 'Kör en alligatorsafari', note: 'Visa turisterna fem alligatorer på fyra minuter. Sumpbåten ingår, och du får betalt.', go: true });
         break;
       case 'taxi':

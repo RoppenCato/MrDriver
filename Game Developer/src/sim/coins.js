@@ -30,6 +30,47 @@ export function coinsOf(town, free = () => true, cap = 5000) {
   return out;
 }
 
+/**
+ * The coins on the water (2026-11-30: there was nothing to do in a boat but drive): off every boat station, three
+ * rows straight out from its jetty and a big one beyond them, where the water is open. `from`: the first id.
+ */
+export function seaCoinsOf(marinas, world, from = 0) {
+  const out = [];
+  for (const m of marinas || []) {
+    const fx = Math.sin(m.launch.heading);
+    const fz = -Math.cos(m.launch.heading);
+    for (const [d, n, big] of [[45, COIN.row, false], [105, COIN.row, false], [165, COIN.row, false], [225, 1, true]]) {
+      for (let k = 0; k < n; k++) {
+        const x = Math.round((m.launch.x + fx * (d + k * COIN.gap)) * 10) / 10;
+        const z = Math.round((m.launch.z + fz * (d + k * COIN.gap)) * 10) / 10;
+        if (!world.inSea(x, z) || !world.openSea(x, z, 6)) continue;
+        out.push({ id: from + out.length, x, z, big, sea: true });
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * A course of buoys off a boat station: up to `count` points round a place two hundred metres out from its jetty,
+ * each in open water, in the order they are rounded. Fewer than four: no course there ([]).
+ */
+export function buoyCourse(station, world, count = 6) {
+  const h = station.launch.heading;
+  const cx = station.launch.x + Math.sin(h) * 200;
+  const cz = station.launch.z - Math.cos(h) * 200;
+  const out = [];
+  for (let k = 0; k < 10 && out.length < count; k++) {
+    const a = h + Math.PI + (k / 10) * Math.PI * 2; // the first is the nearest the jetty
+    const r = 120 + (k % 2) * 35;
+    const x = Math.round((cx + Math.sin(a) * r) * 10) / 10;
+    const z = Math.round((cz - Math.cos(a) * r) * 10) / 10;
+    if (!world.inSea(x, z) || !world.openSea(x, z, 12)) continue;
+    out.push({ n: out.length, x, z, hx: x, hz: z });
+  }
+  return out.length >= 4 ? out : [];
+}
+
 /** The coins as they are now: which are taken, and when each comes back. */
 export function createCoins(list = []) {
   const grid = new Grid(24);

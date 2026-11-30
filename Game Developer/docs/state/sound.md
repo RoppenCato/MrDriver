@@ -56,6 +56,9 @@ gears (the note follows the throttle), no tyres, no rumble off the road and hard
 hull washes through the water, louder with speed. `test\sound.test.js` runs every kind on a made-up sound
 device. **Nobody has heard any of it.**
 
+**The place's voices (2026-11-30, mine):** by the sea in a warm town the small birds are gulls (two or three
+falling cries); in the marsh frogs croak, by day and louder and oftener by night. Nobody has heard them.
+
 ## How it was checked
 
 Offline (an `OfflineAudioContext` in the page, nothing to the speakers): every sound renders, RMS 0.17, peak 0.71

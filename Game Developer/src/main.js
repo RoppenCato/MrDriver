@@ -39,7 +39,7 @@ import { housesFor, ownedPlace, starterHome } from './sim/houses.js';
 import { createTraffic, withTraffic } from './sim/traffic.js';
 import { createThings } from './sim/things.js';
 import { THINGS } from './sim/furniture.js';
-import { coinsOf, createCoins, worth, COIN } from './sim/coins.js';
+import { coinsOf, seaCoinsOf, buoyCourse, createCoins, worth, COIN } from './sim/coins.js';
 import { createCoinsView } from './view/coins.js';
 import { createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
@@ -375,6 +375,9 @@ doors.add('boats');
 // A job of the marsh's own (Robin, 2026-11-30: "There are no jobs ... in the Everglades"): the alligator safari.
 doors.add('safari');
 doorHandlers.safari = (p) => startSafari(p);
+// And on the sea: a race round buoys.
+doors.add('buoys');
+doorHandlers.buoys = (p) => startSafari(p, 'buoys');
 doorHandlers.boats = (p) => {
   state.boatPlace = p;
   openShop('boats');
@@ -893,7 +896,9 @@ async function startTown(id, { at = null } = {}) {
   // The street's furniture as things to knock over, and the junctions with traffic lights.
   state.things = createThings(state.world.props);
   // Money along the roads (Robin, 2026-11-23): rows of coins over the streets.
-  state.coins = createCoins(coinsOf(town, (x, z) => !state.world.collide(x, z, 0.6).hit));
+  const roadCoins = coinsOf(town, (x, z) => !state.world.collide(x, z, 0.6).hit);
+  // (And off every boat station, rows of them on the water for a boat to take.)
+  state.coins = createCoins(roadCoins.concat(seaCoinsOf(state.marinas, state.world, roadCoins.length)));
   state.purse = { kr: 0, n: 0, at: 0 };
   state.signals = buildSignals(town, state.graph, (x, z) => state.world.free(x, z, 0.3));
   thingsView.clear();
@@ -915,6 +920,7 @@ async function startTown(id, { at = null } = {}) {
   state.worldR = null;
   streetLife.clear();
   streetLife.setWarm(isWarm(town));
+  sound.setPlace(town.swamp ? 'marsh' : state.world.hasSea && isWarm(town) ? 'sea' : null);
   fx.clear();
   jobs.cancel(true);
   state.leftPlace = null;
@@ -927,7 +933,13 @@ async function startTown(id, { at = null } = {}) {
   // By train he comes out at the station, by air at the airport (if the town has one), by road on the road in.
   const station = at === 'station' || at === 'airport' ? state.places.find((p) => p.kind === at) : null;
   const gate = at && at.startsWith('road:') ? state.gates.find((g) => g.to === at.slice(5)) : null;
-  state.car = newCar(gate ? gate.arrive : station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : state.rental ? { x: state.rental.sx, z: state.rental.sz, heading: state.rental.heading } : town.spawn);
+  // (He was out in a boat when the page was last closed: he starts at that boat station.)
+  const jetty = !at && settings.afloatAt && settings.afloatAt.town === id ? state.marinas.find((m) => m.id === settings.afloatAt.station) : null;
+  if (settings.afloatAt) {
+    settings.afloatAt = null;
+    saveSettings(settings);
+  }
+  state.car = newCar(gate ? gate.arrive : jetty ? { x: jetty.sx, z: jetty.sz, heading: jetty.heading } : station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : state.rental ? { x: state.rental.sx, z: state.rental.sz, heading: state.rental.heading } : town.spawn);
   // A ring the car starts in does not open until the car has left it.
   state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
@@ -1071,6 +1083,9 @@ function launchBoat(model, station, rented = false) {
   clearNav();
   state.grind = null;
   state.afloat = { model, station, rented, level: state.world.waterAt(station.launch.x, station.launch.z) ?? state.world.seaLevel };
+  // (A boat is not saved: if the page is loaded anew he is on land again, but at this station, not across town.)
+  settings.afloatAt = { town: state.town.id, station: station.id };
+  saveSettings(settings);
   boating = true;
   setDriving(entry, defaultLook(entry), {});
   carMesh.setWear(0, 1);
@@ -1090,9 +1105,22 @@ function launchBoat(model, station, rented = false) {
 // ---- The alligator safari: from a swamp's boat station, in its airboat, five alligators to show the tourists
 // before the clock runs out. Paid by the alligator, and more for all five (rules: `safari`). Mine.
 const SAFARI = { count: 5, seconds: 240, reach: 15, from: 70, within: 1300 };
+// The same on the sea: six buoys off a boat station, on its jet ski, two and a half minutes.
+const BUOYS = { count: 6, seconds: 150, reach: 9 };
 
-function startSafari(station) {
+function startSafari(station, kind = 'safari') {
   if (state.safari || !state.animals) return;
+  if (kind === 'buoys') {
+    const targets = buoyCourse(station, state.world, BUOYS.count);
+    if (!targets.length) {
+      status.toast('Här finns ingen bana: vattnet är för trångt.', 'warn', 2600);
+      return;
+    }
+    launchBoat('vattenskoter', station, true);
+    state.safari = { kind, station, targets, seen: new Set(), left: BUOYS.seconds, total: targets.length, reach: BUOYS.reach };
+    status.toast(`Bojlopp! Runda ${targets.length} bojar på ${String(BUOYS.seconds / 60).replace(".", ",")} minuter. Kör till de orange ringarna.`, 'level', 5200);
+    return;
+  }
   // Five of the marsh's alligators round the station, not the nearest five in a heap: every other one outward.
   const near = state.animals.list
     .filter((a) => a.k === 'gator' && !a.verge)
@@ -1105,7 +1133,7 @@ function startSafari(station) {
     return;
   }
   launchBoat('sumpbat', station, true);
-  state.safari = { station, targets, seen: new Set(), left: SAFARI.seconds, total: targets.length };
+  state.safari = { kind, station, targets, seen: new Set(), left: SAFARI.seconds, total: targets.length, reach: SAFARI.reach };
   status.toast(`Alligatorsafari! Visa turisterna ${targets.length} alligatorer på ${SAFARI.seconds / 60} minuter. Kör till de gröna ringarna.`, 'level', 5200);
 }
 
@@ -1113,12 +1141,23 @@ function startSafari(station) {
 function safariSpots() {
   const sf = state.safari;
   if (!sf) return [];
-  return sf.targets.filter((g) => !sf.seen.has(g.n)).map((g) => ({ id: `safari:${g.n}`, kind: 'gatorSpot', sx: g.hx, sz: g.hz, scale: 1.7 }));
+  return sf.targets.filter((g) => !sf.seen.has(g.n)).map((g) => ({ id: `safari:${g.n}`, kind: sf.kind === 'buoys' ? 'buoy' : 'gatorSpot', sx: g.hx, sz: g.hz, scale: 1.7 }));
 }
 
 function updateSafari(dt) {
   const sf = state.safari;
-  if (!sf) return;
+  if (!sf) {
+    // (In a boat in the marsh with no safari on: how many of its alligators he has found.)
+    if (state.afloat && state.town.swamp && state.gatorTotal) {
+      const town = state.town.id;
+      if (state.gatorsFound === undefined || state.gatorsFoundOf !== session.state.gators.length) {
+        state.gatorsFoundOf = session.state.gators.length;
+        state.gatorsFound = session.state.gators.filter((id) => id.startsWith(`${town}:`)).length;
+      }
+      jobUi.card('🐊', 'Alligatorer', `${state.gatorsFound} av ${state.gatorTotal} hittade i träsket`, null, false);
+    }
+    return;
+  }
   if (!state.afloat) {
     endSafari();
     return;
@@ -1126,12 +1165,13 @@ function updateSafari(dt) {
   sf.left -= dt;
   const car = state.car;
   for (const g of sf.targets) {
-    if (sf.seen.has(g.n) || Math.hypot(g.x - car.x, g.z - car.z) > SAFARI.reach) continue;
+    if (sf.seen.has(g.n) || Math.hypot(g.x - car.x, g.z - car.z) > sf.reach) continue;
     sf.seen.add(g.n);
-    sound.ui('coin');
-    if (sf.seen.size < sf.total) status.toast(`🐊 Turisterna jublar! ${sf.seen.size} av ${sf.total}`, 'level', 2400);
+    sound.ui(sf.kind === 'buoys' ? 'checkpoint' : 'coin');
+    if (sf.seen.size < sf.total) status.toast(sf.kind === 'buoys' ? `🚩 Boj ${sf.seen.size} av ${sf.total}` : `🐊 Turisterna jublar! ${sf.seen.size} av ${sf.total}`, 'level', 2400);
   }
-  jobUi.card('🐊', 'Alligatorsafari', `${sf.seen.size} av ${sf.total} alligatorer visade`, Math.max(0, sf.left), sf.left < 30);
+  if (sf.kind === 'buoys') jobUi.card('🚩', 'Bojlopp', `${sf.seen.size} av ${sf.total} bojar rundade`, Math.max(0, sf.left), sf.left < 30);
+  else jobUi.card('🐊', 'Alligatorsafari', `${sf.seen.size} av ${sf.total} alligatorer visade`, Math.max(0, sf.left), sf.left < 30);
   if (sf.seen.size === sf.total || sf.left <= 0) endSafari();
 }
 
@@ -1140,11 +1180,12 @@ function endSafari() {
   if (!sf) return;
   state.safari = null;
   jobUi.hideCard();
-  const r = session.act({ t: 'safari', seen: sf.seen.size, total: sf.total });
+  const buoys = sf.kind === 'buoys';
+  const r = session.act({ t: 'safari', seen: sf.seen.size, total: sf.total, buoys });
   const paid = r.events.find((e) => e.t === 'safariPaid');
-  if (!paid) status.toast('Safarin är slut. Inga alligatorer den här gången.', 'warn', 3600);
-  else if (sf.seen.size === sf.total) status.celebrate('Safarin klar!', `Alla ${sf.total} alligatorer · +${kr(paid.amount)}`);
-  else status.toast(`Safarin är slut: ${sf.seen.size} av ${sf.total} alligatorer, +${kr(paid.amount)}.`, 'level', 4200);
+  if (!paid) status.toast(buoys ? 'Loppet är slut. Inga bojar den här gången.' : 'Safarin är slut. Inga alligatorer den här gången.', 'warn', 3600);
+  else if (sf.seen.size === sf.total) status.celebrate(buoys ? 'Loppet klart!' : 'Safarin klar!', `${buoys ? `Alla ${sf.total} bojar` : `Alla ${sf.total} alligatorer`} · +${kr(paid.amount)}`);
+  else status.toast(`${buoys ? 'Loppet' : 'Safarin'} är slut: ${sf.seen.size} av ${sf.total} ${buoys ? 'bojar' : 'alligatorer'}, +${kr(paid.amount)}.`, 'level', 4200);
 }
 
 /** Back on land at the jetty he is near (or, with none near, where he set out): in his own car at that station's ring. */
@@ -1155,6 +1196,11 @@ function goAshore() {
   state.afloat = null;
   boating = false;
   ashoreBtn.hidden = true;
+  jobUi.hideCard();
+  if (settings.afloatAt) {
+    settings.afloatAt = null;
+    saveSettings(settings);
+  }
   syncCar();
   effectivePhysics();
   state.car = newCar({ x: at.sx, z: at.sz, heading: at.heading });
@@ -1719,6 +1765,20 @@ function step(input) {
     const asksB = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
     state.stuckFor = asksB && Math.abs(state.car.speed) < 0.3 ? (state.stuckFor || 0) + DT : 0;
     state.offFor = 0;
+    // (The coins on the water are taken as the road's are.)
+    if (state.coins) {
+      const got = state.coins.collect(state.car.x, state.car.z, COIN.reach * 1.4, state.time);
+      if (got.length) {
+        state.purse.kr += worth(got);
+        state.purse.n += got.length;
+        state.purse.at = state.time;
+        sound.ui(got.some((c) => c.big) ? 'coinBig' : 'coin');
+      }
+      if (state.purse.kr && (state.time - state.purse.at > 0.45 || state.purse.n >= 20)) {
+        session.act({ t: 'loot', amount: state.purse.kr, coins: state.purse.n });
+        state.purse = { kr: 0, n: 0, at: state.time };
+      }
+    }
     return;
   }
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
@@ -1860,6 +1920,14 @@ function updateFx(dt, landed) {
         if (Math.abs(t.x - car.x) > 55 || Math.abs(t.z - car.z) > 55) continue;
         const c = t.cigars[state.smokeN % t.cigars.length];
         fx.smoke(c[0], state.world.groundAt(t.x, t.z) + c[1] + 0.06, c[2]);
+      }
+      // (And the cigars of the walkers near him.)
+      if (state.people && state.smokeN % 2 === 0) {
+        for (const p of state.people.people) {
+          if (Math.abs(p.x - car.x) > 32 || Math.abs(p.z - car.z) > 32) continue;
+          const l = streetLife.look(p.id);
+          if (l && l.cigar) fx.smoke(p.x + Math.sin(p.heading) * 0.3, state.world.groundAt(p.x, p.z) + 1.5 * (l.h || 1), p.z - Math.cos(p.heading) * 0.3);
+        }
       }
     }
   }
@@ -2208,7 +2276,7 @@ window.dev = {
     return { calls: i.calls, triangles: i.triangles };
   },
   safari: () => state.safari,
-  startSafari: (i = 0) => startSafari(state.marinas[i]),
+  startSafari: (i = 0, kind = 'safari') => startSafari(state.marinas[i], kind),
   afloat: () => state.afloat,
   boats: () => {
     const c = state.car;

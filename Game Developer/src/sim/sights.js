@@ -36,6 +36,36 @@ export const SIGHT_FACTS = {
   'Vrinnevisjukhuset': 'Stadens sjukhus.',
   'Stadsbiblioteket': 'Stadens bibliotek.',
 };
+// Miami and Key West (2026-11-30, mine: the towns had none to find). By the names the map has for them (a long
+// name is cut on its sign, and so here). A line only where I am sure of it; nothing about a living person's home.
+Object.assign(SIGHTS, {
+  miami: ['Freedom Tower at Miami', 'Adrienne Arsht Center', 'Bass Museum of Art', 'The Wolfsonian - FIU', 'HistoryMiami Museum', "Miami Children's Museum", 'Jewish Museum of Florida', 'Olympia Theater', 'Art Deco Museum', 'New World Symphony', 'Miami Beach City Hall', 'Trinity Cathedral', 'Gesu Church', 'Colony Theatre / Miami'],
+  keywest: ['The Ernest Hemingway', 'Truman Little White', 'Mel Fisher Maritime', 'Audubon House', 'Oldest House Museum', 'Fort East Martello', 'USCGC Ingham Maritime', 'Key West Museum', 'Shipwreck Treasures', 'Tennesse Williams Fine', 'Key West City Hall', 'Key West Tropical Forest'],
+});
+Object.assign(SIGHT_FACTS, {
+  'Freedom Tower at Miami': 'Byggt 1925 som tidningshus. På 1960-talet togs flyktingar från Kuba emot här.',
+  'Adrienne Arsht Center': 'Stadens stora hus för opera, balett och konserter.',
+  'Bass Museum of Art': 'Konstmuseet i Miami Beach.',
+  'The Wolfsonian - FIU': 'Ett museum för konst och design från 1850 till 1950.',
+  'HistoryMiami Museum': 'Stadens eget museum om sin historia.',
+  'Jewish Museum of Florida': 'Museet ligger i två gamla synagogor.',
+  'Olympia Theater': 'En teater från 1926 med en stjärnhimmel målad i taket.',
+  'Art Deco Museum': 'Husen i pastell längs Ocean Drive är från 1930-talet. Stilen heter art deco.',
+  'New World Symphony': 'Ibland visas orkesterns konserter på husets yttervägg, för publiken i parken.',
+  'Gesu Church': 'Miamis äldsta katolska församling.',
+  'The Ernest Hemingway': 'Här bodde författaren Ernest Hemingway på 1930-talet. Katterna i trädgården har sex tår.',
+  'Truman Little White': 'President Truman tillbringade många vintrar här.',
+  'Mel Fisher Maritime': 'Guld och silver från ett spanskt skepp som sjönk 1622.',
+  'Audubon House': 'Hus och trädgård till minne av fågelmålaren Audubon.',
+  'Oldest House Museum': 'Öns äldsta hus, från 1829.',
+  'Fort East Martello': 'Ett fort från inbördeskriget. Här finns den hemsökta dockan Robert.',
+  'USCGC Ingham Maritime': 'Ett kustbevakningsskepp från 1936, nu museum.',
+  'Key West Museum': 'Konst och historia i det gamla tullhuset.',
+  'Shipwreck Treasures': 'Om vrakbärgarna som gjorde Key West rikt på 1800-talet.',
+  'Tennesse Williams Fine': 'Teatern har namn efter författaren Tennessee Williams, som bodde i Key West.',
+  'Key West Tropical Forest': 'En botanisk trädgård på Stock Island.',
+});
+
 /** Where the made-up villa stands, by town: near this point, in a big house with no name of its own. */
 export const VILLA = { norrkoping: { near: [3250, -1800], name: 'Villan i Lindö', car: 'huracan' } };
 

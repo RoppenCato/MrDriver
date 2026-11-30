@@ -20,6 +20,7 @@ The towns carry their real names from the map; they are not placeholders.
 | miami | Miami | real (Robin, 2026-11-30) | 2026-11-30 |
 | keywest | Key West | real (Robin, 2026-11-30: "The keys"; that it is Key West is mine) | 2026-11-30 |
 | everglades | Everglades | real (Robin, 2026-11-30) | 2026-11-30 |
+| sevenmile | Seven Mile Bridge | real; that it is in the game is mine (2026-11-30) | 2026-11-30 |
 
 Streets show their real names from the map under the town's name while driving. The landmarks' signs say the
 brand or the name from the map (ICA, Willys, Knivsta …); a landmark the map does not name gets a Swedish word for
@@ -45,6 +46,12 @@ sumpbåtar och alligatorer. 4 mil västerut."; "Kör in till Miami"; the station
 "Everglades Airboat Tours" (the map's own names) and "Sumpbåtar", "Sumpbåtar 2", "Sumpbåtar 3"; the row "Sumpbåt
 och kajak"; the finds "🐊 En alligator!", "🐊 En krokodil! De är sällsynta.", "Alla alligatorer!"; the
 achievements "Alligatorspanare" and "Träskets kung" in the group "Everglades".
+
+The Keys' roads (mine, 2026-11-30, in place of the first two): "Kör ner till The Keys" (Miami), "Kör vidare
+till Key West" and "Kör upp till Miami" (the bridge), "Kör upp längs The Keys" (Key West). On the bridge:
+"Sjumilabron", "Nytt rekord på Sjumilabron"; the achievements "Brofart" and "Över havet i 300" in the group "The
+Keys". On the water: "Kör ett bojlopp", "Bojlopp", "Loppet klart!". The counter: "Alligatorer · N av M hittade i
+träsket". The sights carry the map's own names, cut as their signs are.
 
 The marsh's made-up places (mine, 2026-11-30): "Tanka & Fika" (as in any town), "Gator Grill". The safari: "Kör
 en alligatorsafari", "Alligatorsafari", "N av 5 alligatorer visade", "Safarin klar!". The houses there carry

@@ -182,6 +182,15 @@ clock, green rings (`gatorSpot`) on the alligators to show, paid at the end or w
 tile shows `6 × density` signs at most, at least three, the kinds a driver looks for first; a tile's parked cars
 are two shapes; `dev.drawn()` and `dev.drawnBy()` say what a picture cost, by name.
 
+**Ten improvements (2026-11-30).** On the Seven Mile Bridge a hint says what it is and his record;
+`updateBridgeRecord` keeps a run's best once he has slowed 9 km/h from it. A boat station by the sea has a
+second row, "Kör ett bojlopp" (the safari's code with buoys: `startSafari(station, 'buoys')`, rings of kind
+`buoy`). A boat takes coins as a car does. In a boat in the marsh a card counts the alligators found. The horn
+reaches the animals; an alligator run into gives a word of advice. `view\animals.js` has a flying body and two
+wings a bird. The walkers' cigars smoke (`streetLife.look(id)`). `sound.setPlace('sea' | 'marsh' | null)` picks
+gulls or frogs for birds. `settings.afloatAt` remembers the station he set out from: a town loaded anew starts
+him there once.
+
 **The Keys (2026-11-30).** A fourth card on the start screen, "Key West". In Miami a green ring on Brickell
 Avenue (the map's south-west corner; 🛣️ on the map, a green sign at the roadside) opens "Vägen till The Keys" with
 one row, "Kör ner till The Keys": free, and he is on the Overseas Highway east of Key West, the bridge in front

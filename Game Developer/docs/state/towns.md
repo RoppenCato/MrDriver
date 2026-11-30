@@ -105,6 +105,11 @@ hammocks }` and `only: 'road'` (no train or flight is sold to it; the index has 
 "airboat" in its name is a landmark of kind `marina`. The Everglades: 61 roads (26 drivable), 50 buildings, 75
 pieces of land, 68 kB. Miami has a second gate, to it: out on Southwest 7th Street, in on Southwest 8th.
 
+**The Seven Mile Bridge (2026-11-30)** is the sixth place: a 12.4 km square round 24.694, -81.1775 with the
+bridge across it (`sevenmile`, `only: 'road'`, Miami's options). 71 roads (48 drivable), 70 buildings, 49 kB. The
+roads now run Miami ↔ Seven Mile Bridge ↔ Key West: Miami's and Key West's gates name `sevenmile`, and it has
+two, the east end to Miami and the west end to Key West. He comes in at the gate that names where he came from.
+
 `node tools\dev\weigh.mjs <town> [level] [x z]` prints what a town weighs round a point by kind of thing (roofs,
 grass, parked cars, palms …), counted as the budget test counts.
 

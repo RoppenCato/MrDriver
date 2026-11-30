@@ -13,7 +13,10 @@ import { modelsOf } from '../src/sim/parked.js';
 import { CAR_BY_ID, marketOf } from '../src/data/cars.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import { animalShapes } from '../src/view/animals.js';
-import { newGame, apply, readSave } from '../src/rules/game.js';
+import { newGame, apply, readSave, BUOY_PAY } from '../src/rules/game.js';
+import { seaCoinsOf, buoyCourse } from '../src/sim/coins.js';
+import { sightsOf, SIGHTS } from '../src/sim/sights.js';
+import { rowsFor } from '../src/game/services.js';
 
 const DIR = join(import.meta.dirname, '..', 'public', 'towns');
 const load = (id) => JSON.parse(readFileSync(join(DIR, `${id}.json`), 'utf8'));
@@ -210,6 +213,57 @@ describe.runIf(have)('flamingos that fly, and the horn', () => {
   });
 });
 
+describe.runIf(have)('more to do on the water and more to find', () => {
+  it('off every boat station lie rows of coins in open water, and a course of buoys to race round', () => {
+    const town = load('miami');
+    const world = buildWorld(town);
+    const marinas = marinasOf(town, world, buildRoadGraph(town.roads));
+    const coins = seaCoinsOf(marinas, world, 1000);
+    expect(coins.length).toBeGreaterThan(marinas.length * 8);
+    expect(coins[0].id).toBe(1000);
+    expect(new Set(coins.map((c) => c.id)).size).toBe(coins.length);
+    for (const c of coins) expect(world.inSea(c.x, c.z)).toBe(true);
+    expect(coins.some((c) => c.big)).toBe(true);
+    let courses = 0;
+    for (const m of marinas) {
+      const course = buoyCourse(m, world);
+      if (!course.length) continue;
+      courses++;
+      expect(course.length).toBeGreaterThanOrEqual(4);
+      expect(course.length).toBeLessThanOrEqual(6);
+      for (const b of course) {
+        expect(world.inSea(b.x, b.z)).toBe(true);
+        expect(Math.hypot(b.x - m.launch.x, b.z - m.launch.z)).toBeLessThan(420);
+      }
+      expect(course.map((b) => b.n)).toEqual(course.map((_, i) => i));
+    }
+    expect(courses).toBeGreaterThan(marinas.length / 2);
+    // The race pays by the buoy, as the safari by the alligator.
+    const s0 = { ...newGame(), money: 0 };
+    expect(act(s0, { t: 'safari', seen: 6, total: 6, buoys: true }).state.money).toBe(BUOY_PAY.each * 6 + BUOY_PAY.all);
+    expect(act(s0, { t: 'safari', seen: 2, total: 6, buoys: true }).state.money).toBe(BUOY_PAY.each * 2);
+    const sea = { kind: 'boats', services: ['boats'] };
+    expect(rowsFor(sea, newGame(), new Set(['boats', 'buoys', 'safari']), {}).map((r) => r.key)).toEqual(['boats', 'buoys']);
+    expect(rowsFor({ ...sea, swamp: true }, newGame(), new Set(['boats', 'buoys', 'safari']), {}).map((r) => r.key)).toEqual(['boats', 'safari']);
+  });
+
+  it('Miami and Key West have sights to find, each a place of the map with a ring by a road', () => {
+    for (const [id, least] of [['miami', 12], ['keywest', 10]]) {
+      const town = load(id);
+      const world = buildWorld(town);
+      const sights = sightsOf(town, buildRoadGraph(town.roads), (x, z) => !world.collide(x, z, 2).hit);
+      expect(sights.length, id).toBeGreaterThanOrEqual(least);
+      expect(sights.length, id).toBe(SIGHTS[id].length);
+      for (const s of sights) {
+        expect(s.id.startsWith(`sight:${id}:`)).toBe(true);
+        expect(world.waterAt(s.sx, s.sz), s.name).toBeNull();
+      }
+      expect(sights.filter((s) => s.fact).length, id).toBeGreaterThanOrEqual(8);
+    }
+    expect(SIGHTS.norrkoping.length).toBeGreaterThan(20); // (as before)
+  });
+});
+
 describe.runIf(have)('a boat goes from the sea into a canal', () => {
   const town = load('miami');
   const world = buildWorld(town);
@@ -238,9 +292,9 @@ describe.runIf(have)('a boat goes from the sea into a canal', () => {
     // (A few stay shut: where the map leaves a sliver of land between the two waters, there is a shore.)
     expect(open).toBeGreaterThanOrEqual(4);
     expect(shut).toBeLessThan(open);
-    // A boat put on dry land well inside it is still set back on the water.
-    const s = town.spawn;
-    const back = world.collideBoat(s.x, s.z, 1.2);
+    // A boat put on dry land by a shore is still set back on the water.
+    const m = marinasOf(town, world, buildRoadGraph(town.roads))[0];
+    const back = world.collideBoat(m.shore.x + m.shore.nx * 6, m.shore.z + m.shore.nz * 6, 1.2);
     expect(back.hit).toBe(true);
     expect(world.waterAt(back.x, back.z)).not.toBeNull();
   });

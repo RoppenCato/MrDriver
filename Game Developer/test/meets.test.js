@@ -165,7 +165,8 @@ describe('more of Norrköping', () => {
 
   it('a fact belongs to a place the game has, and is a short line', () => {
     for (const [name, fact] of Object.entries(SIGHT_FACTS)) {
-      expect(SIGHTS.norrkoping, name).toContain(name);
+      // (Any town's: Miami and Key West have sights of their own since 2026-11-30.)
+      expect(Object.values(SIGHTS).flat(), name).toContain(name);
       expect(fact.length, name).toBeGreaterThan(10);
       expect(fact.length, name).toBeLessThan(110);
     }

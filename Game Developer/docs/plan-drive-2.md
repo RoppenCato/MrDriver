@@ -491,6 +491,38 @@ have made none of it.
 build `index-DkMfCW7h.js`, the five places in its index; the live site was opened in the pane and the Everglades
 ran with no fault. Nothing was pushed: the repo has no remote to push to (one on his account is his to make).
 
+## 27. Ten improvements to the new maps and what is done in them (Robin, 2026-11-30) [x]
+
+"Make a list of improvements that can be made for the new map and gameplay. Then execute that list." The list is
+mine; he saw it as the work began.
+
+- [x] **The drive down the Keys.** The Seven Mile Bridge is a place of its own between Miami and Key West: one
+  bridge of 10.5 km over open sea, from Knights Key to Little Duck Key. Miami's ring leads to its east end, a ring
+  at its west end leads on to Key West, and back the same way. Two rings a trip, free.
+- [x] **A record on the bridge.** His fastest over it is kept and told when beaten; two achievements, at 200 and
+  300 km/h (4 000 and 15 000 kr).
+- [x] **Flamingos fly.** From a car or a boat that comes fast (over 18 km/h, within 16 m) a flamingo takes off,
+  rounds its place seven to twelve metres up with its black wing tips showing, and lands where it stood.
+- [x] **The horn**: flocks within 70 m take off, an alligator crossing the road hurries over, one on a bank by
+  the water slides in. An alligator run into turns its jaws to the car and he is told to honk.
+- [x] **Boats go into the canals**: where a water of the map meets the sea there is no wall for a boat.
+- [x] **On the water in Miami and Key West**: rows of coins off every boat station, and a buoy race there
+  ("Kör ett bojlopp"): the station's jet ski, six orange rings, two and a half minutes, 100 kr a buoy and 350 kr
+  more for all six.
+- [x] **Sights to find**: fourteen in Miami, twelve in Key West, most with a line about them.
+- [x] **The sound of the place**: gulls for birds by the sea, frogs in the marsh (louder at night).
+- [x] **Small things**: a count of the alligators found while he boats in the marsh; the walkers' cigars smoke;
+  a long bridge arches over the sea also when one of its ends is lifted.
+- [x] **After a reload** he starts at the boat station he set out from, not across town.
+
+**Mine**: the whole list and every number in it; that the old direct ring to Key West is gone (the start screen
+still takes him anywhere); which sights and what is said of them.
+
+**Not done or not seen**: nothing tried on a phone, and nobody has heard the gulls or the frogs; the bridge is
+flat where the real one has a high hump; the bridge's west end is low for a boat; a few canal mouths stay shut
+where the map leaves a sliver of land; a flying flamingo's wings are flat and thin from the side; the find's
+words can still lie over the level's bar; the script is 1 074 kB of the 1 100 allowed.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

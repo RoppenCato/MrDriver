@@ -119,6 +119,8 @@ export function createStreetLife(scene, { shadows = false, outline = true } = {}
       figures.draw(drawn, dt, groundAt, eye);
     },
     figures,
+    /** The look a walker was given (null before he was first drawn). */
+    look: (id) => looks.get(id) || null,
     /** A warm town or not: who walks its streets. */
     setWarm(on) {
       if (warm !== !!on) looks.clear();

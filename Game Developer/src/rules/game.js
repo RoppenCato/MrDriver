@@ -70,6 +70,8 @@ export const SIGHT_REWARD = { money: 600, xp: 120, all: 8000 };
 export const GATOR_REWARD = { money: 150, croc: 600, xp: 40, all: 6000 };
 // An alligator safari: for each alligator shown, and for showing them all in time. Mine.
 export const SAFARI_PAY = { each: 120, all: 400, xp: 30 };
+// A buoy race: for each buoy rounded, and for all of them in time. Mine.
+export const BUOY_PAY = { each: 100, all: 350, xp: 25 };
 
 /**
  * What version 2 added (Robin's second list, 2026-11-20): the game's own clock in hours since the start (a day is
@@ -629,8 +631,10 @@ function applyAction(state, action, ctx = {}) {
       const total = Math.max(1, action.total | 0);
       const seen = Math.max(0, Math.min(total, action.seen | 0));
       if (!seen) return { state: s, events: ev };
-      const amount = SAFARI_PAY.each * seen + (seen === total ? SAFARI_PAY.all : 0);
-      earn(s, amount, SAFARI_PAY.xp * seen, ev, 'safari');
+      // (`buoys`: the same on the sea, a race round buoys on a jet ski.)
+      const pay = action.buoys ? BUOY_PAY : SAFARI_PAY;
+      const amount = pay.each * seen + (seen === total ? pay.all : 0);
+      earn(s, amount, pay.xp * seen, ev, action.buoys ? 'buoys' : 'safari');
       s.stats.jobs = (s.stats.jobs || 0) + 1;
       ev.push({ t: 'safariPaid', amount, seen, total });
       return { state: s, events: ev };

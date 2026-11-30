@@ -152,6 +152,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "Make a list of improvements that can be made for the new map and gameplay. Then execute that
+  list." (Robin): group 27. The ten things on it and every number in them are mine.
 - 2026-11-30: "Fix these things": nothing moves, the animals are not in the way, the boats sound like cars, no
   Cubans among the walkers, no jobs, shops or houses in the Everglades, Key West is the heaviest place, the
   shapes are simple (Robin): group 26. How each was put right is mine. Walter, AD and Gordon, SD could not be
