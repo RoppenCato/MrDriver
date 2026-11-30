@@ -53,12 +53,12 @@ export function createBlocket({ session, onClose }) {
         ${bids}
       </div>`;
     });
-    const mine = s.cars.map((c) => {
+    const mine = s.cars.filter((c) => !CAR_BY_ID[c.model].water).map((c) => {
       const m = CAR_BY_ID[c.model];
       const gone = fresh.sellGone.includes(c.uid);
       const offer = fresh.sellCounter[c.uid];
       let buttons;
-      if (s.cars.length <= 1) buttons = '<small class="last">Din enda bil: den säljer du inte.</small>';
+      if (s.cars.filter((x) => !CAR_BY_ID[x.model].water).length <= 1) buttons = '<small class="last">Din enda bil: den säljer du inte.</small>';
       else if (gone) buttons = '<small class="last">Köparen har tröttnat. Försök i morgon.</small>';
       else {
         buttons = `<div class="bids">${askPrices(c).map((p, i) => `<button type="button" data-ask="${c.uid}" data-sum="${p}">${kr(p)}<small>${['snabb affär', 'rimligt', 'hoppfullt'][i]}</small></button>`).join('')}</div>`;

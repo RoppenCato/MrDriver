@@ -9,7 +9,7 @@
 import { createShowroom } from '../view/showroom.js';
 import { unlockedBy } from '../data/achievements.js';
 import { EXHAUSTS, KITS, NEONS } from '../data/cars.js';
-import { CAR_CATS, catOf } from '../data/cars.js';
+import { CAR_CATS, BOAT_CATS, BOATS, catOf } from '../data/cars.js';
 import { CARS, ALL_RIDES, CAR_BY_ID, CAR_CLASSES, RIMS, SPOILERS, DECALS, OWNED_PARTS, OWNED_PERF, stockPart, defaultLook, physicsOf } from '../data/cars.js';
 import { CAR } from '../sim/car.js';
 import { partPrice, upgradePrice, activeCar, garageSlots, carCount } from '../rules/game.js';
@@ -108,7 +108,14 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   const state = () => session.state;
   const car = () => activeCar(session.state);
   // The hall sells the small vehicles too, the cheapest first (bikes, boards, scooters, mopeds, then the cars).
-  const allCars = () => [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price);
+  // (A vehicle of one town, `town` in the catalog, is sold at that town's dealers; his own he sees anywhere.
+  // The boats are sold and hired at the boat stations, `store` 'boats'.)
+  let store = 'cars';
+  let townId = null;
+  const here = (c) => !c.town || c.town === townId || state().cars.some((x) => x.model === c.id);
+  const allCars = () => (store === 'boats' ? BOATS.slice().sort((a, b) => a.price - b.price) : [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].filter((c) => !c.water && here(c)).sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price));
+  // What he has for the road (his boats lie at the stations).
+  const myCars = () => state().cars.filter((c) => !CAR_BY_ID[c.model].water);
   // One shelf at a time (Robin, 2026-11-21: "vehicle cathegories in the stores so you dont have to flip through
   // everything"); "Alla" is still there.
   const dealerCars = () => allCars().filter((c) => !cat || catOf(c) === cat);
@@ -140,7 +147,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       const list = dealerCars();
       di = (di + d + list.length) % list.length;
     } else if (mode === 'cars') {
-      const n = state().cars.length;
+      const n = myCars().length;
       ci = (ci + d + n) % n;
     }
     render();
@@ -173,7 +180,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     const list = dealerCars();
     if (di >= list.length) di = 0;
     const m = list[di];
-    title.textContent = `Bilhallen · ${di + 1} av ${list.length}`;
+    const afloat = store === 'boats';
+    title.textContent = `${afloat ? 'Båtstationen' : 'Bilhallen'} · ${di + 1} av ${list.length}`;
     room.show(m, defaultLook(m));
     nameB.textContent = `${m.name}`;
     nameS.textContent = `${m.year} · ${CAR_CLASSES[m.cls].name}`;
@@ -190,7 +198,9 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     // A vehicle an achievement gives: locked until it is done (or, for a hidden one, found in the town).
     const ach = m.unlock && !(s.unlocked || []).includes(m.id) ? unlockedBy(m.id) : null;
     let buttons;
-    if (own) buttons = own.uid === s.active ? '<button type="button" class="buy" disabled>✓ Du kör den här</button>' : '<button type="button" class="buy pick">✓ Din · Kör den här</button>';
+    // At a boat station: his own boat is put in the water; any other is hired for a trip, or bought.
+    if (afloat) buttons = own ? '<button type="button" class="buy launch">⛵ Sjösätt din båt</button>' : `<button type="button" class="buy rent" ${s.money < m.rent ? 'disabled' : ''}>Hyr en tur <small>${kr(m.rent)}</small></button>${locked ? `<button type="button" class="trade alt" disabled>🔒 Köp på nivå ${m.level}</button>` : `<button type="button" class="trade alt own" ${s.money < m.price ? 'disabled' : ''}>Köp <small>${kr(m.price)}</small></button>`}`;
+    else if (own) buttons = own.uid === s.active ? '<button type="button" class="buy" disabled>✓ Du kör den här</button>' : '<button type="button" class="buy pick">✓ Din · Kör den här</button>';
     else if (ach) buttons = `<button type="button" class="buy" disabled>🔒 ${ach.text}</button>`;
     else if (locked) buttons = `<button type="button" class="buy" disabled>🔒 Öppnas på nivå ${m.level}</button>`;
     else if (full) buttons = `<button type="button" class="trade" ${s.money < tradeNet ? 'disabled' : ''}>Byt in din ${CAR_BY_ID[mine.model].name.split(' ').slice(-1)[0]} <small>du betalar ${kr(Math.max(0, tradeNet))}</small></button>`;
@@ -200,13 +210,14 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       return `<button type="button" data-cat="${k || ''}" class="${cat === k ? 'on' : ''}">${n} <small>${all.filter((c) => has(c.id)).length}/${all.length}</small></button>`;
     };
     panel.innerHTML = `
-      <div class="tabs cats">${shelf(null, 'Alla')}${CAR_CATS.map(([k, n]) => shelf(k, n)).join('')}</div>
-      <div class="price"><b>${own ? '✓ Du äger den' : kr(m.price)}</b><span>${own ? `värd ${kr(carValue(own))}` : ach ? 'utmaning' : locked ? `nivå ${m.level}` : full ? 'garaget är fullt' : ''}</span></div>
+      <div class="tabs cats">${shelf(null, 'Alla')}${(afloat ? BOAT_CATS : CAR_CATS).map(([k, n]) => shelf(k, n)).join('')}</div>
+      <div class="price"><b>${own ? '✓ Du äger den' : afloat ? `${kr(m.rent)} en tur` : kr(m.price)}</b><span>${own ? (afloat ? 'din egen' : `värd ${kr(carValue(own))}`) : afloat ? `eller köp för ${kr(m.price)}` : ach ? 'utmaning' : locked ? `nivå ${m.level}` : full ? 'garaget är fullt' : ''}</span></div>
       ${statBars(m, {})}
       ${ach ? `<small class="hint">${ach.hint || 'Se Utmaningar i menyn.'}</small>` : ''}
-      <div class="btns">${own ? '' : `<button type="button" class="drive" ${ach ? 'disabled' : ''}>🔑 Provkör</button>`}${buttons}</div>
-      <button type="button" class="link sell">Sälj en av dina bilar ›</button>
-      ${sellOpen ? sellList() : ''}`;
+      ${afloat ? '<small class="hint">Kör tillbaka till en brygga och tryck på ⚓ när du vill gå iland.</small>' : ''}
+      <div class="btns">${own || afloat ? '' : `<button type="button" class="drive" ${ach ? 'disabled' : ''}>🔑 Provkör</button>`}${buttons}</div>
+      ${afloat ? '' : '<button type="button" class="link sell">Sälj en av dina bilar ›</button>'}
+      ${sellOpen && !afloat ? sellList() : ''}`;
     el.classList.toggle('owned', !!own);
     panel.querySelectorAll('[data-cat]').forEach((b) => b.addEventListener('click', () => {
       cat = b.dataset.cat || null;
@@ -225,7 +236,20 @@ export function createShop({ view, session, onClose, onTestDrive }) {
     if (pickOwn) pickOwn.addEventListener('click', () => {
       if (act({ t: 'selectCar', uid: own.uid })) api.close({ drive: m.name });
     });
-    const buy = panel.querySelector('.buy:not([disabled]):not(.pick)');
+    const launch = panel.querySelector('.launch');
+    if (launch) launch.addEventListener('click', () => api.close({ launch: m.id }));
+    const rent = panel.querySelector('.rent:not([disabled])');
+    if (rent) rent.addEventListener('click', () => {
+      if (act({ t: 'rentBoat', model: m.id })) api.close({ launch: m.id, rented: true });
+    });
+    const ownIt = panel.querySelector('.own:not([disabled])');
+    if (ownIt) ownIt.addEventListener('click', () => {
+      if (act({ t: 'buyCar', model: m.id })) {
+        toast(`Grattis! ${m.name} är din.`);
+        render();
+      }
+    });
+    const buy = panel.querySelector('.buy:not([disabled]):not(.pick):not(.launch):not(.rent)');
     if (buy) buy.addEventListener('click', () => {
       if (act({ t: 'buyCar', model: m.id })) {
         toast(`Grattis! ${m.name} är din.`);
@@ -239,7 +263,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
         render();
       }
     });
-    panel.querySelector('.sell').addEventListener('click', () => {
+    const sellLink = panel.querySelector('.sell');
+    if (sellLink) sellLink.addEventListener('click', () => {
       sellOpen = !sellOpen;
       render();
     });
@@ -253,7 +278,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   function sellList() {
     const s = state();
-    return `<div class="sells">${s.cars.map((c) => `<div class="sellrow"><span>${CAR_BY_ID[c.model].name}${c.uid === s.active ? ' (kör nu)' : ''}</span><button type="button" data-sell="${c.uid}" ${s.cars.length <= 1 ? 'disabled' : ''}>Sälj ${kr(carValue(c))}</button></div>`).join('')}</div>`;
+    return `<div class="sells">${s.cars.map((c) => `<div class="sellrow"><span>${CAR_BY_ID[c.model].name}${c.uid === s.active ? ' (kör nu)' : ''}</span><button type="button" data-sell="${c.uid}" ${!CAR_BY_ID[c.model].water && myCars().length <= 1 ? 'disabled' : ''}>Sälj ${kr(carValue(c))}</button></div>`).join('')}</div>`;
   }
 
   // ---- the garage ----------------------------------------------------------------------------------------------
@@ -434,7 +459,8 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   // ---- your cars -----------------------------------------------------------------------------------------------
 
   function renderCars() {
-    const s = state();
+    // (His boats are not here: they lie at the boat stations.)
+    const s = { ...state(), cars: myCars() };
     if (ci >= s.cars.length) ci = 0;
     const c = s.cars[ci];
     const m = CAR_BY_ID[c.model];
@@ -469,14 +495,31 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   function render() {
     money.textContent = kr(state().money);
     // No arrows where there is nothing to step to: the garage, and a single car.
-    el.querySelector('.head').classList.toggle('single', mode === 'garage' || (mode === 'cars' && state().cars.length < 2));
+    el.querySelector('.head').classList.toggle('single', mode === 'garage' || (mode === 'cars' && myCars().length < 2));
     if (mode === 'dealer') renderDealer();
     else if (mode === 'garage') renderGarage();
     else if (mode === 'cars') renderCars();
   }
 
   const api = {
-    openDealer(modelId = null) {
+    /** The boat station's shelf (`town`: the town's id). */
+    openBoats({ town = null } = {}) {
+      if (store !== 'boats') {
+        cat = null;
+        di = 0;
+      }
+      store = 'boats';
+      townId = town;
+      open('dealer');
+    },
+    openDealer(modelId = null, { town = null } = {}) {
+      if (store !== 'cars') {
+        cat = null;
+        di = 0;
+        api.seen = false;
+      }
+      store = 'cars';
+      townId = town;
       // The shelf of the asked-for vehicle, or of what he drives the first time; then where he left it.
       if (modelId) {
         cat = catOf(CAR_BY_ID[modelId]);
@@ -497,11 +540,14 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       open('garage');
     },
     openCars() {
-      ci = Math.max(0, state().cars.findIndex((c) => c.uid === state().active));
+      ci = Math.max(0, myCars().findIndex((c) => c.uid === state().active));
       open('cars');
     },
-    /** `drive`: the name of the vehicle just picked, when the way out is straight to the road. */
-    close({ drive = null } = {}) {
+    /**
+     * `drive`: the name of the vehicle just picked, when the way out is straight to the road. `launch`: the boat
+     * to put in the water (its id), `rented` when it is hired for the trip.
+     */
+    close({ drive = null, launch = null, rented = false } = {}) {
       if (!mode) return;
       mode = null;
       el.hidden = true;
@@ -509,7 +555,7 @@ export function createShop({ view, session, onClose, onTestDrive }) {
       cancelAnimationFrame(raf);
       draft = null;
       pending = null;
-      if (onClose) onClose(drive);
+      if (onClose) onClose(drive, launch ? { launch, rented } : null);
     },
     get open() {
       return !!mode;

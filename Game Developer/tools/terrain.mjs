@@ -30,6 +30,13 @@ async function fetchTile(cacheDir, x, y) {
   return PNG.sync.read(readFileSync(file));
 }
 
+/** Level ground for a town (`flat` metres everywhere): the grid's size and nothing else; src/sim/terrain.js fills it in. */
+export function flatTerrain(cfg, level = 0, { margin = 240, step = 10 } = {}) {
+  const half = cfg.radius + margin;
+  const cols = Math.round((2 * half) / step) + 1;
+  return { x0: -half, z0: -half, step, cols, rows: cols, flat: level, min: level, max: level, source: 'level ground (mine)' };
+}
+
 /**
  * The terrain block for a town config: the grid covers the square of (radius + margin) round the centre.
  * Prints nothing; the caller prints the numbers.

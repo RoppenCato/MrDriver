@@ -13,6 +13,7 @@ const COLORS = {
   park: '#2f5a3e',
   paved: '#33404a',
   water: '#2b6c99',
+  sand: '#8d8264',
   building: '#46525d',
   landmark: '#5d6a76',
   path: 'rgba(220, 228, 235, 0.25)',
@@ -48,11 +49,12 @@ export function bakeTownMap(town) {
   for (const a of town.areas || []) {
     const water = a.k === 'water';
     const paved = a.k === 'parking' || a.k === 'plaza';
-    if (!water && !paved && !GREEN.has(a.k)) continue;
+    const sand = a.k === 'sand';
+    if (!water && !paved && !sand && !GREEN.has(a.k)) continue;
     g.beginPath();
     poly(a.p);
     for (const h of a.i || []) poly(h);
-    g.fillStyle = water ? COLORS.water : paved ? COLORS.paved : COLORS.park;
+    g.fillStyle = water ? COLORS.water : sand ? COLORS.sand : paved ? COLORS.paved : COLORS.park;
     g.fill('evenodd');
   }
   g.lineCap = 'round';

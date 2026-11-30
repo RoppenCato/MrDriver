@@ -21,20 +21,70 @@ export function lineAt(points, u) {
   return points[points.length - 1][1];
 }
 
-/** The side lines: the body's top and bottom, and the glasshouse's top, each as [u, y] from the rear (u = 0). */
-export function sideLines(sh) {
-  const { H, sill, belt, hood, nose, tail, rg, rr, rf, wb0, style } = sh;
-  const notch = style === 'sedan' || style === 'fastback' || style === 'sports';
-  const top = notch
-    ? [[0, tail], [Math.max(0.03, rg * 0.55), tail + (belt - tail) * 0.6], [rg, belt], [wb0, hood], [0.93, (hood + nose) / 2 + 0.03], [1, nose]]
-    : [[0, tail], [Math.max(0.01, rg), belt], [wb0, hood], [0.94, (hood + nose) / 2 + 0.03], [1, nose]];
-  const bottom = [[0, sill + 0.14], [0.05, sill + 0.02], [0.08, sill], [0.92, sill], [0.95, sill + 0.03], [1, sill + 0.16]];
-  const glass = [[rg, belt], [rr, H], [rf, H], [wb0, hood]];
-  return { top, bottom, glass };
+/**
+ * A line of [u, y] points drawn smooth through them (a curve that passes each point, its slope at a point the
+ * slope between its neighbours), as `n` points: for a car whose lines flow (`smooth` in its shape).
+ */
+export function smoothLine(points, n = 40) {
+  if (points.length < 3) return points;
+  const m = points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)];
+    const b = points[Math.min(points.length - 1, i + 1)];
+    return (b[1] - a[1]) / (b[0] - a[0] || 1);
+  });
+  const out = [];
+  const u0 = points[0][0];
+  const u1 = points[points.length - 1][0];
+  let k = 0;
+  for (let i = 0; i <= n; i++) {
+    const u = u0 + ((u1 - u0) * i) / n;
+    while (k < points.length - 2 && u > points[k + 1][0]) k++;
+    const [ua, ya] = points[k];
+    const [ub, yb] = points[k + 1];
+    const h = ub - ua || 1;
+    const t = Math.min(1, Math.max(0, (u - ua) / h));
+    const t2 = t * t;
+    const t3 = t2 * t;
+    out.push([u, (2 * t3 - 3 * t2 + 1) * ya + (t3 - 2 * t2 + t) * h * m[k] + (-2 * t3 + 3 * t2) * yb + (t3 - t2) * h * m[k + 1]]);
+  }
+  return out;
 }
 
-/** The plan's taper: the car narrows a little at the rear and more at the front. */
+const lineCache = new WeakMap();
+/**
+ * The side lines: the body's top and bottom, and the glasshouse's top, each as [u, y] from the rear (u = 0). A car
+ * with its own lines (`top`, `roof`: Miami's sports cars, data/cars.js) keeps them; else they come from the few
+ * numbers every car has.
+ */
+export function sideLines(sh) {
+  if (lineCache.has(sh)) return lineCache.get(sh);
+  const { H, sill, belt, hood, nose, tail, rg, rr, rf, wb0, style } = sh;
+  const notch = style === 'sedan' || style === 'fastback' || style === 'sports';
+  let top = sh.top || (notch
+    ? [[0, tail], [Math.max(0.03, rg * 0.55), tail + (belt - tail) * 0.6], [rg, belt], [wb0, hood], [0.93, (hood + nose) / 2 + 0.03], [1, nose]]
+    : [[0, tail], [Math.max(0.01, rg), belt], [wb0, hood], [0.94, (hood + nose) / 2 + 0.03], [1, nose]]);
+  const bottom = sh.bot || [[0, sill + 0.14], [0.05, sill + 0.02], [0.08, sill], [0.92, sill], [0.95, sill + 0.03], [1, sill + 0.16]];
+  let glass = sh.roof || [[rg, belt], [rr, H], [rf, H], [wb0, hood]];
+  if (sh.smooth) {
+    top = smoothLine(top, 48);
+    if (!sh.open) glass = smoothLine(glass, 32);
+  }
+  const lines = { top, bottom, glass };
+  lineCache.set(sh, lines);
+  return lines;
+}
+
+const planCache = new WeakMap();
+/** The plan's taper: the car narrows a little at the rear and more at the front; or the car's own `plan`. */
 export function taper(u, sh) {
+  if (sh.plan) {
+    let plan = planCache.get(sh);
+    if (!plan) {
+      plan = smoothLine(sh.plan, 40);
+      planCache.set(sh, plan);
+    }
+    return lineAt(plan, u);
+  }
   const front = sh.style === 'sports' ? 0.26 : sh.style === 'van' ? 0.1 : 0.18;
   const rear = sh.style === 'van' ? 0.06 : 0.12;
   return (1 - rear * (1 - smoothstep(0, 0.1, u))) * (1 - front * (1 - smoothstep(0, 0.14, 1 - u)));
@@ -42,7 +92,7 @@ export function taper(u, sh) {
 
 /** Where along the car (z) the front and rear axles stand, and the arch's radius. */
 export function wheelPlaces(sh) {
-  const frontShare = sh.style === 'sports' ? 0.42 : sh.style === 'van' ? 0.38 : 0.56; // of the overhangs, in front
+  const frontShare = sh.fo ?? (sh.style === 'sports' ? 0.42 : sh.style === 'van' ? 0.38 : 0.56); // of the overhangs, in front
   const zf = -sh.L / 2 + (sh.L - sh.wb) * frontShare;
   return { zf, zr: zf + sh.wb, ra: sh.wr * 1.24, track: sh.W / 2 - 0.12 };
 }

@@ -204,7 +204,8 @@ describe('a board is pushed with a foot and glides', () => {
 describe('more small ones, the jump and the trick', () => {
   it('a go-kart and a motorcycle are sold; a mower and a golf cart wait to be found', () => {
     expect(MORE_RIDES.map((r) => r.id).sort()).toEqual(['bmx', 'gokart', 'golfbil', 'kundvagn', 'mc', 'mower', 'proboard', 'traktor']);
-    expect(ALL_RIDES).toHaveLength(20);
+    // (Twenty, and Miami's seven and the nine boats since 2026-11-30: test/miami.test.js.)
+    expect(ALL_RIDES).toHaveLength(36);
     expect(MORE_RIDES.filter((r) => !r.unlock).map((r) => r.id).sort()).toEqual(['gokart', 'mc']);
     // A shopping trolley is pushed with a foot; a BMX and a pro board jump higher than the others.
     expect(P('kundvagn').push).toBeGreaterThan(0);

@@ -99,6 +99,7 @@ export function createFx(scene) {
             p.s.position.set(w[0], w[1] + 0.35, w[2]);
             p.s.visible = true;
             p.k = Math.min(2.2, power);
+            p.rise = 0.7;
             p.s.material.color.setHex(dusty ? 0xcdb48a : 0xe8e8e8);
           }
         }
@@ -114,7 +115,7 @@ export function createFx(scene) {
           p.s.visible = false;
           continue;
         }
-        p.s.position.y += dt * 0.7;
+        p.s.position.y += dt * (p.rise ?? 0.7);
         const size = (0.8 + t * 2.4) * (0.75 + p.k * 0.45);
         p.s.scale.set(size, size, 1);
         p.s.material.opacity = (1 - t) * Math.min(0.8, 0.3 + 0.3 * p.k);
@@ -134,6 +135,18 @@ export function createFx(scene) {
       }
       sparks.visible = live;
       if (live) sparkGeo.attributes.position.needsUpdate = true;
+    },
+    /** A puff of white water at (x, y, z): `k` its size (to about 2), `rise` how fast it lifts (foam lies, spray flies). */
+    spray(x, y, z, k = 1, rise = 0.1) {
+      const p = puffs[puffNext];
+      puffNext = (puffNext + 1) % PUFFS;
+      p.life = 0;
+      p.max = 0.8 + Math.random() * 0.5;
+      p.s.position.set(x, y, z);
+      p.s.visible = true;
+      p.k = Math.min(2.4, k);
+      p.rise = rise;
+      p.s.material.color.setHex(0xffffff);
     },
     /** A bump at (x, y, z) with the wall's normal (nx, nz) and its strength 0..1: sparks fly back off it. */
     sparks(x, y, z, nx, nz, strength) {

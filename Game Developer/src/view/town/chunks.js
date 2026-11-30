@@ -22,7 +22,7 @@ const MARGIN = 40; // features this near a chunk's square are given to its build
  * `town` the whole map; `opts`: quality, heightAt, look, `trees` and `parked` (the world's: [{ x, z, … }]).
  * Returns { group, kit, stats, update(x, z, distance) → tiles shown, ensure(x, z, distance), dispose() }.
  */
-export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null, furniture = null, gone = null, signals = null } = {}) {
+export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null, furniture = null, gone = null, signals = null, openSea = null } = {}) {
   const look = lookIn || getLook('varm');
   const group = new THREE.Group();
   const kit = propKit(look, !quality.shadows);
@@ -32,7 +32,8 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
   const feats = {
     roads: { list: town.roads, box: boxes(town.roads) },
     buildings: { list: town.buildings, box: boxes(town.buildings) },
-    areas: { list: town.areas, box: boxes(town.areas) },
+    // (The sea is one area over the whole town: it is drawn once, below, and no chunk is given it.)
+    areas: { list: town.areas.filter((a) => !a.sea), box: boxes(town.areas.filter((a) => !a.sea)) },
     barriers: { list: town.barriers || [], box: boxes(town.barriers || []) },
     rails: { list: town.rails || [], box: boxes(town.rails || []) },
   };
@@ -108,6 +109,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
       furniture: furniture ? furniture.filter(inside) : null,
       gone,
       signals: signals ? signals.filter(inside) : null,
+      openSea,
     });
     group.add(built.group);
     const c = { key: `${cx},${cz}`, cx: x0 + CHUNK / 2, cz: z0 + CHUNK / 2, group: built.group, tiles: built.tiles, triangles: built.stats.triangles, meshes: built.stats.meshes };

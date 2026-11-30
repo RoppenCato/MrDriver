@@ -39,6 +39,23 @@ export const CAR_CLASSES = {
   board: { name: 'Skateboard', engine: 'none' },
   kick: { name: 'Sparkcykel', engine: 'none' },
   moped: { name: 'Moped', engine: 'moped' },
+  // Miami's fun ones (Robin, 2026-11-30: "typical fun vehicles that would be in Miami, like buggys, tricycles,
+  // spyder etc").
+  buggy: { name: 'Strandbuggy', engine: 'sporty' },
+  slingshot: { name: 'Trehjuling', engine: 'sporty' },
+  spyder: { name: 'Trehjulig MC', engine: 'sporty' },
+  trike: { name: 'Trike', engine: 'big' },
+  quad: { name: 'Fyrhjuling', engine: 'sporty' },
+  jeep: { name: 'Öppen jeep', engine: 'big' },
+  // And what goes on the water (Robin, 2026-11-30: "different types of boats and other water vehicles").
+  jetski: { name: 'Vattenskoter', engine: 'sporty' },
+  rib: { name: 'Gummibåt', engine: 'small' },
+  boat: { name: 'Motorbåt', engine: 'big' },
+  racer: { name: 'Racerbåt', engine: 'sporty' },
+  yacht: { name: 'Yacht', engine: 'big' },
+  airboat: { name: 'Sumpbåt', engine: 'big' },
+  pedalo: { name: 'Trampbåt', engine: 'none' },
+  kayak: { name: 'Kajak', engine: 'none' },
 };
 
 // The prices (Robin, 2026-11-20: "It should take maybe 2-3 missions to buy a simple vehicle, and maybe like 10-15
@@ -190,6 +207,102 @@ export const CARS = [
   },
 ];
 
+// Miami's sports cars (Robin, 2026-11-30: "Lets add Miami to the available towns. With new fancy sports cars. Work
+// extra hard on making the sports cars look like they do in real life (look up reference pictures)"). Which cars
+// are mine: the two posters of the eighties (a white Testarossa, a red Countach), America's own (a Corvette, an
+// open Mustang), today's exotics (a Ferrari F8, a McLaren 720S, an Aventador SVJ, a Bugatti Chiron) and the big
+// square Mercedes that stands outside every hotel there. `town`: sold at that town's dealers only (his once
+// bought, wherever he drives). Each has its real length, width, height and wheelbase, and its own lines:
+//   top   the body's top edge from the tail (u 0) to the nose (u 1), [u, metres]
+//   roof  the glasshouse's top from the rear glass's foot to the windscreen's
+//   plan  the half width along the car as a share of W / 2 (the hips, the waist, the nose)
+//   cabB, cabT  the glasshouse's width at its foot and at the roof, as shares of the body's
+//   fo    the share of the overhangs that is in front of the front axle
+//   rearDeck 'louvre': the rear glass is a black slatted engine cover; `open`: no roof, the driver seen
+//   detail  the lamps, grilles, intakes, wings and pipes of that car (view/car/exotic.js)
+// The prices, levels and driving numbers are mine.
+CARS.push(
+  {
+    id: 'mustang', name: 'Ford Mustang GT Cabriolet', year: 2024, cls: 'sports', price: 85000, level: 8, paint: 0x1479d8, town: 'miami', detail: 'mustang',
+    look: { stripes: 0xf4f4f0, rim: 'split', rimColor: 0x2b2d33 },
+    stats: { top: 250, accel: 14.5, brake: 17, grip: 1.2, steer: 1.0, mass: 1.25 },
+    shape: { L: 4.81, W: 1.92, H: 1.39, wb: 2.72, wr: 0.345, sill: 0.2, belt: 1.0, hood: 1.02, nose: 0.76, tail: 0.94, rg: 0.19, rr: 0.48, rf: 0.5, wb0: 0.6, style: 'sports', p: 3.6, fo: 0.445, open: true, cabB: 0.9, cabT: 0.78,
+      top: [[0, 0.9], [0.015, 1.01], [0.17, 1.03], [0.6, 1.02], [0.86, 0.95], [0.97, 0.86], [1, 0.76]],
+      roof: [[0.19, 1.03], [0.5, 1.39], [0.5, 1.39], [0.6, 1.02]],
+      plan: [[0, 0.9], [0.06, 0.98], [0.2, 1.0], [0.5, 0.97], [0.8, 1.0], [0.94, 0.95], [1, 0.84]] },
+  },
+  {
+    id: 'g63', name: 'Mercedes-AMG G 63', year: 2023, cls: 'suv', price: 105000, level: 10, paint: 0x17191c, town: 'miami', detail: 'g63', offRoad: 0.8,
+    look: { rim: 'split', rimColor: 0x2b2d33 },
+    stats: { top: 220, accel: 15, brake: 16, grip: 1.05, steer: 0.86, mass: 1.9 },
+    shape: { L: 4.87, W: 1.98, H: 1.97, wb: 2.89, wr: 0.42, sill: 0.42, belt: 1.32, hood: 1.3, nose: 1.22, tail: 1.3, rg: 0.008, rr: 0.02, rf: 0.6, wb0: 0.665, style: 'suv', p: 10, fo: 0.47, cabB: 0.97, cabT: 0.9,
+      plan: [[0, 0.97], [0.04, 1.0], [0.95, 1.0], [1, 0.95]] },
+  },
+  {
+    id: 'c8', name: 'Chevrolet Corvette Stingray', year: 2023, cls: 'sports', price: 120000, level: 11, paint: 0xf7b500, town: 'miami', detail: 'c8',
+    look: { rim: 'split', rimColor: 0x2b2d33 },
+    stats: { top: 270, accel: 18, brake: 20, grip: 1.35, steer: 1.1, mass: 1.1 },
+    shape: { L: 4.63, W: 1.93, H: 1.23, wb: 2.72, wr: 0.345, sill: 0.14, belt: 0.98, hood: 0.86, nose: 0.5, tail: 0.96, rg: 0.09, rr: 0.42, rf: 0.56, wb0: 0.71, style: 'sports', p: 3.4, fo: 0.5, cabB: 0.86, cabT: 0.66, rearDeck: 'glass', smooth: true, roofGlass: true,
+      top: [[0, 0.76], [0.02, 0.96], [0.2, 0.99], [0.71, 0.86], [0.88, 0.71], [0.97, 0.58], [1, 0.5]],
+      roof: [[0.09, 0.98], [0.42, 1.2], [0.56, 1.23], [0.71, 0.87]],
+      plan: [[0, 0.9], [0.08, 1.0], [0.28, 1.0], [0.45, 0.92], [0.6, 0.93], [0.8, 0.97], [0.93, 0.88], [1, 0.62]] },
+  },
+  {
+    id: 'testarossa', name: 'Ferrari Testarossa', year: 1986, cls: 'super', price: 160000, level: 13, paint: 0xf4f4f0, town: 'miami', detail: 'testarossa',
+    look: { rim: 'five', rimColor: 0xd9dbde },
+    stats: { top: 290, accel: 16.5, brake: 19, grip: 1.3, steer: 1.05, mass: 1.15 },
+    shape: { L: 4.49, W: 1.98, H: 1.13, wb: 2.55, wr: 0.325, sill: 0.14, belt: 0.92, hood: 0.79, nose: 0.5, tail: 0.86, rg: 0.26, rr: 0.4, rf: 0.52, wb0: 0.67, style: 'sports', p: 4.6, fo: 0.52, cabB: 0.82, cabT: 0.64, rearDeck: 'louvre', tw: 0.3,
+      top: [[0, 0.82], [0.02, 0.9], [0.3, 0.92], [0.67, 0.79], [0.82, 0.67], [0.95, 0.55], [1, 0.5]],
+      roof: [[0.26, 0.92], [0.4, 1.13], [0.52, 1.13], [0.67, 0.79]],
+      plan: [[0, 0.95], [0.06, 1.0], [0.3, 1.0], [0.45, 0.93], [0.6, 0.88], [0.85, 0.87], [0.96, 0.83], [1, 0.76]] },
+  },
+  {
+    id: 'countach', name: 'Lamborghini Countach', year: 1988, cls: 'super', price: 200000, level: 15, paint: 0xc4120f, town: 'miami', detail: 'countach',
+    look: { rim: 'mesh', rimColor: 0xd9dbde },
+    stats: { top: 295, accel: 17.5, brake: 19, grip: 1.3, steer: 1.0, mass: 1.1 },
+    shape: { L: 4.14, W: 2.0, H: 1.07, wb: 2.45, wr: 0.32, sill: 0.13, belt: 0.93, hood: 0.69, nose: 0.42, tail: 0.84, rg: 0.2, rr: 0.36, rf: 0.5, wb0: 0.7, style: 'sports', p: 6.5, fo: 0.56, cabB: 0.8, cabT: 0.6, rearDeck: 'louvre', tw: 0.32,
+      top: [[0, 0.78], [0.025, 0.9], [0.25, 0.93], [0.7, 0.69], [0.85, 0.57], [0.96, 0.46], [1, 0.42]],
+      roof: [[0.2, 0.93], [0.36, 1.07], [0.5, 1.07], [0.7, 0.69]],
+      plan: [[0, 0.9], [0.06, 1.0], [0.3, 1.0], [0.48, 0.9], [0.75, 0.9], [0.92, 0.85], [1, 0.76]] },
+  },
+  {
+    id: 'f8', name: 'Ferrari F8 Tributo', year: 2021, cls: 'super', price: 230000, level: 16, paint: 0xb40a0a, town: 'miami', detail: 'f8',
+    look: { rim: 'five', rimColor: 0x8d9299 },
+    stats: { top: 305, accel: 21, brake: 22, grip: 1.45, steer: 1.12, mass: 1.0 },
+    shape: { L: 4.61, W: 1.98, H: 1.21, wb: 2.65, wr: 0.345, sill: 0.13, belt: 0.98, hood: 0.84, nose: 0.48, tail: 0.98, rg: 0.1, rr: 0.42, rf: 0.54, wb0: 0.71, style: 'sports', p: 3.0, fo: 0.56, cabB: 0.84, cabT: 0.64, rearDeck: 'glass', smooth: true,
+      top: [[0, 0.74], [0.02, 0.98], [0.06, 1.0], [0.28, 0.98], [0.71, 0.84], [0.9, 0.66], [0.97, 0.56], [1, 0.48]],
+      roof: [[0.1, 0.99], [0.42, 1.2], [0.54, 1.21], [0.71, 0.85]],
+      plan: [[0, 0.88], [0.08, 1.0], [0.3, 1.0], [0.48, 0.91], [0.62, 0.92], [0.82, 0.96], [0.94, 0.86], [1, 0.64]] },
+  },
+  {
+    id: 'm720s', name: 'McLaren 720S', year: 2020, cls: 'super', price: 260000, level: 17, paint: 0xf26400, town: 'miami', detail: 'm720s',
+    look: { rim: 'split', rimColor: 0x2b2d33 },
+    stats: { top: 310, accel: 22, brake: 22, grip: 1.45, steer: 1.12, mass: 0.95 },
+    shape: { L: 4.54, W: 1.93, H: 1.2, wb: 2.67, wr: 0.345, sill: 0.13, belt: 0.98, hood: 0.82, nose: 0.48, tail: 0.96, rg: 0.08, rr: 0.42, rf: 0.54, wb0: 0.73, style: 'sports', p: 2.8, fo: 0.57, cabB: 0.82, cabT: 0.58, rearDeck: 'glass', smooth: true, roofGlass: true,
+      top: [[0, 0.72], [0.02, 0.96], [0.25, 0.98], [0.73, 0.82], [0.9, 0.66], [0.97, 0.56], [1, 0.48]],
+      roof: [[0.08, 0.98], [0.42, 1.19], [0.54, 1.2], [0.73, 0.83]],
+      plan: [[0, 0.86], [0.08, 0.99], [0.28, 1.0], [0.48, 0.9], [0.62, 0.9], [0.82, 0.97], [0.94, 0.86], [1, 0.6]] },
+  },
+  {
+    id: 'svj', name: 'Lamborghini Aventador SVJ', year: 2021, cls: 'super', price: 300000, level: 18, paint: 0x5a1fb0, town: 'miami', detail: 'svj',
+    look: { rim: 'split', rimColor: 0x2b2d33 },
+    stats: { top: 315, accel: 22.5, brake: 23, grip: 1.5, steer: 1.08, mass: 1.1 },
+    shape: { L: 4.94, W: 2.1, H: 1.14, wb: 2.7, wr: 0.35, sill: 0.12, belt: 0.93, hood: 0.73, nose: 0.43, tail: 0.88, rg: 0.19, rr: 0.4, rf: 0.52, wb0: 0.72, style: 'sports', p: 5, fo: 0.55, cabB: 0.8, cabT: 0.58, rearDeck: 'louvre', tw: 0.33,
+      top: [[0, 0.7], [0.02, 0.9], [0.27, 0.93], [0.72, 0.73], [0.88, 0.6], [0.96, 0.5], [1, 0.43]],
+      roof: [[0.19, 0.93], [0.4, 1.14], [0.52, 1.14], [0.72, 0.73]],
+      plan: [[0, 0.88], [0.07, 1.0], [0.3, 1.0], [0.47, 0.9], [0.62, 0.9], [0.82, 0.95], [0.94, 0.88], [1, 0.7]] },
+  },
+  {
+    id: 'chiron', name: 'Bugatti Chiron', year: 2020, cls: 'super', price: 390000, level: 20, paint: 0x1f63d6, paint2: 0x0b1c46, town: 'miami', detail: 'chiron',
+    look: { rim: 'turbine', rimColor: 0xb9bec5 },
+    stats: { top: 345, accel: 25, brake: 24, grip: 1.5, steer: 1.05, mass: 1.3 },
+    shape: { L: 4.54, W: 2.04, H: 1.21, wb: 2.71, wr: 0.36, sill: 0.13, belt: 1.02, hood: 0.9, nose: 0.56, tail: 0.94, rg: 0.1, rr: 0.42, rf: 0.54, wb0: 0.69, style: 'sports', p: 2.7, fo: 0.52, cabB: 0.84, cabT: 0.64, rearDeck: 'glass', smooth: true, two: [0.5, 0.42],
+      top: [[0, 0.76], [0.02, 0.98], [0.26, 1.02], [0.69, 0.9], [0.88, 0.77], [0.97, 0.65], [1, 0.56]],
+      roof: [[0.1, 1.01], [0.42, 1.2], [0.54, 1.21], [0.69, 0.91]],
+      plan: [[0, 0.9], [0.08, 1.0], [0.3, 1.0], [0.5, 0.94], [0.7, 0.96], [0.9, 0.93], [1, 0.76]] },
+  },
+);
+
 // The small vehicles (Robin, 2026-11-20: "Other vehicles that should be in the game: bikes, skateboards, scooters,
 // electric kickbikes. Start with 3 different models of each. Each with their own type of handling and crash
 // physics. You should start with a car and a simple bike."): `ride` says which kind. They need no garage place
@@ -236,7 +349,40 @@ MORE_RIDES.push(
   { ...ride('kundvagn', 'Kundvagn', 'cart', 400, 1, 0xc9ccd1, 16, 2.2, { solid: true, steer: 1.1, brake: 4, mass: 0.1, offRoad: 0.3, shape: { L: 1.3, W: 0.75, H: 1.6, wb: 0.8, pwb: 1.1, wr: 0.07 } }), unlock: true },
   { ...ride('traktor', 'Traktor', 'tractor', 25000, 1, 0xc8102e, 40, 4, { solid: true, steer: 0.9, mass: 1.2, brake: 8, offRoad: 1.0, shape: { L: 3.2, W: 1.8, H: 2.4, wb: 2.0, pwb: 2.2, wr: 0.38 } }), unlock: true },
 );
-export const ALL_RIDES = [...RIDES, ...MORE_RIDES];
+// Miami's fun ones (Robin, 2026-11-30: "typical fun vehicles that would be in Miami, like buggys, tricycles, spyder
+// etc"): a dune buggy at home on the sand, a three-wheeled Slingshot (two wheels in front, he sits low in it), a
+// Can-Am Spyder (two in front, he sits astride), a chopper trike (two behind), a quad bike, an open jeep and a
+// beach cruiser bicycle. Sold in Miami. All on three or four wheels are `solid`: nobody falls off. Mine.
+export const MIAMI_RIDES = [
+  { ...ride('cruiser', 'Strandcykel', 'bike', 1800, 1, 0x2fc4c0, 24, 2.8, { brake: 7, steer: 0.75, offRoad: 0.8 }), town: 'miami' },
+  { ...ride('quad', 'Fyrhjuling', 'quad', 22000, 2, 0xe2541c, 95, 12, { solid: true, grip: 1.15, steer: 1.05, mass: 0.35, brake: 13, offRoad: 1.0, engine: 'sporty', shape: { L: 2.1, W: 1.2, H: 1.25, wb: 1.3, pwb: 1.5, wr: 0.3 } }), town: 'miami' },
+  { ...ride('buggy', 'Strandbuggy', 'buggy', 35000, 3, 0xff8a1f, 115, 11, { solid: true, grip: 1.1, steer: 1.05, mass: 0.6, brake: 13, offRoad: 1.0, engine: 'sporty', shape: { L: 3.3, W: 1.75, H: 1.5, wb: 2.1, pwb: 2.1, wr: 0.34 } }), town: 'miami' },
+  { ...ride('trike', 'Trike', 'trike', 38000, 4, 0x15171a, 160, 12, { solid: true, grip: 1.1, steer: 0.85, mass: 0.5, brake: 14, offRoad: 0.45, engine: 'big', shape: { L: 3.3, W: 1.8, H: 1.35, wb: 2.3, pwb: 2.3, wr: 0.33 } }), town: 'miami' },
+  { ...ride('spyder', 'Can-Am Spyder', 'spyder', 45000, 5, 0xf2f3f0, 185, 16, { solid: true, grip: 1.25, steer: 1.0, mass: 0.45, brake: 16, offRoad: 0.4, engine: 'sporty', shape: { L: 2.7, W: 1.5, H: 1.45, wb: 1.71, pwb: 1.8, wr: 0.3 } }), town: 'miami' },
+  { ...ride('jeep', 'Öppen jeep', 'jeep', 55000, 6, 0xf2c200, 160, 10, { solid: true, grip: 1.0, steer: 0.9, mass: 1.5, brake: 14, offRoad: 0.95, engine: 'big', shape: { L: 4.3, W: 1.9, H: 1.85, wb: 2.46, pwb: 2.46, wr: 0.4 } }), town: 'miami' },
+  { ...ride('slingshot', 'Polaris Slingshot', 'slingshot', 60000, 6, 0xd61f26, 200, 17, { solid: true, grip: 1.3, steer: 1.1, mass: 0.75, brake: 18, offRoad: 0.35, engine: 'sporty', shape: { L: 3.8, W: 1.97, H: 1.3, wb: 2.67, pwb: 2.67, wr: 0.33 } }), town: 'miami' },
+];
+// What goes on the water (Robin, 2026-11-30: "Add different types of boats and other water vehicles for driving on
+// the water around the beach. There will need to be stations around the beaches where you can rent (or buy
+// permanent vehicle) those"): `water` marks them; they are rented (`rent`, kronor a trip) or bought at a boat
+// station and never stand in the garage. Which boats, their prices and how they go are mine.
+const boat = (id, name, kind, price, rent, level, paint, top, accel, shape, extra = {}) => ({
+  id, name, year: 2024, cls: kind, ride: kind, water: true, solid: true, price, rent, level, paint, engine: extra.engine,
+  stats: { top, accel, brake: extra.brake ?? 5, grip: extra.grip ?? 1.0, steer: extra.steer ?? 1.0, mass: extra.mass ?? 1 },
+  shape: { style: kind, wb: shape.L * 0.5, wr: 0.01, ...shape },
+});
+export const BOATS = [
+  boat('kajak', 'Kajak', 'kayak', 3000, 40, 1, 0xffc21f, 11, 1.6, { L: 4.2, W: 0.7, H: 1.0 }, { brake: 2.5, steer: 1.1, mass: 0.05 }),
+  boat('trampbat', 'Trampbåt Flamingo', 'pedalo', 6000, 60, 1, 0xff7fb0, 9, 1.3, { L: 2.8, W: 1.8, H: 2.2 }, { brake: 2, steer: 1.0, mass: 0.2 }),
+  boat('gummibat', 'Gummibåt', 'rib', 25000, 200, 1, 0xe2541c, 70, 8, { L: 4.8, W: 2.0, H: 1.3 }, { steer: 1.1, mass: 0.4 }),
+  boat('vattenskoter', 'Vattenskoter', 'jetski', 30000, 250, 2, 0x19b5c8, 105, 14, { L: 3.3, W: 1.2, H: 1.2 }, { brake: 7, steer: 1.25, grip: 1.2, mass: 0.3 }),
+  boat('sumpbat', 'Sumpbåt', 'airboat', 45000, 350, 3, 0x2f8f3a, 90, 9, { L: 5.0, W: 2.3, H: 2.9 }, { brake: 3, steer: 0.9, grip: 0.7, mass: 0.6 }),
+  boat('vattenskoterturbo', 'Vattenskoter Turbo', 'jetski', 60000, 400, 5, 0xe01f6b, 125, 18, { L: 3.4, W: 1.25, H: 1.2 }, { brake: 8, steer: 1.3, grip: 1.25, mass: 0.32 }),
+  boat('motorbat', 'Motorbåt', 'boat', 80000, 500, 4, 0xf4f4f0, 95, 10, { L: 6.5, W: 2.4, H: 1.9 }, { brake: 5, mass: 1.2 }),
+  boat('racerbat', 'Racerbåt', 'racer', 250000, 1500, 8, 0xf2f3f0, 160, 16, { L: 11.5, W: 2.6, H: 1.9 }, { brake: 6, steer: 0.85, grip: 1.1, mass: 2.5 }),
+  boat('yacht', 'Lyxyacht', 'yacht', 900000, 4000, 10, 0xffffff, 60, 3.5, { L: 24, W: 6, H: 8.5 }, { brake: 2.5, steer: 0.7, mass: 30 }),
+];
+export const ALL_RIDES = [...RIDES, ...MORE_RIDES, ...MIAMI_RIDES, ...BOATS];
 // The hall's shelves (Robin, 2026-11-21: "There needs to be vehicle cathegories in the stores so you dont have to
 // flip through everything like cars, bikes etc."). Which vehicle stands on which is mine.
 export const CAR_CATS = [
@@ -248,8 +394,15 @@ export const CAR_CATS = [
   ['kick', 'Sparkcyklar'],
   ['moped', 'Moped & MC'],
 ];
+// The boat station's shelves (2026-11-30).
+export const BOAT_CATS = [
+  ['paddle', 'Paddla & trampa'],
+  ['jet', 'Vattenskotrar'],
+  ['motor', 'Motorbåtar'],
+];
 export function catOf(model) {
-  if (model.ride) return { bike: 'bike', board: 'board', kick: 'kick', moped: 'moped', mc: 'moped' }[model.ride] || 'fun';
+  if (model.water) return { kayak: 'paddle', pedalo: 'paddle', jetski: 'jet' }[model.ride] || 'motor';
+  if (model.ride) return { bike: 'bike', board: 'board', kick: 'kick', moped: 'moped', mc: 'moped', spyder: 'moped', trike: 'moped' }[model.ride] || 'fun';
   if (['hot', 'sports', 'super', 'race', 'rocket'].includes(model.cls)) return 'sport';
   if (['monster', 'bus', 'limo', 'police'].includes(model.cls)) return 'fun';
   return 'car';
@@ -320,6 +473,37 @@ export function physicsOf(model, perf = {}, base = {}, look = null) {
     for (const [k, v] of Object.entries(step)) s[k] = s[k] * (1 + v * level);
   }
   const sh = model.shape;
+  // A boat (2026-11-30): it slides where a car grips, answers its helm slowly, keeps turning at speed, loses its
+  // way quickly when the throttle comes off and barely backs. There is no road on the water: nothing slows it
+  // but the water. Mine, until Robin has felt them.
+  if (model.water) {
+    return {
+      ...base,
+      boat: true,
+      light: false,
+      length: sh.L,
+      width: sh.W,
+      wheelbase: Math.max(1.6, sh.L * 0.5),
+      maxSpeed: s.top / 3.6,
+      maxReverse: Math.min(3, s.top / 3.6 / 3),
+      accel: s.accel,
+      brake: s.brake,
+      reverseAccel: Math.min(2, s.accel),
+      drag: 0.12,
+      rolling: 0.9 + s.brake * 0.12,
+      offRoadFactor: 1,
+      offRoadDrag: 0,
+      steerMax: 0.5 * s.steer,
+      steerMin: 0.2 * s.steer,
+      steerRate: 2.6 * s.steer,
+      driftGain: 1.3 / s.grip,
+      grip: 1.7 * s.grip,
+      driftMax: 0.6,
+      bounce: 0.3,
+      scrape: 0.15,
+      mass: s.mass,
+    };
+  }
   // A small vehicle: light (a hard hit and the rider is off), barely backs up, and at home off the road.
   const small = model.ride ? { light: true, maxReverse: 1.5, offRoadFactor: model.offRoad ?? 0.75, offRoadDrag: 0.6, driftMax: 0.25, bounce: 0.1 } : {};
   // Without an engine it glides: little is lost when he stops pedalling or kicking. A board and a kick-scooter are

@@ -197,7 +197,9 @@ function addOpenRoof(B, b, index, hAt, look) {
 export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
   if (b.o) return addOpenRoof(B, b, index, hAt, look);
   const { walls, roofs, ao, spot } = B;
-  const wallColor = jitter(look.walls[b.c] || look.walls[0], 0.07, `w${index}`);
+  // A tower (over 45 m) in a town whose look has glass for them (Miami): pale blue, sea green, white, silver.
+  const tower = look.glass && b.h > 45;
+  const wallColor = tower ? jitter(look.glass[Math.floor(unit(`gl${index}`) * look.glass.length)], 0.04, `w${index}`) : jitter(look.walls[b.c] || look.walls[0], 0.07, `w${index}`);
   const darkWall = scaled(wallColor, 0.72);
   const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(look.roofs[b.c] || look.roofs[0], 0.07, `r${index}`);
   const base = baseOf(b.p, hAt);
@@ -325,7 +327,7 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
     // A chimney a third along the ridge.
     const chx = ridgeA[0] + (ridgeB[0] - ridgeA[0]) * 0.3;
     const chz = ridgeA[1] + (ridgeB[1] - ridgeA[1]) * 0.3;
-    roofs.box(chx, top + rise * 0.45, chz, 0.55, rise * 0.55 + 0.7, 0.55, look.chimney, -Math.atan2(rz, rx));
+    if (!look.palms) roofs.box(chx, top + rise * 0.45, chz, 0.55, rise * 0.55 + 0.7, 0.55, look.chimney, -Math.atan2(rz, rx));
   } else if (kind === 'hip') {
     const rise = Math.min(4, Math.max(1.8, 0.28 * Math.sqrt(area)));
     const E = [];

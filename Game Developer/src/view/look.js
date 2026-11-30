@@ -8,7 +8,7 @@ export const LOOKS = {
   varm: {
     name: 'Varm eftermiddag',
     ground: 0x9ecb6f,
-    area: { park: 0x8cc462, wood: 0x62a358, pitch: 0x86c66c, water: 0x5fb0e2, parking: 0x9a9ea6, plaza: 0xdccfb6, farm: 0xd8c67e },
+    area: { park: 0x8cc462, wood: 0x62a358, pitch: 0x86c66c, water: 0x5fb0e2, parking: 0x9a9ea6, plaza: 0xdccfb6, farm: 0xd8c67e, sand: 0xe6d6a4 },
     road: 0x474c57,
     pavement: 0xbcb8ae,
     kerb: 0xd8d4ca,
@@ -54,6 +54,27 @@ export const LOOKS = {
       { h: 23, sun: 0x8fa6ff, sunI: 0.15, hemiSky: 0x24304f, hemiGround: 0x1a2418, hemiI: 0.35, horizon: 0x1b2440, zenith: 0x070b1c, night: 1 },
     ],
   },
+};
+
+// Miami (Robin, 2026-11-30): the same day, a town in ice-cream colours. A turquoise bay, pale sand, bright lawns,
+// pastel walls (cream, peach, mint, pale yellow; pink and baby blue for the shops), flat pale roofs with a few of
+// red tile, palms for trees (`palms`: view/town/props.js). Mine, a stand-in until Walter, AD has drawn the town.
+LOOKS.miami = {
+  ...LOOKS.varm,
+  name: 'Miami',
+  palms: true,
+  flag: 'us',
+  ground: 0xa6d06e,
+  area: { park: 0x8fd066, wood: 0x57a85a, pitch: 0x86cf6c, water: 0x2fb9c6, parking: 0xa7aab0, plaza: 0xe9dcc4, farm: 0xd8c67e, sand: 0xf3e6bd },
+  pavement: 0xd3cec2,
+  kerb: 0xe6e2d8,
+  walls: [0xfff3dc, 0xffd3bf, 0xbdebdc, 0xfff0a6, 0xf8c4d8, 0xc6e4fb, 0xd6d6d2, 0xffffff],
+  roofs: [0xc66d4c, 0xdcd6c8, 0xe6e1d5, 0xc9c3b6, 0xd2d6d8, 0xdad3c4, 0xa9a59c, 0xcfcfca],
+  // A tower's glass (a building over 45 m): pale blue, sea green, white, silver.
+  glass: [0x9fc9de, 0x86b7c9, 0xe9eef0, 0xb5c7d2, 0x7fb0bf],
+  trim: 0xffffff,
+  canopy: [0x3f9d4c, 0x4fb056, 0x358f45, 0x62b858, 0x74c05a],
+  awnings: [0xff5fa2, 0x19b5c8, 0xffc23a, 0xff7a4d, 0x7b5fe0, 0x2fbf71],
 };
 
 const cache = new Map();

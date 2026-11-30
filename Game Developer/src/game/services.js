@@ -69,6 +69,9 @@ export function rowsFor(place, state, doors, ctx = {}) {
       case 'houses':
         if (doors.has(key)) rows.push({ key, icon: '🏠', label: 'Hus till salu', note: 'Ett hem att starta från', go: true });
         break;
+      case 'boats':
+        if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
+        break;
       case 'taxi':
       case 'groceries':
       case 'food':

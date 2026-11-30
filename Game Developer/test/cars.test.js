@@ -8,8 +8,9 @@ import { parkedModel, PARKED_MODELS } from '../src/sim/parked.js';
 // Step 4 of the plan: the line-up, how each car drives, and that every car can be built.
 describe('the line-up', () => {
   it('has ten cars with their own ids, and the white Up is free at level 1', () => {
-    expect(CARS).toHaveLength(25);
-    expect(new Set(CARS.map((c) => c.id)).size).toBe(25);
+    // (Twenty-five, and Miami's nine since 2026-11-30: test/miami.test.js.)
+    expect(CARS).toHaveLength(34);
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(34);
     expect(CAR_BY_ID.up).toMatchObject({ price: 0, level: 1, paint: 0xf2f3f0 });
   });
 

@@ -4,6 +4,7 @@
 // reads it with src/sim/world.js and src/view/townMesh.js.
 import { signedArea, dedupe, distPointSeg, bbox } from '../src/sim/geom.js';
 import { unit } from '../src/sim/rand.js';
+import { seaAreas } from './sea.mjs';
 
 export const TOWN_VERSION = 1;
 
@@ -59,7 +60,23 @@ export function overpassQuery(cfg) {
   way[amenity=fuel];
   way[barrier~"^(fence|wall|hedge|retaining_wall|city_wall)$"];
   node[highway~"^(crossing|traffic_signals|bus_stop)$"];
+  way[natural~"^(beach|sand)$"];
+  relation[natural=beach][type=multipolygon];
+  way[leisure=marina];
+  node[leisure=marina];
 );
+out geom;`;
+}
+
+/**
+ * The coastline round a town by the sea (`cfg.sea`), asked for `margin` metres wider than the town so the sea
+ * runs on past its edge. The map has no polygon for the sea: tools/sea.mjs makes one from these ways.
+ */
+export const SEA_MARGIN = 1500;
+export function coastQuery(cfg, margin = SEA_MARGIN + 300) {
+  const [s, w, n, e] = bboxOf(cfg.center, cfg.radius + margin);
+  return `[out:json][timeout:120][bbox:${s},${w},${n},${e}];
+way[natural=coastline];
 out geom;`;
 }
 
@@ -88,11 +105,18 @@ const ROADS = {
   bridleway: ['path', 2, false],
 };
 
-export function classifyRoad(tags) {
+export function classifyRoad(tags, { lanes = false } = {}) {
   const r = ROADS[tags.highway];
   if (!r) return null;
   if (tags.tunnel && tags.tunnel !== 'no') return null;
-  return { kind: r[0], width: r[1], drivable: r[2] };
+  let width = r[1];
+  // An American town's wide streets (`lanes` in the town's config): the map's count of lanes, 3.3 m each, where
+  // that is wider than the kind's usual width. Never over 20 m.
+  if (lanes && r[2]) {
+    const n = parseInt(tags.lanes, 10);
+    if (n >= 2) width = Math.min(20, Math.max(width, Math.round(n * 3.3 * 10) / 10));
+  }
+  return { kind: r[0], width, drivable: r[2] };
 }
 
 // The buildings: a usual height per kind, and a colour group (0..3 homes, 4..5 shops, 6 work, 7 civic).
@@ -111,7 +135,7 @@ const WORK = new Set(['industrial', 'warehouse', 'factory', 'garage', 'garages',
 const CIVIC = new Set(['church', 'chapel', 'cathedral', 'school', 'kindergarten', 'university', 'college', 'hospital', 'civic', 'public', 'government', 'train_station', 'transportation', 'sports_hall', 'sports_centre', 'fire_station', 'museum', 'library']);
 
 /** The height (metres) and colour index of a building from its tags; `area` in m² guesses for a plain "yes". */
-export function classifyBuilding(tags, id, area = 100) {
+export function classifyBuilding(tags, id, area = 100, maxH = 90) {
   const kind = tags.building === 'yes' || !tags.building ? null : tags.building;
   let h = parseMetres(tags.height);
   if (h == null) {
@@ -124,7 +148,7 @@ export function classifyBuilding(tags, id, area = 100) {
     if (!base) base = area < 60 ? 3 : area < 220 ? 6 : 9;
     h = base * (0.85 + 0.3 * r);
   }
-  h = Math.min(90, Math.max(2.5, h));
+  h = Math.min(maxH, Math.max(2.5, h));
   let c;
   if (kind && HOME.has(kind)) c = Math.floor(unit(`c${id}`) * 4);
   else if (kind && SHOP.has(kind)) c = 4 + Math.floor(unit(`c${id}`) * 2);
@@ -147,6 +171,7 @@ export function classifyArea(tags) {
   if (['grass', 'meadow', 'village_green', 'recreation_ground', 'cemetery', 'allotments'].includes(tags.landuse)) return 'park';
   if (tags.landuse === 'forest' || tags.landuse === 'orchard' || ['wood', 'scrub', 'heath'].includes(tags.natural)) return 'wood';
   if (tags.natural === 'grassland') return 'park';
+  if (tags.natural === 'beach' || tags.natural === 'sand') return 'sand';
   if (['pitch', 'track', 'golf_course', 'stadium'].includes(tags.leisure)) return 'pitch';
   if (tags.amenity === 'parking' && (!tags.parking || tags.parking === 'surface')) return 'parking';
   if (tags.landuse === 'farmland' || tags.landuse === 'farmyard') return 'farm';
@@ -175,17 +200,21 @@ const LANDMARKS = {
   culture: { pr: 6, word: null },
   sport: { pr: 7, word: null },
   shop: { pr: 8, word: null },
+  marina: { pr: 2, word: 'Marina' },
 };
+// The same words on an English-speaking town's signs (`lang: 'en'` in the town's config; Miami, 2026-11-30).
+const WORDS_EN = { station: null, dealer: 'Car dealer', garage: 'Auto repair', carwash: 'Car wash', estate: 'Realtor', fuel: 'Gas', pharmacy: 'Pharmacy', hospital: 'Hospital', church: 'Church', hotel: 'Hotel', marina: 'Marina' };
 export const LANDMARK_CAP = 110;
 
 /** The landmark kind and the sign's text for a thing's tags, or null when it is not one worth a sign. */
-export function landmarkOf(tags) {
+export function landmarkOf(tags, lang = 'sv') {
   let t = null;
   if (tags.railway === 'station' || tags.railway === 'halt' || tags.public_transport === 'station' || tags.building === 'train_station') t = 'station';
   else if (tags.shop === 'car') t = 'dealer';
   else if (tags.shop === 'car_repair' || tags.shop === 'tyres') t = 'garage';
   else if (tags.amenity === 'car_wash') t = 'carwash';
   else if (tags.office === 'estate_agent') t = 'estate';
+  else if (tags.leisure === 'marina') t = 'marina';
   else if (['supermarket', 'convenience', 'department_store', 'mall'].includes(tags.shop)) t = 'supermarket';
   else if (tags.shop) t = ['alcohol', 'doityourself', 'hardware', 'furniture', 'sports', 'electronics', 'clothes', 'kiosk', 'bakery'].includes(tags.shop) ? 'shop' : null;
   else if (tags.amenity === 'fuel') t = 'fuel';
@@ -200,7 +229,8 @@ export function landmarkOf(tags) {
   else if (['sports_centre', 'stadium', 'swimming_pool', 'ice_rink'].includes(tags.leisure) || ['sports_hall', 'sports_centre'].includes(tags.building)) t = 'sport';
   if (!t) return null;
   const name = tags.brand || tags.name || tags['name:sv'] || null;
-  const label = name || LANDMARKS[t].word;
+  // (A nameless station in an American town is a stop of the elevated railway: no sign.)
+  const label = name || (lang === 'en' && t in WORDS_EN ? WORDS_EN[t] : LANDMARKS[t].word);
   if (!label) return null;
   const n = shorten(label);
   return { t, n, pr: LANDMARKS[t].pr, cut: n !== label };
@@ -286,11 +316,13 @@ export function clearStreets(buildings, roads) {
 }
 
 /** "Östra Promenaden 9" from a thing's address tags, or null. */
-export function addressOf(tags) {
+export function addressOf(tags, numberFirst = false) {
   const street = tags['addr:street'];
   const nr = tags['addr:housenumber'];
   if (!street || !nr) return null;
-  return `${street} ${String(nr).split(/[;,]/)[0].trim()}`;
+  const n = String(nr).split(/[;,]/)[0].trim();
+  // An American address has its number first ("1020 Ocean Drive").
+  return numberFirst ? `${n} ${street}` : `${street} ${n}`;
 }
 
 /** 1 when a road is one-way along its points, -1 when against them, 0 when both ways. */
@@ -398,8 +430,11 @@ function centroid(p) {
 }
 
 /** The elements of an Overpass answer into a town file. */
-export function processOsm(elements, cfg, { fetched = null } = {}) {
+export function processOsm(elements, cfg, { fetched = null, coast = null } = {}) {
   const proj = projector(cfg.center);
+  const lang = cfg.lang || 'sv';
+  const numberFirst = lang === 'en';
+  const maxH = cfg.maxHeight || 90;
   const roads = [];
   const rails = [];
   const buildings = [];
@@ -411,9 +446,9 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
 
   const addresses = []; // { a, x, z }: the address points, put on the building they stand in
   const addBuilding = (tags, id, outer, holes) => {
-    const b = { ...classifyBuilding(tags, id, Math.abs(signedArea(outer))), p: outer };
+    const b = { ...classifyBuilding(tags, id, Math.abs(signedArea(outer)), maxH), p: outer };
     if (holes && holes.length) b.i = holes;
-    const a = addressOf(tags);
+    const a = addressOf(tags, numberFirst);
     if (a) b.a = a;
     // An open roof: a petrol station's canopy, a carport, a shelter's roof. `o` is its underside (the map's
     // min_height, else 0.6 m under its top); the game draws a slab on posts and the car drives under it. A part of
@@ -423,7 +458,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
       b.o = round1(mh != null && mh >= 2 ? mh : Math.max(2.4, b.h - 0.6));
       b.h = round1(Math.max(b.h, b.o + 0.4));
     }
-    const lm = landmarkOf(tags);
+    const lm = landmarkOf(tags, lang);
     if (lm) {
       b.n = lm.n;
       b.t = lm.t;
@@ -449,9 +484,9 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
       if (!Number.isFinite(el.lat)) continue;
       const [x, z] = proj.toLocal(el.lat, el.lon);
       if (SPOTS[tags.highway]) spots.push({ k: SPOTS[tags.highway], x, z });
-      const a = addressOf(tags);
+      const a = addressOf(tags, numberFirst);
       if (a) addresses.push({ a, x, z });
-      const lm = landmarkOf(tags);
+      const lm = landmarkOf(tags, lang);
       if (lm) points.push({ ...lm, x, z });
     } else if (el.type === 'way') {
       if (!el.geometry || el.geometry.length < 2) continue;
@@ -463,8 +498,10 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
           areas.push({ k: 'plaza', p: ring });
           continue;
         }
-        const r = classifyRoad(tags);
+        const r = classifyRoad(tags, { lanes: !!cfg.lanes });
         if (!r) continue;
+        // A town whose every pavement is mapped as its own way (Miami): those are left out, the game lays its own.
+        if (cfg.noSidewalks && tags.highway === 'footway' && (tags.footway === 'sidewalk' || tags.footway === 'crossing')) continue;
         const one = r.drivable ? onewayOf(tags) : 0;
         // A one-way street runs along its points (o: 1); one drawn against its traffic is turned round.
         const road = { k: r.kind, w: r.width, d: r.drivable ? 1 : 0, p: one < 0 ? reversePoints(pts) : pts };
@@ -476,6 +513,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
         continue;
       }
       if (RAIL.has(tags.railway)) {
+        if (cfg.noRails && cfg.noRails.includes(tags.railway)) continue;
         const rail = { k: tags.railway === 'tram' ? 'tram' : 'rail', p: pts };
         if (tags.bridge && tags.bridge !== 'no') rail.b = 1;
         rails.push(rail);
@@ -491,7 +529,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
       }
       const a = classifyArea(tags);
       if (a && ring) areas.push({ k: a, p: ring });
-      const lm = landmarkOf(tags);
+      const lm = landmarkOf(tags, lang);
       if (lm) {
         const [x, z] = ring ? centroid(ring) : [pts[Math.floor(pts.length / 4) * 2], pts[Math.floor(pts.length / 4) * 2 + 1]];
         points.push({ ...lm, x, z });
@@ -597,13 +635,33 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
 
   const half = cfg.radius;
   const bounds = { minX: -half, maxX: half, minZ: -half, maxZ: half };
-  const spawn = pickSpawn(roads);
+  // The start: the street nearest the centre, or nearest the place the config names (`spawn: [lat, lon]`).
+  const spawn = pickSpawn(roads, cfg.spawn ? proj.toLocal(cfg.spawn[0], cfg.spawn[1]) : [0, 0]);
+
+  // The sea (`coast`: the coastline ways of a town by the sea): the town's square and SEA_MARGIN beyond it, as
+  // water with the islands as holes. Put first, so the lakes and canals of the map are painted over it.
+  let seaDropped = 0;
+  if (coast) {
+    const ways = [];
+    for (const el of coast) {
+      if (el.type !== 'way' || !el.geometry || el.geometry.length < 2 || !(el.tags && el.tags.natural === 'coastline')) continue;
+      ways.push(el.geometry.map((g) => proj.toLocal(g.lat, g.lon)));
+    }
+    const m = half + SEA_MARGIN;
+    const sea = seaAreas(ways, { minX: -m, maxX: m, minZ: -m, maxZ: m });
+    seaDropped = sea.dropped;
+    areas.unshift(...sea.areas);
+  }
 
   return {
     v: TOWN_VERSION,
     id: cfg.id,
     name: cfg.name,
     country: cfg.country,
+    ...(cfg.lang ? { lang: cfg.lang } : {}),
+    ...(cfg.look ? { look: cfg.look } : {}),
+    ...(maxH !== 90 ? { maxHeight: maxH } : {}),
+    ...(coast ? { sea: { areas: areas.filter((a) => a.sea).length, dropped: seaDropped } } : {}),
     center: cfg.center,
     radius: cfg.radius,
     bounds,
@@ -624,7 +682,7 @@ export function processOsm(elements, cfg, { fetched = null } = {}) {
 }
 
 /** The spawn: on the drivable street whose middle is closest to the centre, heading along it. */
-export function pickSpawn(roads) {
+export function pickSpawn(roads, [cx, cz] = [0, 0]) {
   let best = null;
   let bestD = Infinity;
   for (const r of roads) {
@@ -633,7 +691,7 @@ export function pickSpawn(roads) {
     for (let i = 2; i < p.length; i += 2) {
       const mx = (p[i - 2] + p[i]) / 2;
       const mz = (p[i - 1] + p[i + 1]) / 2;
-      const d = Math.hypot(mx, mz);
+      const d = Math.hypot(mx - cx, mz - cz);
       if (d < bestD) {
         bestD = d;
         const dx = p[i] - p[i - 2];

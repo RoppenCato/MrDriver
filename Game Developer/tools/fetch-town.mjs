@@ -10,8 +10,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, statSync } from 'no
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TOWNS } from './towns.config.mjs';
-import { overpassQuery, processOsm } from './osm.mjs';
-import { fetchTerrain } from './terrain.mjs';
+import { overpassQuery, coastQuery, processOsm } from './osm.mjs';
+import { fetchTerrain, flatTerrain } from './terrain.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'tools', 'cache');
@@ -50,10 +50,30 @@ for (const id of ids) {
     fetched = new Date().toISOString().slice(0, 10);
     console.log(`  ${raw.elements.length} elements, cached in ${cacheFile}`);
   }
-  const town = processOsm(raw.elements, cfg, { fetched });
-  // The ground's heights come from a second source (tools/terrain.mjs); its tiles are cached too.
-  town.terrain = await fetchTerrain(cfg, join(CACHE, 'tiles'));
-  console.log(`  ground from ${town.terrain.min} to ${town.terrain.max} m above the sea (${town.terrain.tiles} tiles, a point every ${town.terrain.step} m)`);
+  // A town by the sea: its coastline, asked for wider than the town (its own cache file).
+  let coast = null;
+  if (cfg.sea) {
+    const coastFile = join(CACHE, `${id}.coast.json`);
+    if (!fresh && existsSync(coastFile)) coast = JSON.parse(readFileSync(coastFile, 'utf8')).elements;
+    else {
+      console.log('  asking Overpass for the coastline …');
+      const answer = await fetchOverpass(coastQuery(cfg));
+      writeFileSync(coastFile, JSON.stringify(answer));
+      coast = answer.elements;
+    }
+    console.log(`  ${coast.length} pieces of coastline`);
+  }
+  const town = processOsm(raw.elements, cfg, { fetched, coast });
+  if (town.sea) console.log(`  the sea: ${town.sea.areas} areas, ${town.areas.filter((a) => a.sea).reduce((n, a) => n + a.p.length / 2 + (a.i || []).reduce((m, h) => m + h.length / 2, 0), 0)} points, ${town.areas.filter((a) => a.sea).reduce((n, a) => n + (a.i || []).length, 0)} islands, ${town.sea.dropped} loose ends dropped`);
+  // The ground's heights come from a second source (tools/terrain.mjs); its tiles are cached too. A flat town
+  // (`flat` in its config: Miami, where the source reads the towers as hills) gets level ground instead.
+  if (cfg.flat !== undefined) {
+    town.terrain = flatTerrain(cfg, cfg.flat);
+    console.log(`  level ground at ${cfg.flat} m (a point every ${town.terrain.step} m)`);
+  } else {
+    town.terrain = await fetchTerrain(cfg, join(CACHE, 'tiles'));
+    console.log(`  ground from ${town.terrain.min} to ${town.terrain.max} m above the sea (${town.terrain.tiles} tiles, a point every ${town.terrain.step} m)`);
+  }
   const text = JSON.stringify(town);
   const file = join(OUT, `${id}.json`);
   writeFileSync(file, text);
@@ -72,7 +92,7 @@ async function fetchOverpass(query) {
   for (let attempt = 0; attempt < waits.length; attempt++) {
     const res = await fetch(OVERPASS, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'MrDriver town fetch (a small game; one request per town)' },
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'town-fetch/1.0 (a small hobby game; one request per town)' },
       body: 'data=' + encodeURIComponent(query),
       signal: AbortSignal.timeout(240_000),
     });

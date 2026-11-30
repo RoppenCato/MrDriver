@@ -22,7 +22,8 @@ const BUDGET = {
   bigFileKB: 6000, // the whole of a city: read whole, its picture built a chunk at a time
   // 900 until 2026-11-21: that day's groups 12 to 18 (the figures, the small vehicles, achievements, ramps, the
   // test ground, meets, the inside view) brought it to 907 kB, 276 kB as the phone fetches it. Mine (Arthur, GD).
-  scriptKB: 1000,
+  // (1 000 until 2026-11-30: Miami's cars, the fun ones, the boats and the sea took it to 1 013.)
+  scriptKB: 1100,
 };
 
 function townStats(id, level, distance = null) {

@@ -23,8 +23,11 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   for (const t of given.trees || scatterTrees(town)) {
     const y = hAt(t.x, t.z) - 0.15;
     const r = unit(`tk${t.x},${t.z}`);
-    const kind = t.kind === 'wood' ? (r < 0.6 ? 'pine' : 'birch') : r < 0.55 ? 'leafy' : r < 0.85 ? 'birch' : 'pine';
-    tiles.spot(kind, t.x, t.z, [t.x, y, t.z, t.s, t.rot]);
+    // A town of palms (Miami): most trees are palms, the rest leafy; along a street nearly all.
+    const kind = given.palms
+      ? r < (t.kind === 'street' ? 0.88 : 0.6) ? 'palm' : 'leafy'
+      : t.kind === 'wood' ? (r < 0.6 ? 'pine' : 'birch') : r < 0.55 ? 'leafy' : r < 0.85 ? 'birch' : 'pine';
+    tiles.spot(kind, t.x, t.z, [t.x, y, t.z, kind === 'palm' ? 0.8 + (t.s - 0.7) * 0.75 : t.s, t.rot]);
     counts.trees++;
   }
   // The lamp posts are the world's (sim/furniture.js): the same ones a car knocks over, never in a street. Each
@@ -118,7 +121,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   // Boats along the quays of the river and the inner harbour in the middle of town (Robin, 2026-11-20: the harbour
   // by Rådhuset): moored four metres out from the water's edge, every 45 m or so, within 1.2 km of the centre.
   for (const a of town.areas) {
-    if (a.k !== 'water' || Math.abs(signedArea(a.p)) < 3000) continue;
+    if (a.k !== 'water' || a.sea || Math.abs(signedArea(a.p)) < 3000) continue;
     const sign = signedArea(a.p) > 0 ? 1 : -1;
     walkLine(a.p.concat(a.p[0], a.p[1]), 45, 18, (x, z, dx, dz, s) => {
       if (Math.hypot(x, z) > 1200 || unit(`boat${x | 0},${z | 0}`) > 0.6) return;
@@ -227,6 +230,69 @@ export function propKit(look, lite) {
     smooth(new THREE.ConeGeometry(0.95, 2.0, 8), 4.8),
   ]);
   const birchCrown = smooth(new THREE.IcosahedronGeometry(1.25, main), 4.0, 1, 1.45, 1);
+  // A palm (Miami, 2026-11-30): a tall slim trunk that leans a little, and a crown of nine fronds that arch out
+  // and droop, with a tuft in the middle. The trunk in four lengths, the top 0.9 m off the foot.
+  const PALM_H = 7.6;
+  const palmAt = (t) => [0.9 * t * t, PALM_H * t]; // the trunk's middle line: [x, y] at t 0..1
+  const palmTrunk = (() => {
+    const pos = [];
+    const ring = (t) => {
+      const [x, y] = palmAt(t);
+      const r = 0.24 - 0.1 * t + (t < 0.08 ? 0.08 : 0);
+      const out = [];
+      for (let k = 0; k < 6; k++) out.push([x + Math.cos((k / 6) * 6.2832) * r, y, Math.sin((k / 6) * 6.2832) * r]);
+      return out;
+    };
+    const rings = [0, 0.06, 0.35, 0.7, 1].map(ring);
+    for (let s = 0; s + 1 < rings.length; s++) {
+      for (let k = 0; k < 6; k++) {
+        const a = rings[s][k];
+        const b = rings[s][(k + 1) % 6];
+        const c = rings[s + 1][(k + 1) % 6];
+        const d = rings[s + 1][k];
+        pos.push(...a, ...d, ...c, ...a, ...c, ...b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.computeVertexNormals();
+    return g;
+  })();
+  const palmCrown = (() => {
+    const pos = [];
+    const [tx, ty] = palmAt(1);
+    const FRONDS = lite ? 7 : 9;
+    for (let f = 0; f < FRONDS; f++) {
+      const a = (f / FRONDS) * 6.2832 + (f % 2) * 0.2;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const len = 3.3 + (f % 3) * 0.35;
+      const lift = f % 2 ? 0.95 : 0.55; // every other frond stands higher
+      // Along the frond: how far out, how high, how wide.
+      const along = [[0, 0, 0.3], [0.38, lift, 1.0], [0.72, lift * 0.75 - 0.15, 0.8], [1, lift * 0.75 - 1.25, 0.08]];
+      const pts = along.map(([u, h, w]) => {
+        const cx = tx + dx * len * u;
+        const cz = dz * len * u;
+        return [[cx - dz * w * 0.5, ty + h - w * 0.12, cz + dx * w * 0.5], [cx, ty + h + 0.05, cz], [cx + dz * w * 0.5, ty + h - w * 0.12, cz - dx * w * 0.5]];
+      });
+      for (let s = 0; s + 1 < pts.length; s++) {
+        for (let k = 0; k < 2; k++) {
+          const p0 = pts[s][k];
+          const p1 = pts[s][k + 1];
+          const p2 = pts[s + 1][k + 1];
+          const p3 = pts[s + 1][k];
+          pos.push(...p0, ...p3, ...p2, ...p0, ...p2, ...p1);
+        }
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.computeVertexNormals();
+    const tuft = new THREE.IcosahedronGeometry(0.42, 0).toNonIndexed();
+    tuft.translate(tx, ty + 0.1, 0);
+    tuft.computeVertexNormals();
+    return mergeIndexed([g, tuft]);
+  })();
   const parked = new MeshBuilder();
   const white = C(0xffffff);
   parked.box(0, 0.3, 0, 1.6, 0.55, 3.6, white);
@@ -287,9 +353,15 @@ export function propKit(look, lite) {
     flag.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], col, [0, 0, 1]);
     flag.quad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], col, [0, 0, -1]);
   };
-  F(0.06, 2.46, 7.0, 8.5, blue);
-  F(0.66, 0.96, 7.0, 8.5, yellow);
-  F(0.06, 2.46, 7.6, 7.9, yellow);
+  if (look.flag === 'us') {
+    // An American town's flag: seven stripes, red and white, and the blue corner by the pole.
+    for (let s = 0; s < 7; s++) F(0.06, 2.46, 7.0 + (s * 1.5) / 7, 7.0 + ((s + 1) * 1.5) / 7 + 0.002, C(s % 2 ? 0xf2f2f2 : 0xb22234));
+    F(0.06, 1.06, 7.0 + (3 * 1.5) / 7, 8.5, C(0x3c3b6e));
+  } else {
+    F(0.06, 2.46, 7.0, 8.5, blue);
+    F(0.66, 0.96, 7.0, 8.5, yellow);
+    F(0.06, 2.46, 7.6, 7.9, yellow);
+  }
   // A balcony: a slab and a railing on three sides.
   const balcony = new MeshBuilder();
   const rail = C(0x59616b); // a dark railing reads as a balcony, a light one as a box
@@ -304,6 +376,8 @@ export function propKit(look, lite) {
     leafy: { geom: leafyGeom, mat: lambert({ color: 0xffffff }) },
     pine: { geom: pineGeom, mat: lambert({ color: 0xffffff }) },
     birchCrown: { geom: birchCrown, mat: lambert({ color: 0xffffff }) },
+    palmTrunk: { geom: palmTrunk, mat: lambert({ color: 0x9c8a70 }) },
+    palmCrown: { geom: palmCrown, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
     soil: { geom: flat(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), 0.05), mat: lambert({ color: 0x5a4030 }) },
     flower: { geom: smooth(new THREE.IcosahedronGeometry(0.22, 0), 0.15), mat: lambert({ color: 0xffffff }) },
@@ -373,8 +447,13 @@ export function propMeshes(spots, kit) {
     out.push(named('birchTrunk', instanced(kit.birchTrunk.geom, kit.birchTrunk.mat, birch)));
     out.push(named('birchCrown', instanced(kit.birchCrown.geom, kit.birchCrown.mat, birch, (sp) => kit.canopy[4].clone().lerp(kit.canopy[1], unit(`b${sp[2] | 0}`)), kit.shadows)));
   }
+  const palms = get('palm');
+  if (palms.length) {
+    out.push(named('palmTrunk', instanced(kit.palmTrunk.geom, kit.palmTrunk.mat, palms)));
+    out.push(named('palmCrown', instanced(kit.palmCrown.geom, kit.palmCrown.mat, palms, (sp) => kit.canopy[Math.floor(unit(`pc${sp[0] | 0},${sp[2] | 0}`) * 3)], kit.shadows)));
+  }
   if (kit.lite) {
-    const trees = woody.concat(birch);
+    const trees = woody.concat(birch, palms);
     if (trees.length) out.push(named('blob', instanced(kit.blob.geom, kit.blob.mat, trees)));
   }
   const bushes = get('bush');

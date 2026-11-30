@@ -7,6 +7,12 @@ export const TERRAIN_SCALE = 1.5;
 
 /** The town file's terrain block decoded, or null when the town has none (then everything is flat at 0). */
 export function decodeTerrain(t, scale = TERRAIN_SCALE) {
+  // Level ground (a town by the sea, tools/terrain.mjs `flatTerrain`): the grid's size and one height.
+  if (t && t.flat !== undefined && !t.h) {
+    const n = t.cols * t.rows;
+    const y = new Float32Array(n).fill(t.flat);
+    return { x0: t.x0, z0: t.z0, step: t.step, cols: t.cols, rows: t.rows, h: null, y, scale, min: t.flat, max: t.flat, flat: true };
+  }
   if (!t || !t.h) return null;
   const bin = atob(t.h);
   const bytes = new Uint8Array(bin.length);

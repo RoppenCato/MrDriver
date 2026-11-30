@@ -7,12 +7,12 @@ import { UP, jitter, addPolygon } from './kit.js';
 import { groundMaterial } from './materials.js';
 import { unit } from '../../sim/rand.js';
 
-const PAINTED = ['farm', 'park', 'wood', 'pitch', 'parking', 'plaza', 'water']; // painted in this order
+const PAINTED = ['farm', 'park', 'wood', 'pitch', 'sand', 'parking', 'plaza', 'water']; // painted in this order
 const TUFTED = new Set(['park', 'wood']); // and the plain grass: where tufts of longer grass stand
 const TUFTS_A_CELL = 0.8; // groups of tufts in a cell of plain grass at full density, on average
 
 /** The far plane (one mesh, not tiled) and the ground's cells into the tiles. Returns the triangle count. */
-export function addGround(tiles, group, town, terrain, look, { far: withFar = true, rect = null, tufts = null } = {}) {
+export function addGround(tiles, group, town, terrain, look, { far: withFar = true, rect = null, tufts = null, openSea = null } = {}) {
   const b = town.bounds;
   if (withFar) {
     const size = Math.max(b.maxX - b.minX, b.maxZ - b.minZ) + 2400;
@@ -47,7 +47,7 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
   for (const kind of PAINTED) {
     const color = look.area[kind];
     for (const a of town.areas) {
-      if (a.k !== kind) continue;
+      if (a.k !== kind || a.sea) continue;
       const box = bbox(a.p);
       const i0 = Math.max(I0, Math.floor((box.minX - x0) / step));
       const i1 = Math.min(I1, Math.ceil((box.maxX - x0) / step));
@@ -69,6 +69,8 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
   let n = 0;
   for (let j = J0; j < Math.min(rows - 1, J1 + 1); j++) {
     for (let i = I0; i < Math.min(cols - 1, I1 + 1); i++) {
+      // Out in the open sea there is no ground to draw: the water lies over it.
+      if (openSea && openSea(x0 + (i + 0.5) * step, z0 + (j + 0.5) * step, step * 1.5)) continue;
       const painted = getPaint(j * cols + i);
       const color = painted ? jitter(painted.c, 0.04, `a${i},${j}`) : jitter(look.ground, 0.07, `g${i},${j}`);
       // Tufts of longer grass, in small groups, on the plain grass, in the parks and the woods; never on a road, a

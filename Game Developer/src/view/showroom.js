@@ -162,6 +162,8 @@ export function createShowroom(renderer, envMap) {
       view = { dist: 5.8 + size * 1.0 + Math.max(0, entry.shape.L - 6) * 1.6, height: 1.6 + entry.shape.H * 0.8, lookY: entry.shape.H * 0.45 };
       // A bicycle or a board with its rider is a quarter of a car: shown from nearer, or it is a dot.
       if (entry.ride) view = { dist: 2.6 + entry.shape.L * 0.6 + Math.max(0, entry.shape.H - 1.6) * 2, height: 0.9, lookY: 0.95 };
+      // A boat: all of it in the picture, a yacht from well back and higher up.
+      if (entry.water) view = { dist: 3.4 + entry.shape.L * 0.95 + entry.shape.H * 0.9, height: 1.3 + entry.shape.H * 0.5, lookY: Math.max(0.6, entry.shape.H * 0.36) };
       return car;
     },
     /**
@@ -206,6 +208,14 @@ export function createShowroom(renderer, envMap) {
       const dist = view.dist * (portrait ? 1.5 : 1);
       camera.position.set(0, view.height + (portrait ? 1.2 : 0), dist);
       camera.lookAt(0, view.lookY + (portrait ? -0.25 : 0), 0);
+    },
+    /** For a picture: the turntable held at an angle (0 shows the tail, π the nose), the camera `near` times as close and `up` metres higher. */
+    pose(a, near = 1, up = 0) {
+      angle = a;
+      idle = -1e9;
+      if (!view.base) view.base = { dist: view.dist, height: view.height };
+      view.dist = view.base.dist * near;
+      view.height = view.base.height + up;
     },
     pointerDown(x) {
       drag = { x, angle, at: row ? row.x : 0 };

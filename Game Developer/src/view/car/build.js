@@ -9,17 +9,19 @@ import { sideLines, taper, wheelPlaces, loft, bodySections, lineAt, zOf } from '
 import { makeWheel, isShared } from './wheels.js';
 import { plateTexture } from './plate.js';
 import { defaultLook } from '../../data/cars.js';
+import { EXOTIC } from './exotic.js';
 
 const PAINT = 0;
 const GLASS = 1;
 const TRIM = 2;
+const PAINT2 = 3; // a second paint (a two-tone car: the Chiron's dark rear)
 const FINISH = { gloss: { roughness: 0.26, metalness: 0.05 }, metallic: { roughness: 0.3, metalness: 0.65 }, matte: { roughness: 0.78, metalness: 0.0 } };
 const DIRT = new THREE.Color(0x7a6a52);
 
 /** A loft's quads and caps into one indexed geometry, a group per material by `classify(vertices)` (per quad, so
  * the edge between paint and glass runs straight along the loft's lines). */
 function toGeometry(lo, classify) {
-  const groups = [[], [], []];
+  const groups = [[], [], [], []];
   for (const [a, b, c, d] of lo.quads) groups[classify([a, b, c, d])].push(a, d, c, a, c, b);
   for (const [a, b, c] of lo.caps) groups[classify([a, b, c])].push(a, b, c);
   const g = new THREE.BufferGeometry();
@@ -64,16 +66,24 @@ export function shellGeometries(sh, { M = 22, sections = 34, arches = true, pill
     const ny = avg(body.par, vs, 2, 1);
     const y = avg(body.pos, vs, 3, 1);
     if (ny < -0.62 || y < sh.sill + 0.07) return TRIM;
+    // Two colours (`two`: [the u they part at, how far the line leans back up the side]): the rear in the second.
+    if (sh.two) {
+      const u = vs.reduce((t, v) => t + body.us[body.sec[v]], 0) / vs.length;
+      if (u < sh.two[0] - (y - sh.sill) * sh.two[1]) return PAINT2;
+    }
     return PAINT;
   });
 
   // The glasshouse: from the rear glass's foot to the windscreen's, narrower at the top (the tumblehome).
-  const topShare = sh.style === 'van' ? 0.9 : sh.style === 'suv' || sh.style === 'wagon' ? 0.84 : 0.79;
+  const topShare = sh.cabT ?? (sh.style === 'van' ? 0.9 : sh.style === 'suv' || sh.style === 'wagon' ? 0.84 : 0.79);
+  const footShare = sh.cabB ?? 0.95;
   const gus = [];
   const gn = pillars ? Math.max(8, Math.round(sections * 0.6)) : 4;
-  for (let i = 0; i <= gn; i++) gus.push(sh.rg + ((sh.wb0 - sh.rg) * i) / gn);
+  // (An open car has no roof: the glasshouse is its windscreen alone, from just behind the header.)
+  const g0 = sh.open ? sh.rf - 0.03 : sh.rg;
+  for (let i = 0; i <= gn; i++) gus.push(g0 + ((sh.wb0 - g0) * i) / gn);
   const uB = sh.style === 'van' ? sh.rf - 0.08 : (sh.rr + sh.rf) / 2 + 0.02;
-  for (const u of pillars ? [sh.rr, sh.rf, uB - 0.014, uB + 0.014] : [sh.rr, sh.rf]) gus.push(u);
+  if (!sh.open) for (const u of pillars ? [sh.rr, sh.rf, uB - 0.014, uB + 0.014] : [sh.rr, sh.rf]) gus.push(u);
   gus.sort((a, b) => a - b);
   const g2 = [];
   for (const u of gus) if (!g2.length || u - g2[g2.length - 1] > 0.003) g2.push(u);
@@ -81,20 +91,27 @@ export function shellGeometries(sh, { M = 22, sections = 34, arches = true, pill
     g2,
     (u) => {
       const yb = lineAt(lines.top, u) - 0.05;
-      return { yb, yt: Math.max(yb + 0.06, lineAt(lines.glass, u)), hwB: hw(u) * 0.95, hwT: hw(u) * topShare };
+      return { yb, yt: Math.max(yb + 0.06, lineAt(lines.glass, u)), hwB: hw(u) * footShare, hwT: hw(u) * topShare };
     },
-    { L: sh.L, M, p: sh.p },
+    { L: sh.L, M, p: sh.cabP ?? sh.p },
   );
   const hatchLike = sh.style === 'hatch' || sh.style === 'sedan' || sh.style === 'fastback' || sh.style === 'sports';
   const glassGeom = toGeometry(glass, (vs) => {
     const ny = avg(glass.par, vs, 2, 1);
     const nx = Math.abs(avg(glass.par, vs, 2, 0));
     const u = vs.reduce((t, v) => t + g2[glass.sec[v]], 0) / vs.length;
+    if (sh.open) {
+      // An open car's windscreen: glass in front and above, its frame at the sides and the header.
+      if (ny > 0.7 && u > sh.rf + 0.004) return GLASS;
+      if (ny < -0.6) return PAINT;
+      return nx > 0.5 ? TRIM : GLASS;
+    }
     if (ny > 0.7) {
       // On top: the windscreen and the rear window are glass, the roof between them paint, with a frame round each.
       if (u > sh.rf + 0.012 && u < sh.wb0 - 0.006) return GLASS;
-      if (u < sh.rr - 0.012 && u > sh.rg + 0.008) return GLASS;
-      return PAINT;
+      // (A mid-engined car's rear deck: black slats over the engine, `rearDeck: 'louvre'`.)
+      if (u < sh.rr - 0.012 && u > sh.rg + 0.008) return sh.rearDeck === 'louvre' ? TRIM : GLASS;
+      return sh.roofGlass ? GLASS : PAINT;
     }
     if (ny < -0.6) return PAINT; // the hidden foot
     if (nx > 0.5) {
@@ -211,30 +228,37 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   };
 
   const { bodyGeom, glassGeom, lines, hw, uB } = shellGeometries(sh);
-  add(bodyGeom, [mats.paint, mats.glass, mats.trim]);
-  add(glassGeom, [mats.paint, mats.glass, mats.trim]);
+  // (A two-tone car's second paint, from its catalog entry.)
+  mats.paint2 = new THREE.MeshStandardMaterial({ color: model.paint2 ?? 0x15171a, roughness: fin.roughness, metalness: fin.metalness, envMap: env, envMapIntensity: 0.9 });
+  add(bodyGeom, [mats.paint, mats.glass, mats.trim, mats.paint2]);
+  add(glassGeom, [mats.paint, mats.glass, mats.trim, mats.paint2]);
 
   const L2 = sh.L / 2;
   const front = -L2;
+  // A car with its own face (`detail`: Miami's sports cars, view/car/exotic.js) gets its lamps, grilles, intakes,
+  // wings and pipes from there; the rest get the plain ones below.
+  const own = model.detail ? EXOTIC[model.detail] : null;
   // Bumpers, front and rear, in black plastic; a sports car's front lip in its paint.
   const bw = sh.W * (sh.style === 'van' ? 0.95 : 0.86);
   add(rounded(bw * taper(0.98, sh), 0.2, 0.26, 0.07, 3), sh.style === 'sports' ? mats.paint : mats.trim, 0, sh.sill + 0.1, front + 0.1);
   add(rounded(bw * taper(0.02, sh), 0.2, 0.24, 0.07, 3), mats.trim, 0, sh.sill + 0.11, L2 - 0.09);
   // The grille (none on an electric car or a mid-engined one), the lights.
   const noseMid = (lineAt(lines.top, 0.99) + sh.sill) / 2;
-  if (model.cls !== 'electric' && model.cls !== 'super') add(rounded(sh.W * 0.42, (sh.nose - sh.sill) * 0.3, 0.1, 0.03), mats.trim, 0, noseMid + 0.04, front + 0.06);
-  const hf = hw(0.985);
-  const lampY = sh.nose - (sh.style === 'van' ? 0.16 : sh.style === 'sports' ? 0.07 : 0.11);
-  const lampW = sh.style === 'sports' ? 0.3 : sh.style === 'van' ? 0.26 : 0.32;
-  const lampH = sh.style === 'sports' ? 0.08 : model.cls === 'classic' ? 0.16 : 0.12;
-  for (const s of [-1, 1]) add(rounded(lampW, lampH, 0.12, 0.035), mats.lightF, s * hf * 0.6, lampY, front + 0.025);
   const hr = hw(0.015);
   const tall = sh.style === 'wagon' || sh.style === 'van' || sh.style === 'suv';
-  for (const s of [-1, 1]) {
-    if (tall) add(rounded(0.11, 0.36, 0.08, 0.03), mats.lightR, s * hr * 0.86, sh.tail + 0.02, L2 - 0.01);
-    else add(rounded(0.34, 0.11, 0.08, 0.03), mats.lightR, s * hr * 0.6, sh.tail - 0.1, L2 - 0.01);
+  if (!own) {
+    if (model.cls !== 'electric' && model.cls !== 'super') add(rounded(sh.W * 0.42, (sh.nose - sh.sill) * 0.3, 0.1, 0.03), mats.trim, 0, noseMid + 0.04, front + 0.06);
+    const hf = hw(0.985);
+    const lampY = sh.nose - (sh.style === 'van' ? 0.16 : sh.style === 'sports' ? 0.07 : 0.11);
+    const lampW = sh.style === 'sports' ? 0.3 : sh.style === 'van' ? 0.26 : 0.32;
+    const lampH = sh.style === 'sports' ? 0.08 : model.cls === 'classic' ? 0.16 : 0.12;
+    for (const s of [-1, 1]) add(rounded(lampW, lampH, 0.12, 0.035), mats.lightF, s * hf * 0.6, lampY, front + 0.025);
+    for (const s of [-1, 1]) {
+      if (tall) add(rounded(0.11, 0.36, 0.08, 0.03), mats.lightR, s * hr * 0.86, sh.tail + 0.02, L2 - 0.01);
+      else add(rounded(0.34, 0.11, 0.08, 0.03), mats.lightR, s * hr * 0.6, sh.tail - 0.1, L2 - 0.01);
+    }
+    if (model.cls === 'electric' || model.cls === 'sports' || model.cls === 'super') add(rounded(hr * 1.5, 0.05, 0.06, 0.02), mats.lightR, 0, sh.tail - 0.1, L2 - 0.02);
   }
-  if (model.cls === 'electric' || model.cls === 'sports' || model.cls === 'super') add(rounded(hr * 1.5, 0.05, 0.06, 0.02), mats.lightR, 0, sh.tail - 0.1, L2 - 0.02);
   // Mirrors at the windscreen's foot; door lines; an exhaust; roof rails on the estates and the SUV.
   const um = sh.wb0 - 0.035;
   for (const s of [-1, 1]) add(rounded(0.18, 0.11, 0.13, 0.035), mats.paint, s * (hw(um) + 0.09), lineAt(lines.top, um) + 0.09, zOf(um, sh.L));
@@ -243,7 +267,7 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     const yBot = sh.sill + 0.1;
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.008, yTop - yBot, 0.012), mats.seam, s * (hw(u) * 0.97 + 0.004), (yTop + yBot) / 2, zOf(u, sh.L));
   }
-  if (model.cls !== 'electric') add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8).rotateX(Math.PI / 2), mats.chrome, hr * 0.55, sh.sill + 0.08, L2 + 0.0);
+  if (model.cls !== 'electric' && !own) add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8).rotateX(Math.PI / 2), mats.chrome, hr * 0.55, sh.sill + 0.08, L2 + 0.0);
   if (sh.style === 'wagon' || sh.style === 'suv') {
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.05, (sh.rf - sh.rr) * sh.L * 0.95), mats.trim, s * hw(0.4) * 0.72, sh.H + 0.03, zOf((sh.rr + sh.rf) / 2, sh.L));
   }
@@ -251,8 +275,13 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   const tex = plateTexture(look.plate);
   const plateMat = new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf2f2ee });
   const plateGeom = new THREE.PlaneGeometry(0.52, 0.115);
-  add(plateGeom, plateMat, 0, sh.sill + 0.25, front - 0.035).rotation.y = Math.PI;
-  add(plateGeom, plateMat, 0, sh.sill + 0.36, L2 + 0.025);
+  // (A car with its own face carries no plate in front: Florida asks for none, and the nose is the car.)
+  if (!own) add(plateGeom, plateMat, 0, sh.sill + 0.25, front - 0.035).rotation.y = Math.PI;
+  add(plateGeom, plateMat, 0, sh.sill + (own && own.plateY ? own.plateY : 0.36), L2 + (own ? 0.045 : 0.025));
+  let doll = null;
+  if (own) {
+    doll = own.build({ add, rounded, mats, sh, model, look, lines, hw, lineAt, zOf, L2, front, body, group, env, wheelPlaces: wheelPlaces(sh) }) || null;
+  }
 
   // The parts the garage fits: a spoiler, a roof box, stripes.
   const roofMount = tall || sh.style === 'hatch';
@@ -290,7 +319,7 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     const span = (a, b, n = 10) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
     for (const [x0, x1] of [[0.08, 0.22], [-0.22, -0.08]]) {
       add(strip(span(sh.wb0 + 0.01, 0.985), (u) => lineAt(lines.top, u), x0, x1), mats.stripe).material.side = THREE.DoubleSide;
-      add(strip(span(sh.rr + 0.01, sh.rf - 0.01, 4), () => sh.H, x0, x1), mats.stripe).material.side = THREE.DoubleSide;
+      if (!sh.open) add(strip(span(sh.rr + 0.01, sh.rf - 0.01, 4), () => sh.H, x0, x1), mats.stripe).material.side = THREE.DoubleSide;
       if (sh.rg > 0.04) add(strip(span(0.02, sh.rg - 0.01, 4), (u) => lineAt(lines.top, u), x0, x1), mats.stripe).material.side = THREE.DoubleSide;
     }
   }
@@ -411,21 +440,26 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   }
 
   let spin = 0;
+  const paint2Color = mats.paint2.color.clone();
   const api = {
     group,
     model,
     look,
     materials: mats,
+    /** The driver seen in an open car (the Mustang), or null. */
+    driver: doll,
     /** The night's light: the lamps brighter, the reflections dimmer. */
     setNight(night) {
       mats.lightF.emissiveIntensity = 0.4 + night * 3;
       mats.lightR.emissiveIntensity = 0.35 + night * 1.8;
-      for (const k of ['paint', 'glass', 'chrome', 'rim']) mats[k].envMapIntensity = (k === 'glass' ? 1.3 : 0.9) * (1 - night * 0.75);
+      for (const k of ['lightW', 'amber']) if (mats[k]) mats[k].emissiveIntensity = 0.35 + night * 2.2;
+      for (const k of ['paint', 'paint2', 'glass', 'chrome', 'rim']) mats[k].envMapIntensity = (k === 'glass' ? 1.3 : 0.9) * (1 - night * 0.75);
     },
     /** Dirt (0..1) dulls and browns the paint. */
     setDirt(d) {
       mats.paint.color.copy(paintColor).lerp(DIRT, d * 0.45);
       mats.paint.roughness = fin.roughness + d * (0.85 - fin.roughness) * 0.8;
+      mats.paint2.color.copy(paint2Color).lerp(DIRT, d * 0.45);
       mats.glass.roughness = 0.08 + d * 0.4;
     },
     /** The condition (1 new .. 0 battered) shows as scuffs on the sides. */
@@ -446,6 +480,7 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
       });
       for (const m of Object.values(mats)) m.dispose();
       plateMat.dispose();
+      if (doll) doll.dispose();
     },
   };
   return api;

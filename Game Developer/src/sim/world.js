@@ -27,6 +27,8 @@ export function buildWorld(town, { terrainScale } = {}) {
   const lots = new Grid(24);
   const blocks = new Grid(24);
   const trunks = new Grid(24);
+  // The water's edges, whole (no gap under a bridge): what keeps a boat on the water (`collideBoat`).
+  const shores = new Grid(24);
   const bounds = town.bounds;
   const terrain = terrainScale === undefined ? decodeTerrain(town.terrain) : decodeTerrain(town.terrain, terrainScale);
   const groundAt = (x, z) => terrainHeight(terrain, x, z);
@@ -170,10 +172,11 @@ export function buildWorld(town, { terrainScale } = {}) {
    * A closed ring's edges as walls facing out of the solid; the ring itself as a block for the deep-inside case.
    * With `gaps`, each edge comes in 8 m pieces and a piece under a bridge is left out (the water under a bridge).
    */
-  function addSolid(outer, holes, tag, gaps = false) {
+  function addSolid(outer, holes, tag, gaps = false, sea = false) {
     const box = bbox(outer);
     const block = { p: outer, i: holes || [], walls: [], tag, top: null };
-    blocks.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, block);
+    // (The sea is too big to be asked ring by ring: it has its own grid of cells, `seaMask`.)
+    if (!sea) blocks.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, block);
     const rings = [{ p: outer, hole: false }];
     for (const h of holes || []) rings.push({ p: h, hole: true });
     for (const { p, hole } of rings) {
@@ -194,10 +197,20 @@ export function buildWorld(town, { terrainScale } = {}) {
         const nx = (sign * dz) / l;
         const nz = (-sign * dx) / l;
         const pieces = gaps ? Math.max(1, Math.ceil(l / 8)) : 1;
+        // A water's edge, whole, for the boats; far outside the town nothing comes near it.
+        if (tag === 'water' && Math.max(ax, bx) > bounds.minX - 80 && Math.min(ax, bx) < bounds.maxX + 80 && Math.max(az, bz) > bounds.minZ - 80 && Math.min(az, bz) < bounds.maxZ + 80) {
+          const shore = { ax, az, bx, bz, nx, nz, sea, block };
+          shores.insertBox(Math.min(ax, bx), Math.min(az, bz), Math.max(ax, bx), Math.max(az, bz), shore);
+        }
         for (let k = 0; k < pieces; k++) {
           const t0 = k / pieces;
           const t1 = (k + 1) / pieces;
-          if (gaps && bridgeAt(ax + dx * (t0 + t1) * 0.5, az + dz * (t0 + t1) * 0.5, 3)) continue;
+          const mx = ax + dx * (t0 + t1) * 0.5;
+          const mz = az + dz * (t0 + t1) * 0.5;
+          if (gaps && bridgeAt(mx, mz, 3)) continue;
+          // The sea's edge is the map's coastline, drawn by hand: where it runs into a street (a causeway on a
+          // narrow bank) the street wins, and there is no wall across its lanes.
+          if (sea && (roadCovers(mx, mz) || mx < bounds.minX - 30 || mx > bounds.maxX + 30 || mz < bounds.minZ - 30 || mz > bounds.maxZ + 30)) continue;
           const wall = { ax: ax + dx * t0, az: az + dz * t0, bx: ax + dx * t1, bz: az + dz * t1, nx, nz, open: false, tag };
           walls.insertBox(Math.min(wall.ax, wall.bx), Math.min(wall.az, wall.bz), Math.max(wall.ax, wall.bx), Math.max(wall.az, wall.bz), wall);
           block.walls.push(wall);
@@ -259,12 +272,120 @@ export function buildWorld(town, { terrainScale } = {}) {
     return null;
   }
 
+  /** True when (x, z) is on a drivable road's surface. */
+  function roadCovers(x, z) {
+    for (const s of roads.query(x, z, 0.5, scratch)) if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d <= s.half - 0.6) return true;
+    return false;
+  }
+
+  // The sea (a water area with `sea`, made from the coastline: tools/sea.mjs) in cells of 5 m, a bit each: set
+  // where the cell's middle is in the sea. Filled a row at a time from where the rings cross the row's line
+  // (islands are holes: the crossings take them out by themselves).
+  const SEA_CELL = 5;
+  let seaMask = null;
+  function fillSea(list) {
+    const x0 = bounds.minX - 60;
+    const z0 = bounds.minZ - 60;
+    const cols = Math.ceil((bounds.maxX - bounds.minX + 120) / SEA_CELL);
+    const rows = Math.ceil((bounds.maxZ - bounds.minZ + 120) / SEA_CELL);
+    const bits = new Uint8Array(Math.ceil((cols * rows) / 8));
+    for (const a of list) {
+      const crossings = Array.from({ length: rows }, () => []);
+      for (const p of [a.p, ...(a.i || [])]) {
+        const n = p.length / 2;
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const ax = p[2 * i];
+          const az = p[2 * i + 1];
+          const bx = p[2 * j];
+          const bz = p[2 * j + 1];
+          if (az === bz) continue;
+          const lo = Math.min(az, bz);
+          const hi = Math.max(az, bz);
+          const r0 = Math.max(0, Math.ceil((lo - z0) / SEA_CELL - 0.5));
+          const r1 = Math.min(rows - 1, Math.ceil((hi - z0) / SEA_CELL - 0.5) - 1);
+          for (let r = r0; r <= r1; r++) {
+            const zc = z0 + (r + 0.5) * SEA_CELL;
+            crossings[r].push(ax + ((zc - az) / (bz - az)) * (bx - ax));
+          }
+        }
+      }
+      for (let r = 0; r < rows; r++) {
+        const xs = crossings[r].sort((p, q) => p - q);
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          const c0 = Math.max(0, Math.ceil((xs[k] - x0) / SEA_CELL - 0.5));
+          const c1 = Math.min(cols - 1, Math.ceil((xs[k + 1] - x0) / SEA_CELL - 0.5) - 1);
+          for (let c = c0; c <= c1; c++) bits[(r * cols + c) >> 3] |= 1 << ((r * cols + c) & 7);
+        }
+      }
+    }
+    return { x0, z0, cols, rows, bits };
+  }
+  const seaCell = (x, z) => {
+    if (!seaMask) return false;
+    const c = Math.floor((x - seaMask.x0) / SEA_CELL);
+    const r = Math.floor((z - seaMask.z0) / SEA_CELL);
+    if (c < 0 || r < 0 || c >= seaMask.cols || r >= seaMask.rows) return false;
+    const k = r * seaMask.cols + c;
+    return (seaMask.bits[k >> 3] & (1 << (k & 7))) !== 0;
+  };
+  const shoreScratch = [];
+  /** The nearest edge of the sea (or of any water with `any`) within `reach` metres: { s, c } or null. */
+  function shoreNear(x, z, reach, any = false) {
+    let best = null;
+    let bestD = reach;
+    for (const s of shores.query(x, z, reach, shoreScratch)) {
+      if (!any && !s.sea) continue;
+      const c = distPointSeg(x, z, s.ax, s.az, s.bx, s.bz);
+      if (c.d < bestD) {
+        bestD = c.d;
+        best = { s, c };
+      }
+    }
+    return best;
+  }
+  /** True in the sea: by its cells, and within 7 m of the shore by which side of the nearest edge the point is on. */
+  function inSea(x, z) {
+    if (!seaMask) return false;
+    const near = shoreNear(x, z, 7);
+    if (near) return (x - near.c.cx) * near.s.nx + (z - near.c.cz) * near.s.nz < 0;
+    return seaCell(x, z);
+  }
+
+  /** True out in the sea with no shore within r metres: nothing of the land is there to draw. */
+  const openSea = (x, z, r = 12) => seaCell(x, z) && !shoreNear(x, z, r);
+
+  const seas = [];
+  let seaLevel = 0;
   for (const a of town.areas) {
     if (a.k === 'parking' || a.k === 'plaza') {
       const box = bbox(a.p);
       lots.insertBox(box.minX, box.minZ, box.maxX, box.maxZ, a);
     }
-    if (a.k === 'water') addSolid(a.p, a.i, 'water', true);
+    if (a.k === 'water') {
+      const blk = addSolid(a.p, a.i, 'water', true, !!a.sea);
+      // Where its surface lies: at its lowest shore, as the view draws it (view/town/ground.js).
+      let base = Infinity;
+      for (let i = 0; i < a.p.length; i += 2) base = Math.min(base, groundAt(a.p[i], a.p[i + 1]));
+      blk.level = (Number.isFinite(base) ? base : 0) + 0.05;
+      if (a.sea) {
+        seas.push(a);
+        seaLevel = blk.level;
+      }
+    }
+  }
+  if (seas.length) seaMask = fillSea(seas);
+
+  /** The height of the water's surface at (x, z), or null on land. */
+  function waterAt(x, z) {
+    if (inSea(x, z)) return seaLevel;
+    for (const blk of blocks.query(x, z, 0, shoreScratch)) {
+      if (blk.tag !== 'water' || !pointInRing(x, z, blk.p)) continue;
+      let inHole = false;
+      for (const h of blk.i) if (pointInRing(x, z, h)) inHole = true;
+      if (!inHole) return blk.level;
+    }
+    return null;
   }
 
   /** True when a drivable road passes within `r` metres of (x, z): a level crossing, a gate in a fence. */
@@ -275,6 +396,7 @@ export function buildWorld(town, { terrainScale } = {}) {
 
   // The rails, in 10 m pieces, leaving out the pieces a road crosses (or passes under: a rail bridge is in the air).
   for (const rail of town.rails || []) {
+    if (rail.b && seaMask) continue; // (a town by the sea: a rail's bridge is a viaduct over the streets, no fence)
     const p = dedupe(rail.p);
     for (let i = 2; i < p.length; i += 2) {
       const ax = p[i - 2];
@@ -321,6 +443,7 @@ export function buildWorld(town, { terrainScale } = {}) {
   // road's surface (with `margin` metres to its edge), not in or against a house, a fence or the water. `onRoad`
   // true lets it stand on the road (a cone, a parked car) but still never in a wall.
   const inBlock = (x, z) => {
+    if (seaMask && inSea(x, z)) return true;
     for (const blk of blocks.query(x, z, 0, scratch)) {
       if (!pointInRing(x, z, blk.p)) continue;
       let inHole = false;
@@ -420,6 +543,17 @@ export function buildWorld(town, { terrainScale } = {}) {
       hit = true;
       break;
     }
+    // Out in the sea (further than r from its edge): ashore at the nearest shore.
+    if (seaMask && !nearBridge && seaCell(px, pz) && !roadCovers(px, pz)) {
+      const near = shoreNear(px, pz, 60);
+      if (near && (px - near.c.cx) * near.s.nx + (pz - near.c.cz) * near.s.nz < 0) {
+        px = near.c.cx + near.s.nx * r;
+        pz = near.c.cz + near.s.nz * r;
+        nx += near.s.nx;
+        nz += near.s.nz;
+        hit = true;
+      }
+    }
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       for (const w of walls.query(px, pz, r, scratch)) {
@@ -505,6 +639,87 @@ export function buildWorld(town, { terrainScale } = {}) {
     return { x: px, z: pz, hit, nx, nz };
   }
 
+  /**
+   * A boat's circle kept on the water: pushed off every shore (of the sea, a lake, a river), and put back at the
+   * nearest shore if it is on land all the same. It passes under the bridges. The town's edge holds it as it
+   * holds a car.
+   */
+  function collideBoat(x, z, r) {
+    let px = x;
+    let pz = z;
+    let hit = false;
+    let nx = 0;
+    let nz = 0;
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const s of shores.query(px, pz, r, scratch)) {
+        const c = distPointSeg(px, pz, s.ax, s.az, s.bx, s.bz);
+        if (c.d >= r) continue;
+        const side = (px - c.cx) * s.nx + (pz - c.cz) * s.nz; // over 0 on the land
+        let dx;
+        let dz;
+        let push;
+        if (side > 0 || c.d < 1e-4) {
+          dx = -s.nx;
+          dz = -s.nz;
+          push = r + c.d;
+        } else {
+          dx = (px - c.cx) / c.d;
+          dz = (pz - c.cz) / c.d;
+          push = r - c.d;
+        }
+        px += dx * push;
+        pz += dz * push;
+        nx += dx * push;
+        nz += dz * push;
+        hit = true;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    if (waterAt(px, pz) === null) {
+      const near = shoreNear(px, pz, 80, true);
+      if (near) {
+        px = near.c.cx - near.s.nx * (r + 0.3);
+        pz = near.c.cz - near.s.nz * (r + 0.3);
+        nx -= near.s.nx;
+        nz -= near.s.nz;
+        hit = true;
+      }
+    }
+    if (px < bounds.minX + r) {
+      nx += bounds.minX + r - px;
+      px = bounds.minX + r;
+      hit = true;
+    }
+    if (px > bounds.maxX - r) {
+      nx -= px - (bounds.maxX - r);
+      px = bounds.maxX - r;
+      hit = true;
+    }
+    if (pz < bounds.minZ + r) {
+      nz += bounds.minZ + r - pz;
+      pz = bounds.minZ + r;
+      hit = true;
+    }
+    if (pz > bounds.maxZ - r) {
+      nz -= pz - (bounds.maxZ - r);
+      pz = bounds.maxZ - r;
+      hit = true;
+    }
+    const l = Math.hypot(nx, nz);
+    if (l > 0) {
+      nx /= l;
+      nz /= l;
+    }
+    return { x: px, z: pz, hit, nx, nz };
+  }
+
+  /** Every edge of water near (x, z), for what stands at the shore (the boat stations): [{ ax, az, bx, bz, nx, nz, sea }]. */
+  function shoresNear(x, z, r, out = []) {
+    return shores.query(x, z, r, out);
+  }
+
   const landmarks = town.landmarks || [];
 
   /** The nearest landmark within r metres of (x, z), or null: the HUD names it as the car passes. */
@@ -535,6 +750,14 @@ export function buildWorld(town, { terrainScale } = {}) {
     groundAt,
     bridgeAt,
     collide,
+    collideBoat,
+    waterAt,
+    inSea,
+    seaCell,
+    openSea,
+    shoresNear,
+    hasSea: !!seaMask,
+    seaLevel,
     ceilingAt,
     solidAt,
     landmarkNear,

@@ -152,7 +152,8 @@ describe("the hall's shelves", () => {
   it('every vehicle stands on one shelf, and no shelf is empty', () => {
     const keys = CAR_CATS.map(([k]) => k);
     const n = Object.fromEntries(keys.map((k) => [k, 0]));
-    for (const c of [...ALL_RIDES, ...CARS.filter((x) => x.price > 0)]) {
+    // (The boats stand on the boat station's shelves: test/miami.test.js.)
+    for (const c of [...ALL_RIDES.filter((x) => !x.water), ...CARS.filter((x) => x.price > 0)]) {
       expect(keys, c.id).toContain(catOf(c));
       n[catOf(c)]++;
     }

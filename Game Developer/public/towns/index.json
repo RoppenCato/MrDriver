@@ -54,6 +54,33 @@
       },
       "kb": 4785,
       "fetched": "2026-11-20"
+    },
+    {
+      "id": "miami",
+      "name": "Miami",
+      "country": "USA",
+      "file": "towns/miami.json",
+      "center": [
+        25.779,
+        -80.155
+      ],
+      "radius": 4200,
+      "stats": {
+        "clearedCorners": 2420,
+        "roads": 8583,
+        "drivable": 6797,
+        "oneway": 2802,
+        "rails": 59,
+        "buildings": 8044,
+        "addresses": 5553,
+        "areas": 1428,
+        "barriers": 186,
+        "spots": 5128,
+        "landmarks": 1265,
+        "places": 1265
+      },
+      "kb": 3258,
+      "fetched": "2026-11-30"
     }
   ]
 }

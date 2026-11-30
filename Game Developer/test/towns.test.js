@@ -41,7 +41,7 @@ describe('the towns', () => {
       }
       for (const bd of town.buildings) {
         expect(bd.h).toBeGreaterThanOrEqual(2.5);
-        expect(bd.h).toBeLessThanOrEqual(90);
+        expect(bd.h).toBeLessThanOrEqual(town.maxHeight || 90);
         expect(bd.c).toBeGreaterThanOrEqual(0);
         expect(bd.c).toBeLessThanOrEqual(7);
       }
@@ -54,7 +54,8 @@ describe('the towns', () => {
       expect(town.terrain, 'a town has its heights').toBeTruthy();
       expect(town.terrain.min).toBeGreaterThan(-50);
       expect(town.terrain.max).toBeLessThan(600);
-      expect(town.terrain.max - town.terrain.min).toBeGreaterThan(1);
+      // (A town by the sea has level ground: `flat`.)
+      if (town.terrain.flat === undefined) expect(town.terrain.max - town.terrain.min).toBeGreaterThan(1);
       expect(town.terrain.cols * town.terrain.rows).toBeGreaterThan(1000);
       const spawnH = world.heightAt(town.spawn.x, town.spawn.z);
       expect(Number.isFinite(spawnH)).toBe(true);

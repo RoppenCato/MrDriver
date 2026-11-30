@@ -51,6 +51,8 @@ import { MEET_HOURS } from './data/meets.js';
 import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
+import { marinasOf, marinaNear } from './sim/marinas.js';
+import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
 import { ACHIEVEMENT_BY_ID } from './data/achievements.js';
 import { createAchievementsUi } from './ui/achievements.js';
@@ -152,7 +154,17 @@ rescueBtn.hidden = true;
 rescueBtn.textContent = '🛟 Till vägen';
 rescueBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 rescueBtn.addEventListener('click', () => rescue());
+// In a boat, near a jetty: the way back to the land (2026-11-30).
+const ashoreBtn = document.createElement('button');
+ashoreBtn.id = 'ashore';
+ashoreBtn.type = 'button';
+ashoreBtn.dataset.ui = '';
+ashoreBtn.hidden = true;
+ashoreBtn.textContent = '⚓ Gå iland';
+ashoreBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+ashoreBtn.addEventListener('click', () => goAshore());
 document.getElementById('hud').appendChild(rescueBtn);
+document.getElementById('hud').appendChild(ashoreBtn);
 
 // The jump (Robin, 2026-11-21: "You should also be able to jump when tapping with left thumb on screen when riding
 // skateboard/bike/etc that makes sense, and do a trick if tapping again while in air"): a tap jumps a board, a
@@ -350,6 +362,14 @@ doorHandlers.dealer = (p) => {
   state.dealerPlace = p;
   openShop('dealer');
 };
+// The boat stations (Robin, 2026-11-30: "stations around the beaches where you can rent (or buy permanent
+// vehicle) those to go in the water"): the station's shelf; a boat hired or his own is put in the water there.
+doors.add('boats');
+doorHandlers.boats = (p) => {
+  state.boatPlace = p;
+  openShop('boats');
+};
+const marinasView = createMarinasView(view.scene);
 
 // Life in the streets (step 13): the traffic and the people, drawn instanced.
 const streetLife = createStreetLife(view.scene);
@@ -585,7 +605,8 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   driving.key = JSON.stringify([entry.id, look, perf]);
   carMesh.setCar(entry, look);
   // A small thing is followed from nearer, or it is a dot on the phone; a board's horn button is its jump.
-  chase.setNear(entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride ? 0.72 : entry.cls === 'monster' ? 1.3 : 1);
+  // (A long boat from further off, so all of it is seen.)
+  chase.setNear(entry.shape.L > 8 ? 1 + (entry.shape.L - 8) * 0.11 : entry.ride === 'board' || entry.ride === 'kick' ? 0.6 : entry.ride && entry.shape.L < 3 ? 0.72 : entry.cls === 'monster' ? 1.3 : 1);
   applyView();
   hornBtn.textContent = entry.ride === 'board' ? '⤴' : '📯';
   hornBtn.setAttribute('aria-label', entry.ride === 'board' ? 'Hoppa' : 'Tuta');
@@ -595,8 +616,11 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   const exh = look.exhaust === 'race' ? { p: 0.86, b: 1.7 } : look.exhaust === 'sport' ? { p: 0.93, b: 1.3 } : { p: 1, b: 1 };
   sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) });
 }
+// True while he is out in a boat (`state.afloat` says which): the car waits at the station.
+let boating = false;
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
 function syncCar() {
+  if (boating) return;
   const c = session.car;
   const entry = CAR_BY_ID[c.model];
   if (JSON.stringify([entry.id, c.look, c.perf]) !== driving.key) setDriving(entry, c.look, c.perf);
@@ -644,6 +668,8 @@ const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
 // (And a board on a rail stands on its bar.)
 const heightAt = (x, z) => {
   if (!state.world) return 0;
+  // In a boat: the water's surface (under a bridge and at a shore's very edge, the level it set out on).
+  if (state.afloat) return state.world.waterAt(x, z) ?? state.afloat.level;
   const g = state.grind;
   if (g && overRail(g.rail, x, z)) return state.world.groundAt(g.rail.x, g.rail.z) + (g.rail.h || RAIL_H);
   return state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0);
@@ -732,7 +758,9 @@ function buildMeshes() {
   state.chunks = createTownChunks(state.town, {
     quality: QUALITY[level],
     heightAt: state.world.groundAt,
-    look,
+    // (A town may have its own colours: Miami's.)
+    look: state.town.look && LOOKS[state.town.look] ? getLook(state.town.look) : look,
+    openSea: state.world.hasSea ? state.world.openSea : null,
     trees: state.world.trees,
     parked: state.world.parked,
     furniture: state.world.props,
@@ -759,6 +787,9 @@ async function startTown(id, { at = null } = {}) {
     return;
   }
   state.town = town;
+  state.afloat = null;
+  boating = false;
+  ashoreBtn.hidden = true;
   // The start screen's choice of town is free; the save follows the town being driven.
   // (The test ground is no town: the save stays where it was.)
   if (!town.range && session.state.town !== id) session.act({ t: 'travel', town: id, free: true });
@@ -772,6 +803,11 @@ async function startTown(id, { at = null } = {}) {
   const roomFor = (x, z) => !state.world.collide(x, z, 2).hit;
   state.sights = sightsOf(town, state.graph, roomFor);
   state.villa = villaOf(town, state.graph, roomFor);
+  // The boat stations on the town's shores, each with its jetty.
+  state.marinas = town.range ? [] : marinasOf(town, state.world, state.graph);
+  state.basePlaces.push(...state.marinas);
+  marinasView.build(state.marinas, state.world);
+  state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
   if (villaCar) {
@@ -954,13 +990,21 @@ function openShop(kind) {
   if (shopFromMenu) menu.hide();
   hud.hide();
   controls.setVisible(false);
-  if (kind === 'dealer') shop.openDealer();
+  if (kind === 'dealer') shop.openDealer(null, { town: state.town ? state.town.id : null });
+  else if (kind === 'boats') shop.openBoats({ town: state.town ? state.town.id : null });
   else if (kind === 'garage') shop.openGarage();
   else if (kind === 'home') shop.openGarage({ home: true });
   else shop.openCars();
 }
 
-function shopClosed(drive = null) {
+function shopClosed(drive = null, boat = null) {
+  // A boat hired or his own, at a boat station: into the water with it.
+  if (boat && boat.launch && state.boatPlace) {
+    hud.show();
+    controls.setVisible(true);
+    launchBoat(boat.launch, state.boatPlace, boat.rented);
+    return;
+  }
   // Back to where the shop was opened from: the start screen, or the road. A vehicle picked goes straight to the
   // road from either (Robin, 2026-11-21: "you should go to driving that immideitly instead of staying in the menu").
   if (shopFromMenu || !state.car) {
@@ -980,6 +1024,52 @@ function shopClosed(drive = null) {
   controls.setVisible(true);
   resume();
   if (drive) status.toast(`Du kör nu ${drive}.`, 'level', 2200);
+}
+
+/**
+ * Out on the water (Robin, 2026-11-30): the boat lies off the station's jetty, its bow to the open water, and he
+ * is in it; his car waits at the station's ring. A hired boat is his until he comes ashore.
+ */
+function launchBoat(model, station, rented = false) {
+  const entry = CAR_BY_ID[model];
+  jobs.cancel(true);
+  clearNav();
+  state.grind = null;
+  state.afloat = { model, station, rented, level: state.world.waterAt(station.launch.x, station.launch.z) ?? state.world.seaLevel };
+  boating = true;
+  setDriving(entry, defaultLook(entry), {});
+  carMesh.setWear(0, 1);
+  driving.P = driving.base;
+  state.car = newCar(station.launch);
+  state.leftPlace = null;
+  state.inPlace = null;
+  controls.setNotch(0);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+  view.followLight(state.car.x, state.car.z);
+  carMesh.update(state.car, 0, heightAt);
+  state.shown = state.chunks.ensure(state.car.x, state.car.z, view.drawDistance());
+  status.toast(rented ? `Du hyr ${entry.name}. Kör tillbaka till en brygga när du vill gå iland.` : `Din ${entry.name} ligger i vattnet. Ha en fin tur!`, 'level', 4200);
+  resume();
+}
+
+/** Back on land at the jetty he is near (or, with none near, where he set out): in his own car at that station's ring. */
+function goAshore() {
+  if (!state.afloat) return;
+  const at = marinaNear(state.marinas, state.car.x, state.car.z) || state.afloat.station;
+  const was = state.afloat;
+  state.afloat = null;
+  boating = false;
+  ashoreBtn.hidden = true;
+  syncCar();
+  effectivePhysics();
+  state.car = newCar({ x: at.sx, z: at.sz, heading: at.heading });
+  state.leftPlace = at;
+  controls.setNotch(0);
+  chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+  view.followLight(state.car.x, state.car.z);
+  carMesh.update(state.car, 0, heightAt);
+  state.shown = state.chunks.ensure(state.car.x, state.car.z, view.drawDistance());
+  status.toast(was.rented ? `Tack för turen! ${CAR_BY_ID[was.model].name} är tillbaka på ${at.name}.` : `Din båt ligger kvar vid ${at.name}.`, 'level', 3600);
 }
 
 /** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
@@ -1044,7 +1134,7 @@ function applySetting(patch) {
 
 /** A borrowed car (a car delivery, a test drive) gets none of the player's fuel use or wear. */
 function borrowed() {
-  return jobs.borrowed || !!driving.test;
+  return jobs.borrowed || !!driving.test || boating;
 }
 
 /** Steps the quality down one level (auto mode), keeps it for next time, and rebuilds the props' density. */
@@ -1164,6 +1254,14 @@ function updateNav(dt) {
 /** The places each frame: the rings round the car; a car stopped in a ring for a moment opens the place. */
 function updatePlaces(dt) {
   const car = state.car;
+  // In a boat no place opens: only the way ashore, when a jetty is near.
+  if (state.afloat) {
+    state.inPlace = null;
+    state.placeHold = 0;
+    rings.update(dt, car.x, car.z, roadHeight, [], null);
+    ashoreBtn.hidden = !marinaNear(state.marinas, car.x, car.z);
+    return;
+  }
   if (state.leftPlace && Math.hypot(state.leftPlace.sx - car.x, state.leftPlace.sz - car.z) > 9) state.leftPlace = null;
   const p = placeAt(state.places, car.x, car.z, 4.2);
   state.inPlace = p;
@@ -1298,6 +1396,10 @@ function placeAction(key, p) {
 /** The job board: the jobs near the car, the races, the day's challenges. The game waits while it is open. */
 function openBoard() {
   if (!state.car) return;
+  if (state.afloat) {
+    status.toast('Jobben väntar på land. Gå iland vid en brygga först.', 'info', 3000);
+    return;
+  }
   state.running = false;
   controls.clear();
   jobs.refreshBoard();
@@ -1332,6 +1434,19 @@ function closePlace(p) {
 
 /** The car lifted onto the nearest road with room for it, facing along it the way it was facing, at rest. */
 function rescue() {
+  // In a boat: back to open water off the nearest jetty.
+  if (state.afloat) {
+    const all = (state.marinas || []).slice().sort((a, b) => Math.hypot(a.launch.x - state.car.x, a.launch.z - state.car.z) - Math.hypot(b.launch.x - state.car.x, b.launch.z - state.car.z));
+    const m = all[0] || state.afloat.station;
+    state.car = newCar(m.launch);
+    state.stuckFor = 0;
+    state.slowFor = 0;
+    state.touchedAt = -99;
+    controls.setNotch(0);
+    chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+    rescueBtn.hidden = true;
+    return true;
+  }
   const car = state.car;
   // Room for the car's body there (its two circles and a hand's width), and no passing car on it.
   const { r, off } = bodyOf(driving.P);
@@ -1441,6 +1556,19 @@ function step(input) {
   // The race's countdown: the car stands at the start.
   if (jobs.holdCar) input = { ...input, cruise: 0, stop: true };
   state.cruise = input.cruise;
+  // A boat: the water is its road, the shores its walls; nothing of the street reaches it.
+  if (state.afloat) {
+    state.car = stepCar(before, input, DT, state.worldB, driving.P);
+    if (state.car.crash > before.crash + 0.12 && state.time - state.lastCrash > 0.6) {
+      state.lastCrash = state.time;
+      sound.crash(state.car.crash * 0.6);
+      chase.shake(Math.min(0.2, 0.04 + state.car.crash * 0.2));
+    }
+    const asksB = Math.abs(input.cruise || 0) > 0.5 && !input.stop;
+    state.stuckFor = asksB && Math.abs(state.car.speed) < 0.3 ? (state.stuckFor || 0) + DT : 0;
+    state.offFor = 0;
+    return;
+  }
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
   grind();
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
@@ -1565,6 +1693,22 @@ function updateDay(dt) {
 function updateFx(dt, landed) {
   const car = state.car;
   const sh = driving.entry.shape;
+  // A boat leaves white water: foam off its stern, and spray off its bow when it is fast.
+  if (state.afloat) {
+    fx.update(dt, [], 0, 0, false);
+    const v = Math.abs(car.speed);
+    state.wakeAt = (state.wakeAt || 0) + dt * Math.min(1, v / 6);
+    if (v > 1 && state.wakeAt > 0.07) {
+      state.wakeAt = 0;
+      const fxh = Math.sin(car.heading);
+      const fzh = -Math.cos(car.heading);
+      const y = state.afloat.level + 0.12;
+      const k = Math.min(2.2, 0.5 + v / 12) * Math.min(1.6, 0.6 + sh.W / 3);
+      for (const s of [-1, 1]) fx.spray(car.x - fxh * sh.L * 0.48 + Math.cos(car.heading) * s * sh.W * 0.3, y, car.z - fzh * sh.L * 0.48 + Math.sin(car.heading) * s * sh.W * 0.3, k, 0.08);
+      if (v > 9) for (const s of [-1, 1]) fx.spray(car.x + fxh * sh.L * 0.2 + Math.cos(car.heading) * s * sh.W * 0.5, y + 0.1, car.z + fzh * sh.L * 0.2 + Math.sin(car.heading) * s * sh.W * 0.5, k * 0.7, 0.9);
+    }
+    return;
+  }
   const fx0 = Math.sin(car.heading);
   const fz0 = -Math.cos(car.heading);
   const rx = Math.cos(car.heading);
@@ -1631,6 +1775,8 @@ function update(dt) {
   state.slowFor = Math.abs(c.speed) < 2 ? (state.slowFor || 0) + dt : 0;
   const afterHit = state.time - (state.touchedAt ?? -99) < 8 && state.slowFor > 0.5;
   rescueBtn.hidden = jobs.holdCar || !(afterHit || state.stuckFor > 2.5 || state.offFor > 10);
+  const rescueText = state.afloat ? '🛟 Ut på vattnet' : '🛟 Till vägen';
+  if (rescueBtn.textContent !== rescueText) rescueBtn.textContent = rescueText;
   if (driving.test && driving.test.from === 'range') {
     // On the test ground a vehicle is tried for as long as he likes: no clock, no card.
   } else if (driving.test) {
@@ -1840,6 +1986,40 @@ window.dev = {
     return { what, seconds, rms: Math.round(Math.sqrt(sum / d.length) * 1000) / 1000, peak: Math.round(peak * 1000) / 1000 };
   },
   coins: () => state.coins,
+  /** The boat stations; the nearest one's shelf opened; a boat put in the water there; back ashore. */
+  marinas: () => state.marinas,
+  afloat: () => state.afloat,
+  boats: () => {
+    const c = state.car;
+    state.boatPlace = (state.marinas || []).slice().sort((a, b) => Math.hypot(a.sx - c.x, a.sz - c.z) - Math.hypot(b.sx - c.x, b.sz - c.z))[0];
+    if (state.boatPlace) openShop('boats');
+    return state.boatPlace ? state.boatPlace.name : null;
+  },
+  launch: (model = 'vattenskoter', i = null) => {
+    const c = state.car;
+    const m = i !== null ? state.marinas[i] : (state.marinas || []).slice().sort((a, b) => Math.hypot(a.sx - c.x, a.sz - c.z) - Math.hypot(b.sx - c.x, b.sz - c.z))[0];
+    if (m) launchBoat(model, m, true);
+    return m ? m.name : null;
+  },
+  ashore: () => goAshore(),
+  /** A picture from anywhere, for the docs: the camera at (x, y, z) looking at (tx, ty, tz), seeing `reach` metres; the game stands still. */
+  shot: (x, y, z, tx, ty, tz, reach = 760) => {
+    state.running = false;
+    const cam = view.camera;
+    const fog = view.scene.fog;
+    const keep = [fog.near, fog.far, cam.far];
+    fog.near = reach * 0.45;
+    fog.far = reach * 1.15;
+    cam.far = reach * 1.3;
+    cam.updateProjectionMatrix();
+    cam.position.set(x, y, z);
+    cam.lookAt(tx, ty, tz);
+    state.shown = state.chunks.ensure((x + tx) / 2, (z + tz) / 2, reach);
+    view.render();
+    [fog.near, fog.far, cam.far] = keep;
+    cam.updateProjectionMatrix();
+    return state.shown;
+  },
   meet: () => state.meet,
   meetSpots: () => state.meetSpots,
   updateMeet: () => updateMeet(),

@@ -2,7 +2,7 @@
 // the Art Director and Robin to look at. Arrows change the car; the buttons try the rims, the finishes, a spoiler,
 // stripes, dirt and scuffs. Nothing here is saved.
 import { createShowroom } from '../view/showroom.js';
-import { CARS, RIMS, SPOILERS, CAR_CLASSES, defaultLook } from '../data/cars.js';
+import { CARS, RIMS, SPOILERS, CAR_CLASSES, CAR_BY_ID, defaultLook } from '../data/cars.js';
 
 export function startCarsPage(view) {
   document.getElementById('menu').hidden = true;
@@ -79,4 +79,49 @@ export function startCarsPage(view) {
   requestAnimationFrame(frame);
   // For the pane: pick a car and draw one frame.
   window.dev = { ...(window.dev || {}), carsPage: { show: (k, l) => ((i = k), (look = { ...defaultLook(CARS[k]), ...(l || {}) }), show(), room.resize(canvas.clientWidth, canvas.clientHeight), room.update(0), view.render(room)), room } };
+  // A sheet of pictures of one vehicle (any id of the catalog, the small ones and the boats too), for judging a
+  // model against photographs: it from six sides in one picture laid over the page. `views`: [angle, near, up].
+  let sheetEl = null;
+  window.dev.carsPage.sheet = (id, views = null, cols = 3) => {
+    if (!CAR_BY_ID[id]) return `no ${id}`;
+    const list = views || [[Math.PI - 0.7, 0.8, 0], [Math.PI, 0.8, -0.6], [Math.PI / 2, 0.8, -0.5], [0.7, 0.8, 0], [0, 0.8, -0.6], [Math.PI - 0.5, 0.9, 3.2]];
+    return window.dev.carsPage.grid(list.map((v) => [id, ...v]), cols);
+  };
+  /** Many vehicles in one picture: `items` [[id, angle, near, up], …], `cols` across. */
+  window.dev.carsPage.grid = (items, cols = 3) => {
+    ui.style.display = 'none';
+    const list = items;
+    const rows = Math.ceil(list.length / cols);
+    const W = canvas.width;
+    const H = canvas.height;
+    if (!sheetEl) {
+      sheetEl = document.createElement('canvas');
+      sheetEl.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99;background:#222';
+      document.body.appendChild(sheetEl);
+    }
+    sheetEl.width = W;
+    sheetEl.height = H;
+    const g = sheetEl.getContext('2d');
+    const cw = W / cols;
+    const ch = H / rows;
+    let shown = null;
+    list.forEach(([id, a, near = 0.8, up = 0], n) => {
+      if (id !== shown) {
+        room.show(CAR_BY_ID[id], defaultLook(CAR_BY_ID[id]));
+        shown = id;
+      }
+      room.pose(a, near, up);
+      room.resize(Math.round(cw), Math.round(ch));
+      room.update(0);
+      view.render(room);
+      // The renderer draws to its whole canvas; the middle of it, cut to the cell's shape, goes into the sheet.
+      g.drawImage(canvas, 0, 0, W, H, (n % cols) * cw, Math.floor(n / cols) * ch, cw, ch);
+    });
+    return `${list.length} views`;
+  };
+  window.dev.carsPage.sheetOff = () => {
+    if (sheetEl) sheetEl.remove();
+    sheetEl = null;
+    ui.style.display = '';
+  };
 }

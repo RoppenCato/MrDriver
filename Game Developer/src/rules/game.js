@@ -84,6 +84,8 @@ export const buffNow = (s, now) => (s.buff && s.buff.until > now ? s.buff : null
 export const garageSlots = (s) => START_GARAGE + s.houses.length * HOUSE_SLOTS;
 /** The cars he has (a bicycle, a board or a moped needs no garage place: it stands in the hall). */
 export const carCount = (s) => s.cars.filter((c) => !CAR_BY_ID[c.model].ride).length;
+/** What he has for the road: everything but the boats (they lie at the boat stations). */
+export const landCars = (s) => s.cars.filter((c) => !CAR_BY_ID[c.model].water);
 function starterBike(uid, plate = 'MRD 001') {
   const m = CAR_BY_ID.cykel;
   return { uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 };
@@ -356,24 +358,37 @@ function applyAction(state, action, ctx = {}) {
       pay(s, m.price, ev, `car:${m.id}`);
       const uid = `c${s.nextUid++}`;
       s.cars.push(newCar(uid, m, car.look.plate));
-      s.active = uid;
+      // (A boat is his, but it is not what he drives on the road: it waits at the boat stations.)
+      if (!m.water) s.active = uid;
       ev.push({ t: 'boughtCar', uid, model: m.id });
       return { state: s, events: ev };
     }
+    // A boat for one trip (Robin, 2026-11-30: "stations around the beaches where you can rent (or buy permanent
+    // vehicle)"): its hire is paid, and it is his until he comes ashore.
+    case 'rentBoat': {
+      const m = CAR_BY_ID[action.model];
+      if (!m || !m.water) return refuse(state, 'Den båten finns inte');
+      if (s.money < m.rent) return refuse(state, `Hyran är ${kr(m.rent)}`);
+      pay(s, m.rent, ev, `rent:${m.id}`);
+      ev.push({ t: 'rented', model: m.id });
+      return { state: s, events: ev };
+    }
     case 'sellCar': {
-      if (s.cars.length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
       const sold = s.cars.find((c) => c.uid === action.uid);
       if (!sold) return refuse(state, 'Den bilen är inte din');
+      if (!CAR_BY_ID[sold.model].water && landCars(s).length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
       const amount = carValue(sold);
       keepParts(s, sold);
       s.cars = s.cars.filter((c) => c.uid !== sold.uid);
       s.money += amount;
-      if (s.active === sold.uid) s.active = s.cars[0].uid;
+      if (s.active === sold.uid) s.active = landCars(s)[0].uid;
       ev.push({ t: 'sold', uid: sold.uid, amount });
       return { state: s, events: ev };
     }
     case 'selectCar': {
-      if (!s.cars.some((c) => c.uid === action.uid)) return refuse(state, 'Den bilen är inte din');
+      const picked = s.cars.find((c) => c.uid === action.uid);
+      if (!picked) return refuse(state, 'Den bilen är inte din');
+      if (CAR_BY_ID[picked.model].water) return refuse(state, 'En båt sjösätter du vid en båtstation');
       s.active = action.uid;
       ev.push({ t: 'selected', uid: action.uid });
       return { state: s, events: ev };
@@ -621,7 +636,7 @@ function applyAction(state, action, ctx = {}) {
       const day = blocketDay(s);
       const sold = s.cars.find((c) => c.uid === action.uid);
       if (!sold) return refuse(state, 'Den bilen är inte din');
-      if (s.cars.length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
+      if (landCars(s).length <= 1) return refuse(state, 'Du kan inte sälja din sista bil');
       if (s.blocket.sellGone.includes(sold.uid)) return refuse(state, 'Köparen har tröttnat. Försök i morgon.');
       const most = buyerMax(sold, day);
       const last = s.blocket.sellCounter[sold.uid];
@@ -647,7 +662,7 @@ function applyAction(state, action, ctx = {}) {
       s.cars = s.cars.filter((c) => c.uid !== sold.uid);
       s.money += price;
       s.stats.earned += price;
-      if (s.active === sold.uid) s.active = s.cars[0].uid;
+      if (s.active === sold.uid) s.active = landCars(s)[0].uid;
       ev.push({ t: 'sold', uid: sold.uid, amount: price, blocket: true });
       return { state: s, events: ev };
     }

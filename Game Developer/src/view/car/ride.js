@@ -12,6 +12,10 @@
 import * as THREE from 'three';
 import { createDoll, standY, kneeUnder, TOY } from '../figures.js';
 import { HERO_LOOK } from '../../data/looks.js';
+import { EXTRA } from './extra.js';
+
+// Who wears no helmet: on a board and in what has a seat and a wheel, and in every boat. (A cap.)
+const BAREHEADED = new Set(['board', 'mower', 'golf', 'cart', 'tractor', 'buggy', 'slingshot', 'jeep', 'kayak', 'pedalo', 'rib', 'jetski', 'airboat', 'boat', 'racer', 'yacht']);
 
 function box(w, h, d, mat, x, y, z, parent) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -105,7 +109,7 @@ export function createRideModel(model, look = {}) {
   const kind = model.ride;
   const electric = model.engine === 'electric';
   // Him: a cap on a board, a helmet on everything with a saddle or bars.
-  const doll = createDoll({ ...HERO_LOOK, ...(kind === 'board' || kind === 'mower' || kind === 'golf' || kind === 'cart' || kind === 'tractor' ? {} : { hairStyle: 'helmet', hat: kind === 'mc' ? 0x15171a : kind === 'kart' ? 0xc8102e : 0xf2f3f0 }) });
+  const doll = createDoll({ ...HERO_LOOK, ...(model.water ? { pack: false } : {}), ...(BAREHEADED.has(kind) ? {} : { hairStyle: 'helmet', hat: kind === 'mc' || kind === 'trike' ? 0x15171a : kind === 'kart' || kind === 'quad' ? 0xc8102e : 0xf2f3f0 }) });
   const H = HERO_LOOK.h;
   const man = doll.group;
   body.add(man);
@@ -115,8 +119,16 @@ export function createRideModel(model, look = {}) {
   };
   let deckY = 0; // what he stands on
   let seatY = 0; // what he sits on
+  // Miami's fun ones and the boats (view/car/extra.js): each builds itself and says where he sits and how.
+  let extra = null;
 
-  if (kind === 'bike') {
+  if (EXTRA[kind]) {
+    extra = EXTRA[kind]({ sh, model, body, rig, mats, box, wheel, wheels, forks, half, r });
+    fork = extra.fork || null;
+    seatY = extra.seatY;
+    man.position.z = extra.manZ || 0;
+    man.position.x = extra.manX || 0;
+  } else if (kind === 'bike') {
     fork = new THREE.Group();
     fork.position.set(0, 0, -half);
     body.add(fork);
@@ -307,6 +319,8 @@ export function createRideModel(model, look = {}) {
   }
 
   let spin = 0;
+  let paddleT = 0;
+  let afloat = 0;
   let fallen = 0;
   let pushAmt = 0;
   let airAmt = 0;
@@ -452,7 +466,65 @@ export function createRideModel(model, look = {}) {
         P.abL = -0.1;
         P.abR = -0.1;
       }
-      hipsAt(seatY, P.y);
+      // Miami's fun ones and the boats: how he sits in each.
+      const sit = extra && extra.sit;
+      if (sit === 'chair' || sit === 'kart') {
+        P.hipL = P.hipR = sit === 'kart' ? 1.5 : 1.4;
+        P.kneeL = P.kneeR = sit === 'kart' ? 0.4 : 1.35;
+        P.spine = sit === 'kart' ? -0.15 : 0.05;
+        P.headPitch = 0;
+      } else if (sit === 'astride') {
+        P.spine = 0.3 + 0.15 * sp;
+        P.shL = 1.35 + steer * 0.2;
+        P.shR = 1.35 - steer * 0.2;
+        P.elL = P.elR = 0.3;
+        P.abL = P.abR = 0.15;
+        P.headPitch = 0.25;
+      } else if (sit === 'chopper') {
+        P.hipL = P.hipR = 1.5;
+        P.kneeL = P.kneeR = 0.55;
+        P.spine = -0.25;
+        P.shL = 1.6 + steer * 0.2;
+        P.shR = 1.6 - steer * 0.2;
+        P.elL = P.elR = 0.15;
+        P.abL = P.abR = 0.25;
+        P.headPitch = -0.1;
+      } else if (sit === 'paddle') {
+        // In a kayak: his legs inside it, the paddle swung from side to side, faster the faster he goes.
+        paddleT += dt * (1.6 + 4.5 * sp) * (Math.abs(speed) > 0.2 ? 1 : 0.15);
+        const sw = Math.sin(paddleT);
+        P.hipL = P.hipR = 1.5;
+        P.kneeL = P.kneeR = 0.25;
+        P.spine = 0.08;
+        P.twist = sw * 0.35;
+        P.shL = 1.1 + sw * 0.35;
+        P.shR = 1.1 - sw * 0.35;
+        P.elL = P.elR = 0.7;
+        P.abL = P.abR = 0.25;
+        P.headPitch = 0;
+        extra.paddle.rotation.z = sw * 0.55;
+        extra.paddle.rotation.y = Math.cos(paddleT) * 0.3;
+      } else if (sit === 'pedal') {
+        // In a pedal boat: he sits back and his legs go round.
+        paddleT += dt * (1.5 + 6 * sp) * (Math.abs(speed) > 0.2 ? 1 : 0);
+        P.hipL = 1.25 + 0.25 * Math.sin(paddleT);
+        P.hipR = 1.25 - 0.25 * Math.sin(paddleT);
+        P.kneeL = 0.9 + 0.35 * Math.cos(paddleT);
+        P.kneeR = 0.9 - 0.35 * Math.cos(paddleT);
+        P.spine = -0.12;
+        P.shL = P.shR = 0.5;
+        P.elL = P.elR = 0.5;
+        P.headPitch = 0;
+      } else if (sit === 'stand') {
+        // At a yacht's wheel, on his feet.
+        P.hipL = P.hipR = 0.08;
+        P.kneeL = P.kneeR = 0.1;
+        P.spine = 0.05;
+        P.y = standY(0.08, 0.1);
+        P.headPitch = 0;
+      }
+      if (sit === 'stand') man.position.y = seatY;
+      else hipsAt(seatY, P.y);
     }
     doll.pose(P);
     // Once round, bicycle and all.
@@ -489,7 +561,21 @@ export function createRideModel(model, look = {}) {
       if (fork) fork.rotation.y = -steer * 0.5;
       for (const f of forks) f.rotation.y = -steer * 0.5;
       // A board is steered by leaning: it leans far, and at a walking pace already.
-      const lean = model.solid ? 0 : -steer * Math.min(1, Math.abs(speed) / (kind === 'board' ? 3.5 : 6)) * (kind === 'board' ? 0.4 : kind === 'mc' ? 0.45 : 0.3);
+      // What spins by its engine (an airboat's propeller) and what its wind turns (its rudders).
+      if (extra && extra.spin) extra.spin.rotation.z += dt * (9 + Math.abs(speed) * 2.5);
+      if (extra && extra.rudder) extra.rudder.rotation.y = -steer * 0.5;
+      // A boat rides the water: it rocks gently lying still, lifts its bow as it gathers speed and banks into
+      // its turns.
+      if (model.water) {
+        afloat += dt;
+        const sp = Math.min(1, Math.abs(speed) / ((model.stats.top || 20) / 3.6));
+        const calm = 1 - sp * 0.6;
+        body.position.y = Math.sin(afloat * 1.7) * (extra.bob ?? 0.04) * calm + sp * (extra.trim ?? 0.05) * 0.8;
+        body.rotation.x = (extra.trim ?? 0.05) * Math.sin(sp * Math.PI * 0.75) * 1.6 + Math.sin(afloat * 1.3 + 1) * 0.012 * calm;
+      }
+      const lean = model.water
+        ? -steer * Math.min(1, Math.abs(speed) / 6) * (kind === 'jetski' ? 0.32 : kind === 'yacht' ? 0.05 : 0.18) + Math.sin(afloat * 1.1) * 0.015
+        : model.solid ? 0 : -steer * Math.min(1, Math.abs(speed) / (kind === 'board' ? 3.5 : 6)) * (kind === 'board' ? 0.4 : kind === 'mc' ? 0.45 : 0.3);
       fallen += ((api.down ? 1 : 0) - fallen) * Math.min(1, dt * 9);
       api.lean = lean * (1 - fallen) + 1.35 * fallen;
       pose(speed, steer, dt, ex);
