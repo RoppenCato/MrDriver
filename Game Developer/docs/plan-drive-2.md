@@ -487,6 +487,10 @@ damage); a flamingo does not fly; the walkers' cigars do not smoke; no estate ag
 cabins are bought at their own doors); the script is 1 063 kB of the 1 100 allowed; Walter, AD and Gordon, SD
 have made none of it.
 
+**Published** 2026-11-30 (Robin: "Yeah push it and oublish"): groups 22 to 26 are live at mrdriver.pages.dev,
+build `index-DkMfCW7h.js`, the five places in its index; the live site was opened in the pane and the Everglades
+ran with no fault. Nothing was pushed: the repo has no remote to push to (one on his account is his to make).
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
