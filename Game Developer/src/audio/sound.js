@@ -49,6 +49,15 @@ const ENGINES = {
   // A moped's two-stroke: high and buzzy. A bicycle or a board has no engine: only its tyres and the wind.
   moped: { lo: 70, hi: 330, bright: 2.2, gain: 0.12, wave: 'sawtooth' },
   none: { lo: 60, hi: 120, bright: 0.3, gain: 0, wave: 'sine' },
+  // The boats (Robin, 2026-11-30: "The airboat and the other boats still sound like cars"). On the water there
+  // are no gears: the note follows the throttle. An outboard burbles (`burble`: how deep its beat, `rate`: how
+  // fast, idle to flat out); a jet ski whines and never holds its note; an airboat is a propeller's roar (`roar`)
+  // over an aero engine; a paddled boat is only water, and a splash at each stroke. Stand-ins of mine until
+  // Gordon, SD has made them.
+  outboard: { lo: 36, hi: 128, bright: 0.85, gain: 0.17, wave: 'sawtooth', water: 1, burble: 0.5, rate: [9, 26] },
+  jet: { lo: 95, hi: 380, bright: 2.0, gain: 0.12, wave: 'sawtooth', water: 1, burble: 0.22, rate: [30, 60], skip: 1 },
+  fan: { lo: 48, hi: 132, bright: 1.1, gain: 0.14, wave: 'sawtooth', water: 1, burble: 0.35, rate: [38, 92], roar: 0.2 },
+  paddle: { lo: 60, hi: 120, bright: 0.3, gain: 0, wave: 'sine', water: 1, strokes: 1 },
 };
 
 export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false, context = null } = {}) {
@@ -74,6 +83,9 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let scrape = null; // a board on a rail
   let songs = null;
   let wantSong = null; // the song asked for before the first tap
+  let wash = null; // a hull through the water
+  let roar = null; // an airboat's propeller
+  let strokeAt = 0; // when the next paddle stroke falls
 
   function noiseBuffer() {
     const len = ctx.sampleRate * 2;
@@ -106,7 +118,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
 
   function start() {
     if (ctx || muted) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
+    const AC = typeof window !== 'undefined' ? window.AudioContext || window.webkitAudioContext : null;
     if (!AC && !context) return;
     ctx = context || new AC();
     master = ctx.createGain();
@@ -137,10 +149,23 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     g2.gain.value = 0.5;
     o1.connect(f);
     o2.connect(g2).connect(f);
-    f.connect(g).connect(sfx);
+    // (A beat on the engine's loudness for a boat: an outboard's burble, a propeller's blades. Still for a car.)
+    const trem = ctx.createGain();
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 20;
+    const depth = ctx.createGain();
+    depth.gain.value = 0;
+    lfo.connect(depth).connect(trem.gain);
+    lfo.start();
+    f.connect(g).connect(trem).connect(sfx);
     o1.start();
     o2.start();
-    eng = { o1, o2, f, g };
+    eng = { o1, o2, f, g, lfo, depth };
+    wash = loopNoise('bandpass', 600, 0.5);
+    roar = loopNoise('bandpass', 380, 0.9);
+    roar.d = ctx.createGain();
+    roar.d.gain.value = 0;
+    lfo.connect(roar.d).connect(roar.g.gain);
     setKind(kind);
     tyre = loopNoise('bandpass', 1600, 4);
     rumble = loopNoise('lowpass', 260, 0.7);
@@ -229,6 +254,23 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     o.stop(t + dur + 0.05);
   }
 
+  /** A paddle in the water: a short soft burst of noise, `k` how hard (0..1). */
+  function splash(t, k) {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.setValueAtTime(1400, t);
+    f.frequency.exponentialRampToValueAtTime(500, t + 0.3);
+    f.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.05 + 0.07 * k, t + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.38);
+    src.connect(f).connect(g).connect(sfx);
+    src.start(t, Math.random() * 1.5, 0.45);
+  }
+
   function chirp(t) {
     // A small bird: two or three quick rising whistles.
     const n = 2 + Math.floor(Math.random() * 3);
@@ -262,7 +304,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       vol = { ...vol, ...v };
       apply();
     },
-    /** The car's engine kind: small | sporty | big | electric. */
+    /** The engine's kind: small | sporty | big | electric | moped | none, or a boat's: outboard | jet | fan | paddle. */
     setEngine(k, v = null) {
       setKind(k);
       voice = { pitch: 1, bright: 1, ...(v || {}) };
@@ -279,6 +321,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       const frac = Math.min(1, v / Math.max(1, top));
       let rpm;
       if (kind === 'electric') rpm = frac;
+      // (A boat has no gears: the note follows the throttle, a little ahead of the speed.)
+      else if (E.water) rpm = v < 0.3 && pull < 0.05 ? 0.06 : Math.min(1, 0.12 + 0.6 * frac + 0.28 * pull);
       else {
         // Five gears: the pitch climbs through each and drops at the change.
         const g = Math.min(4.999, frac * 5);
@@ -291,17 +335,32 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       // with a little surge when it is pressed again; the wind and the road grow with the speed.
       liftedFor = pull < 0.05 && v > 2 ? liftedFor + 1 / 60 : 0;
       const coast = Math.min(1, liftedFor / 0.6);
-      const waver = 1 + 0.012 * Math.sin(t * 5.3) + 0.009 * Math.sin(t * 2.1 + 1.3) + 0.006 * Math.sin(t * 11.7);
+      // (A jet ski skips over the water: its note jumps as it leaves and lands.)
+      const waver = 1 + 0.012 * Math.sin(t * 5.3) + 0.009 * Math.sin(t * 2.1 + 1.3) + 0.006 * Math.sin(t * 11.7) + (E.skip ? 0.07 * frac * Math.sin(t * 7.1) * Math.sin(t * 1.9) : 0);
       const f = (E.lo + (E.hi - E.lo) * rpm) * voice.pitch * waver * (1 - 0.06 * coast);
       eng.o1.frequency.setTargetAtTime(f, t, 0.05);
       eng.o2.frequency.setTargetAtTime(f / 2, t, 0.05);
       eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright * voice.bright * (1 - 0.35 * coast), t, 0.08);
       const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * pull) * (1 - 0.3 * coast) : 0;
       eng.g.gain.setTargetAtTime(loud, t, 0.1);
+      // A boat's own: the beat on its engine, the propeller's roar, the hull through the water, a paddle's strokes.
+      const pace = E.rate ? E.rate[0] + (E.rate[1] - E.rate[0]) * rpm : 20;
+      const air = running && E.roar ? E.roar * (0.25 + 0.75 * rpm) : 0;
+      eng.lfo.frequency.setTargetAtTime(pace, t, 0.1);
+      eng.depth.gain.setTargetAtTime(E.burble || 0, t, 0.1);
+      roar.g.gain.setTargetAtTime(air, t, 0.12);
+      roar.d.gain.setTargetAtTime(air * 0.5, t, 0.12);
+      roar.f.frequency.setTargetAtTime(260 + 420 * rpm, t, 0.12);
+      wash.g.gain.setTargetAtTime(running && E.water ? Math.min(0.15, 0.012 + v * 0.011) : 0, t, 0.15);
+      wash.f.frequency.setTargetAtTime(420 + v * 40, t, 0.2);
+      if (E.strokes && running && v > 0.4 && t > strokeAt) {
+        splash(t, Math.min(1, v / 3));
+        strokeAt = t + 0.95 / (0.6 + v / 4);
+      }
       wind.g.gain.setTargetAtTime(running ? Math.min(0.11, v * 0.0042) : 0, t, 0.2);
       wind.f.frequency.setTargetAtTime(500 + v * 28, t, 0.2);
       // The tyres in a slide, the rumble off the road, the town's hum.
-      const slide = running && v > 4 ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.05) * 5)) : 0;
+      const slide = running && v > 4 && !E.water ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.05) * 5)) : 0;
       tyre.g.gain.setTargetAtTime(slide * 0.15, t, 0.06);
       tyre.f.frequency.setTargetAtTime(1300 + v * 25, t, 0.1);
       // The tyres' note: higher the faster and the further round the car is, wavering.
@@ -314,8 +373,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       scrape.n.g.gain.setTargetAtTime(gr ? 0.1 + 0.12 * gr : 0, t, 0.03);
       scrape.n.f.frequency.setTargetAtTime(2600 + 1800 * gr, t, 0.05);
       scrape.g.gain.setTargetAtTime(gr ? 0.006 + 0.008 * gr : 0, t, 0.03);
-      rumble.g.gain.setTargetAtTime(running && offRoad ? Math.min(0.25, v * 0.02) : 0, t, 0.1);
-      hum.g.gain.setTargetAtTime(running ? 0.05 : 0.02, t, 0.5);
+      rumble.g.gain.setTargetAtTime(running && offRoad && !E.water ? Math.min(0.25, v * 0.02) : 0, t, 0.1);
+      hum.g.gain.setTargetAtTime(E.water ? 0.012 : running ? 0.05 : 0.02, t, 0.5);
       // Birds now and then by day.
       if (running && day && t > birdsAt) {
         chirp(t);

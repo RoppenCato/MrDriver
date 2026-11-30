@@ -41,7 +41,7 @@ export function buildTownGroup(town, { quality = { shadows: true, density: 1 }, 
   stats.spots = addSpots(tiles, town, hAt, look, signals);
   const tops = addBuildings(tiles, town, hAt, look, index, { ao: density >= 0.45, balconies: density >= 0.6 ? density : 0 });
   stats.barriers = addBarriers(tiles, town, hAt, look);
-  stats.landmarks = addSigns(tiles, town, tops, hAt, look);
+  stats.landmarks = addSigns(tiles, town, tops, hAt, look, Math.max(3, Math.round(6 * density)));
   Object.assign(stats, addPropSpots(tiles, town, hAt, density, index, { trees, parked, furniture, gone, palms: look.palms || false, wild, inSea }));
 
   const mats = townMaterials(look);

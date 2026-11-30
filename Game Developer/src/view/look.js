@@ -78,7 +78,7 @@ LOOKS.miami = {
   bush: [0x3f9a48, 0x55a94c, 0xe0218a, 0x4a9f46, 0xff5a3c, 0xf46fb0, 0x5fae52, 0xf7f3ea],
   flowers: [0xff3d7f, 0xffb11f, 0xffffff, 0xff6a2a],
   // Lawns cut short: fewer tufts of long grass than a Swedish town (and room in the budget for the plants).
-  tufts: 0.55,
+  tufts: 0.42,
   awnings: [0xff5fa2, 0x19b5c8, 0xffc23a, 0xff7a4d, 0x7b5fe0, 0x2fbf71],
 };
 

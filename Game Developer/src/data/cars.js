@@ -366,8 +366,10 @@ export const MIAMI_RIDES = [
 // the water around the beach. There will need to be stations around the beaches where you can rent (or buy
 // permanent vehicle) those"): `water` marks them; they are rented (`rent`, kronor a trip) or bought at a boat
 // station and never stand in the garage. Which boats, their prices and how they go are mine.
+// How each kind of boat sounds (audio/sound.js): paddled, a jet ski's whine, an airboat's propeller, an outboard.
+const BOAT_ENGINE = { kayak: 'paddle', pedalo: 'paddle', jetski: 'jet', airboat: 'fan' };
 const boat = (id, name, kind, price, rent, level, paint, top, accel, shape, extra = {}) => ({
-  id, name, year: 2024, cls: kind, ride: kind, water: true, solid: true, price, rent, level, paint, engine: extra.engine,
+  id, name, year: 2024, cls: kind, ride: kind, water: true, solid: true, price, rent, level, paint, engine: extra.engine || BOAT_ENGINE[kind] || 'outboard',
   stats: { top, accel, brake: extra.brake ?? 5, grip: extra.grip ?? 1.0, steer: extra.steer ?? 1.0, mass: extra.mass ?? 1 },
   shape: { style: kind, wb: shape.L * 0.5, wr: 0.01, ...shape },
 });

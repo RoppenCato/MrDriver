@@ -41,6 +41,48 @@ builds stand-ins in code for everything, so nothing waits.
 People walking (a few figures in two or three outfits), a bus, street props (benches, bins, bike stands, a bus
 shelter) if the code-built ones are not good enough.
 
+## Wave 3 (groups 22 to 26): Florida. Not yet asked: Walter, AD's chat was not open on 2026-11-30
+
+To send to Walter, AD as they stand, when his chat is open.
+
+```
+Request: the Everglades' look  (drive 2, wave 3)
+For: the whole picture in the marsh, from an airboat and from the road, at 412 × 915
+Exists now: LOOKS.everglades in src\view\look.js (dark water, olive banks), sawgrass and lily pads in
+  src\view\town\props.js (reed, lily); pictures docs\pictures\everglades3-airboat.jpg, live5-safari.jpg
+Budget: colours and a few instanced shapes; a clump of sawgrass is 7 triangles and stands by the ten thousand
+Decided: "Needs to be swampy and gators" (Robin, 2026-11-30)
+Yours to choose: every colour, the water, the grass, the sky's light out there, the tree islands
+Reference: none from Robin yet
+Needed: when you can; the game runs with the stand-in
+Big work? yes: three stills first
+```
+
+```
+Request: Florida's animals and plants  (drive 2, wave 3)
+For: the streets and shores of Miami and Key West and the marsh: a flamingo (standing, feeding, legs that step),
+  an alligator and a crocodile (a body and a tail that swings), a mangrove, a palmetto, a banana plant, a palm
+Exists now: src\view\animals.js and src\view\town\props.js; pictures docs\pictures\live1-flamingos.jpg,
+  live2-crossing.jpg, florida2-flamingos.jpg
+Budget: a flamingo 310 triangles, an alligator 580, a palm 100, a palmetto 18; no textures
+Decided: "flamingos, aligators, lots of plantation" (Robin, 2026-11-30)
+Yours to choose: the shapes and colours; how the legs and the tail are cut for moving
+Needed: when you can
+Big work? no
+```
+
+```
+Request: Little Havana  (drive 2, wave 3)
+For: the domino table on the pavement (four men, two cigars) and the walkers with straw hats
+Exists now: the box men in src\view\town\props.js (domino); the figure's straw hat and cigar in
+  src\view\figures.js; pictures docs\pictures\florida4-domino.jpg, live3-cuban.jpg
+Budget: a table with its four men under 700 triangles; the hat and the cigar are one part each of the figure
+Decided: "cubans smoking cigars" (Robin, 2026-11-30)
+Yours to choose: everything else; the seated men could be the game's own figures, seated
+Needed: when you can
+Big work? no
+```
+
 ## Rules for every piece
 
 Judged at the judging size in the real scene (the GD's test page `?page=cars` shows any car on a turntable); whole

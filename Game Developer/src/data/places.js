@@ -30,6 +30,8 @@ export const PLACE_KINDS = {
   hidden: { name: 'Gömt fordon', near: 'Gömt fordon', color: '#f472b6', icon: '🔎', what: 'Ett gömt fordon: stanna här så låses det upp i bilhallen.' },
   // A boat station (2026-11-30): a jetty at the water's edge.
   boats: { name: 'Båtstation', near: 'Båtar', color: '#06b6d4', icon: '⛵', what: 'Hyr eller köp en båt, en vattenskoter eller en kajak och kör ut på vattnet. I Everglades: en sumpbåt, och leta alligatorer. Kom tillbaka till en brygga för att gå iland.' },
+  // An alligator to show the tourists on a safari (its ring only).
+  gatorSpot: { name: 'Alligator', near: 'Alligator', color: '#84cc16', icon: '🐊' },
   // A job's own spots: a home's door, a race's checkpoint.
   home: { name: 'Adress', near: 'Adress', color: '#a78bfa', icon: '📍' },
   race: { name: 'Kontroll', near: 'Kontroll', color: '#f8fafc', icon: '🏁' },

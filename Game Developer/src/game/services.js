@@ -78,8 +78,11 @@ export function rowsFor(place, state, doors, ctx = {}) {
         rows.push({ key: `road:${place.to}`, icon: '🛣️', label: place.label, note: place.note, go: true });
         break;
       case 'boats':
-        if (doors.has(key) && place.swamp) rows.push({ key, icon: '🐊', label: 'Sumpbåt och kajak', note: 'Hyr för en tur eller köp, kör ut i träsket och leta alligatorer', go: true });
+        // A swamp's station has the airboat and the kayak, and a job of the marsh's own: show the tourists five
+        // alligators. Any other has the boats and the jet skis.
+        if (doors.has(key) && place.swamp) rows.push({ key, icon: '🚤', label: 'Sumpbåt och kajak', note: 'Hyr för en tur eller köp, kör ut i träsket och leta alligatorer', go: true });
         else if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
+        if (place.swamp && doors.has('safari')) rows.push({ key: 'safari', icon: '🐊', label: 'Kör en alligatorsafari', note: 'Visa turisterna fem alligatorer på fyra minuter. Sumpbåten ingår, och du får betalt.', go: true });
         break;
       case 'taxi':
       case 'groceries':

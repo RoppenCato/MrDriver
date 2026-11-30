@@ -161,6 +161,15 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     character, so the last one only stirs the low bits. Rule: a key that differs in its last character gets a
     fixed tail (`#fl`), or the changing part goes first. The older keys are left as they are (a town's trees
     and bushes must not move).
+37. **Count what a picture costs by name before cutting anything** (Key West, 2026-11-30). The guess was palms
+    and roofs. `dev.drawnBy()` said: 300 sign sprites, each a batch of its own and a picture of 184 kB (sixty
+    megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
+    not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
+    per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+38. **A thing that is to move cannot live in a tile's baked props.** The first flamingos and alligators were
+    instances in the tiles; to move they came out, into five meshes for the whole town that hold only the
+    animals near the camera. Rule: what will ever move or be hit starts in the simulation, with the picture
+    drawn from it.
 35. **A marsh is a sea with a great many islands** (the Everglades, 2026-11-30). The swamp needed water a boat
     runs on, land a car stays on, banks to moor at, bridges to pass under: all of which the sea already had. So
     the tool makes the marsh as a sea (one area, the land as holes) and the game needed nothing new for it. The

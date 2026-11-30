@@ -186,6 +186,13 @@ the shadows and antialias off and the pixel ratio to 1.
   inflatable, a jet ski, an airboat (its propeller turns), a motor boat, an offshore racer in teal and pink, a
   yacht (he stands at the wheel on the bridge). `hullGeometry` makes a hull. A boat rocks lying still, lifts its
   bow with speed and banks into a turn.
+- **The animals** (`view\animals.js`, 2026-11-30, in place of the first boxes): a flamingo of an oval body with
+  folded wings, a neck in an S (a tube along a curve), a bent beak with a black tip, legs of its own that step;
+  an alligator lofted from ten rings (a long flat snout with a pale line of teeth, eyes on top, two rows of
+  ridges), lighter than the animal is so that it shows on asphalt, with a tail of its own that swings. A
+  crocodile is the same, paler. 310 triangles a bird, 580 an alligator.
+- **A Little Havana walker**: the game's own figure with a straw hat (a low crown, a brim all round) and a cigar
+  with a glowing end.
 - **A boat station** (`view\marinas.js`): a wooden jetty with a head, an aqua hut with a pink striped roof, a
   rack of kayaks, an orange pennant on a tall pole, two small boats at the jetty.
 

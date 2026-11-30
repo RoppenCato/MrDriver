@@ -38,6 +38,8 @@ export const TOWNS = [
   // sawgrass (tools/swamp.mjs): the sea's own machinery, so a boat runs on it and a car is held on the land.
   // `only: 'road'`: no train or flight goes there. Its road is the Tamiami Trail: out of Miami on Southwest 7th
   // Street (one way west) and back in on Southwest 8th (one way east); in the marsh, the Trail's east end.
-  // `spawn`: on the Trail by Gator Park.
-  { id: 'everglades', name: 'Everglades', country: 'USA', center: [25.7615, -80.59], radius: 4000, swamp: true, flat: 0, lang: 'en', lanes: true, noSidewalks: true, look: 'everglades', only: 'road', spawn: [25.76097, -80.58202], gates: [{ to: 'miami', out: [25.76097, -80.5511], in: [25.76097, -80.5518] }] },
+  // `spawn`: on the Trail by Gator Park. `houseNumbers`: the map has no address out there, so the houses get
+  // numbers along the Trail (22000 at the map's east edge and one more every 1.609 m west: Coopertown comes out
+  // at 22695, where the real one is 22700).
+  { id: 'everglades', name: 'Everglades', country: 'USA', center: [25.7615, -80.59], radius: 4000, swamp: true, houseNumbers: { from: 22000, per: 1.609 }, flat: 0, lang: 'en', lanes: true, noSidewalks: true, look: 'everglades', only: 'road', spawn: [25.76097, -80.58202], gates: [{ to: 'miami', out: [25.76097, -80.5511], in: [25.76097, -80.5518] }] },
 ];

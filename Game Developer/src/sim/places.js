@@ -26,6 +26,9 @@ export const SERVICES = {
 export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'airport', 'hotel', 'supermarket', 'pharmacy', 'food']);
 // The kinds a town must have, and the made-up place's name when it has none.
 const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare' };
+// A place in the marsh (the Everglades; Robin, 2026-11-30: "There are no jobs, shops or houses in the Everglades")
+// makes up fewer, in the small houses it has: a pump, a grill that also sends food out, an agent for its cabins.
+const SWAMP_MADE_UP = { fuel: 'Tanka & Fika', food: 'Gator Grill', estate: 'Hem & Hus Mäklare' };
 
 function centroidOf(p) {
   let x = 0;
@@ -86,13 +89,14 @@ export function placesOf(town, graph, free = () => true) {
   // The made-up places, at a fitting building: 250 to 4 000 m², not a church or a school, not a landmark, by a
   // street, well inside the town, 70 m or more from any other place that is always out.
   const r = Math.max(200, (town.radius || 700) * 0.75);
-  for (const kind of Object.keys(MADE_UP)) {
+  const made = town.swamp ? SWAMP_MADE_UP : MADE_UP;
+  for (const kind of Object.keys(made)) {
     if (out.some((o) => o.kind === kind)) continue;
     const candidates = [];
     town.buildings.forEach((b, i) => {
       if (b.n || b.c === 7 || b.o) return;
       const area = Math.abs(signedArea(b.p));
-      if (area < 250 || area > 4000) return;
+      if (area < (town.swamp ? 45 : 250) || area > 4000) return;
       const [x, z] = centroidOf(b.p);
       const d = Math.hypot(x, z);
       if (d < 120 || d > r) return;
@@ -105,7 +109,7 @@ export function placesOf(town, graph, free = () => true) {
       const reach = Math.max(box.maxX - box.minX, box.maxZ - box.minZ) / 2 + 25;
       const spot = spotFor(graph, c.x, c.z, reach);
       if (!spot || spot.road.k === 'service') continue;
-      out.push(place(out.length, kind, MADE_UP[kind], c.x, c.z, spot, true, c.i));
+      out.push(place(out.length, kind, made[kind], c.x, c.z, spot, true, c.i));
       break;
     }
   }

@@ -451,6 +451,42 @@ alligator does not slide into the water or cross the road); the sawgrass does no
 western of the two bridges lies flat on the water where it leaves the map; no jobs, houses or shops out there
 (the map has none); the find's words can lie over the level's bar for a moment; Walter, AD has drawn none of it.
 
+## 26. Seven things put right in Florida (Robin, 2026-11-30) [x]
+
+"Fix these things": the seven lines of what was not done after groups 23 to 25, his list.
+
+- [x] **The animals move.** A flamingo stands on one leg, feeds, takes slow steps about its place, and runs from
+  a car or a boat. An alligator on a bank slides into the water when he comes close, swims, and climbs back. One
+  on the verge of the Everglades' road crosses it now and then, slowly; the traffic waits for it, and it stops for
+  a car that is nearly on it.
+- [x] **They are in the way.** A car is stopped by an alligator, a flamingo (which runs) and a domino table.
+- [x] **The boats sound like boats** (my stand-ins): an outboard that burbles, a jet ski that whines and skips, the
+  airboat's propeller roar, a paddle's splash for the kayak and the pedal boat, the hull through the water. No
+  gears, no tyres, no town's hum on the water.
+- [x] **Cubans among the people who walk**: in a warm town one walker in five has a straw hat, a light short
+  shirt and light trousers or a skirt; four in ten of the men a cigar.
+- [x] **The Everglades has shops, houses and jobs**: its houses have numbers along the Trail (made up, close to
+  the real ones), so there are ten homes to drive to and four cabins for sale; a pump ("Tanka & Fika") and a grill
+  ("Gator Grill", meals and food to deliver); and the alligator safari at the airboat parks: the airboat for
+  nothing, five alligators at green rings, four minutes, 120 kr each and 400 kr more for all five.
+- [x] **Key West is lighter**: round Duval Street the phone drew 543 batches and 493 000 triangles a picture, now
+  475 and 446 000 (Hög), 396 and 348 000 (Mellan); built, 1 327k triangles where it was 1 623k. Six signs a tile
+  at most (it held 319 sign pictures), a palm of a hundred triangles, a tile's parked cars in two shapes, corner
+  boards and doors as flat faces. Miami and Norrköping are lighter by the same.
+- [x] **The shapes**: the animals are rounded now (a flamingo's neck in an S, an alligator lofted from rings,
+  with a tail that swings). Walter, AD's and Gordon, SD's chats were not open, so nothing could be asked of them:
+  the two requests are written out in `docs\art-demands.md` (wave 3) and `docs\sound-demands.md` (wave 2).
+
+**Mine**: how each animal behaves and every speed and distance of it; that a flamingo is solid; the walkers'
+share and clothes; the houses' numbers; which places the marsh makes up; the safari's count, time and pay; what
+was cut to make Key West lighter (the look is the same); the sounds; the shapes.
+
+**Not done or not seen**: nothing tried on a phone, and nobody has heard a boat; Key West still draws more than
+Norrköping (475 batches against 364 at their starts); an alligator hit by a car only stops it (no bite, no
+damage); a flamingo does not fly; the walkers' cigars do not smoke; no estate agent's office in the marsh (the
+cabins are bought at their own doors); the script is 1 063 kB of the 1 100 allowed; Walter, AD and Gordon, SD
+have made none of it.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

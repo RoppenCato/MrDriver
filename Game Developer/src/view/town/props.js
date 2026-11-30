@@ -31,14 +31,9 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   // wild shores, a domino table outside a café.
   for (const w of given.wild || []) {
     const y = hAt(w.x, w.z);
-    if (w.k === 'flamingo') {
-      tiles.spot(w.pose ? 'flamingoFeed' : 'flamingo', w.x, w.z, [w.x, y - (w.inWater ? 0.2 : 0), w.z, w.s, w.rot]);
-      counts.flamingos++;
-    } else if (w.k === 'gator') {
-      // (`low`: a swimming one, its back and eyes over the water.)
-      tiles.spot('gator', w.x, w.z, [w.x, y + (w.low ? -0.12 : 0.02), w.z, w.s, w.rot, w.croc ? 1 : 0]);
-      counts.gators++;
-    } else if (w.k === 'mangrove') {
+    // (The flamingos and the alligators live: sim/animals.js moves them, view/animals.js draws them.)
+    if (w.k === 'flamingo' || w.k === 'gator') continue;
+    if (w.k === 'mangrove') {
       tiles.spot('mangrove', w.x, w.z, [w.x, y - 0.1, w.z, w.s, w.rot]);
       counts.mangroves++;
     } else if (w.k === 'domino') {
@@ -130,8 +125,20 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       }
     }
   }
+  // (A tile's parked cars are drawn in two shapes at most: each shape is a batch of its own for the phone to draw,
+  // and a town that mixes eleven models had four batches of parked cars a tile. The cars stand where they stood,
+  // in their own colours; the next tile has two other shapes. 2026-11-30.)
+  const shapesOf = new Map(); // a tile → the two models its parked cars are drawn as
   for (const c of given.parked || scatterParked(town)) {
-    tiles.spot(`parked:${c.m}`, c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
+    const key = `${Math.floor(c.x / tiles.size)},${Math.floor(c.z / tiles.size)}`;
+    let shapes = shapesOf.get(key);
+    if (!shapes) shapesOf.set(key, (shapes = []));
+    let m = c.m;
+    if (!shapes.includes(m)) {
+      if (shapes.length < 2) shapes.push(m);
+      else m = shapes[Math.floor(mixed(`pk${Math.round(c.x)},${Math.round(c.z)}`) * 2)];
+    }
+    tiles.spot(`parked:${m}`, c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
     counts.parked++;
   }
   // Flower beds in the parks: a ring of blooms on dark soil; and benches with a bin along the parks' paths.
@@ -313,15 +320,17 @@ export function propKit(look, lite) {
       const [x, y] = palmAt(t);
       const r = 0.24 - 0.1 * t + (t < 0.08 ? 0.08 : 0);
       const out = [];
-      for (let k = 0; k < 6; k++) out.push([x + Math.cos((k / 6) * 6.2832) * r, y, Math.sin((k / 6) * 6.2832) * r]);
+      for (let k = 0; k < 5; k++) out.push([x + Math.cos((k / 5) * 6.2832) * r, y, Math.sin((k / 5) * 6.2832) * r]);
       return out;
     };
-    const rings = [0, 0.06, 0.35, 0.7, 1].map(ring);
+    // (Three lengths of five sides and a crown of eight fronds in two lengths each: a hundred triangles a palm,
+    // where it was a hundred and seventy-six. A warm town has a palm every few metres. 2026-11-30.)
+    const rings = [0, 0.06, 0.5, 1].map(ring);
     for (let s = 0; s + 1 < rings.length; s++) {
-      for (let k = 0; k < 6; k++) {
+      for (let k = 0; k < 5; k++) {
         const a = rings[s][k];
-        const b = rings[s][(k + 1) % 6];
-        const c = rings[s + 1][(k + 1) % 6];
+        const b = rings[s][(k + 1) % 5];
+        const c = rings[s + 1][(k + 1) % 5];
         const d = rings[s + 1][k];
         pos.push(...a, ...d, ...c, ...a, ...c, ...b);
       }
@@ -334,7 +343,7 @@ export function propKit(look, lite) {
   const palmCrown = (() => {
     const pos = [];
     const [tx, ty] = palmAt(1);
-    const FRONDS = lite ? 7 : 9;
+    const FRONDS = lite ? 6 : 8;
     for (let f = 0; f < FRONDS; f++) {
       const a = (f / FRONDS) * 6.2832 + (f % 2) * 0.2;
       const dx = Math.cos(a);
@@ -342,7 +351,7 @@ export function propKit(look, lite) {
       const len = 3.3 + (f % 3) * 0.35;
       const lift = f % 2 ? 0.95 : 0.55; // every other frond stands higher
       // Along the frond: how far out, how high, how wide.
-      const along = [[0, 0, 0.3], [0.38, lift, 1.0], [0.72, lift * 0.75 - 0.15, 0.8], [1, lift * 0.75 - 1.25, 0.08]];
+      const along = [[0, 0, 0.3], [0.45, lift, 1.05], [1, lift * 0.75 - 1.25, 0.1]];
       const pts = along.map(([u, h, w]) => {
         const cx = tx + dx * len * u;
         const cz = dz * len * u;
@@ -361,7 +370,7 @@ export function propKit(look, lite) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.computeVertexNormals();
-    const tuft = new THREE.IcosahedronGeometry(0.42, 0);
+    const tuft = new THREE.OctahedronGeometry(0.42, 0);
     tuft.translate(tx, ty + 0.1, 0);
     tuft.computeVertexNormals();
     return mergeIndexed([g, tuft]);
@@ -442,50 +451,7 @@ export function propKit(look, lite) {
   balcony.box(0, 0, 0.05, 2.6, 1.05, 1.0, rail, 0, C(0xcdc9bf));
 
   // ---- A warm town's own (Robin, 2026-11-30: "cubans smoking cigars, flamingos, aligators, lots of plantation").
-  // A flamingo, its head to -z: standing on one leg with the other tucked up, or feeding with its head down.
-  const flamingo = (feeding) => {
-    const m = new MeshBuilder();
-    const pink = C(0xffb0c8);
-    const deep = C(0xff8fb0);
-    const leg = C(0xff9db8);
-    m.box(0.05, 0, 0.02, 0.035, 0.64, 0.035, leg);
-    if (feeding) m.box(-0.05, 0, -0.02, 0.035, 0.64, 0.035, leg);
-    else {
-      m.box(-0.05, 0.4, 0.02, 0.035, 0.24, 0.035, leg);
-      m.box(-0.05, 0.4, 0.12, 0.035, 0.035, 0.2, leg);
-    }
-    m.box(0, 0.6, 0.02, 0.25, 0.24, 0.5, deep, 0, pink);
-    m.box(0, 0.68, 0.3, 0.14, 0.11, 0.16, deep);
-    if (feeding) {
-      m.box(0, 0.38, -0.3, 0.07, 0.34, 0.07, pink);
-      m.box(0, 0.12, -0.38, 0.07, 0.3, 0.07, pink);
-      m.box(0, 0.04, -0.47, 0.1, 0.1, 0.15, pink);
-      m.box(0, 0.01, -0.57, 0.06, 0.06, 0.1, C(0x1c1c1c));
-    } else {
-      m.box(0, 0.78, -0.24, 0.07, 0.36, 0.07, pink);
-      m.box(0, 1.1, -0.28, 0.07, 0.24, 0.07, pink);
-      m.box(0, 1.3, -0.33, 0.1, 0.1, 0.16, pink);
-      m.box(0, 1.27, -0.44, 0.06, 0.08, 0.1, C(0x1c1c1c), 0, C(0xffd9e3));
-    }
-    return m.build();
-  };
-  // An alligator, its nose to -z, four and a half metres at full size: a low wide body, a long flat snout with a
-  // pale line of teeth, eyes on top, a ridged back, a tail that curls to one side.
-  const gator = new MeshBuilder();
-  {
-    const back = C(0x51613a);
-    const side = C(0x39472c);
-    gator.box(0, 0.05, 0, 0.62, 0.3, 1.5, side, 0, back);
-    gator.box(0, 0.07, -1.0, 0.46, 0.25, 0.62, side, 0, back);
-    gator.box(0, 0.08, -1.56, 0.3, 0.15, 0.64, side, 0, back);
-    gator.box(0, 0.04, -1.56, 0.33, 0.05, 0.62, C(0xe6e2c8));
-    for (const sx of [-1, 1]) gator.box(sx * 0.15, 0.3, -1.1, 0.1, 0.09, 0.13, back, 0, C(0xd9c23a));
-    gator.box(0.04, 0.05, 1.05, 0.44, 0.25, 0.72, side, 0.12, back);
-    gator.box(0.17, 0.04, 1.7, 0.3, 0.2, 0.72, side, 0.32, back);
-    gator.box(0.42, 0.03, 2.28, 0.16, 0.16, 0.7, side, 0.55, back);
-    for (let i = 0; i < 6; i++) gator.box(0, 0.35, -0.6 + i * 0.26, 0.3, 0.05, 0.13, back);
-    for (const [sx, sz] of [[-1, -0.5], [1, -0.5], [-1, 0.55], [1, 0.55]]) gator.box(sx * 0.42, 0, sz, 0.32, 0.14, 0.2, side, sx * 0.3);
-  }
+  // (The animals themselves are view/animals.js's.)
   // A mangrove: a low wide crown over the water on a ring of stilt roots.
   const mangroveRoots = new MeshBuilder();
   for (let i = 0; i < 6; i++) {
@@ -597,11 +563,6 @@ export function propKit(look, lite) {
     palmTrunk: { geom: palmTrunk, mat: lambert({ color: 0x9c8a70 }) },
     palmCrown: { geom: palmCrown, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
-    // (Their own material, with a glow of their pink: a thin bird in the shade would read as dark red.)
-    flamingo: { geom: flamingo(false), mat: lambert({ vertexColors: true, emissive: 0xff5f95, emissiveIntensity: 0.45 }) },
-    flamingoFeed: { geom: flamingo(true), mat: lambert({ vertexColors: true, emissive: 0xff5f95, emissiveIntensity: 0.45 }) },
-    gator: { geom: gator.build(), mat: vc },
-    gatorColors: [new THREE.Color(0xffffff), new THREE.Color(1.5, 1.42, 1.15)], // an alligator; a crocodile, paler and sandier
     mangrove: { geom: smooth(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), 1.75, 2.3, 0.95, 2.3), mat: lambert({ color: 0xffffff }) },
     mangroveRoots: { geom: mangroveRoots.build(), mat: vc },
     palmetto: { geom: palmetto, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
@@ -705,12 +666,8 @@ export function propMeshes(spots, kit) {
   if (reeds.length) out.push(named('reed', instanced(kit.reed.geom, kit.reed.mat, reeds, (sp) => kit.reedColors[sp[5] || 0])));
   const lilies = get('lily');
   if (lilies.length) out.push(named('lily', instanced(kit.lily.geom, kit.lily.mat, lilies)));
-  for (const k of ['flamingo', 'flamingoFeed', 'domino']) {
-    const list = get(k);
-    if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, kit.shadows)));
-  }
-  const gators = get('gator');
-  if (gators.length) out.push(named('gator', instanced(kit.gator.geom, kit.gator.mat, gators, (sp) => kit.gatorColors[sp[5] || 0], kit.shadows)));
+  const tables = get('domino');
+  if (tables.length) out.push(named('domino', instanced(kit.domino.geom, kit.domino.mat, tables, null, kit.shadows)));
   const soil = get('soil');
   if (soil.length) out.push(named('soil', instanced(kit.soil.geom, kit.soil.mat, soil)));
   const tufts = get('tuft');

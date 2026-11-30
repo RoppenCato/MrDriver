@@ -101,6 +101,16 @@ function partGeometries() {
     colored(new THREE.SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, 1.42).scale(1.07, 1.02, 1.05).translate(0, 0.5, 0)),
     colored(ball(8, 5).scale(0.62, 0.07, 0.46).translate(0, 0.6, -0.58)),
   ]);
+  // A straw hat: a low crown with a band's worth of height and a wide flat brim all round.
+  g.straw = mergeGeometries([
+    colored(new THREE.SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, 1.3).scale(1.04, 0.84, 1.04).translate(0, 0.58, 0)),
+    colored(new THREE.CylinderGeometry(0.74, 0.8, 0.05, 16).translate(0, 0.64, -0.03)),
+  ]);
+  // A cigar in the corner of the mouth, its end glowing (the face is to -z).
+  g.cigar = mergeGeometries([
+    colored(new THREE.CylinderGeometry(0.045, 0.05, 0.42, 6).rotateX(Math.PI / 2).translate(0.12, 0.18, -0.68), 0.36, 0.2, 0.1),
+    colored(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 6).rotateX(Math.PI / 2).translate(0.12, 0.18, -0.91), 1.0, 0.45, 0.08),
+  ]);
   // A helmet for the saddle: a shell over the top of the head, a small peak.
   g.helmet = mergeGeometries([
     colored(new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, 1.6).scale(1.14, 1.1, 1.14).translate(0, 0.47, 0.01)),
@@ -213,7 +223,7 @@ function toonSteps() {
   return t;
 }
 
-const PER = { limb: 8, ball: 2, torso: 1, skirt: 1, head: 1, face: 1, faceScared: 1, hairShort: 1, hairLong: 1, cap: 1, foot: 2, pack: 1, shadow: 1 };
+const PER = { limb: 8, ball: 2, torso: 1, skirt: 1, head: 1, face: 1, faceScared: 1, hairShort: 1, hairLong: 1, cap: 1, straw: 1, cigar: 1, foot: 2, pack: 1, shadow: 1 };
 const NO_LINE = new Set(['face', 'faceScared', 'shadow']);
 
 /** The crowd. `outline`: false leaves the dark line out (the lowest quality). */
@@ -359,7 +369,9 @@ export function createFigures(scene, { shadows = false, outline = true } = {}) {
     if (look.hairStyle === 'short') put('hairShort', headM, hx, hy, hz, pal.hair);
     else if (look.hairStyle === 'long') put('hairLong', headM, hx, hy, hz, pal.hair);
     else if (look.hairStyle === 'cap') put('cap', headM, hx, hy, hz, pal.hat);
+    else if (look.hairStyle === 'straw') put('straw', headM, hx, hy, hz, pal.hat);
     else if (look.hairStyle === 'beanie') put('hairShort', headM, hx * Ms.beanie, hy * Ms.beanie, hz * Ms.beanie, pal.hat);
+    if (look.cigar) put('cigar', headM, hx, hy, hz, white);
   }
 
   return {
@@ -479,6 +491,7 @@ export function createDoll(look, { outline = true, shadows = true } = {}) {
   if (look.hairStyle === 'short') part(head, 'hairShort', C.hair, hx, hy, hz);
   else if (look.hairStyle === 'long') part(head, 'hairLong', C.hair, hx, hy, hz);
   else if (look.hairStyle === 'cap') part(head, 'cap', C.hat, hx, hy, hz);
+  else if (look.hairStyle === 'straw') part(head, 'straw', C.hat, hx, hy, hz);
   else if (look.hairStyle === 'helmet') part(head, 'helmet', C.hat, hx, hy, hz);
   else if (look.hairStyle === 'beanie') part(head, 'hairShort', C.hat, hx * Ms.beanie, hy * Ms.beanie, hz * Ms.beanie);
 

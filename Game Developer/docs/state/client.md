@@ -170,6 +170,18 @@ The alligators are looked for three times a second (`updateGators`): one within 
 "🐊 En alligator! 3 av 143 i Everglades", a crocodile "🐊 En krokodil! De är sällsynta." Six people walk the
 road at most. No train or flight is offered to a town with `only: 'road'`.
 
+**The living animals, the walkers, the safari, a lighter town (2026-11-30).** `view\animals.js` draws the
+flamingos and alligators within 300 m of the camera each frame from the simulation's own: five instanced meshes
+for the whole town (a body standing, a body feeding, a leg, an alligator, its tail), up to 110 birds and 44
+alligators. A walking bird's legs step and it bobs; a standing one tucks a leg; an alligator walking lifts its
+body on its legs and sways, its tail swings, and it sinks as it swims. They are no longer in the tiles' props.
+`worldT` has `withAnimals` round it. In a warm town `streetLife.setWarm(true)` gives some walkers
+`lookOf(seed, { warm })`'s Little Havana look: the figure has two new parts, `straw` and `cigar`. A swamp's
+station has a second row, "Kör en alligatorsafari" (`startSafari`): the airboat, a card with the count and the
+clock, green rings (`gatorSpot`) on the alligators to show, paid at the end or when he goes ashore. Lighter: a
+tile shows `6 × density` signs at most, at least three, the kinds a driver looks for first; a tile's parked cars
+are two shapes; `dev.drawn()` and `dev.drawnBy()` say what a picture cost, by name.
+
 **The Keys (2026-11-30).** A fourth card on the start screen, "Key West". In Miami a green ring on Brickell
 Avenue (the map's south-west corner; 🛣️ on the map, a green sign at the roadside) opens "Vägen till The Keys" with
 one row, "Kör ner till The Keys": free, and he is on the Overseas Highway east of Key West, the bridge in front

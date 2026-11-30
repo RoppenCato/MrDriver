@@ -45,6 +45,17 @@ Still made in the browser, by Arthur, GD: Gordon, SD's chat was not open. All of
 Checked offline (`dev.soundCheck(what, seconds)`, an `OfflineAudioContext`): the songs RMS 0.04 to 0.055, peak
 0.26; a drift with the engine RMS 0.10; a grind 0.08. **Nobody has heard any of it.**
 
+## The boats (2026-11-30; Robin: "The airboat and the other boats still sound like cars"; stand-ins of mine)
+
+Four more engine kinds in `sound.js`, each a boat's (`engineOf` gives it from the boat's kind): `outboard` (the
+inflatable, the motor boat, the racer, the yacht: a low saw with a deep beat on its loudness, 9 to 26 a second),
+`jet` (the jet skis: higher and brighter, its note jumping as it skips), `fan` (the airboat: an aero engine with
+the propeller's beat, and a roar of noise through a band that opens with the throttle), `paddle` (the kayak and
+the pedal boat: no engine, a soft splash at each stroke, quicker the faster he goes). On the water there are no
+gears (the note follows the throttle), no tyres, no rumble off the road and hardly any of the town's hum; the
+hull washes through the water, louder with speed. `test\sound.test.js` runs every kind on a made-up sound
+device. **Nobody has heard any of it.**
+
 ## How it was checked
 
 Offline (an `OfflineAudioContext` in the page, nothing to the speakers): every sound renders, RMS 0.17, peak 0.71

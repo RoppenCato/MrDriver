@@ -68,6 +68,8 @@ function since3() {
 export const SIGHT_REWARD = { money: 600, xp: 120, all: 8000 };
 // An alligator found, a crocodile (one in twelve), and all of a town's. Mine.
 export const GATOR_REWARD = { money: 150, croc: 600, xp: 40, all: 6000 };
+// An alligator safari: for each alligator shown, and for showing them all in time. Mine.
+export const SAFARI_PAY = { each: 120, all: 400, xp: 30 };
 
 /**
  * What version 2 added (Robin's second list, 2026-11-20): the game's own clock in hours since the start (a day is
@@ -609,6 +611,18 @@ function applyAction(state, action, ctx = {}) {
         earn(s, GATOR_REWARD.all, 300, ev, 'gators');
         ev.push({ t: 'gatorsAll', town });
       }
+      return { state: s, events: ev };
+    }
+
+    // An alligator safari done (the Everglades): paid by the alligators the tourists saw, and more for all of them.
+    case 'safari': {
+      const total = Math.max(1, action.total | 0);
+      const seen = Math.max(0, Math.min(total, action.seen | 0));
+      if (!seen) return { state: s, events: ev };
+      const amount = SAFARI_PAY.each * seen + (seen === total ? SAFARI_PAY.all : 0);
+      earn(s, amount, SAFARI_PAY.xp * seen, ev, 'safari');
+      s.stats.jobs = (s.stats.jobs || 0) + 1;
+      ev.push({ t: 'safariPaid', amount, seen, total });
       return { state: s, events: ev };
     }
 

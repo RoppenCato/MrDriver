@@ -305,8 +305,19 @@ water."
   56 m; three in ten of them swim, `low`; 110 at most) and on the verge of the big road (`verge`, every 110 m or
   so, found from the car); one in twelve is a crocodile (`croc`). `marinasOf` gives a swamp five stations at
   most, 1 400 m apart, the map's airboat parks first, the others called "Sumpbåtar"; each has `swamp: true`.
+  A swamp makes up a pump and a grill (`SWAMP_MADE_UP` in `places.js`) in houses from 45 m².
   `SWAMP_BOATS` (`data\cars.js`): what they have. `mixed(key)` (`rand.js`): a well mixed number for a key; the
   new placements use it (lesson 33).
+- **The animals that live** (`animals.js`, 2026-11-30): `createAnimals(wild, world, { seed, solids })` takes the
+  flamingos and alligators of `wildOf` and gives `{ list, step(dt, player), near, onRoad(), pushOut }`. Those within
+  340 m of the player are awake. A flamingo: `stand`, `feed`, `walk` (0.55 m/s to a point within 3.5 m of its home,
+  in its own element), `flee` (3.6 m/s from a moving car or boat within 11 m). An alligator: `bask`; with a water to
+  go to (`to`, from `wildOf`) it will `slide` in when he is within 10 m and moving, `swim`, and `climb` back when he
+  is 28 m off; with another verge to go to (`cross`) it crosses the road at 0.85 m/s every half minute or so when
+  he is 24 to 170 m away, and waits for a car within 7 m. `sunk` 0..1 says how far it is in the water. `onRoad()`
+  is given to the traffic with the people. `pushOut(x, z, r)`: three rounds along an alligator that is not
+  swimming, one for a flamingo (it then runs), one for each of `solids` (the domino tables); `withAnimals(world,
+  animals)` puts that into `collide`. Each animal has its own stream of numbers from the seed.
 - **An airport** is a place of kind `airport` (services as a station: the travel rows and a taxi fare). Its ring
   is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
   cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.

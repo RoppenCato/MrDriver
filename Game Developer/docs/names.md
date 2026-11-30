@@ -46,6 +46,10 @@ sumpbåtar och alligatorer. 4 mil västerut."; "Kör in till Miami"; the station
 och kajak"; the finds "🐊 En alligator!", "🐊 En krokodil! De är sällsynta.", "Alla alligatorer!"; the
 achievements "Alligatorspanare" and "Träskets kung" in the group "Everglades".
 
+The marsh's made-up places (mine, 2026-11-30): "Tanka & Fika" (as in any town), "Gator Grill". The safari: "Kör
+en alligatorsafari", "Alligatorsafari", "N av 5 alligatorer visade", "Safarin klar!". The houses there carry
+made-up numbers on the Trail's real name ("23809 Southwest 8th Street").
+
 The road between Miami and the Keys (mine, 2026-11-30): "Vägen till The Keys", "Kör ner till The Keys", "Till Key
 West, där vägen tar slut. 26 mil söderut, över broarna."; "Vägen till Miami", "Kör upp till Miami"; the kind
 "Väg till en annan stad". The airport: "Key West Airport" (the map has no name for it), kind "Flygplats".

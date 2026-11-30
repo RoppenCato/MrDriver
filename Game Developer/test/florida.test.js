@@ -39,20 +39,13 @@ describe('what makes a town warm', () => {
     expect(look.tufts).toBe(LOOKS.miami.tufts); // a number, not a colour
     for (const lite of [false, true]) {
       const kit = propKit(look, lite);
-      for (const k of ['flamingo', 'flamingoFeed', 'gator', 'mangrove', 'mangroveRoots', 'palmetto', 'banana', 'reed', 'lily', 'domino']) {
+      for (const k of ['mangrove', 'mangroveRoots', 'palmetto', 'banana', 'reed', 'lily', 'domino']) {
         const pos = kit[k].geom.attributes.position;
         expect(pos.count, k).toBeGreaterThan(8);
         expect(pos.count % 3, k).toBe(0);
         for (let i = 0; i < pos.array.length; i++) expect(Number.isFinite(pos.array[i]), k).toBe(true);
       }
-      // A flamingo stands a metre and a third tall, an alligator is long and low.
-      kit.flamingo.geom.computeBoundingBox();
-      kit.gator.geom.computeBoundingBox();
-      expect(kit.flamingo.geom.boundingBox.max.y).toBeGreaterThan(1.2);
-      expect(kit.gator.geom.boundingBox.max.y).toBeLessThan(0.5);
-      expect(kit.gator.geom.boundingBox.max.z - kit.gator.geom.boundingBox.min.z).toBeGreaterThan(4);
-      // Light enough to stand by the hundred.
-      expect(kit.flamingo.geom.attributes.position.count / 3).toBeLessThan(120);
+      // Light enough to stand by the thousand.
       expect(kit.palmetto.geom.attributes.position.count / 3).toBeLessThan(24);
       expect(kit.domino.geom.attributes.position.count / 3).toBeLessThan(700);
     }

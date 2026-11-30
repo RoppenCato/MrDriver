@@ -102,6 +102,8 @@ export function wildOf(town, world, graph, marinas = []) {
             const rot = swims || unit(`gt${key}`) < 0.45 ? Math.atan2(-nx, nz) + (unit(`gw${key}`) - 0.5) * 1.6 : Math.atan2(dx, -dz) + (unit(`gb${key}`) < 0.5 ? 0 : Math.PI);
             const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.45) };
             if (swims) g.low = 1;
+            // (`to`: the water it slides into, five metres off its bank.)
+            else if (wet(x - nx * 5, z - nz * 5)) g.to = [r1(x - nx * 5), r1(z - nz * 5)];
             if (unit(`gc${key}`) < 0.085) g.croc = 1;
             out.push(g);
             gators++;
@@ -128,7 +130,9 @@ export function wildOf(town, world, graph, marinas = []) {
           // On the bank, along the water or nose to it.
           const along = Math.atan2(dx, -dz) + (unit(`gb${key}`) < 0.5 ? 0 : Math.PI);
           const rot = unit(`gt${key}`) < 0.4 ? Math.atan2(-nx, nz) : along + (unit(`gw${key}`) - 0.5) * 0.7;
-          out.push({ k: 'gator', id: gators, x: r1(x + nx * 1.5), z: r1(z + nz * 1.5), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.4) });
+          const g = { k: 'gator', id: gators, x: r1(x + nx * 1.5), z: r1(z + nz * 1.5), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.4) };
+          if (wet(x - nx * 4, z - nz * 4)) g.to = [r1(x - nx * 4), r1(z - nz * 4)];
+          out.push(g);
           gators++;
           here--;
         }
@@ -151,7 +155,12 @@ export function wildOf(town, world, graph, marinas = []) {
         const gz = z - dx * side * d;
         if (wet(gx, gz) || !world.free(gx, gz, 1.2)) return;
         const rot = Math.atan2(dx, -dz) + (unit(`rb${key}`) < 0.5 ? 0 : Math.PI) + (unit(`rw${key}`) - 0.5) * 0.9;
-        out.push({ k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.55 + unit(`rz${key}`) * 0.4), verge: 1 });
+        const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.55 + unit(`rz${key}`) * 0.4), verge: 1 };
+        // (`cross`: the same place on the other verge, where it goes when it crosses the road.)
+        const ox = x - dz * side * d;
+        const oz = z + dx * side * d;
+        if (!wet(ox, oz) && world.free(ox, oz, 1.2)) g.cross = [r1(ox), r1(oz)];
+        out.push(g);
         gators++;
       });
     });

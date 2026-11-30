@@ -29,6 +29,26 @@ The GD makes stand-ins in code (Web Audio synthesis) for everything, so nothing 
 | Ambience | the town's hum, birds near parks | loops | no |
 | Music | the menu theme; the driving radio | music | yes: three one-minute pieces each, Robin picks |
 
+## Wave 2 (groups 22 to 26): the water. Not yet asked: Gordon, SD's chat was not open on 2026-11-30
+
+To send to Gordon, SD as it stands, when his chat is open.
+
+```
+Request: the boats' own sounds  (drive 2, wave 2)
+Plays when: all the time he is in a boat; over the driving music or the radio
+Exists now: four engine kinds made in code in src\audio\sound.js (outboard, jet, fan, paddle), the hull's wash
+  and a paddle's splash; nobody has heard them
+Budget: made in code as the car's engine is, or loops under 100 kB each that take a pitch
+Decided: "The airboat and the other boats still sound like cars" (Robin, 2026-11-30): they must not
+Yours to choose: how each sounds; whether they stay made in code
+Reference: none from Robin yet
+Needed: when you can; the game runs with the stand-in
+A song? no
+```
+
+Also wanted, smaller: a flamingo flock's honk when it runs, an alligator's hiss, the marsh's own air (frogs,
+insects) in place of the town's hum.
+
 ## Rules for every piece
 
 Delivered whole into `out\<name>\` with the files, the loop points and gains, a NOTES.md (with every file's origin,

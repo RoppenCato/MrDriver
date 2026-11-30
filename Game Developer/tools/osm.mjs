@@ -574,6 +574,40 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
       }
     }
   }
+  // A place in the marsh has houses and not one address on the map (`houseNumbers` in its config: the Everglades).
+  // Each house by a named road gets a number on it, counted from the map's east edge as the county counts along
+  // the Trail (`from` there, one more every `per` metres west), even to the south of the road and odd to the
+  // north. Made up, and close to the real ones.
+  if (cfg.houseNumbers) {
+    const used = new Set(buildings.filter((b) => b.a).map((b) => b.a));
+    const named = roads.filter((r) => r.d && r.n && r.k !== 'service');
+    for (const b of buildings) {
+      if (b.a || b.o) continue;
+      const [x, z] = centroid(b.p);
+      let best = null;
+      let bestD = 170;
+      let south = true;
+      for (const r of named) {
+        for (let i = 2; i < r.p.length; i += 2) {
+          const d = distPointSeg(x, z, r.p[i - 2], r.p[i - 1], r.p[i], r.p[i + 1]).d;
+          if (d >= bestD) continue;
+          bestD = d;
+          best = r;
+          south = z > (r.p[i - 1] + r.p[i + 1]) / 2;
+        }
+      }
+      if (!best) continue;
+      let n = Math.round(cfg.houseNumbers.from + (cfg.radius - x) / cfg.houseNumbers.per);
+      if ((n % 2 === 0) !== south) n += 1;
+      let a = numberFirst ? `${n} ${best.n}` : `${best.n} ${n}`;
+      while (used.has(a)) {
+        n += 2;
+        a = numberFirst ? `${n} ${best.n}` : `${best.n} ${n}`;
+      }
+      used.add(a);
+      b.a = a;
+    }
+  }
   for (const pt of points) {
     let bi = -1;
     for (let i = 0; i < buildings.length; i++) {

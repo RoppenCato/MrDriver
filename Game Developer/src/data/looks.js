@@ -10,8 +10,16 @@ const BOTTOMS = [0x27405e, 0x1f2937, 0x4b5563, 0x6b5b45, 0x2f3b2f, 0x111827, 0x8
 const SHOES = [0x1c1f24, 0xf1f1ee, 0x7a4b2e, 0xc8102e];
 const HATS = [0xc8102e, 0x1d4ed8, 0x15171a, 0xf2f3f0, 0x166534];
 
-/** The hair or the hat: none, short, long, a cap with a peak, a knitted hat. */
-export const HAIR_STYLES = ['none', 'short', 'long', 'cap', 'beanie'];
+/** The hair or the hat: none, short, long, a cap with a peak, a knitted hat, a straw hat with a brim. */
+export const HAIR_STYLES = ['none', 'short', 'long', 'cap', 'beanie', 'straw'];
+// A warm town's own (Robin, 2026-11-30: "No Cubans among the people who walk, only at the tables"): one walker in
+// five is an older man or woman of Little Havana: a straw hat, a light guayabera with short sleeves, light
+// trousers or a skirt, and for two in five of them a cigar. Mine.
+const GUAYABERAS = [0xffffff, 0xbfe3f7, 0xfff2a8, 0xc9f0dc, 0xffd3d9, 0xf4ead4];
+const SLACKS = [0xcbb994, 0xe8e1cf, 0x6b5a48, 0x4a4e57, 0x9a8f7a];
+const STRAW = [0xf2e3b3, 0xe8d49a, 0xf7f0dc];
+const GREY = [0x8f8f8f, 0xe8e4dc, 0x3a2a20];
+export const CUBAN_SHARE = 0.2;
 /** What is on the legs: long trousers, shorts, a skirt. */
 export const LEGS = ['long', 'shorts', 'skirt'];
 
@@ -30,10 +38,19 @@ function stream(seed) {
  * A person's look from a whole number: { skin, hair, hairStyle, hat, top, sleeves ('long' | 'short'), bottom, legs,
  * shoes, pack (a bag on the back), h (height, 1 is 1.75 m), w (build) }. Colours are hex numbers.
  */
-export function lookOf(seed) {
+export function lookOf(seed, { warm = false } = {}) {
   const r = stream(seed * 2654435761 + 97);
   const pick = (list) => list[Math.floor(r() * list.length)];
   const skin = pick(SKIN);
+  if (warm) {
+    // (Its own stream, so the other people of a warm town look as they would anywhere.)
+    const c = stream(seed * 40503 + 7);
+    const of = (list) => list[Math.floor(c() * list.length)];
+    if (c() < CUBAN_SHARE) {
+      const woman = c() < 0.3;
+      return { skin, hair: of(GREY), hairStyle: 'straw', hat: of(STRAW), top: of(GUAYABERAS), sleeves: 'short', bottom: of(SLACKS), legs: woman ? 'skirt' : 'long', shoes: of([0x7a4b2e, 0xf1f1ee]), pack: false, cigar: !woman && c() < 0.55, cuban: true, h: 0.9 + c() * 0.14, w: 0.98 + c() * 0.2 };
+    }
+  }
   const style = r();
   // Most have short or long hair; a few a cap or a knitted hat; now and then a bald head.
   const hairStyle = style < 0.42 ? 'short' : style < 0.74 ? 'long' : style < 0.86 ? 'cap' : style < 0.95 ? 'beanie' : 'none';

@@ -37,6 +37,7 @@ export function createStreetLife(scene, { shadows = false, outline = true } = {}
 
   const figures = createFigures(scene, { shadows, outline });
   const looks = new Map();
+  let warm = false; // a warm town: some of its people are Little Havana's (data/looks.js)
   const drawn = [];
 
   // Headlights and tail lights at night (Robin, 2026-11-20: "Other cars needs to be more visible in the night"): two
@@ -111,13 +112,18 @@ export function createStreetLife(scene, { shadows = false, outline = true } = {}
       drawn.length = 0;
       for (const p of list) {
         let look = looks.get(p.id);
-        if (!look) looks.set(p.id, (look = lookOf(p.id * 13 + 5)));
+        if (!look) looks.set(p.id, (look = lookOf(p.id * 13 + 5, { warm })));
         const scared = (p.hop || 0) > 0.02;
         drawn.push({ id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.walking ? p.v || 1.3 : 0, look, lift: 0.17, hop: p.hop || 0, panic: scared, phase: p.phase });
       }
       figures.draw(drawn, dt, groundAt, eye);
     },
     figures,
+    /** A warm town or not: who walks its streets. */
+    setWarm(on) {
+      if (warm !== !!on) looks.clear();
+      warm = !!on;
+    },
     clear() {
       for (const m of carMeshes.values()) m.count = 0;
       figures.clear();

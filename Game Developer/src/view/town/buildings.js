@@ -344,13 +344,38 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
 
   // White corner boards on the wooden houses (falu red, and the small cream and yellow ones).
   const wooden = b.h < 10 && (b.c === 2 || ((b.c === 0 || b.c === 1) && area < 250));
+  // (Two thin faces a corner, on the two walls that meet there, and only where the wall really turns: a whole post
+  // at every point of a house with a dozen points was a third of what Key West's old town weighed. 2026-11-30.)
   if (wooden) {
-    for (let i = 0; i < n; i++) {
+    const [mx, mz] = centroid(p);
+    const y0 = base;
+    const y1 = base + b.h + 0.02;
+    let boards = 0;
+    for (let i = 0; i < n && boards < 8; i++) {
       const j = (i + 1) % n;
       const k = (i + n - 1) % n;
-      const ex = p[2 * j] - p[2 * k];
-      const ez = p[2 * j + 1] - p[2 * k + 1];
-      roofs.box(p[2 * i], base, p[2 * i + 1], 0.24, b.h + 0.02, 0.24, look.trim, -Math.atan2(ez, ex));
+      const x = p[2 * i];
+      const z = p[2 * i + 1];
+      let ax = x - p[2 * k];
+      let az = z - p[2 * k + 1];
+      const al = Math.hypot(ax, az) || 1;
+      ax /= al;
+      az /= al;
+      let bx = p[2 * j] - x;
+      let bz = p[2 * j + 1] - z;
+      const bl = Math.hypot(bx, bz) || 1;
+      bx /= bl;
+      bz /= bl;
+      if (Math.abs(ax * bz - az * bx) < 0.35) continue;
+      const out = (dx, dz) => (dz * (x - mx) - dx * (z - mz) < 0 ? [-dz, dx] : [dz, -dx]);
+      const [n1x, n1z] = out(ax, az);
+      const [n2x, n2z] = out(bx, bz);
+      const w1 = Math.min(0.24, al * 0.4);
+      const w2 = Math.min(0.24, bl * 0.4);
+      const O = 0.03;
+      roofs.quad([x - ax * w1 + n1x * O, y0, z - az * w1 + n1z * O], [x + n1x * O, y0, z + n1z * O], [x + n1x * O, y1, z + n1z * O], [x - ax * w1 + n1x * O, y1, z - az * w1 + n1z * O], look.trim, [n1x, 0, n1z]);
+      roofs.quad([x + n2x * O, y0, z + n2z * O], [x + bx * w2 + n2x * O, y0, z + bz * w2 + n2z * O], [x + bx * w2 + n2x * O, y1, z + bz * w2 + n2z * O], [x + n2x * O, y1, z + n2z * O], look.trim, [n2x, 0, n2z]);
+      boards++;
     }
   }
 
@@ -379,11 +404,18 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
         roofs.quad(P(a0, 0.1, gy + 3.35), P(a1, 0.1, gy + 3.35), P(a1, 1.7, gy + 2.85), P(a0, 1.7, gy + 2.85), col);
       }
     } else if (b.h >= 3 && edge.len >= 3) {
-      const fx = edge.mx + edge.nx * 0.08;
-      const fz = edge.mz + edge.nz * 0.08;
-      roofs.box(fx, gy, fz, 1.35, 2.35, 0.14, look.trim, rot); // the door's frame
+      // The door and its frame: two flat faces on the wall, the door a finger in front of the frame. (They were two
+      // boxes, twenty triangles a house where four do; a town of small houses has thousands of doors. 2026-11-30.)
       const doorColor = b.c === 2 ? new THREE.Color(0x2f4a6b) : b.c === 3 ? new THREE.Color(0x6b2f2f) : new THREE.Color(0x4a3a2a);
-      roofs.box(fx + edge.nx * 0.04, gy + 0.05, fz + edge.nz * 0.04, 1.05, 2.15, 0.12, doorColor, rot);
+      const tx = (edge.bx - edge.ax) / edge.len;
+      const tz = (edge.bz - edge.az) / edge.len;
+      const face = (w, y0, y1, out, col) => {
+        const cx = edge.mx + edge.nx * out;
+        const cz = edge.mz + edge.nz * out;
+        roofs.quad([cx - tx * w, y0, cz - tz * w], [cx + tx * w, y0, cz + tz * w], [cx + tx * w, y1, cz + tz * w], [cx - tx * w, y1, cz - tz * w], col, [edge.nx, 0, edge.nz]);
+      };
+      face(0.675, gy, gy + 2.35, 0.15, look.trim);
+      face(0.525, gy + 0.05, gy + 2.2, 0.17, doorColor);
       roofs.box(edge.mx + edge.nx * 0.45, gy - 0.12, edge.mz + edge.nz * 0.45, 1.8, 0.2, 0.9, look.concrete, rot); // the step
     }
   }

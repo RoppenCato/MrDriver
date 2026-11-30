@@ -62,10 +62,29 @@ export function signTexture(text, bg, fg) {
   return tex;
 }
 
-/** The landmarks' signs into the tiles (sprites as items, posts into the roofs' builders). Returns how many. */
-export function addSigns(tiles, town, tops, hAt, look) {
+// When a tile has more signs than it may show, the kinds a driver looks for come first.
+const FIRST = { road: 0, station: 0, airport: 0, boats: 1, dealer: 1, fuel: 1, garage: 2, carwash: 2, estate: 2, marina: 2, supermarket: 3, pharmacy: 3, hospital: 3, hotel: 5, food: 5 };
+
+/**
+ * The landmarks' signs into the tiles (sprites as items, posts into the roofs' builders). Returns how many.
+ * `most`: how many a tile shows. Each sign is a picture of its own for the phone to keep and a batch of its own to
+ * draw, and a street of Key West has twenty restaurants and hotels in two hundred metres (2026-11-30: its old
+ * town held 319 signs, sixty megabytes of pictures). The rest keep their rings and their names on the map.
+ */
+export function addSigns(tiles, town, tops, hAt, look, most = 6) {
   let count = 0;
+  const per = new Map();
   for (const m of town.landmarks || []) {
+    const key = `${Math.floor(m.x / tiles.size)},${Math.floor(m.z / tiles.size)}`;
+    if (!per.has(key)) per.set(key, []);
+    per.get(key).push(m);
+  }
+  const shown = [];
+  for (const list of per.values()) {
+    if (list.length <= most) shown.push(...list);
+    else shown.push(...list.map((m, i) => [FIRST[m.t] ?? 6, i, m]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, most).map((e) => e[2]));
+  }
+  for (const m of shown) {
     const [bg, fg] = signColors(m.n, m.t);
     const onBuilding = m.b >= 0 && tops[m.b] !== undefined;
     const y0 = onBuilding ? tops[m.b] : hAt(m.x, m.z);

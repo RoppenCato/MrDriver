@@ -53,7 +53,9 @@ import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
 import { gatesOf } from './sim/gates.js';
-import { wildOf, gatorNear } from './sim/florida.js';
+import { wildOf, gatorNear, isWarm } from './sim/florida.js';
+import { createAnimals, withAnimals } from './sim/animals.js';
+import { createAnimalsView } from './view/animals.js';
 import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
@@ -368,11 +370,15 @@ doorHandlers.dealer = (p) => {
 // The boat stations (Robin, 2026-11-30: "stations around the beaches where you can rent (or buy permanent
 // vehicle) those to go in the water"): the station's shelf; a boat hired or his own is put in the water there.
 doors.add('boats');
+// A job of the marsh's own (Robin, 2026-11-30: "There are no jobs ... in the Everglades"): the alligator safari.
+doors.add('safari');
+doorHandlers.safari = (p) => startSafari(p);
 doorHandlers.boats = (p) => {
   state.boatPlace = p;
   openShop('boats');
 };
 const marinasView = createMarinasView(view.scene);
+const animalsView = createAnimalsView(view.scene, { shadows: QUALITY[level].shadows });
 
 // Life in the streets (step 13): the traffic and the people, drawn instanced.
 const streetLife = createStreetLife(view.scene);
@@ -816,6 +822,10 @@ async function startTown(id, { at = null } = {}) {
   state.wild = town.range ? [] : wildOf(town, state.world, state.graph, state.marinas);
   state.tables = state.wild.filter((w) => w.k === 'domino');
   state.gatorTotal = state.wild.filter((w) => w.k === 'gator').length;
+  // The flamingos and alligators live, and they and the domino tables are in the way (sim/animals.js).
+  state.safari = null;
+  state.animals = createAnimals(state.wild, state.world, { seed: hash(`animals:${id}`), solids: state.tables.map((t) => ({ x: t.x, z: t.z, r: 1.25 })) });
+  animalsView.clear();
   state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
@@ -898,10 +908,11 @@ async function startTown(id, { at = null } = {}) {
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals, models: modelsOf(id) });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : town.swamp ? Math.min(6, QUALITY[level].people) : QUALITY[level].people });
   // (The cars of the evening's meet stand in the way too.)
-  state.worldT = withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams);
+  state.worldT = withAnimals(withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams), state.animals);
   state.rivals = null;
   state.worldR = null;
   streetLife.clear();
+  streetLife.setWarm(isWarm(town));
   fx.clear();
   jobs.cancel(true);
   state.leftPlace = null;
@@ -1066,6 +1077,66 @@ function launchBoat(model, station, rented = false) {
   state.shown = state.chunks.ensure(state.car.x, state.car.z, view.drawDistance());
   status.toast(rented ? `Du hyr ${entry.name}. Kör tillbaka till en brygga när du vill gå iland.` : `Din ${entry.name} ligger i vattnet. Ha en fin tur!`, 'level', 4200);
   resume();
+}
+
+// ---- The alligator safari: from a swamp's boat station, in its airboat, five alligators to show the tourists
+// before the clock runs out. Paid by the alligator, and more for all five (rules: `safari`). Mine.
+const SAFARI = { count: 5, seconds: 240, reach: 15, from: 70, within: 1300 };
+
+function startSafari(station) {
+  if (state.safari || !state.animals) return;
+  // Five of the marsh's alligators round the station, not the nearest five in a heap: every other one outward.
+  const near = state.animals.list
+    .filter((a) => a.k === 'gator' && !a.verge)
+    .map((a) => ({ a, d: Math.hypot(a.x - station.launch.x, a.z - station.launch.z) }))
+    .filter((o) => o.d > SAFARI.from && o.d < SAFARI.within)
+    .sort((p, q) => p.d - q.d);
+  const targets = near.filter((_, i) => i % 2 === 0).slice(0, SAFARI.count).map((o) => o.a);
+  if (targets.length < 3) {
+    status.toast('Inga alligatorer att visa här just nu.', 'warn', 2600);
+    return;
+  }
+  launchBoat('sumpbat', station, true);
+  state.safari = { station, targets, seen: new Set(), left: SAFARI.seconds, total: targets.length };
+  status.toast(`Alligatorsafari! Visa turisterna ${targets.length} alligatorer på ${SAFARI.seconds / 60} minuter. Kör till de gröna ringarna.`, 'level', 5200);
+}
+
+/** The rings of the alligators still to show. */
+function safariSpots() {
+  const sf = state.safari;
+  if (!sf) return [];
+  return sf.targets.filter((g) => !sf.seen.has(g.n)).map((g) => ({ id: `safari:${g.n}`, kind: 'gatorSpot', sx: g.hx, sz: g.hz, scale: 1.7 }));
+}
+
+function updateSafari(dt) {
+  const sf = state.safari;
+  if (!sf) return;
+  if (!state.afloat) {
+    endSafari();
+    return;
+  }
+  sf.left -= dt;
+  const car = state.car;
+  for (const g of sf.targets) {
+    if (sf.seen.has(g.n) || Math.hypot(g.x - car.x, g.z - car.z) > SAFARI.reach) continue;
+    sf.seen.add(g.n);
+    sound.ui('coin');
+    if (sf.seen.size < sf.total) status.toast(`🐊 Turisterna jublar! ${sf.seen.size} av ${sf.total}`, 'level', 2400);
+  }
+  jobUi.card('🐊', 'Alligatorsafari', `${sf.seen.size} av ${sf.total} alligatorer visade`, Math.max(0, sf.left), sf.left < 30);
+  if (sf.seen.size === sf.total || sf.left <= 0) endSafari();
+}
+
+function endSafari() {
+  const sf = state.safari;
+  if (!sf) return;
+  state.safari = null;
+  jobUi.hideCard();
+  const r = session.act({ t: 'safari', seen: sf.seen.size, total: sf.total });
+  const paid = r.events.find((e) => e.t === 'safariPaid');
+  if (!paid) status.toast('Safarin är slut. Inga alligatorer den här gången.', 'warn', 3600);
+  else if (sf.seen.size === sf.total) status.celebrate('Safarin klar!', `Alla ${sf.total} alligatorer · +${kr(paid.amount)}`);
+  else status.toast(`Safarin är slut: ${sf.seen.size} av ${sf.total} alligatorer, +${kr(paid.amount)}.`, 'level', 4200);
 }
 
 /** Back on land at the jetty he is near (or, with none near, where he set out): in his own car at that station's ring. */
@@ -1274,7 +1345,7 @@ function updatePlaces(dt) {
   if (state.afloat) {
     state.inPlace = null;
     state.placeHold = 0;
-    rings.update(dt, car.x, car.z, roadHeight, [], null);
+    rings.update(dt, car.x, car.z, roadHeight, safariSpots(), null);
     ashoreBtn.hidden = !marinaNear(state.marinas, car.x, car.z);
     return;
   }
@@ -1302,7 +1373,7 @@ function updateGators(dt) {
   const town = state.town.id;
   const seen = new Set();
   for (const id of session.state.gators) if (id.startsWith(`${town}:`)) seen.add(Number(id.slice(town.length + 1)));
-  const g = gatorNear(state.wild, state.car.x, state.car.z, seen);
+  const g = gatorNear(state.animals.list, state.car.x, state.car.z, seen);
   if (!g) return;
   const r = session.act({ t: 'gator', id: `${town}:${g.id}`, croc: !!g.croc, total: state.gatorTotal });
   const f = r.events.find((e) => e.t === 'gatorFound');
@@ -1562,7 +1633,10 @@ function updateStreetLife(dt) {
   while (rem > 1e-6) {
     const h = Math.min(rem, 1 / 30);
     state.people.step(h, car);
-    state.traffic.step(h, car, state.people.onRoad());
+    state.animals.step(h, car);
+    // (The traffic waits for an alligator crossing the road as it does for a person.)
+    const gators = state.animals.onRoad();
+    state.traffic.step(h, car, gators.length ? state.people.onRoad().concat(gators) : state.people.onRoad());
     state.trams.step(h, car);
     rem -= h;
   }
@@ -1577,6 +1651,7 @@ function updateStreetLife(dt) {
   coinsView.update(state.coins, car.x, car.z, state.time, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
+  animalsView.update(state.animals, view.camera.position, state.world.groundAt);
 }
 
 function openMap() {
@@ -1850,6 +1925,7 @@ function update(dt) {
   jobs.update(dt);
   updatePlaces(dt);
   updateGators(dt);
+  updateSafari(dt);
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   const landed = carMesh.update(state.car, dt, heightAt);
   updateFx(dt, landed);
@@ -2053,6 +2129,51 @@ window.dev = {
   marinas: () => state.marinas,
   /** A warm town's life (sim/florida.js): the flamingos, alligators, mangroves and domino tables. */
   wild: () => state.wild,
+  animals: () => state.animals,
+  /** What is in the camera's view now, by name: [[name, batches, triangles], …], the most batches first. */
+  drawnBy: () => {
+    view.render();
+    const cam = view.camera;
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    const by = new Map();
+    const sphere = new THREE.Sphere();
+    const walk = (o) => {
+      if (!o.visible) return;
+      if ((o.isMesh || o.isPoints || o.isSprite) && o.geometry) {
+        let inView = true;
+        if (o.frustumCulled && !o.isSprite) {
+          if (o.isInstancedMesh) {
+            if (!o.boundingSphere) o.computeBoundingSphere();
+            sphere.copy(o.boundingSphere).applyMatrix4(o.matrixWorld);
+          } else {
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+            sphere.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+          }
+          inView = fr.intersectsSphere(sphere);
+        }
+        const n = o.isInstancedMesh ? o.count : 1;
+        if (inView && n > 0) {
+          const pos = o.geometry.attributes.position;
+          const tri = pos ? ((o.geometry.index ? o.geometry.index.count : pos.count) / 3) * n : 0;
+          const e = by.get(o.name || o.type) || [0, 0];
+          e[0]++;
+          e[1] += tri;
+          by.set(o.name || o.type, e);
+        }
+      }
+      for (const c of o.children) walk(c);
+    };
+    walk(view.scene);
+    return [...by].map(([k, [b, t]]) => [k, b, Math.round(t)]).sort((a, b) => b[1] - a[1]);
+  },
+  /** What the graphics card drew in the last picture: { calls, triangles }, after drawing one now. */
+  drawn: () => {
+    view.render();
+    const i = view.renderer.info.render;
+    return { calls: i.calls, triangles: i.triangles };
+  },
+  safari: () => state.safari,
+  startSafari: (i = 0) => startSafari(state.marinas[i]),
   afloat: () => state.afloat,
   boats: () => {
     const c = state.car;

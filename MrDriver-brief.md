@@ -152,6 +152,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "Fix these things": nothing moves, the animals are not in the way, the boats sound like cars, no
+  Cubans among the walkers, no jobs, shops or houses in the Everglades, Key West is the heaviest place, the
+  shapes are simple (Robin): group 26. How each was put right is mine. Walter, AD and Gordon, SD could not be
+  asked (their chats were not open): the requests wait in `docs\art-demands.md` and `docs\sound-demands.md`.
 - 2026-11-30: "add Everglades to the west of Miami, and that you can drive one of those hover-thingies (whatever
   they are called) in the swamps and scout for crocodiles. Needs to be swampy and gators. Also gators around the
   roads outside the city" (Robin): group 25. Which stretch, how the swamp is made, the made-up tree islands,

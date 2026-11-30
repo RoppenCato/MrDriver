@@ -96,6 +96,8 @@ sjösätter du vid en båtstation"); his last car for the road cannot be sold, t
 40 xp, a crocodile 600 kr, all of a town (`total`) 6 000 kr more (`GATOR_REWARD`); events `gatorFound { found,
 total, croc }`, `gatorsAll`. The save is version 7: `gators: []`, with its migration. Two achievements count
 them (`gators10`, `gators40`).
+`safari { seen, total }` (2026-11-30): an alligator safari done: 120 kr and 30 xp for each alligator shown, 400 kr
+more for all of them, and one more job in the count (`SAFARI_PAY`); event `safariPaid`. None shown pays nothing.
 `travel { town, far }`: `far` (another country, by air) costs five times the train's ticket;
 `travel { town, road: true }` (he drives there himself, Miami to the Keys) costs nothing. The game itself
 keeps what is out on the water (`state.afloat` in `main.js`): a boat is not saved; a reload puts him back on
