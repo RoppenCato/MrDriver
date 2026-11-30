@@ -523,6 +523,11 @@ flat where the real one has a high hump; the bridge's west end is low for a boat
 where the map leaves a sliver of land; a flying flamingo's wings are flat and thin from the side; the find's
 words can still lie over the level's bar; the script is 1 074 kB of the 1 100 allowed.
 
+**Published** 2026-11-30 (Robin, to "Shall I publish it?": "Yeah"): group 27 is live at mrdriver.pages.dev,
+build `index-BaFHzpDC.js`, six places in its index. Opened in the pane: the first load still ran the build before
+it (the page's saved copy), which with the new town files shows the roads' plain words ("Kör till Miami"); the
+second load ran the new build with everything right. A phone does the same: close the game and open it twice.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
