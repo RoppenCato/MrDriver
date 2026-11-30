@@ -5,6 +5,7 @@ import { TILE } from '../src/view/town/index.js';
 import { createTownChunks } from '../src/view/town/chunks.js';
 import { buildWorld } from '../src/sim/world.js';
 import { QUALITY } from '../src/view/quality.js';
+import { LOOKS, getLook } from '../src/view/look.js';
 
 // Step 2 of the plan: the budgets. Each town is built here in Node at each quality level, as the phone would, and
 // the numbers printed; a change that makes a town much heavier fails. The budgets are mine (2026-11-04), set with
@@ -32,7 +33,8 @@ function townStats(id, level, distance = null) {
   const t0 = performance.now();
   // As the phone builds it: the chunks within the draw distance of the start (a big town is never built whole:
   // Robin, 2026-11-20, the whole of Norrköping; view/town/chunks.js).
-  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked });
+  // (With the town's own look and no ground under the open sea, as the game builds it.)
+  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
   chunks.ensure(town.spawn.x, town.spawn.z, distance ?? QUALITY[level].drawDistance);
   const stats = { ...chunks.stats };
   const tiles = [...chunks.chunks.values()].flatMap((c) => c.tiles);
@@ -55,7 +57,7 @@ function townStats(id, level, distance = null) {
 }
 
 describe('the budgets', () => {
-  for (const id of ['knivsta', 'norrkoping', 'miami']) {
+  for (const id of ['knivsta', 'norrkoping', 'miami', 'keywest']) {
     for (const level of ['high', 'low']) {
       it(`${id} at ${level} stays inside the budget`, () => {
         const { stats, maxTri, maxMeshes, ms, kb, big } = townStats(id, level);

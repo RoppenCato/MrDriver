@@ -20,6 +20,14 @@ export const TOWNS = [
   // signs and the number first in an address. `lanes`: streets as wide as their lanes. `maxHeight`: its towers
   // stand taller than a Swedish town's 90 m. `noSidewalks`: the map has every pavement as its own way; the game
   // lays its own. `noRails`: the Metromover runs on a viaduct the game does not build. `spawn`: Ocean Drive at
-  // 10th Street. `look`: its own colours (src/view/look.js).
-  { id: 'miami', name: 'Miami', country: 'USA', center: [25.779, -80.155], radius: 4200, sea: true, flat: 0, lang: 'en', lanes: true, maxHeight: 260, noSidewalks: true, noRails: ['light_rail'], spawn: [25.7803, -80.1303], look: 'miami' },
+  // 10th Street. `look`: its own colours (src/view/look.js). `gates`: the roads to other towns: `out` is where he
+  // drives out (a ring on the road), `in` where he comes in from there. Miami's is Brickell Avenue at the map's
+  // south-west corner, the road that becomes US 1 to the Keys.
+  { id: 'miami', name: 'Miami', country: 'USA', center: [25.779, -80.155], radius: 4200, sea: true, flat: 0, lang: 'en', lanes: true, maxHeight: 260, noSidewalks: true, noRails: ['light_rail'], spawn: [25.7803, -80.1303], look: 'miami', gates: [{ to: 'keywest', out: [25.7564, -80.19523], in: [25.75648, -80.19486] }] },
+  // The Keys (Robin, 2026-11-30: "Jag vill att man ska kunna åka ner till The keys också"). Which part is mine: the
+  // end of the road, Key West, whole, with Stock Island and the bridge over Boca Chica Channel that the road from
+  // Miami comes in on: an 11 km square, most of it sea. `spawn`: Duval Street in the old town. Its gate is the
+  // Overseas Highway on Boca Chica Key, east of the bridge: he comes in there and drives the bridge into town.
+  // `airport`: the name of its airport (the map has the terminal as a building with no name).
+  { id: 'keywest', name: 'Key West', country: 'USA', center: [24.563, -81.76], radius: 5500, sea: true, flat: 0, lang: 'en', lanes: true, noSidewalks: true, spawn: [24.5545, -81.8018], look: 'miami', airport: 'Key West Airport', gates: [{ to: 'miami', out: [24.57888, -81.70912], in: [24.57928, -81.70846] }] },
 ];

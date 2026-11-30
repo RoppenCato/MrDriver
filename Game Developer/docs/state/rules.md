@@ -92,6 +92,7 @@ and wear show on its paint. The player starts at home when home is in the town.
 `rentBoat { model }`: a boat's hire for one trip is paid (`rented`); nothing else changes. `buyCar` with a boat
 makes it his (no garage place needed) but never the vehicle on the road; `selectCar` refuses a boat ("En båt
 sjösätter du vid en båtstation"); his last car for the road cannot be sold, though boats are left (`landCars`).
-`travel { town, far }`: `far` (another country, by air) costs five times the train's ticket. The game itself
+`travel { town, far }`: `far` (another country, by air) costs five times the train's ticket;
+`travel { town, road: true }` (he drives there himself, Miami to the Keys) costs nothing. The game itself
 keeps what is out on the water (`state.afloat` in `main.js`): a boat is not saved; a reload puts him back on
 land in his car.

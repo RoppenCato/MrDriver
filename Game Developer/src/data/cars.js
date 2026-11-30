@@ -383,6 +383,9 @@ export const BOATS = [
   boat('yacht', 'Lyxyacht', 'yacht', 900000, 4000, 10, 0xffffff, 60, 3.5, { L: 24, W: 6, H: 8.5 }, { brake: 2.5, steer: 0.7, mass: 30 }),
 ];
 export const ALL_RIDES = [...RIDES, ...MORE_RIDES, ...MIAMI_RIDES, ...BOATS];
+// Whose cars a town's dealers sell (a vehicle's `town`): the Keys sell what Miami sells. Mine.
+const MARKET = { keywest: 'miami' };
+export const marketOf = (townId) => MARKET[townId] || townId;
 // The hall's shelves (Robin, 2026-11-21: "There needs to be vehicle cathegories in the stores so you dont have to
 // flip through everything like cars, bikes etc."). Which vehicle stands on which is mine.
 export const CAR_CATS = [

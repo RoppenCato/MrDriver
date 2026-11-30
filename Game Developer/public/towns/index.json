@@ -81,6 +81,33 @@
       },
       "kb": 3258,
       "fetched": "2026-11-30"
+    },
+    {
+      "id": "keywest",
+      "name": "Key West",
+      "country": "USA",
+      "file": "towns/keywest.json",
+      "center": [
+        24.563,
+        -81.76
+      ],
+      "radius": 5500,
+      "stats": {
+        "clearedCorners": 1950,
+        "roads": 3175,
+        "drivable": 2677,
+        "oneway": 432,
+        "rails": 0,
+        "buildings": 12330,
+        "addresses": 361,
+        "areas": 1086,
+        "barriers": 103,
+        "spots": 885,
+        "landmarks": 490,
+        "places": 490
+      },
+      "kb": 2256,
+      "fetched": "2026-11-30"
     }
   ]
 }

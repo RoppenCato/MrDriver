@@ -21,7 +21,8 @@ const POINTS = [
   ['⭐', 'Stjärnor och pengar', 'Snabbt och utan krockar ger tre stjärnor och mest pengar. Pengarna räcker till fälgar, lack, motor, nya bilar och hus.'],
   ['🏠', 'Hus', 'Köp ett hem: där startar du, du får fler platser för bilar och lite hyra varje dag.'],
   ['🚆', 'Resa', 'På stationen tar du tåget till en annan stad, eller flyget till Miami. Bilen följer med.'],
-  ['⛵', 'Båtar', 'I Miami finns båtstationer vid vattnet: hyr eller köp en båt eller vattenskoter. Tryck ⚓ vid en brygga för att gå iland.'],
+  ['🛣️', 'The Keys', 'Från Miami kör du själv ner till Key West: stanna i den gröna ringen på Brickell Avenue, längst ner till vänster på kartan.'],
+  ['⛵', 'Båtar', 'I Miami och Key West finns båtstationer vid vattnet: hyr eller köp en båt eller vattenskoter. Tryck ⚓ vid en brygga för att gå iland.'],
   ['🗺️', 'Karta', 'Tryck på den runda kartan för att se hela stan. Tryck på en plats och "Kör dit".'],
   ['🛟', 'Fastnat?', 'Tryck på "Till vägen" (den kommer efter en krock, och finns alltid i ☰) så hamnar bilen på gatan.'],
 ];

@@ -8,7 +8,7 @@ import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
-import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook } from './data/cars.js';
+import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook, marketOf } from './data/cars.js';
 import { createChase } from './view/chase.js';
 import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -52,6 +52,7 @@ import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
+import { gatesOf } from './sim/gates.js';
 import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
@@ -811,6 +812,9 @@ async function startTown(id, { at = null } = {}) {
   state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
+  // The roads to other towns, each a ring on the road at the map's edge.
+  state.gates = town.range ? [] : gatesOf(town, state.graph, Object.fromEntries(((state.index && state.index.towns) || []).map((t) => [t.id, t.name])));
+  state.basePlaces.push(...state.gates);
   if (villaCar) {
     view.scene.remove(villaCar);
     villaCar = null;
@@ -900,8 +904,10 @@ async function startTown(id, { at = null } = {}) {
   refreshPlaces();
   // The player's home, if it stands in this town; else the town's own start.
   const home = session.state.houses.find((h) => h.id === session.state.home && h.town === id);
-  const station = at === 'station' ? state.places.find((p) => p.kind === 'station') : null;
-  state.car = newCar(station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : state.rental ? { x: state.rental.sx, z: state.rental.sz, heading: state.rental.heading } : town.spawn);
+  // By train he comes out at the station, by air at the airport (if the town has one), by road on the road in.
+  const station = at === 'station' || at === 'airport' ? state.places.find((p) => p.kind === at) : null;
+  const gate = at && at.startsWith('road:') ? state.gates.find((g) => g.to === at.slice(5)) : null;
+  state.car = newCar(gate ? gate.arrive : station ? { x: station.sx, z: station.sz, heading: station.heading } : home ? { x: home.x, z: home.z, heading: home.heading } : state.rental ? { x: state.rental.sx, z: state.rental.sz, heading: state.rental.heading } : town.spawn);
   // A ring the car starts in does not open until the car has left it.
   state.leftPlace = station || placeAt(state.places, state.car.x, state.car.z, 6);
   session.checkDay();
@@ -991,8 +997,8 @@ function openShop(kind) {
   if (shopFromMenu) menu.hide();
   hud.hide();
   controls.setVisible(false);
-  if (kind === 'dealer') shop.openDealer(null, { town: state.town ? state.town.id : null });
-  else if (kind === 'boats') shop.openBoats({ town: state.town ? state.town.id : null });
+  if (kind === 'dealer') shop.openDealer(null, { town: state.town ? marketOf(state.town.id) : null });
+  else if (kind === 'boats') shop.openBoats({ town: state.town ? marketOf(state.town.id) : null });
   else if (kind === 'garage') shop.openGarage();
   else if (kind === 'home') shop.openGarage({ home: true });
   else shop.openCars();
@@ -1277,8 +1283,10 @@ function updatePlaces(dt) {
 
 function placeCtx() {
   const here = state.index ? state.index.towns.find((t) => t.id === state.town.id) : null;
-  const towns = state.index && here ? state.index.towns.filter((t) => t.id !== here.id).map((t) => ({ id: t.id, name: t.name, far: t.country !== here.country })) : [];
-  return { now: Date.now(), towns, sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
+  // (By air to another country, and to or from a town with no railway: Key West.)
+  const rails = (t) => !t.stats || t.stats.rails > 0;
+  const towns = state.index && here ? state.index.towns.filter((t) => t.id !== here.id).map((t) => ({ id: t.id, name: t.name, far: t.country !== here.country || !rails(t) || !rails(here) })) : [];
+  return { now: Date.now(), towns, airport: !!(state.places && state.places.some((p) => p.kind === 'airport')), sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
 }
 
 function openPlace(p) {
@@ -1386,8 +1394,16 @@ function placeAction(key, p) {
     const r = session.act({ t: 'travel', town: to.id, far: to.far });
     if (r.events.some((e) => e.t === 'refused')) return;
     placePanel.hide();
-    // (By air he comes out at the town's own start; by train at its station.)
-    startTown(to.id, { at: to.far ? null : 'station' });
+    // (By air he comes out at the town's airport, or its own start; by train at its station.)
+    startTown(to.id, { at: to.far ? 'airport' : 'station' });
+    return;
+  }
+  if (key.startsWith('road:')) {
+    const from = state.town.id;
+    const r = session.act({ t: 'travel', town: p.to, road: true });
+    if (r.events.some((e) => e.t === 'refused')) return;
+    placePanel.hide();
+    startTown(p.to, { at: `road:${from}` });
     return;
   }
   if (doorHandlers[key]) {

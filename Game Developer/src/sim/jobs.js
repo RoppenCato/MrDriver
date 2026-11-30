@@ -16,7 +16,7 @@ import { FAST_BONUS } from '../data/economy.js';
 // more time (Robin, 2026-11-23: a bonus "if you do it in half the time limit (and make it reasonably easy)"): the
 // time is reckoned at 18 km/h or so, so half of it is a town's ordinary 35 to 40 km/h. Mine.
 export const JOB_KINDS = {
-  taxi: { name: 'Taxi', icon: '🚕', level: 1, from: ['station', 'hotel', 'supermarket', 'home'], dist: [350, 1100], base: 30, speed: 5 },
+  taxi: { name: 'Taxi', icon: '🚕', level: 1, from: ['station', 'airport', 'hotel', 'supermarket', 'home'], dist: [350, 1100], base: 30, speed: 5 },
   delivery: { name: 'Varuleverans', icon: '🛒', level: 1, from: ['supermarket'], dist: [300, 1000], base: 30, speed: 5 },
   food: { name: 'Matleverans', icon: '🍕', level: 1, from: ['food'], dist: [300, 900], base: 25, speed: 5.5, hot: true },
   pharmacy: { name: 'Medicin', icon: '💊', level: 2, from: ['pharmacy'], dist: [350, 1000], base: 30, speed: 5 },

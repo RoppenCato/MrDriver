@@ -376,6 +376,29 @@ boats only in Miami (Norrköping's stream was tried and left out); a yacht is ta
 script is 1 013 kB (the budget went from 1 000 to 1 100); the canals of the map are shut off from the sea by a
 wall where they meet; Walter, AD has drawn none of it and Gordon, SD has made no sound for it.
 
+## 23. The Keys: Key West, and the road down from Miami (Robin, 2026-11-30) [x]
+
+"Jag vill att man ska kunna åka ner till The keys också" (I want one to be able to go down to the Keys too).
+
+- [x] Key West as the fourth town: the whole island with Stock Island, an 11 km square, most of it sea; the start
+  on Duval Street. 2 677 streets to drive, 12 330 houses, 66 small islands.
+- [x] A road between the two towns that he drives himself: a green ring on Brickell Avenue at Miami's south-west
+  corner ("Kör ner till The Keys"), free. He comes in on the Overseas Highway on Boca Chica Key and drives the
+  800 m bridge over the sea into town. The same ring the other way: "Kör upp till Miami".
+- [x] Key West's airport, with the flights (and a taxi fare): the way home to Sweden, 600 kr.
+- [x] Boat stations there too (sixteen, as any town by the sea gets them), Miami's vehicles at its dealers, its
+  own mix of cars in the streets.
+
+**Mine**: that "the Keys" is Key West (the end of the road), and how much of it; that the road is free and takes
+no time and no fuel; where the two rings are; that the Keys sell what Miami sells; the airport's name on its sign
+("Key West Airport": the map has the terminal with no name).
+
+**Not done or not seen**: nothing tried on a phone; the long drive itself is not in the game (the Seven Mile
+Bridge and the other keys: idea 30); Key West has no sights list, no car meet spot checked, and no flamingo yet;
+round Duval Street it is the heaviest place in the game at Hög (1 592k triangles of the 1 700k budget: the roofs
+of its many small houses); the fresh fetch for the airport's own name failed (the map server was busy), so the
+name comes from the config.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

@@ -15,6 +15,7 @@ export const SERVICES = {
   dealer: ['dealer', 'cardelivery'],
   estate: ['houses'],
   station: ['train', 'taxi'],
+  airport: ['train', 'taxi'], // (the same row: by air from here)
   hotel: ['hotel'],
   supermarket: ['groceries', 'snack'],
   food: ['meal', 'food', 'snack'],
@@ -22,7 +23,7 @@ export const SERVICES = {
 };
 // The kinds whose ring is always out; the rest show theirs when a job starts or ends there.
 // (The restaurants too, since a meal is bought there: Robin, 2026-11-20.)
-export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'hotel', 'supermarket', 'pharmacy', 'food']);
+export const ALWAYS = new Set(['fuel', 'carwash', 'garage', 'dealer', 'estate', 'station', 'airport', 'hotel', 'supermarket', 'pharmacy', 'food']);
 // The kinds a town must have, and the made-up place's name when it has none.
 const MADE_UP = { fuel: 'Tanka & Fika', carwash: 'Glans Biltvätt', garage: 'Kalles Bilverkstad', dealer: 'Bilhallen', estate: 'Hem & Hus Mäklare' };
 
@@ -77,7 +78,8 @@ export function placesOf(town, graph, free = () => true) {
     // One place per kind within 30 m (a shop drawn as a point and as a building).
     const apart = CROWD[p.t] && count[p.t] > CROWD[p.t][0] ? CROWD[p.t][1] : 30;
     if (out.some((o) => o.kind === p.t && Math.hypot(o.x - p.x, o.z - p.z) < apart)) continue;
-    const spot = spotFor(graph, p.x, p.z);
+    // (An airport's middle is its runway: its ring is on the nearest street, however far.)
+    const spot = spotFor(graph, p.x, p.z, p.t === 'airport' ? 900 : 90);
     if (!spot) continue;
     out.push(place(out.length, p.t, p.n || null, p.x, p.z, spot, false, -1));
   }

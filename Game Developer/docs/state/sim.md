@@ -287,6 +287,14 @@ water."
   (`parked.js`): what stands at Miami's kerbs and drives in its traffic.
 - **The places**: a town with more than 180 restaurants, 60 hotels, 70 shops or 8 stations keeps them 150 to
   500 m apart (Miami has 430 restaurants); Norrköping keeps every one.
+- **The roads between towns** (`gates.js`, 2026-11-30): `gatesOf(town, graph, names)` turns the file's `gates`
+  into places of kind `road` (`id: 'road:<town>:<to>'`, `to`, `name`, `label`, `note`, the ring `sx, sz, heading`
+  on the way out, `arrive: { x, z, heading }` on the way in). On a one-way carriageway he faces along it; on
+  another road, out of town at the ring and into town where he comes in. The words per road are `ROAD_WORDS`
+  ("Vägen till The Keys", "Kör ner till The Keys"); a road with none is "Vägen till <town>".
+- **An airport** is a place of kind `airport` (services as a station: the travel rows and a taxi fare). Its ring
+  is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
+  cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.
 
 ## The test ground (`range.js`, 2026-11-21)
 

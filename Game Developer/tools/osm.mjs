@@ -64,6 +64,8 @@ export function overpassQuery(cfg) {
   relation[natural=beach][type=multipolygon];
   way[leisure=marina];
   node[leisure=marina];
+  way[aeroway~"^(aerodrome|terminal)$"];
+  node[aeroway~"^(aerodrome|terminal)$"];
 );
 out geom;`;
 }
@@ -183,6 +185,7 @@ export function classifyArea(tags) {
 // Swedish signs; mine).
 const LANDMARKS = {
   station: { pr: 0, word: 'Station' },
+  airport: { pr: 0, word: 'Flygplats' }, // a town's airport (Key West, 2026-11-30): where the flights leave from
   supermarket: { pr: 1, word: null }, // a nameless shop is noise, not a landmark
   // The car places (step 5 of the plan): where cars are bought, fixed and washed, and where houses are sold.
   dealer: { pr: 1, word: 'Bilhandlare' },
@@ -203,13 +206,15 @@ const LANDMARKS = {
   marina: { pr: 2, word: 'Marina' },
 };
 // The same words on an English-speaking town's signs (`lang: 'en'` in the town's config; Miami, 2026-11-30).
-const WORDS_EN = { station: null, dealer: 'Car dealer', garage: 'Auto repair', carwash: 'Car wash', estate: 'Realtor', fuel: 'Gas', pharmacy: 'Pharmacy', hospital: 'Hospital', church: 'Church', hotel: 'Hotel', marina: 'Marina' };
+const WORDS_EN = { station: null, airport: 'Airport', dealer: 'Car dealer', garage: 'Auto repair', carwash: 'Car wash', estate: 'Realtor', fuel: 'Gas', pharmacy: 'Pharmacy', hospital: 'Hospital', church: 'Church', hotel: 'Hotel', marina: 'Marina' };
 export const LANDMARK_CAP = 110;
 
 /** The landmark kind and the sign's text for a thing's tags, or null when it is not one worth a sign. */
 export function landmarkOf(tags, lang = 'sv') {
   let t = null;
-  if (tags.railway === 'station' || tags.railway === 'halt' || tags.public_transport === 'station' || tags.building === 'train_station') t = 'station';
+  // (An airport people fly from: not the navy's, not a helicopter pad.)
+  if ((tags.aeroway === 'aerodrome' || tags.aeroway === 'terminal') && !tags.military && tags.landuse !== 'military' && tags['aerodrome:type'] !== 'military' && tags.access !== 'private') t = 'airport';
+  else if (tags.railway === 'station' || tags.railway === 'halt' || tags.public_transport === 'station' || tags.building === 'train_station') t = 'station';
   else if (tags.shop === 'car') t = 'dealer';
   else if (tags.shop === 'car_repair' || tags.shop === 'tyres') t = 'garage';
   else if (tags.amenity === 'car_wash') t = 'carwash';
@@ -608,10 +613,15 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
   for (const m of marks) {
     const twin = landmarks.find((k) => {
       const d = Math.hypot(k.x - m.x, k.z - m.z);
-      return (k.n.toLowerCase() === m.n.toLowerCase() && d < 60) || (k.t === 'station' && m.t === 'station' && d < 200);
+      // (An airport is one place however many of its buildings carry the name.)
+      return (k.n.toLowerCase() === m.n.toLowerCase() && d < 60) || (k.t === 'station' && m.t === 'station' && d < 200) || (k.t === 'airport' && m.t === 'airport' && d < 2500);
     });
     if (twin) {
-      if (twin.cut && !m.cut) {
+      // (An airport's own name beats its terminal's bare "Airport".)
+      if (twin.t === 'airport' && m.t === 'airport' && m.n.length > twin.n.length) {
+        twin.n = m.n;
+        if (twin.b >= 0) buildings[twin.b].n = m.n;
+      } else if (twin.cut && !m.cut) {
         twin.n = m.n;
         twin.cut = false;
         if (twin.b >= 0) buildings[twin.b].n = m.n;
@@ -619,6 +629,14 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
       continue;
     }
     landmarks.push(m);
+  }
+  // An airport whose terminal has no name on the map takes the one the town's config gives (`airport`).
+  if (cfg.airport) {
+    for (const m of landmarks) {
+      if (m.t !== 'airport' || (m.n !== 'Airport' && m.n !== 'Flygplats')) continue;
+      m.n = cfg.airport;
+      if (m.b >= 0) buildings[m.b].n = cfg.airport;
+    }
   }
   const kept = landmarks.slice(0, Math.round(LANDMARK_CAP * Math.max(1, ((cfg.radius * 2) ** 2) / 5e6))).map(({ n, t, x, z, b }) => ({ n, t, x, z, b }));
   // Every named place, signed or not (the jobs start and end at them: a café's food, a shop's parcel), up to 300.
@@ -666,6 +684,8 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
     radius: cfg.radius,
     bounds,
     spawn,
+    // The roads to other towns (`gates` in the config): where he drives out (x, z) and where he comes in (ix, iz).
+    ...(cfg.gates ? { gates: cfg.gates.map((g) => { const [x, z] = proj.toLocal(g.out[0], g.out[1]); const [ix, iz] = proj.toLocal(g.in[0], g.in[1]); return { to: g.to, x, z, ix, iz }; }) } : {}),
     roads,
     rails,
     buildings,

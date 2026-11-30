@@ -14,6 +14,8 @@ export const PARKED_MODELS = [
 // then a Corvette or a Porsche). Mine.
 export const TOWN_MODELS = {
   miami: [['model3', 3], ['modely', 3], ['xc90', 2], ['g63', 2], ['mustang', 2], ['golf', 2], ['polestar2', 1], ['v70', 1], ['transporter', 1], ['c8', 1], ['p911', 1], ['up', 1], ['cybertruck', 1], ['raggar', 1]],
+  // Key West: fewer of the dear ones, more open Mustangs and small cars.
+  keywest: [['mustang', 4], ['up', 3], ['golf', 3], ['model3', 2], ['modely', 2], ['xc90', 2], ['transporter', 2], ['v70', 1], ['g63', 1], ['raggar', 1], ['cybertruck', 1]],
 };
 /** The models a town's parked cars and traffic are drawn from: its own, or everybody's. */
 export const modelsOf = (townId) => TOWN_MODELS[townId] || PARKED_MODELS;

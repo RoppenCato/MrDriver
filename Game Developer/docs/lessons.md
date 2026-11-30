@@ -152,6 +152,13 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
 30. **A number that should be exactly 1 is sometimes a hair over.** A hull's last section was `cos(k π / 2)`
     with k = 1.0000000000000002, a negative number, raised to 0.8: not a number, and a boat with holes. Rule:
     clamp what is fed to a root or a power.
+31. **The budget must count a town as the game builds it** (Key West, 2026-11-30). The budget test built the
+    ground under the open sea and Swedish trees where the game draws none and palms: Key West looked 150 000
+    triangles too heavy and Miami 70 000 too light. Rule: the test passes the same options the game does (the
+    town's look, `openSea`), and `tools\dev\weigh.mjs` shows where the weight is before anything is thinned.
+32. **The free map server is sometimes too busy for half an hour.** The second fetch of Key West (for the
+    airport's name) gave up after six tries. Rule: fetch once and keep the cached answer; what a town still
+    lacks goes in its config line (`airport`), not in a second fetch.
 
 ## The balance after the bot (step 16, mine until Robin plays it)
 

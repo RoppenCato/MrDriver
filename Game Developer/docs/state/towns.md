@@ -76,6 +76,26 @@ Island in the south, the Julia Tuttle Causeway in the north. Which part is mine.
 The query also asks for `natural=beach|sand` (the area kind `sand`) and `leisure=marina` (a landmark of kind
 `marina`). The file: 8 583 roads (6 797 drivable), 8 044 buildings, 1 428 areas, 3.3 MB.
 
+## Key West, and the roads between towns (2026-11-30)
+
+Robin, 2026-11-30: "Jag vill att man ska kunna åka ner till The keys också". Key West is the fourth town: an 11 km
+square (`radius` 5 500) round 24.563, -81.76: the whole island, Stock Island, and the Overseas Highway's bridge
+over Boca Chica Channel to the edge of Boca Chica Key. Which part is mine. Its line carries Miami's options
+(`sea`, `flat`, `lang: 'en'`, `lanes`, `noSidewalks`, `look: 'miami'`) and two new ones:
+
+- `gates: [{ to, out: [lat, lon], in: [lat, lon] }]`: a road to another town. `out` is where he drives out (a
+  ring on the road), `in` where he comes in from that town. The file gets `gates: [{ to, x, z, ix, iz }]` in its
+  own metres; the game makes the rings (`src\sim\gates.js`). Miami's: Brickell Avenue at the south-west corner,
+  the two carriageways. Key West's: the Overseas Highway on Boca Chica Key, east of the bridge. A point is found
+  with `node` and the town's file: the road's own points, 150 m or more inside the map.
+- `airport: 'Key West Airport'`: the name for an airport whose terminal the map has with no name.
+
+The query also asks for `aeroway=aerodrome|terminal` (a landmark of kind `airport`, never the navy's). The file:
+3 175 roads (2 677 drivable), 12 330 buildings, 1 086 areas, the sea with 66 islands, 2.3 MB.
+
+`node tools\dev\weigh.mjs <town> [level] [x z]` prints what a town weighs round a point by kind of thing (roofs,
+grass, parked cars, palms …), counted as the budget test counts.
+
 ## The file's form (version 1)
 
 ```

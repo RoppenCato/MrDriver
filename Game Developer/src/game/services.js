@@ -55,8 +55,10 @@ export function rowsFor(place, state, doors, ctx = {}) {
         break;
       }
       case 'train': {
-        // Every other town: the train within the country, a flight abroad (five times the ticket).
+        // Every other town: the train within the country, a flight abroad (five times the ticket). A town with
+        // an airport flies from there and takes the train at its stations.
         for (const t of ctx.towns || []) {
+          if (place.kind === 'airport' ? !t.far : t.far && ctx.airport) continue;
           const price = priceOf(state, 'train') * (t.far ? 5 : 1);
           rows.push({ key: `train:${t.id}`, icon: t.far ? '✈️' : '🚆', label: `${t.far ? 'Flyget' : 'Tåget'} till ${t.name}`, note: 'Bilen följer med', price, disabled: state.money < price });
         }
@@ -70,6 +72,10 @@ export function rowsFor(place, state, doors, ctx = {}) {
         break;
       case 'houses':
         if (doors.has(key)) rows.push({ key, icon: '🏠', label: 'Hus till salu', note: 'Ett hem att starta från', go: true });
+        break;
+      case 'road':
+        // The road to another town: he drives himself, for nothing.
+        rows.push({ key: `road:${place.to}`, icon: '🛣️', label: place.label, note: place.note, go: true });
         break;
       case 'boats':
         if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });

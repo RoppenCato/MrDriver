@@ -9,6 +9,9 @@ export const PLACE_KINDS = {
   carwash: { name: 'Biltvätt', near: 'Biltvätt', color: '#38bdf8', icon: '🫧', what: 'Tvättar bilen ren.' },
   estate: { name: 'Mäklare', near: 'Mäklare', color: '#e07a3f', icon: '🏠', what: 'Hus och lägenheter till salu: en egen start och fler garageplatser.' },
   station: { name: 'Station', near: 'Stationen', color: '#3b82f6', icon: '🚆', what: 'Ta tåget med bilen till en annan stad, eller flyget till Miami.' },
+  airport: { name: 'Flygplats', near: 'Flygplatsen', color: '#3b82f6', icon: '✈️', what: 'Ta flyget med bilen till en annan stad.' },
+  // A road to another town (2026-11-30): at the map's edge, on the road itself.
+  road: { name: 'Väg till en annan stad', near: 'Vägen ut', color: '#16a34a', icon: '🛣️', what: 'Kör själv till en annan stad. Det kostar inget, och bilen du kör följer med.' },
   hotel: { name: 'Hotell', near: 'Hotell', color: '#14b8a6', icon: '🛏️', what: 'Sov över och vakna när du vill.' },
   food: { name: 'Restaurang', near: 'Restaurang', color: '#f2a007', icon: '🍔', what: 'Fyra rätter. Varje rätt ger en bonus i tio minuter: mer lön, mer erfarenhet, snabbare bil eller snålare tank.' },
   supermarket: { name: 'Butik', near: 'Butik', color: '#ef4444', icon: '🛒', what: 'Här hämtas varor till budjobb.' },

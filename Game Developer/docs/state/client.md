@@ -154,6 +154,14 @@ down the screen); a tap and he is in his car at that station's ring. "🛟 Till 
 sets the boat off the nearest jetty. At a station the train's rows are one per other town: "Tåget till Knivsta",
 "Flyget till Miami" (five tickets; by air he comes out at the town's start).
 
+**The Keys (2026-11-30).** A fourth card on the start screen, "Key West". In Miami a green ring on Brickell
+Avenue (the map's south-west corner; 🛣️ on the map, a green sign at the roadside) opens "Vägen till The Keys" with
+one row, "Kör ner till The Keys": free, and he is on the Overseas Highway east of Key West, the bridge in front
+of him (`startTown(id, { at: 'road:<from>' })` puts the car at the gate's `arrive`). The ring there reads "Kör upp
+till Miami". By air (`far`): to another country, and to or from a town with no railway (Key West); he comes out
+at the town's airport if it has one. In a town with an airport the flights are at the airport and the stations
+keep the trains; elsewhere a station has them all, as before.
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive

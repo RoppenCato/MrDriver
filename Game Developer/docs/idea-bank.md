@@ -71,6 +71,12 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
 28. **Boats that are saved, and other boats on the water** (Arthur, GD, 2026-11-30): a reload now puts him back
     on land; nothing else moves on the bay (a day each).
 29. **A sound of their own for the boats** (for Gordon, SD): an outboard, a jet ski, the wash, a paddle.
+30. **The drive down the Keys itself** (mine, 2026-11-30): today the road from Miami ends in a ring and he is
+    at Key West. A stretch of its own between the two, the Seven Mile Bridge from Marathon to Bahia Honda: eleven
+    kilometres of bridge over open sea, driven on the way down and the way up. A long thin map (the tool makes
+    squares today), a ring at each end. About a day.
+31. **To the Keys by boat** (mine, 2026-11-30): out past the edge of Miami's sea in a boat and on to Key West,
+    arriving at a jetty. Needs a boat that is saved first.
 
 ## Decided (moved to the brief; kept here as a record)
 
