@@ -82,6 +82,19 @@ LOOKS.miami = {
   awnings: [0xff5fa2, 0x19b5c8, 0xffc23a, 0xff7a4d, 0x7b5fe0, 0x2fbf71],
 };
 
+// The Everglades (Robin, 2026-11-30: "Needs to be swampy"): the marsh's own colours. Still dark water the colour
+// of tea and moss, banks of olive grass, tree islands of leafy trees with a palm among them. Mine.
+LOOKS.everglades = {
+  ...LOOKS.miami,
+  name: 'Everglades',
+  palms: 0.3, // the share of the trees that are palms
+  ground: 0x93ad5c,
+  area: { ...LOOKS.miami.area, water: 0x4c7f6c, wood: 0x4e8f4a, park: 0x86b25e },
+  canopy: [0x3f8a44, 0x4d9a4a, 0x2f7a3c, 0x5ea552, 0x6aa84e],
+  bush: [0x3f8a44, 0x55994c, 0x6a9a48],
+  tufts: 1.2,
+};
+
 const cache = new Map();
 
 /** The look with its colours as THREE.Color (arrays and nested maps kept in shape), once per look. */
@@ -96,7 +109,7 @@ export function getLook(name = 'varm', override = null) {
     return v;
   };
   const look = {};
-  for (const [k, v] of Object.entries(base)) look[k] = k === 'day' || k === 'name' || k === 'startHour' || k === 'tufts' ? v : toColor(v);
+  for (const [k, v] of Object.entries(base)) look[k] = k === 'day' || k === 'name' || k === 'startHour' || k === 'tufts' || k === 'palms' ? v : toColor(v);
   cache.set(key, look);
   return look;
 }

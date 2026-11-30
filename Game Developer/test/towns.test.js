@@ -25,7 +25,8 @@ describe('the towns', () => {
       const kb = Math.round(statSync(file).size / 1024);
       expect(town.v).toBe(1);
       expect(town.roads.length).toBeGreaterThan(50);
-      expect(town.buildings.length).toBeGreaterThan(50);
+      // (A marsh has a road, a levee and a few huts: the Everglades.)
+      expect(town.buildings.length).toBeGreaterThan(town.swamp ? 20 : 50);
       const b = town.bounds;
       expect(town.spawn.x).toBeGreaterThan(b.minX);
       expect(town.spawn.x).toBeLessThan(b.maxX);

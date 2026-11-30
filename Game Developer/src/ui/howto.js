@@ -22,6 +22,7 @@ const POINTS = [
   ['🏠', 'Hus', 'Köp ett hem: där startar du, du får fler platser för bilar och lite hyra varje dag.'],
   ['🚆', 'Resa', 'På stationen tar du tåget till en annan stad, eller flyget till Miami. Bilen följer med.'],
   ['🛣️', 'The Keys', 'Från Miami kör du själv ner till Key West: stanna i den gröna ringen på Brickell Avenue, längst ner till vänster på kartan.'],
+  ['🐊', 'Everglades', 'Från Miami kör du ut till träsket: den gröna ringen på Southwest 7th Street, till vänster på kartan. Hyr en sumpbåt där och kör nära alligatorerna: varje ny ger pengar.'],
   ['⛵', 'Båtar', 'I Miami och Key West finns båtstationer vid vattnet: hyr eller köp en båt eller vattenskoter. Tryck ⚓ vid en brygga för att gå iland.'],
   ['🗺️', 'Karta', 'Tryck på den runda kartan för att se hela stan. Tryck på en plats och "Kör dit".'],
   ['🛟', 'Fastnat?', 'Tryck på "Till vägen" (den kommer efter en krock, och finns alltid i ☰) så hamnar bilen på gatan.'],

@@ -20,7 +20,7 @@ const town = JSON.parse(readFileSync(join(ROOT, 'public', 'towns', `${id}.json`)
 const world = buildWorld(town);
 const x = px !== undefined ? Number(px) : town.spawn.x;
 const z = pz !== undefined ? Number(pz) : town.spawn.z;
-const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
+const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, inSea: world.hasSea ? world.inSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
 chunks.ensure(x, z, QUALITY[level].drawDistance);
 const by = new Map();
 let total = 0;

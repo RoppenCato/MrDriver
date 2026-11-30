@@ -32,7 +32,7 @@ describe('the map tool', () => {
   });
   it('the two towns name each other as the town a road leads to', () => {
     const cfg = Object.fromEntries(TOWNS.map((t) => [t.id, t]));
-    expect(cfg.miami.gates.map((g) => g.to)).toEqual(['keywest']);
+    expect(cfg.miami.gates.map((g) => g.to)).toContain('keywest');
     expect(cfg.keywest.gates.map((g) => g.to)).toEqual(['miami']);
     for (const t of TOWNS) for (const g of t.gates || []) expect(cfg[g.to], `${t.id} → ${g.to}`).toBeTruthy();
   });
@@ -103,7 +103,8 @@ describe.runIf(have)('the road between Miami and the Keys', () => {
   const names = { miami: 'Miami', keywest: 'Key West' };
   const graphs = { miami: buildRoadGraph(towns.miami.roads), keywest: buildRoadGraph(towns.keywest.roads) };
   const worlds = { miami: buildWorld(towns.miami), keywest: buildWorld(towns.keywest) };
-  const gates = { miami: gatesOf(towns.miami, graphs.miami, names), keywest: gatesOf(towns.keywest, graphs.keywest, names) };
+  // (Miami has a second road, to the Everglades: test/everglades.test.js.)
+  const gates = { miami: gatesOf(towns.miami, graphs.miami, names).filter((g) => g.to === 'keywest'), keywest: gatesOf(towns.keywest, graphs.keywest, names) };
 
   it('each town has one gate to the other: a ring on a big named road, inside the map, clear of the houses', () => {
     for (const [id, other] of [['miami', 'keywest'], ['keywest', 'miami']]) {

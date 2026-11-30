@@ -22,7 +22,7 @@ const MARGIN = 40; // features this near a chunk's square are given to its build
  * `town` the whole map; `opts`: quality, heightAt, look, `trees` and `parked` (the world's: [{ x, z, … }]).
  * Returns { group, kit, stats, update(x, z, distance) → tiles shown, ensure(x, z, distance), dispose() }.
  */
-export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null, furniture = null, gone = null, signals = null, openSea = null, wild = null } = {}) {
+export function createTownChunks(town, { quality = { shadows: true, density: 1 }, heightAt = () => 0, look: lookIn = null, trees = null, parked = null, furniture = null, gone = null, signals = null, openSea = null, wild = null, inSea = null } = {}) {
   const look = lookIn || getLook('varm');
   const group = new THREE.Group();
   const kit = propKit(look, !quality.shadows);
@@ -111,6 +111,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
       signals: signals ? signals.filter(inside) : null,
       openSea,
       wild: wild ? wild.filter(inside) : null,
+      inSea,
     });
     group.add(built.group);
     const c = { key: `${cx},${cz}`, cx: x0 + CHUNK / 2, cz: z0 + CHUNK / 2, group: built.group, tiles: built.tiles, triangles: built.stats.triangles, meshes: built.stats.meshes };
@@ -120,7 +121,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
     stats.meshes += c.meshes;
     stats.tiles += c.tiles.length;
     // What was put out in it, counted up (the log, the budget's tests).
-    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'statues', 'boats', 'landmarks', 'spots', 'barriers', 'plants', 'flamingos', 'gators', 'mangroves', 'tables']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
+    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'statues', 'boats', 'landmarks', 'spots', 'barriers', 'plants', 'flamingos', 'gators', 'mangroves', 'tables', 'reeds']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
     return c;
   }
 

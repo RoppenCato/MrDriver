@@ -152,6 +152,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "add Everglades to the west of Miami, and that you can drive one of those hover-thingies (whatever
+  they are called) in the swamps and scout for crocodiles. Needs to be swampy and gators. Also gators around the
+  roads outside the city" (Robin): group 25. Which stretch, how the swamp is made, the made-up tree islands,
+  every number of the finds, the colours: mine.
 - 2026-11-30: "add lots of Miami/Florida vibes to the nature around and the cities. Like cubans smoking cigars,
   flamingos, aligators, lots of plantation etc." (Robin): group 24. Which animals and plants, how many, where,
   and how each looks: mine.

@@ -26,3 +26,15 @@ export function hash(s) {
 export function unit(key) {
   return hash(key) / 4294967296;
 }
+
+/**
+ * A number 0..1 for a string key, well mixed: keys that differ in one character, anywhere, give numbers that have
+ * nothing to do with each other. (`unit` does not: its last characters hardly move its number, and two keys with
+ * the same tail lean the same way. The towns' older things keep `unit`, so that they stay where they are.)
+ */
+export function mixed(key) {
+  let h = hash(key);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}

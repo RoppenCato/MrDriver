@@ -78,7 +78,8 @@ export function rowsFor(place, state, doors, ctx = {}) {
         rows.push({ key: `road:${place.to}`, icon: '🛣️', label: place.label, note: place.note, go: true });
         break;
       case 'boats':
-        if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
+        if (doors.has(key) && place.swamp) rows.push({ key, icon: '🐊', label: 'Sumpbåt och kajak', note: 'Hyr för en tur eller köp, kör ut i träsket och leta alligatorer', go: true });
+        else if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
         break;
       case 'taxi':
       case 'groceries':

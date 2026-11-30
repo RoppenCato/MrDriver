@@ -92,6 +92,10 @@ and wear show on its paint. The player starts at home when home is in the town.
 `rentBoat { model }`: a boat's hire for one trip is paid (`rented`); nothing else changes. `buyCar` with a boat
 makes it his (no garage place needed) but never the vehicle on the road; `selectCar` refuses a boat ("En båt
 sjösätter du vid en båtstation"); his last car for the road cannot be sold, though boats are left (`landCars`).
+`gator { id, croc, total }` (2026-11-30): an alligator found, `id` "<town>:<its number>", each once: 150 kr and
+40 xp, a crocodile 600 kr, all of a town (`total`) 6 000 kr more (`GATOR_REWARD`); events `gatorFound { found,
+total, croc }`, `gatorsAll`. The save is version 7: `gators: []`, with its migration. Two achievements count
+them (`gators10`, `gators40`).
 `travel { town, far }`: `far` (another country, by air) costs five times the train's ticket;
 `travel { town, road: true }` (he drives there himself, Miami to the Keys) costs nothing. The game itself
 keeps what is out on the water (`state.afloat` in `main.js`): a boat is not saved; a reload puts him back on

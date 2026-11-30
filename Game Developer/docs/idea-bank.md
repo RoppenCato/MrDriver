@@ -75,6 +75,9 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     at Key West. A stretch of its own between the two, the Seven Mile Bridge from Marathon to Bahia Honda: eleven
     kilometres of bridge over open sea, driven on the way down and the way up. A long thin map (the tool makes
     squares today), a ring at each end. About a day.
+33. **More to do in the marsh** (mine, 2026-11-30): a tour job from an airboat park (three tourists aboard, five
+    alligators in four minutes); sawgrass that bends and slows a boat, open trails that are fast; an airboat's
+    own roar (for Gordon, SD); the swamp at dusk with eyes that shine; Shark Valley's tower further west.
 32. **Animals that move** (mine, 2026-11-30): a flamingo that walks and takes off when a car comes, an
     alligator that slides into the water or crosses the road, pelicans on the jetties, an iguana on a wall.
     Cubans among the people who walk (a straw hat, a cigar). For Walter, AD: the shapes are boxes of mine.

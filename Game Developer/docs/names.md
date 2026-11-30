@@ -19,6 +19,7 @@ The towns carry their real names from the map; they are not placeholders.
 | norrkoping | Norrköping | real (Robin, 2026-11-04) | 2026-11-04 |
 | miami | Miami | real (Robin, 2026-11-30) | 2026-11-30 |
 | keywest | Key West | real (Robin, 2026-11-30: "The keys"; that it is Key West is mine) | 2026-11-30 |
+| everglades | Everglades | real (Robin, 2026-11-30) | 2026-11-30 |
 
 Streets show their real names from the map under the town's name while driving. The landmarks' signs say the
 brand or the name from the map (ICA, Willys, Knivsta …); a landmark the map does not name gets a Swedish word for
@@ -38,6 +39,12 @@ båt", "⚓ Gå iland", "🛟 Ut på vattnet", "Flyget till Miami".
 
 Florida's life has no names on screen (2026-11-30): the flamingos, alligators, mangroves and domino tables are
 only seen.
+
+The Everglades (mine, 2026-11-30): "Vägen till Everglades", "Kör ut till Everglades", "Träsket väster om stan:
+sumpbåtar och alligatorer. 4 mil västerut."; "Kör in till Miami"; the stations "Coopertown Airboat" and
+"Everglades Airboat Tours" (the map's own names) and "Sumpbåtar", "Sumpbåtar 2", "Sumpbåtar 3"; the row "Sumpbåt
+och kajak"; the finds "🐊 En alligator!", "🐊 En krokodil! De är sällsynta.", "Alla alligatorer!"; the
+achievements "Alligatorspanare" and "Träskets kung" in the group "Everglades".
 
 The road between Miami and the Keys (mine, 2026-11-30): "Vägen till The Keys", "Kör ner till The Keys", "Till Key
 West, där vägen tar slut. 26 mil söderut, över broarna."; "Vägen till Miami", "Kör upp till Miami"; the kind

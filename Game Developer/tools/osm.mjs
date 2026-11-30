@@ -5,6 +5,7 @@
 import { signedArea, dedupe, distPointSeg, bbox } from '../src/sim/geom.js';
 import { unit } from '../src/sim/rand.js';
 import { seaAreas } from './sea.mjs';
+import { swampAreas } from './swamp.mjs';
 
 export const TOWN_VERSION = 1;
 
@@ -219,7 +220,8 @@ export function landmarkOf(tags, lang = 'sv') {
   else if (tags.shop === 'car_repair' || tags.shop === 'tyres') t = 'garage';
   else if (tags.amenity === 'car_wash') t = 'carwash';
   else if (tags.office === 'estate_agent') t = 'estate';
-  else if (tags.leisure === 'marina') t = 'marina';
+  // (Where the airboats go out from in the marsh: a boat station's own place, as a marina is.)
+  else if (tags.leisure === 'marina' || (tags.tourism === 'attraction' && /airboat/i.test(tags.name || ''))) t = 'marina';
   else if (['supermarket', 'convenience', 'department_store', 'mall'].includes(tags.shop)) t = 'supermarket';
   else if (tags.shop) t = ['alcohol', 'doityourself', 'hardware', 'furniture', 'sports', 'electronics', 'clothes', 'kiosk', 'bakery'].includes(tags.shop) ? 'shop' : null;
   else if (tags.amenity === 'fuel') t = 'fuel';
@@ -671,6 +673,17 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
     areas.unshift(...sea.areas);
   }
 
+  // A town in the marsh (`swamp`): the map's own waters (ponds, canals, the airboats' trails) become open pools
+  // in it, and the marsh itself is made (tools/swamp.mjs): water wherever there is no bank, yard or wood.
+  let swamp = null;
+  if (cfg.swamp) {
+    const m = half + SEA_MARGIN;
+    for (const a of areas) if (a.k === 'water') a.k = 'pool';
+    const made = swampAreas({ roads, buildings, areas }, { minX: -m, maxX: m, minZ: -m, maxZ: m }, bounds, { seed: cfg.id });
+    swamp = { islands: made.islands, hammocks: made.hammocks };
+    areas.unshift(...made.areas);
+  }
+
   return {
     v: TOWN_VERSION,
     id: cfg.id,
@@ -680,6 +693,8 @@ export function processOsm(elements, cfg, { fetched = null, coast = null } = {})
     ...(cfg.look ? { look: cfg.look } : {}),
     ...(maxH !== 90 ? { maxHeight: maxH } : {}),
     ...(coast ? { sea: { areas: areas.filter((a) => a.sea).length, dropped: seaDropped } } : {}),
+    ...(swamp ? { swamp } : {}),
+    ...(cfg.only ? { only: cfg.only } : {}),
     center: cfg.center,
     radius: cfg.radius,
     bounds,

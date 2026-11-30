@@ -8,7 +8,7 @@ import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
-import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook, marketOf } from './data/cars.js';
+import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook, marketOf, SWAMP_BOATS } from './data/cars.js';
 import { createChase } from './view/chase.js';
 import { createControls } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
@@ -53,7 +53,7 @@ import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
 import { gatesOf } from './sim/gates.js';
-import { wildOf } from './sim/florida.js';
+import { wildOf, gatorNear } from './sim/florida.js';
 import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
@@ -766,6 +766,7 @@ function buildMeshes() {
     openSea: state.world.hasSea ? state.world.openSea : null,
     trees: state.world.trees,
     wild: state.wild,
+    inSea: state.world.hasSea ? state.world.inSea : null,
     parked: state.world.parked,
     furniture: state.world.props,
     gone: (id) => !!state.things && state.things.isDown(id),
@@ -814,6 +815,7 @@ async function startTown(id, { at = null } = {}) {
   // A warm town's own life: flamingos, alligators, mangroves, domino tables (sim/florida.js).
   state.wild = town.range ? [] : wildOf(town, state.world, state.graph, state.marinas);
   state.tables = state.wild.filter((w) => w.k === 'domino');
+  state.gatorTotal = state.wild.filter((w) => w.k === 'gator').length;
   state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
@@ -894,7 +896,7 @@ async function startTown(id, { at = null } = {}) {
   state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
   state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals, models: modelsOf(id) });
-  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : QUALITY[level].people });
+  state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : town.swamp ? Math.min(6, QUALITY[level].people) : QUALITY[level].people });
   // (The cars of the evening's meet stand in the way too.)
   state.worldT = withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams);
   state.rivals = null;
@@ -938,6 +940,8 @@ async function startTown(id, { at = null } = {}) {
     saveSettings(settings);
     hud.hint(controls.mode() === 'stick' ? 'Håll tummen på spaken längst ner: högre upp kör fortare, åt sidan svänger du. Släpp så stannar bilen.' : 'Tryck GAS för att öka farten, BROMS för att sakta ner, håll BROMS för att stanna. Styr med vänster och höger sida.');
   }
+  // In the swamp: what there is to do there.
+  if (town.swamp) setTimeout(() => hud.hint('Everglades: stanna i en ring med ⛵, hyr en sumpbåt och kör nära alligatorerna. Varje ny du hittar ger pengar.'), 1200);
   // The guided first fare for a new player, after the controls' hint.
   if (!town.range && !session.state.flags.tutorialDone && !jobs.active) {
     const first = jobs.firstFare();
@@ -1003,7 +1007,7 @@ function openShop(kind) {
   hud.hide();
   controls.setVisible(false);
   if (kind === 'dealer') shop.openDealer(null, { town: state.town ? marketOf(state.town.id) : null });
-  else if (kind === 'boats') shop.openBoats({ town: state.town ? marketOf(state.town.id) : null });
+  else if (kind === 'boats') shop.openBoats({ town: state.town ? marketOf(state.town.id) : null, only: state.town && state.town.swamp ? SWAMP_BOATS : null });
   else if (kind === 'garage') shop.openGarage();
   else if (kind === 'home') shop.openGarage({ home: true });
   else shop.openCars();
@@ -1286,11 +1290,31 @@ function updatePlaces(dt) {
   if (state.placeHold > 0.35) openPlace(p);
 }
 
+/**
+ * The alligators (Robin, 2026-11-30: "scout for crocodiles"): one he comes near for the first time is found, for
+ * a little money; looked for three times a second.
+ */
+function updateGators(dt) {
+  if (!state.gatorTotal || !state.car || !state.running) return;
+  state.gatorAt = (state.gatorAt || 0) + dt;
+  if (state.gatorAt < 0.3) return;
+  state.gatorAt = 0;
+  const town = state.town.id;
+  const seen = new Set();
+  for (const id of session.state.gators) if (id.startsWith(`${town}:`)) seen.add(Number(id.slice(town.length + 1)));
+  const g = gatorNear(state.wild, state.car.x, state.car.z, seen);
+  if (!g) return;
+  const r = session.act({ t: 'gator', id: `${town}:${g.id}`, croc: !!g.croc, total: state.gatorTotal });
+  const f = r.events.find((e) => e.t === 'gatorFound');
+  if (f) status.toast(`${g.croc ? '🐊 En krokodil! De är sällsynta.' : '🐊 En alligator!'} ${f.found} av ${f.total} i ${state.town.name}`, 'level', 3200);
+  if (r.events.some((e) => e.t === 'gatorsAll')) status.celebrate('Alla alligatorer!', `Du har hittat varenda en i ${state.town.name}`);
+}
+
 function placeCtx() {
   const here = state.index ? state.index.towns.find((t) => t.id === state.town.id) : null;
   // (By air to another country, and to or from a town with no railway: Key West.)
   const rails = (t) => !t.stats || t.stats.rails > 0;
-  const towns = state.index && here ? state.index.towns.filter((t) => t.id !== here.id).map((t) => ({ id: t.id, name: t.name, far: t.country !== here.country || !rails(t) || !rails(here) })) : [];
+  const towns = state.index && here ? state.index.towns.filter((t) => t.id !== here.id && t.only !== 'road').map((t) => ({ id: t.id, name: t.name, far: t.country !== here.country || !rails(t) || !rails(here) })) : [];
   return { now: Date.now(), towns, airport: !!(state.places && state.places.some((p) => p.kind === 'airport')), sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
 }
 
@@ -1825,6 +1849,7 @@ function update(dt) {
   updateNav(dt);
   jobs.update(dt);
   updatePlaces(dt);
+  updateGators(dt);
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   const landed = carMesh.update(state.car, dt, heightAt);
   updateFx(dt, landed);

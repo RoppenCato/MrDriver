@@ -422,6 +422,35 @@ lawns have fewer tufts of long grass (which paid for the plants: Key West is 1 6
 the animals are not in the way (a car drives through them); no Cubans among the people who walk; no pelicans,
 no iguanas, no parrots; nothing tried on a phone.
 
+## 25. The Everglades: the swamp, an airboat, alligators to find (Robin, 2026-11-30) [x]
+
+"Oh an then you should also add Everglades to the west of Miami, and that you can drive one of those hover-thingies
+(whatever they are called) in the swamps and scout for crocodiles. Needs to be swampy and gators. Also gators
+around the roads outside the city"
+
+- [x] The Everglades as the fifth place: eight kilometres of the Tamiami Trail forty kilometres west of Miami,
+  where the airboat parks are, with the marsh north and south of it. The road runs on a bank; everything else is
+  shallow dark water with sawgrass standing in it, lily pads in the open pools, seventy tree islands.
+- [x] A road there from Miami that he drives himself: a second green ring, on Southwest 7th Street at the map's
+  west edge ("Kör ut till Everglades"), free. He comes in on the Trail. Back: "Kör in till Miami".
+- [x] The airboat (the "sumpbåt", already among the boats): hired at five boat stations along the Trail, two of
+  them the map's own (Coopertown Airboat, Everglades Airboat Tours). They have the airboat and the kayak only.
+- [x] 143 alligators: on the banks, swimming with only the back and the eyes over the water, and 33 on the verge
+  of the road. Eleven are crocodiles, paler. Coming within 16 m of one for the first time finds it: 150 kr, a
+  crocodile 600 kr, all of a place 6 000 kr. Those on the verge are found from the car. The alligators of Miami
+  and Key West count too.
+- [x] Two achievements: ten alligators (3 000 kr), forty (12 000 kr).
+- [x] Flamingos and mangroves there as in Miami; few people on the road; big cars and vans in the traffic.
+
+**Mine**: which stretch of the Everglades; that the swamp is everything that is not a bank, a yard or a wood; the
+seventy tree islands, which are made up (the map has none of them one by one); every number of the finds; that
+only the airboat and the kayak are hired there; that no train or flight goes there; the swamp's colours.
+
+**Not done or not seen**: nothing tried on a phone; the airboat sounds as a car does; nothing moves (an
+alligator does not slide into the water or cross the road); the sawgrass does not bend or slow a boat; the
+western of the two bridges lies flat on the water where it leaves the map; no jobs, houses or shops out there
+(the map has none); the find's words can lie over the level's bar for a moment; Walter, AD has drawn none of it.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

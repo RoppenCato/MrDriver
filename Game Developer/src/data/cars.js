@@ -384,7 +384,9 @@ export const BOATS = [
 ];
 export const ALL_RIDES = [...RIDES, ...MORE_RIDES, ...MIAMI_RIDES, ...BOATS];
 // Whose cars a town's dealers sell (a vehicle's `town`): the Keys sell what Miami sells. Mine.
-const MARKET = { keywest: 'miami' };
+const MARKET = { keywest: 'miami', everglades: 'miami' };
+// What a swamp's boat stations have: an airboat goes over the grass, a kayak through it; nothing with a keel.
+export const SWAMP_BOATS = ['kajak', 'sumpbat'];
 export const marketOf = (townId) => MARKET[townId] || townId;
 // The hall's shelves (Robin, 2026-11-21: "There needs to be vehicle cathegories in the stores so you dont have to
 // flip through everything like cars, bikes etc."). Which vehicle stands on which is mine.

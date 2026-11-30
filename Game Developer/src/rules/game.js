@@ -10,7 +10,7 @@ import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 6;
+export const STATE_VERSION = 7;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
@@ -38,7 +38,13 @@ export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } 
     ...since3(),
     ...since5(),
     ...since6(),
+    ...since7(),
   };
+}
+
+/** What version 7 added (Robin, 2026-11-30, the Everglades: "scout for crocodiles"): the alligators he has found. */
+function since7() {
+  return { gators: [] };
 }
 
 /** What version 6 added (2026-11-21, the car meets): the last evening he showed a car at one. */
@@ -60,6 +66,8 @@ function since3() {
   return { sights: [] };
 }
 export const SIGHT_REWARD = { money: 600, xp: 120, all: 8000 };
+// An alligator found, a crocodile (one in twelve), and all of a town's. Mine.
+export const GATOR_REWARD = { money: 150, croc: 600, xp: 40, all: 6000 };
 
 /**
  * What version 2 added (Robin's second list, 2026-11-20): the game's own clock in hours since the start (a day is
@@ -588,6 +596,22 @@ function applyAction(state, action, ctx = {}) {
       return { state: s, events: ev };
     }
 
+    // An alligator found (the Everglades, 2026-11-30): each one once, "<town>:<its number>"; a little money, more
+    // for a crocodile, and a prize for every one of a town.
+    case 'gator': {
+      if (!action.id || s.gators.includes(action.id)) return refuse(state, 'Den har du redan hittat');
+      s.gators.push(action.id);
+      earn(s, action.croc ? GATOR_REWARD.croc : GATOR_REWARD.money, GATOR_REWARD.xp, ev, 'gator');
+      const town = String(action.id).split(':')[0];
+      const found = s.gators.filter((x) => x.split(':')[0] === town).length;
+      ev.push({ t: 'gatorFound', id: action.id, croc: !!action.croc, found, total: action.total | 0 });
+      if (action.total > 0 && found === (action.total | 0)) {
+        earn(s, GATOR_REWARD.all, 300, ev, 'gators');
+        ev.push({ t: 'gatorsAll', town });
+      }
+      return { state: s, events: ev };
+    }
+
     // A meal at a restaurant: its buff for ten minutes, one at a time.
     case 'meal': {
       const m = MEAL_BY_ID[action.id];
@@ -767,6 +791,8 @@ const MIGRATIONS = {
   4: (s) => ({ ...s, v: 5, ...since5() }),
   // 6 (2026-11-21): the car meets.
   5: (s) => ({ ...s, v: 6, ...since6() }),
+  // 7 (2026-11-30): the alligators found.
+  6: (s) => ({ ...s, v: 7, ...since7() }),
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */
@@ -786,6 +812,7 @@ export function readSave(raw) {
     const out = { ...fresh, ...s, stats: { ...fresh.stats, ...s.stats }, flags: { ...fresh.flags, ...s.flags }, clock: { ...fresh.clock, ...s.clock }, rental: { ...fresh.rental, ...s.rental }, blocket: { ...fresh.blocket, ...s.blocket } };
     if (!Array.isArray(out.parts)) out.parts = [];
     if (!Array.isArray(out.sights)) out.sights = [];
+    if (!Array.isArray(out.gators)) out.gators = [];
     for (const k of ['ach', 'unlocked', 'found']) if (!Array.isArray(out[k])) out[k] = [];
     out.meet = { ...fresh.meet, ...(s.meet || {}) };
     if (!Number.isFinite(out.clock.hours)) out.clock.hours = START_HOUR;

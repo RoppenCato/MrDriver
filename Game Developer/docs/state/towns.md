@@ -93,6 +93,18 @@ over Boca Chica Channel to the edge of Boca Chica Key. Which part is mine. Its l
 The query also asks for `aeroway=aerodrome|terminal` (a landmark of kind `airport`, never the navy's). The file:
 3 175 roads (2 677 drivable), 12 330 buildings, 1 086 areas, the sea with 66 islands, 2.3 MB.
 
+**A town in the marsh (the Everglades, 2026-11-30).** `swamp: true` in the config: the map draws the Everglades
+as a road, a levee and some ponds, not as water, so the marsh is made (`tools\swamp.mjs`). On a grid of
+four-metre cells the land is stamped in (a bank of 7 m beside every road and track that is no bridge, a yard of
+9 m round every house, the car parks, the woods), the water the open marsh cannot reach is filled, and each
+piece of land is walked round its edge and its staircase made straight. It is given out as the sea is: one water
+area with `sea: 1` and `swamp: 1`, the land as holes. So the game's sea does the rest. The map's own waters become
+areas of kind `pool` (open water in the marsh: no sawgrass there). Seventy tree islands are made up from the
+town's id (areas of kind `wood` with `made: 1`): mine, and said so. The file also carries `swamp: { islands,
+hammocks }` and `only: 'road'` (no train or flight is sold to it; the index has it too). An attraction with
+"airboat" in its name is a landmark of kind `marina`. The Everglades: 61 roads (26 drivable), 50 buildings, 75
+pieces of land, 68 kB. Miami has a second gate, to it: out on Southwest 7th Street, in on Southwest 8th.
+
 `node tools\dev\weigh.mjs <town> [level] [x z]` prints what a town weighs round a point by kind of thing (roofs,
 grass, parked cars, palms …), counted as the budget test counts.
 

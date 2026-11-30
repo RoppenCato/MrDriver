@@ -14,6 +14,8 @@ export const PARKED_MODELS = [
 // then a Corvette or a Porsche). Mine.
 export const TOWN_MODELS = {
   miami: [['model3', 3], ['modely', 3], ['xc90', 2], ['g63', 2], ['mustang', 2], ['golf', 2], ['polestar2', 1], ['v70', 1], ['transporter', 1], ['c8', 1], ['p911', 1], ['up', 1], ['cybertruck', 1], ['raggar', 1]],
+  // The Everglades: big cars and vans on the Trail, an old American one now and then.
+  everglades: [['xc90', 3], ['transporter', 3], ['g63', 2], ['raggar', 2], ['v70', 2], ['mustang', 1], ['golf', 1], ['cybertruck', 1]],
   // Key West: fewer of the dear ones, more open Mustangs and small cars.
   keywest: [['mustang', 4], ['up', 3], ['golf', 3], ['model3', 2], ['modely', 2], ['xc90', 2], ['transporter', 2], ['v70', 1], ['g63', 1], ['raggar', 1], ['cybertruck', 1]],
 };

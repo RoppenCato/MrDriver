@@ -44,6 +44,8 @@ export const ACHIEVEMENTS = [
   // A vehicle's own jobs: the bus's rounds, the ice-cream van's, the mower's lawns.
   { id: 'tours20', group: 'Jobb', icon: '🍦', name: 'Arbetsmyra', text: 'Gör 20 turer med bussen, glassbilen eller gräsklipparen', goal: 20, of: (s) => s.stats.tours || 0, money: 8000 },
   // The town: its sights, the road itself.
+  { id: 'gators10', group: 'Everglades', icon: '🐊', name: 'Alligatorspanare', text: 'Hitta 10 alligatorer. Hyr en sumpbåt i Everglades och kör nära dem.', goal: 10, of: (s) => (s.gators || []).length, money: 3000 },
+  { id: 'gators40', group: 'Everglades', icon: '🐊', name: 'Träskets kung', text: 'Hitta 40 alligatorer', goal: 40, of: (s) => (s.gators || []).length, money: 12000 },
   { id: 'meet3', group: 'Rikedom', icon: '🚘', name: 'Snyggast på träffen', text: 'Vinn 3 bilträffar', goal: 3, of: (s) => s.stats.meetWins || 0, money: 6000 },
   { id: 'sights30', group: 'Stan', icon: '🗺️', name: 'Norrköpingskännare', text: 'Hitta 28 kända platser i stan', goal: 28, of: (s) => (s.sights || []).length, money: 15000 },
   { id: 'sights', group: 'Stan', icon: '📸', name: 'Turist', text: 'Hitta 13 sevärdheter', goal: 13, of: (s) => (s.sights || []).length, unlock: 'buss' },

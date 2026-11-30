@@ -19,6 +19,12 @@ export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.c
   // Only by the sea for now: a river town's water lies under steep banks, at several heights, under low bridges
   // (Norrköping's stream was tried on 2026-11-30: the hut stood seven metres over its own jetty).
   if (!world.hasSea) return [];
+  // A swamp has a few, far apart: where the airboats go out from (the map's own airboat parks first).
+  const swamp = !!town.swamp;
+  if (swamp) {
+    gap = Math.max(gap, 1400);
+    cap = Math.min(cap, 5);
+  }
   const b = world.bounds;
   const inTown = (x, z, m) => x > b.minX + m && x < b.maxX - m && z > b.minZ + m && z < b.maxZ - m;
   const wet = (x, z) => world.waterAt(x, z) !== null;
@@ -47,7 +53,7 @@ export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.c
         const beach = onSand(x + nx * 6, z + nz * 6);
         const near = real.find((p) => Math.hypot(p.x - x, p.z - z) < 160);
         // The best first: a beach, a marina of the map, a street close by; then by a number of the place's own.
-        const score = (beach ? 2 : 0) + (near ? 1.5 : 0) - spot.d / 260 + unit(`ma${Math.round(x)},${Math.round(z)}`) * 0.6;
+        const score = (beach ? 2 : 0) + (near ? (swamp ? 6 : 1.5) : 0) - spot.d / 260 + unit(`ma${Math.round(x)},${Math.round(z)}`) * 0.6;
         found.push({ x, z, nx, nz, spot, beach, near, score, s });
       });
     }
@@ -76,7 +82,7 @@ export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.c
     if (out.some((o) => Math.hypot(o.sx - c.spot.x, o.sz - c.spot.z) < 30)) continue;
     const J = MARINA.jetty;
     const street = c.spot.road.n || streetNear(c.x, c.z);
-    const base = c.near ? c.near.n : `${c.beach ? 'Strandbåtar' : 'Båtstation'}${street ? ` ${street}` : ''}`;
+    const base = c.near ? c.near.n : swamp ? 'Sumpbåtar' : `${c.beach ? 'Strandbåtar' : 'Båtstation'}${street ? ` ${street}` : ''}`;
     let name = base;
     for (let n = 2; out.some((o) => o.name === name); n++) name = `${base} ${n}`;
     out.push({
@@ -94,6 +100,7 @@ export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.c
       madeUp: true,
       b: -1,
       beach: c.beach,
+      ...(swamp ? { swamp: true } : {}),
       shore: { x: c.x, z: c.z, nx: c.nx, nz: c.nz },
       // Out past the jetty's end, the bow to the open water.
       launch: { x: c.x - c.nx * (J + 9), z: c.z - c.nz * (J + 9), heading: Math.atan2(-c.nx, c.nz) },

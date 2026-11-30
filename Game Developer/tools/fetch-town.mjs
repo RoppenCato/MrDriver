@@ -64,6 +64,7 @@ for (const id of ids) {
     console.log(`  ${coast.length} pieces of coastline`);
   }
   const town = processOsm(raw.elements, cfg, { fetched, coast });
+  if (town.swamp) console.log(`  the swamp: ${town.swamp.islands} pieces of land in it, ${town.swamp.hammocks} of them made-up tree islands, ${town.areas.filter((a) => a.sea).reduce((n, a) => n + (a.i || []).reduce((k, h) => k + h.length / 2, 0), 0)} points`);
   if (town.sea) console.log(`  the sea: ${town.sea.areas} areas, ${town.areas.filter((a) => a.sea).reduce((n, a) => n + a.p.length / 2 + (a.i || []).reduce((m, h) => m + h.length / 2, 0), 0)} points, ${town.areas.filter((a) => a.sea).reduce((n, a) => n + (a.i || []).length, 0)} islands, ${town.sea.dropped} loose ends dropped`);
   // The ground's heights come from a second source (tools/terrain.mjs); its tiles are cached too. A flat town
   // (`flat` in its config: Miami, where the source reads the towers as hills) gets level ground instead.
@@ -113,7 +114,8 @@ function writeIndex() {
     const file = join(OUT, `${cfg.id}.json`);
     if (!existsSync(file)) continue;
     const town = JSON.parse(readFileSync(file, 'utf8'));
-    towns.push({ id: cfg.id, name: cfg.name, country: cfg.country, file: `towns/${cfg.id}.json`, center: cfg.center, radius: cfg.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched });
+    // (`only: 'road'`: a place reached by road alone, the Everglades: no train or flight is sold to it.)
+    towns.push({ id: cfg.id, name: cfg.name, country: cfg.country, ...(cfg.only ? { only: cfg.only } : {}), file: `towns/${cfg.id}.json`, center: cfg.center, radius: cfg.radius, stats: town.stats, kb: Math.round(statSync(file).size / 1024), fetched: town.fetched });
   }
   const index = { v: 1, towns };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');

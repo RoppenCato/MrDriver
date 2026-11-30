@@ -161,6 +161,15 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     character, so the last one only stirs the low bits. Rule: a key that differs in its last character gets a
     fixed tail (`#fl`), or the changing part goes first. The older keys are left as they are (a town's trees
     and bushes must not move).
+35. **A marsh is a sea with a great many islands** (the Everglades, 2026-11-30). The swamp needed water a boat
+    runs on, land a car stays on, banks to moor at, bridges to pass under: all of which the sea already had. So
+    the tool makes the marsh as a sea (one area, the land as holes) and the game needed nothing new for it. The
+    land comes off a grid (stamp, fill, walk the edges), which never fails where joining shapes can. Rule: before
+    a new kind of ground, ask which old one it is.
+36. **Two draws from keys with the same tail lean the same way.** Of 110 alligators none was a crocodile: the
+    draw for "is it one" and the draw for "is there one here" came from the same hash with two letters changed,
+    and went low together. Rule: `mixed(key)` for anything new; `unit(key)` only where an old town's things
+    must stay put.
 34. **Paint under a shape that is drawn exactly only smears it.** On level ground the ponds were painted into
     the ground's ten-metre cells and also drawn as their own shape: the paint reached up to ten metres past the
     bank, and an alligator on the bank lay in "water". Rule: one of the two.

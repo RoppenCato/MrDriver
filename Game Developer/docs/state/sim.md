@@ -301,6 +301,12 @@ water."
   a third of the cafés and restaurants, on the pavement on the place's side, 140 m apart, not at a chain.
   `gatorNear(wild, x, z, seen)`: the nearest alligator not yet found. The keys of its random numbers end in a
   fixed tail (lesson 33). `scatterTrees` lines a warm town's streets on both sides.
+- **In a swamp** (`town.swamp`) `wildOf` also puts alligators along every bank (one candidate in eight, every
+  56 m; three in ten of them swim, `low`; 110 at most) and on the verge of the big road (`verge`, every 110 m or
+  so, found from the car); one in twelve is a crocodile (`croc`). `marinasOf` gives a swamp five stations at
+  most, 1 400 m apart, the map's airboat parks first, the others called "Sumpbåtar"; each has `swamp: true`.
+  `SWAMP_BOATS` (`data\cars.js`): what they have. `mixed(key)` (`rand.js`): a well mixed number for a key; the
+  new placements use it (lesson 33).
 - **An airport** is a place of kind `airport` (services as a station: the travel rows and a taxi fare). Its ring
   is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
   cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.

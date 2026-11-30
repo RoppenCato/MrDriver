@@ -5,7 +5,7 @@
 // quality level) thins the purely visual ones.
 import * as THREE from 'three';
 import { walkLine, pointInRing, bbox, signedArea } from '../../sim/geom.js';
-import { unit, mulberry32, hash } from '../../sim/rand.js';
+import { unit, mixed, mulberry32, hash } from '../../sim/rand.js';
 import { scatterTrees } from '../../sim/trees.js';
 import { scatterParked } from '../../sim/parked.js';
 import { scatterFurniture } from '../../sim/furniture.js';
@@ -19,12 +19,12 @@ const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'cu
 
 /** The spots of every prop into the tiles. */
 export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
-  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0 };
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0, reeds: 0 };
   // A warm town (Miami, the Keys): its gardens grow palmettos and banana plants among the bushes.
-  const warm = !!given.palms;
+  const warm = given.palms === true;
   const plant = (key) => {
     if (!warm) return 'bush';
-    const r = unit(`${key}#pl`);
+    const r = mixed(`pl${key}`);
     return r < 0.36 ? 'palmetto' : r < 0.5 ? 'banana' : 'bush';
   };
   // A warm town's own life (sim/florida.js): flamingos in the shallows, alligators on the banks, mangroves at the
@@ -55,8 +55,9 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     const y = hAt(t.x, t.z) - 0.15;
     const r = unit(`tk${t.x},${t.z}`);
     // A town of palms (Miami): most trees are palms, the rest leafy; along a street nearly all.
+    // (`palms`: true, or the share of them: the Everglades has a palm among the leafy trees of its islands.)
     const kind = given.palms
-      ? r < (t.kind === 'street' ? 0.88 : 0.6) ? 'palm' : 'leafy'
+      ? r < (typeof given.palms === 'number' ? given.palms : t.kind === 'street' ? 0.88 : 0.6) ? 'palm' : 'leafy'
       : t.kind === 'wood' ? (r < 0.6 ? 'pine' : 'birch') : r < 0.55 ? 'leafy' : r < 0.85 ? 'birch' : 'pine';
     tiles.spot(kind, t.x, t.z, [t.x, y, t.z, kind === 'palm' ? 0.8 + (t.s - 0.7) * 0.75 : t.s, t.rot]);
     counts.trees++;
@@ -67,6 +68,32 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     if (f.k !== 'lamp' || (given.gone && given.gone(f.id))) continue;
     tiles.spot('lamp', f.x, f.z, [f.x, hAt(f.x, f.z), f.z, 1, 0, f.id]);
     counts.lamps++;
+  }
+  // A swamp's sawgrass (the Everglades): clumps standing in the shallow water as far as he can see, everywhere but
+  // in the open pools (the map's own ponds and the airboats' trails), where a lily pad lies here and there. Laid on
+  // a grid of the whole town's, so the squares the picture is built in meet without a seam.
+  if (town.swamp && given.inSea) {
+    const b = town.bounds;
+    const step = 6.5 / Math.sqrt(Math.max(0.3, density));
+    const pools = (town.areas || []).filter((a) => a.k === 'pool').map((a) => ({ a, box: bbox(a.p) }));
+    const inPool = (x, z) => pools.some(({ a, box }) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ && pointInRing(x, z, a.p));
+    for (let j = Math.floor(b.minZ / step); j < Math.ceil(b.maxZ / step); j++) {
+      for (let i = Math.floor(b.minX / step); i < Math.ceil(b.maxX / step); i++) {
+        const key = `${i},${j}`;
+        const x = (i + mixed(`x${key}`)) * step;
+        const z = (j + mixed(`z${key}`)) * step;
+        if (x < b.minX || x >= b.maxX || z < b.minZ || z >= b.maxZ) continue;
+        if (!given.inSea(x, z) || roadIdx.covers(x, z, 2.5)) continue;
+        const r = mixed(`k${key}`);
+        if (inPool(x, z)) {
+          if (r < 0.14) tiles.spot('lily', x, z, [x, hAt(x, z) + 0.075, z, 0.7 + r * 4, r * 40]);
+          continue;
+        }
+        if (r < 0.08) continue; // a gap in the grass here and there
+        tiles.spot('reed', x, z, [x, hAt(x, z) - 0.05, z, 0.8 + mixed(`s${key}`) * 0.7, r * 6.283, Math.floor(mixed(`c${key}`) * 4)]);
+        counts.reeds++;
+      }
+    }
   }
   for (const r of town.roads) {
     if (r.k !== 'street' && r.k !== 'major') continue;
@@ -91,13 +118,13 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       // And on the trees' side in a warm town: a palmetto or a banana plant between the palms, further from the kerb.
       if (warm) {
         walkLine(r.p, 17, 13, (x, z, dx, dz, s) => {
-          if (unit(`gp${x | 0},${z | 0}#g`) > 0.5 * density) return;
+          if (mixed(`gp${x | 0},${z | 0}`) > 0.5 * density) return;
           if (roadIdx.otherRoadNear(x, z, r, 10)) return;
           const px = x + dz * (r.w / 2 + 4.4);
           const pz = z - dx * (r.w / 2 + 4.4);
           if (roadIdx.covers(px, pz, 1.4)) return;
-          const kind = unit(`gk${x | 0},${z | 0}#g`) < 0.62 ? 'palmetto' : 'banana';
-          tiles.spot(kind, px, pz, [px, hAt(px, pz) - 0.1, pz, 0.8 + unit(`gs${s | 0}#g`) * 0.5, s]);
+          const kind = mixed(`gk${x | 0},${z | 0}`) < 0.62 ? 'palmetto' : 'banana';
+          tiles.spot(kind, px, pz, [px, hAt(px, pz) - 0.1, pz, 0.8 + mixed(`gs${s | 0}`) * 0.5, s]);
           counts.plants++;
         });
       }
@@ -517,7 +544,7 @@ export function propKit(look, lite) {
       const h = 1.3 + ((i * 5) % 4) * 0.28;
       const cx = Math.cos(a);
       const cz = Math.sin(a);
-      const w = 0.09;
+      const w = 0.13;
       pos.push(cx * 0.1 - cz * w, 0, cz * 0.1 + cx * w, cx * 0.1 + cz * w, 0, cz * 0.1 - cx * w, cx * (0.1 + out), h, cz * (0.1 + out));
     }
   });
@@ -664,14 +691,14 @@ export function propMeshes(spots, kit) {
   const bushes = get('bush');
   if (bushes.length) out.push(named('bush', instanced(kit.bush.geom, kit.bush.mat, bushes, (sp) => kit.bushColors[Math.floor(unit(`bu${sp[0]},${sp[2]}`) * kit.bushColors.length)])));
   // A warm town's own: the garden plants, the mangroves, the animals, the domino tables.
-  const leaf = (sp) => kit.leafColors[Math.floor(unit(`lf${sp[0]},${sp[2]}#l`) * kit.leafColors.length)];
+  const leaf = (sp) => kit.leafColors[Math.floor(mixed(`lf${sp[0]},${sp[2]}`) * kit.leafColors.length)];
   for (const k of ['palmetto', 'banana']) {
     const list = get(k);
     if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, leaf)));
   }
   const mangroves = get('mangrove');
   if (mangroves.length) {
-    out.push(named('mangrove', instanced(kit.mangrove.geom, kit.mangrove.mat, mangroves, (sp) => kit.leafColors[2].clone().lerp(kit.leafColors[0], unit(`mc${sp[0]},${sp[2]}#l`)), kit.shadows)));
+    out.push(named('mangrove', instanced(kit.mangrove.geom, kit.mangrove.mat, mangroves, (sp) => kit.leafColors[2].clone().lerp(kit.leafColors[0], mixed(`mc${sp[0]},${sp[2]}`)), kit.shadows)));
     if (!kit.lite) out.push(named('mangroveRoots', instanced(kit.mangroveRoots.geom, kit.mangroveRoots.mat, mangroves)));
   }
   const reeds = get('reed');

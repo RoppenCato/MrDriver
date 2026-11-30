@@ -4,18 +4,15 @@
 // domino table outside a café with a cigar. Found on the town's own map, the same on every phone. A town is warm
 // by its look (`look` in tools/towns.config.mjs). Pure.
 import { walkLine, signedArea, bbox, pointInRing } from './geom.js';
-import { unit as hashUnit } from './rand.js';
+import { mixed as unit } from './rand.js';
 import { spotFor } from './places.js';
-
-// (The hash's last characters hardly move its number, and these keys differ in their last one: a tail mixes them.)
-const unit = (key) => hashUnit(`${key}#fl`);
 
 /** The looks of a warm town: palms for trees, and all of this. */
 export const WARM = new Set(['miami', 'everglades']);
 export const isWarm = (town) => WARM.has(town.look);
 
 // How many of each a town may have, and how near a gator must be to be spotted. Mine.
-export const WILD = { flocks: 46, flockGap: 210, gators: 70, mangroves: 6000, tables: 36, tableGap: 140, spot: 16 };
+export const WILD = { flocks: 46, flockGap: 210, gators: 70, swampGators: 110, mangroves: 6000, tables: 36, tableGap: 140, spot: 16 };
 // A chain's counter is no place for a domino table.
 const CHAINS = /burger|mcdonald|wendy|subway|kfc|taco bell|pizza hut|starbucks|dunkin|domino|chipotle|five guys|popeyes|shake shack|chick-fil|denny|ihop|papa john|little caesars|checkers|sonic|arby|panda express/i;
 
@@ -93,6 +90,23 @@ export function wildOf(town, world, graph, marinas = []) {
         // (The shore itself is a wall to the world: the land is looked at from eight metres in.)
         const wild = clear(x + nx * 8, z + nz * 8, 6.5) && clear(x + nx * 20, z + nz * 20, 8);
         const sand = onSand(x + nx * 4, z + nz * 4);
+        // In a swamp the alligators are everywhere: on the banks of the road and the levee and round the tree
+        // islands, and swimming just off them with only the back and the eyes over the water. One in twelve is a
+        // crocodile, paler and rarer.
+        if (a.swamp && step % 7 === 3 && gators < WILD.swampGators && unit(`sg${key}`) < 0.125) {
+          const swims = unit(`sw${key}`) < 0.3;
+          const d = swims ? -(2.5 + unit(`sd${key}`) * 4) : 1.4;
+          const gx = x + nx * d;
+          const gz = z + nz * d;
+          if (swims ? wet(gx, gz) : !wet(gx, gz) && world.free(gx, gz, 1.2)) {
+            const rot = swims || unit(`gt${key}`) < 0.45 ? Math.atan2(-nx, nz) + (unit(`gw${key}`) - 0.5) * 1.6 : Math.atan2(dx, -dz) + (unit(`gb${key}`) < 0.5 ? 0 : Math.PI);
+            const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.45) };
+            if (swims) g.low = 1;
+            if (unit(`gc${key}`) < 0.085) g.croc = 1;
+            out.push(g);
+            gators++;
+          }
+        }
         if (a.sea) {
           // Mangroves along a wild shore that is no beach: standing in the water at its edge.
           if (wild && !sand && !byJetty(x, z) && mangroves < WILD.mangroves && unit(`mg${key}`) < 0.6 && wet(x - nx * 1.6, z - nz * 1.6)) {
@@ -120,6 +134,26 @@ export function wildOf(town, world, graph, marinas = []) {
         }
       });
       void ri;
+    });
+  }
+
+  // Along a swamp's road the alligators lie on the verge, warming themselves (Robin, 2026-11-30: "gators around
+  // the roads outside the city"): seen, and found, from the car.
+  if (town.swamp) {
+    (town.roads || []).forEach((r, ri) => {
+      if (r.k !== 'major' || r.b) return;
+      walkLine(r.p, 110, 40, (x, z, dx, dz, s) => {
+        const key = `${ri},${Math.round(s)}`;
+        if (!inTown(x, z, 40) || unit(`rg${key}`) > 0.55) return;
+        const side = unit(`rs${key}`) < 0.5 ? 1 : -1;
+        const d = r.w / 2 + 2.6 + unit(`rd${key}`) * 2.2;
+        const gx = x + dz * side * d;
+        const gz = z - dx * side * d;
+        if (wet(gx, gz) || !world.free(gx, gz, 1.2)) return;
+        const rot = Math.atan2(dx, -dz) + (unit(`rb${key}`) < 0.5 ? 0 : Math.PI) + (unit(`rw${key}`) - 0.5) * 0.9;
+        out.push({ k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.55 + unit(`rz${key}`) * 0.4), verge: 1 });
+        gators++;
+      });
     });
   }
 

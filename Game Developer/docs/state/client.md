@@ -161,6 +161,15 @@ as the trees are); the garden plants are the view's own, in place of some of a s
 `palms`. The look also carries `bush` (with bougainvillea), `flowers` and `tufts` (how much long grass: 0.55).
 The cigars smoke: a wisp from each table within 55 m, three a second (`fx.smoke`). `dev.wild()` lists them.
 
+**The Everglades (2026-11-30).** A fifth card on the start screen. In Miami a second green ring, on Southwest 7th
+Street at the west edge: "Kör ut till Everglades". There a hint says what to do. The look `everglades`: dark
+water, olive banks, leafy trees with a palm among them (`palms` may be a share). The sawgrass and the lily pads
+are laid by the view on a grid of the whole town's (`reed`, `lily`; a clump every 6.5 m at Hög, none in a
+`pool`), given the world's `inSea`. A swamp's station shows "Sumpbåt och kajak" and its shelf has those two.
+The alligators are looked for three times a second (`updateGators`): one within 16 m that is not yet found gives
+"🐊 En alligator! 3 av 143 i Everglades", a crocodile "🐊 En krokodil! De är sällsynta." Six people walk the
+road at most. No train or flight is offered to a town with `only: 'road'`.
+
 **The Keys (2026-11-30).** A fourth card on the start screen, "Key West". In Miami a green ring on Brickell
 Avenue (the map's south-west corner; 🛣️ on the map, a green sign at the roadside) opens "Vägen till The Keys" with
 one row, "Kör ner till The Keys": free, and he is on the Overseas Highway east of Key West, the bridge in front

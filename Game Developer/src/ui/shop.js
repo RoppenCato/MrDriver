@@ -112,8 +112,9 @@ export function createShop({ view, session, onClose, onTestDrive }) {
   // The boats are sold and hired at the boat stations, `store` 'boats'.)
   let store = 'cars';
   let townId = null;
+  let onlyBoats = null; // a swamp's station: the ids of the boats it has
   const here = (c) => !c.town || c.town === townId || state().cars.some((x) => x.model === c.id);
-  const allCars = () => (store === 'boats' ? BOATS.slice().sort((a, b) => a.price - b.price) : [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].filter((c) => !c.water && here(c)).sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price));
+  const allCars = () => (store === 'boats' ? BOATS.filter((b) => !onlyBoats || onlyBoats.includes(b.id)).sort((a, b) => a.price - b.price) : [...ALL_RIDES, ...CARS.filter((c) => c.price > 0)].filter((c) => !c.water && here(c)).sort((a, b) => (a.ride ? 0 : 1) - (b.ride ? 0 : 1) || a.price - b.price));
   // What he has for the road (his boats lie at the stations).
   const myCars = () => state().cars.filter((c) => !CAR_BY_ID[c.model].water);
   // One shelf at a time (Robin, 2026-11-21: "vehicle cathegories in the stores so you dont have to flip through
@@ -503,13 +504,14 @@ export function createShop({ view, session, onClose, onTestDrive }) {
 
   const api = {
     /** The boat station's shelf (`town`: the town's id). */
-    openBoats({ town = null } = {}) {
-      if (store !== 'boats') {
+    openBoats({ town = null, only = null } = {}) {
+      if (store !== 'boats' || String(only) !== String(onlyBoats)) {
         cat = null;
         di = 0;
       }
       store = 'boats';
       townId = town;
+      onlyBoats = only;
       open('dealer');
     },
     openDealer(modelId = null, { town = null } = {}) {

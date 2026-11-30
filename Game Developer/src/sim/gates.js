@@ -8,6 +8,9 @@ import { snapToRoad } from './roads.js';
 export const ROAD_WORDS = {
   'miami>keywest': { name: 'Vägen till The Keys', label: 'Kör ner till The Keys', note: 'Till Key West, där vägen tar slut. 26 mil söderut, över broarna.' },
   'keywest>miami': { name: 'Vägen till Miami', label: 'Kör upp till Miami', note: '26 mil norrut, över broarna.' },
+  // (Miami to the airboat parks on the Tamiami Trail is 40 km: 4 mil.)
+  'miami>everglades': { name: 'Vägen till Everglades', label: 'Kör ut till Everglades', note: 'Träsket väster om stan: sumpbåtar och alligatorer. 4 mil västerut.' },
+  'everglades>miami': { name: 'Vägen till Miami', label: 'Kör in till Miami', note: '4 mil österut, tillbaka till stan.' },
 };
 
 /** A point on the road nearest (x, z): { x, z, heading, road }, in a lane of it, or null. */

@@ -36,7 +36,7 @@ function townStats(id, level, distance = null) {
   // As the phone builds it: the chunks within the draw distance of the start (a big town is never built whole:
   // Robin, 2026-11-20, the whole of Norrköping; view/town/chunks.js).
   // (With the town's own look and no ground under the open sea, as the game builds it.)
-  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
+  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, inSea: world.hasSea ? world.inSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
   chunks.ensure(town.spawn.x, town.spawn.z, distance ?? QUALITY[level].drawDistance);
   const stats = { ...chunks.stats };
   const tiles = [...chunks.chunks.values()].flatMap((c) => c.tiles);
@@ -59,7 +59,7 @@ function townStats(id, level, distance = null) {
 }
 
 describe('the budgets', () => {
-  for (const id of ['knivsta', 'norrkoping', 'miami', 'keywest']) {
+  for (const id of ['knivsta', 'norrkoping', 'miami', 'keywest', 'everglades']) {
     for (const level of ['high', 'low']) {
       it(`${id} at ${level} stays inside the budget`, () => {
         const { stats, maxTri, maxMeshes, ms, kb, big } = townStats(id, level);
