@@ -12,6 +12,7 @@ import { createTownChunks } from '../../src/view/town/chunks.js';
 import { QUALITY } from '../../src/view/quality.js';
 import { LOOKS, getLook } from '../../src/view/look.js';
 import { wildOf } from '../../src/sim/florida.js';
+import { thicketOf } from '../../src/sim/thicket.js';
 import { buildRoadGraph } from '../../src/sim/roads.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -20,7 +21,7 @@ const town = JSON.parse(readFileSync(join(ROOT, 'public', 'towns', `${id}.json`)
 const world = buildWorld(town);
 const x = px !== undefined ? Number(px) : town.spawn.x;
 const z = pz !== undefined ? Number(pz) : town.spawn.z;
-const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, inSea: world.hasSea ? world.inSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
+const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, inSea: world.hasSea ? world.inSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), thicket: thicketOf(town, world), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
 chunks.ensure(x, z, QUALITY[level].drawDistance);
 const by = new Map();
 let total = 0;

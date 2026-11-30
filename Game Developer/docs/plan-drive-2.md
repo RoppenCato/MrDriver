@@ -577,6 +577,30 @@ build `index-CznhlVp2.js`. Opened in the pane on its second load: Miami has its 
 dolphins and 8 sharks, ten boat stations on a beach, an Up at 17 km/h on the sand with the word about buggies, and
 no error. A phone runs the build before it on its first load: close the game and open it twice.
 
+## 29. Mangrove tunnels, bigger alligators, glitter on what pays (Robin, 2026-11-30) [x]
+
+"Everglades borde ha mangroves som man åker emellan, alltså som tunnlar osv överallt. Nu är det bara ett öppet
+träsk. Alligatorer borde också vara större. De är ju generellt sätt större än människor. Saker i världen som man
+kan köra på för att få pengar borde glittra lite."
+
+- [x] **Mangrove tunnels all over the marsh.** Winding channels run through the whole of the Everglades' water
+  between walls of mangroves: leaves from the water up, and crowns eight metres up that lean in over the channel.
+  About 3 800 trees a square kilometre, 245 000 in all, none kept: each is found from its square's number
+  (`sim\thicket.js`). The channels join into one web. The water by every bank, the map's own pools and the
+  water before a boat station stay open. A boat does not go through a tree. The sawgrass is thinner now.
+- [x] **Bigger alligators.** 3.7 to 5.2 m long (they were 2.2 to 3.9): longer than a car is wide, far longer
+  than a man.
+- [x] **Glitter.** A bin, a sack, a meter or any other thing with money in it has three small golden stars
+  winking about it, within 110 m of the car. Those without money have none.
+
+**Mine**: how wide the channels are and how close together, that the trees are solid, the alligators' new size,
+that only what truly holds money glitters, and the script's budget raised from 1 100 to 1 200 kB (it is 1 101).
+
+**Not done or not seen**: nothing tried on a phone, and the Everglades is heavier now (1 118k triangles built
+round its start, was 709k); a tree's leaves are two blunt shapes, not Walter, AD's; some channels end at a wall
+and he must turn; the safari's alligators may lie behind a wall from the station; the glitter is small in full
+sun. Pictures: `docs\pictures\mangrove1-tunnel.jpg`, `mangrove2-gator.jpg`, `mangrove3-glitter.jpg`.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

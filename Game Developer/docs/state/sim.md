@@ -330,6 +330,12 @@ water."
   `dive`; `depth`). The player it is given says `afloat` in a boat: only a boat draws a pod or a shark. A
   dolphin and a shark are kept in the cell they are in (`moved`), not their home's. `pushOut` stops a boat at a
   bather; the solids (tables, camps, towers, beach palms) are in the same cells.
+- **The mangrove thickets (2026-11-30, group 29)**: `thicket.js thicketOf(town, world, marinas)` (null unless
+  the town is a swamp) gives `{ cell, at(i, j), around(x, z, r), channel(x, z), wall(x, z), pushOut(x, z, r) }`.
+  Two smooth fields of numbers (knots 60 and 82 m apart); a channel is where either is within 0.058 of nothing,
+  a tree stands in a square of 8 m where the nearer is between 0.0725 and 0.165, in open water 12 m from any
+  shore, out of the pools and 48 m from a boat station. A tree is solid to a boat for 1.5 m times its size.
+  `THICKET` holds the numbers. An alligator's size is `GATOR_SIZE` (0.95) and up to 0.45 more.
 - **More of the animals (2026-11-30)**: a flamingo `fly`s from what comes at over 5 m/s within 16 m: out,
   round its place (`alt` its height, 7 to 12 m), home and down. `honk(x, z)`: flamingos within 70 m take off, a
   crossing alligator hurries (2.6 times as fast), a basking one by the water within 25 m slides in.

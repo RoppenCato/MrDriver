@@ -19,6 +19,9 @@ export const WILD = { flocks: 46, flockGap: 210, gators: 70, swampGators: 110, m
 // A beach: its camps stand in rows up the sand, [metres from the water, the share of the places taken]; the first
 // `lane` metres by the water are left free to drive along. `kinds`: how many camps the view has drawn. Mine.
 export const BEACH = { rows: [[11, 0.3], [20, 0.36], [30, 0.24], [43, 0.14], [58, 0.08]], lane: 8, kinds: 4, campR: 1.6, towerR: 2.5, palmR: 0.35 };
+// An alligator's size, the least of them: its shape is 3.7 m long at 1, so they are 3.5 to 5 m, longer than a man
+// is tall (Robin, 2026-11-30: "Alligatorer borde också vara större. De är ju generellt sätt större än människor").
+export const GATOR_SIZE = 0.95;
 // A chain's counter is no place for a domino table.
 const CHAINS = /burger|mcdonald|wendy|subway|kfc|taco bell|pizza hut|starbucks|dunkin|domino|chipotle|five guys|popeyes|shake shack|chick-fil|denny|ihop|papa john|little caesars|checkers|sonic|arby|panda express/i;
 
@@ -181,7 +184,7 @@ export function wildOf(town, world, graph, marinas = []) {
           const gz = z + nz * d;
           if (swims ? wet(gx, gz) : !wet(gx, gz) && world.free(gx, gz, 1.2)) {
             const rot = swims || unit(`gt${key}`) < 0.45 ? Math.atan2(-nx, nz) + (unit(`gw${key}`) - 0.5) * 1.6 : Math.atan2(dx, -dz) + (unit(`gb${key}`) < 0.5 ? 0 : Math.PI);
-            const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.45) };
+            const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(GATOR_SIZE + unit(`gs${key}`) * 0.45) };
             if (swims) g.low = 1;
             // (`to`: the water it slides into, five metres off its bank.)
             else if (wet(x - nx * 5, z - nz * 5)) g.to = [r1(x - nx * 5), r1(z - nz * 5)];
@@ -216,7 +219,7 @@ export function wildOf(town, world, graph, marinas = []) {
           // On the bank, along the water or nose to it.
           const along = Math.atan2(dx, -dz) + (unit(`gb${key}`) < 0.5 ? 0 : Math.PI);
           const rot = unit(`gt${key}`) < 0.4 ? Math.atan2(-nx, nz) : along + (unit(`gw${key}`) - 0.5) * 0.7;
-          const g = { k: 'gator', id: gators, x: r1(x + nx * 1.5), z: r1(z + nz * 1.5), rot: r1(rot), s: r1(0.6 + unit(`gs${key}`) * 0.4) };
+          const g = { k: 'gator', id: gators, x: r1(x + nx * 1.5), z: r1(z + nz * 1.5), rot: r1(rot), s: r1(GATOR_SIZE + unit(`gs${key}`) * 0.4) };
           if (wet(x - nx * 4, z - nz * 4)) g.to = [r1(x - nx * 4), r1(z - nz * 4)];
           out.push(g);
           gators++;
@@ -329,7 +332,7 @@ export function wildOf(town, world, graph, marinas = []) {
         const gz = z - dx * side * d;
         if (wet(gx, gz) || !world.free(gx, gz, 1.2)) return;
         const rot = Math.atan2(dx, -dz) + (unit(`rb${key}`) < 0.5 ? 0 : Math.PI) + (unit(`rw${key}`) - 0.5) * 0.9;
-        const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(0.55 + unit(`rz${key}`) * 0.4), verge: 1 };
+        const g = { k: 'gator', id: gators, x: r1(gx), z: r1(gz), rot: r1(rot), s: r1(GATOR_SIZE + unit(`rz${key}`) * 0.4), verge: 1 };
         // (`cross`: the same place on the other verge, where it goes when it crosses the road.)
         const ox = x - dz * side * d;
         const oz = z + dx * side * d;

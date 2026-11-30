@@ -55,6 +55,7 @@ import { marinasOf, marinaNear } from './sim/marinas.js';
 import { gatesOf } from './sim/gates.js';
 import { wildOf, gatorNear, isWarm, BEACH } from './sim/florida.js';
 import { createAnimals, withAnimals } from './sim/animals.js';
+import { thicketOf } from './sim/thicket.js';
 import { createAnimalsView } from './view/animals.js';
 import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
@@ -785,6 +786,7 @@ function buildMeshes() {
     openSea: state.world.hasSea ? state.world.openSea : null,
     trees: state.world.trees,
     wild: state.wild,
+    thicket: state.thicket,
     inSea: state.world.hasSea ? state.world.inSea : null,
     parked: state.world.parked,
     furniture: state.world.props,
@@ -833,6 +835,8 @@ async function startTown(id, { at = null } = {}) {
   marinasView.build(state.marinas, state.world);
   // A warm town's own life: flamingos, alligators, mangroves, domino tables (sim/florida.js).
   state.wild = town.range ? [] : wildOf(town, state.world, state.graph, state.marinas);
+  // A swamp's mangrove thickets: the tunnels he boats through (sim/thicket.js).
+  state.thicket = town.range ? null : thicketOf(town, state.world, state.marinas);
   state.tables = state.wild.filter((w) => w.k === 'domino');
   state.gatorTotal = state.wild.filter((w) => w.k === 'gator').length;
   // The flamingos and alligators live, and they and the domino tables are in the way (sim/animals.js).
@@ -848,7 +852,10 @@ async function startTown(id, { at = null } = {}) {
     onRoad: () => true,
     collide: (x, z, r) => {
       const a = state.world.collideBoat(x, z, r);
-      const b = state.animals.pushOut(a.x, a.z, r);
+      let b = state.animals.pushOut(a.x, a.z, r);
+      // (And at a thicket's trunk.)
+      const t = state.thicket ? state.thicket.pushOut(b.x, b.z, r) : null;
+      if (t && t.hit) b = t;
       return b.hit ? { x: b.x, z: b.z, hit: true, nx: b.nx, nz: b.nz } : a;
     },
   };
@@ -1756,7 +1763,7 @@ function updateStreetLife(dt) {
   streetLife.cars(onStreet, carHeight);
   streetLife.lights(onStreet, carHeight, view.light() ? view.light().night : 0);
   tramView.update(state.trams.trams, state.world.heightAt);
-  thingsView.update(state.things, car.x, car.z, state.world.groundAt);
+  thingsView.update(state.things, car.x, car.z, state.world.groundAt, state.time);
   coinsView.update(state.coins, car.x, car.z, state.time, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
@@ -2308,6 +2315,7 @@ window.dev = {
   marinas: () => state.marinas,
   /** A warm town's life (sim/florida.js): the flamingos, alligators, mangroves and domino tables. */
   wild: () => state.wild,
+  thicket: () => state.thicket,
   animals: () => state.animals,
   /** What is in the camera's view now, by name: [[name, batches, triangles], …], the most batches first. */
   drawnBy: () => {

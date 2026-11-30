@@ -197,6 +197,8 @@ the shadows and antialias off and the pixel ratio to 1.
   in the sand. **In the sea** (`view\animals.js`): bathers (72 triangles and two arms), a dolphin lofted from
   nine rings with a fin, flukes and flippers (138), a shark from seven with a tall fin and a standing tail (106).
   All stand-ins until Walter, AD has drawn them.
+- **A thicket's mangrove** (`view\town\props.js`, 2026-11-30, mine): a trunk, a low thick skirt of leaves about
+  it and a wide crown eight metres up, 50 triangles, by the ten thousand. A stand-in for Walter, AD.
 - **A Little Havana walker**: the game's own figure with a straw hat (a low crown, a brim all round) and a cigar
   with a glowing end.
 - **A boat station** (`view\marinas.js`): a wooden jetty with a head, an aqua hut with a pink striped roof, a

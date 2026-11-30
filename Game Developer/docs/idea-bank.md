@@ -79,7 +79,7 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     dolphins, a find for each shark as the alligators are found, a photo job from a beach station.
 36. **More on the sand** (mine, 2026-11-30): people who walk along the water, a volleyball net with a game on,
     a hire for a quad as well, a race along the beach in buggies, an ice cream van to drive.
-35. **The script is at its budget** (mine, 2026-11-30): 1 097 kB of 1 100. Split what is seldom used (the
+35. **The script is at its budget** (mine, 2026-11-30): 1 101 kB; the budget was raised to 1 200 for group 29. Split what is seldom used (the
     showroom, the test ground, the map screen) into parts loaded when asked for, or raise the budget.
 34. **More life in the animals** (mine, 2026-11-30): a flamingo that takes off and flies a circle; an alligator
     that snaps at a car that bumps it (a dent, a fright); pelicans on the jetties, an iguana on a wall, a manatee

@@ -22,7 +22,7 @@ const RECEIVES = new Set(['ground', 'areas', 'water', 'paves', 'roads', 'walls',
  * The whole town. Options: `quality` (a level of `quality.js`), `heightAt` (the world's, which knows the bridges),
  * `lookName`. Returns `{ group, tiles, stats, kit }`; `stats` counts what was built, for the log and the budget tests.
  */
-export function buildTownGroup(town, { quality = { shadows: true, density: 1 }, heightAt: hAtOverride = null, lookName = 'varm', look: lookIn = null, kit: kitIn = null, far = true, water = true, rect = null, accept = null, trees = null, parked = null, furniture = null, gone = null, signals = null, openSea = null, wild = null, inSea = null } = {}) {
+export function buildTownGroup(town, { quality = { shadows: true, density: 1 }, heightAt: hAtOverride = null, lookName = 'varm', look: lookIn = null, kit: kitIn = null, far = true, water = true, rect = null, accept = null, trees = null, parked = null, furniture = null, gone = null, signals = null, openSea = null, wild = null, inSea = null, thicket = null } = {}) {
   const look = lookIn || getLook(lookName);
   const group = new THREE.Group();
   const terrain = decodeTerrain(town.terrain);
@@ -42,7 +42,7 @@ export function buildTownGroup(town, { quality = { shadows: true, density: 1 }, 
   const tops = addBuildings(tiles, town, hAt, look, index, { ao: density >= 0.45, balconies: density >= 0.6 ? density : 0 });
   stats.barriers = addBarriers(tiles, town, hAt, look);
   stats.landmarks = addSigns(tiles, town, tops, hAt, look, Math.max(3, Math.round(6 * density)));
-  Object.assign(stats, addPropSpots(tiles, town, hAt, density, index, { trees, parked, furniture, gone, palms: look.palms || false, wild, inSea }));
+  Object.assign(stats, addPropSpots(tiles, town, hAt, density, index, { trees, parked, furniture, gone, palms: look.palms || false, wild, inSea, thicket }));
 
   const mats = townMaterials(look);
   const kit = kitIn || propKit(look, !quality.shadows);

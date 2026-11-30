@@ -19,7 +19,7 @@ const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'cu
 
 /** The spots of every prop into the tiles. */
 export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
-  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0, reeds: 0, camps: 0, towers: 0 };
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0, reeds: 0, camps: 0, towers: 0, thicket: 0 };
   // A warm town (Miami, the Keys): its gardens grow palmettos and banana plants among the bushes.
   const warm = given.palms === true;
   const plant = (key) => {
@@ -81,7 +81,8 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   // a grid of the whole town's, so the squares the picture is built in meet without a seam.
   if (town.swamp && given.inSea) {
     const b = town.bounds;
-    const step = 6.5 / Math.sqrt(Math.max(0.3, density));
+    // (Thinner where the thickets stand all over it: the trees are the picture there.)
+    const step = (given.thicket ? 8 : 6.5) / Math.sqrt(Math.max(0.3, density));
     const pools = (town.areas || []).filter((a) => a.k === 'pool').map((a) => ({ a, box: bbox(a.p) }));
     const inPool = (x, z) => pools.some(({ a, box }) => x >= box.minX && x <= box.maxX && z >= box.minZ && z <= box.maxZ && pointInRing(x, z, a.p));
     for (let j = Math.floor(b.minZ / step); j < Math.ceil(b.maxZ / step); j++) {
@@ -91,6 +92,8 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         const z = (j + mixed(`z${key}`)) * step;
         if (x < b.minX || x >= b.maxX || z < b.minZ || z >= b.maxZ) continue;
         if (!given.inSea(x, z) || roadIdx.covers(x, z, 2.5)) continue;
+        // (Little grass under a thicket's crowns: dark water among the roots.)
+        if (given.thicket && given.thicket.wall(x, z) && mixed(`w${key}`) < 0.75) continue;
         const r = mixed(`k${key}`);
         if (inPool(x, z)) {
           if (r < 0.14) tiles.spot('lily', x, z, [x, hAt(x, z) + 0.075, z, 0.7 + r * 4, r * 40]);
@@ -99,6 +102,19 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         if (r < 0.08) continue; // a gap in the grass here and there
         tiles.spot('reed', x, z, [x, hAt(x, z) - 0.05, z, 0.8 + mixed(`s${key}`) * 0.7, r * 6.283, Math.floor(mixed(`c${key}`) * 4)]);
         counts.reeds++;
+      }
+    }
+  }
+  // A swamp's mangrove thickets (sim/thicket.js): the walls of the channels he boats through.
+  if (given.thicket) {
+    const b = town.bounds;
+    const c = given.thicket.cell;
+    for (let j = Math.floor(b.minZ / c); j <= Math.floor(b.maxZ / c); j++) {
+      for (let i = Math.floor(b.minX / c); i <= Math.floor(b.maxX / c); i++) {
+        const t = given.thicket.at(i, j);
+        if (!t || t.x < b.minX || t.x >= b.maxX || t.z < b.minZ || t.z >= b.maxZ) continue;
+        tiles.spot('thicket', t.x, t.z, [t.x, hAt(t.x, t.z) - 0.1, t.z, t.s, t.rot]);
+        counts.thicket++;
       }
     }
   }
@@ -471,6 +487,10 @@ export function propKit(look, lite) {
     const rr = 0.7 + (i % 2) * 0.5;
     mangroveRoots.box(Math.cos(a) * rr, -0.4, Math.sin(a) * rr, 0.08, 1.7 - (i % 2) * 0.3, 0.08, C(0x6a5a44));
   }
+  // A thicket's mangrove (sim/thicket.js): a trunk on stilt roots under a wide flat crown that leans out over the
+  // channel beside it. Light: there are thousands.
+  const thicketRoots = new MeshBuilder();
+  thicketRoots.box(0, 0, 0, 0.42, 5.2, 0.42, C(0x6a5a44));
   // A palmetto: nine stiff fans from one point, some upright, some lying out.
   const leaves = (make) => {
     const pos = [];
@@ -709,6 +729,9 @@ export function propKit(look, lite) {
     bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
     mangrove: { geom: smooth(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), 1.75, 2.3, 0.95, 2.3), mat: lambert({ color: 0xffffff }) },
     mangroveRoots: { geom: mangroveRoots.build(), mat: vc },
+    // (Leaves from the water up: a low thick skirt about the roots, and the crown over it that leans out.)
+    thicket: { geom: mergeIndexed([smooth(new THREE.IcosahedronGeometry(1, 0), 6.3, 4.4, 2.1, 4.4), smooth(new THREE.IcosahedronGeometry(1, 0).rotateY(0.6), 1.5, 3.1, 2.2, 3.1)]), mat: lambert({ color: 0xffffff }) },
+    thicketRoots: { geom: thicketRoots.build(), mat: vc },
     palmetto: { geom: palmetto, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     banana: { geom: banana, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     reed: { geom: reed, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
@@ -807,6 +830,11 @@ export function propMeshes(spots, kit) {
   if (mangroves.length) {
     out.push(named('mangrove', instanced(kit.mangrove.geom, kit.mangrove.mat, mangroves, (sp) => kit.leafColors[2].clone().lerp(kit.leafColors[0], mixed(`mc${sp[0]},${sp[2]}`)), kit.shadows)));
     if (!kit.lite) out.push(named('mangroveRoots', instanced(kit.mangroveRoots.geom, kit.mangroveRoots.mat, mangroves)));
+  }
+  const thicket = get('thicket');
+  if (thicket.length) {
+    out.push(named('thicket', instanced(kit.thicket.geom, kit.thicket.mat, thicket, (sp) => kit.leafColors[2].clone().lerp(kit.leafColors[0], mixed(`tc${sp[0]},${sp[2]}`)).multiplyScalar(0.82 + mixed(`tb${sp[0]},${sp[2]}`) * 0.3), kit.shadows)));
+    out.push(named('thicketRoots', instanced(kit.thicketRoots.geom, kit.thicketRoots.mat, thicket)));
   }
   const reeds = get('reed');
   if (reeds.length) out.push(named('reed', instanced(kit.reed.geom, kit.reed.mat, reeds, (sp) => kit.reedColors[sp[5] || 0])));

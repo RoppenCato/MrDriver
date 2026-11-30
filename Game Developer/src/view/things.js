@@ -4,9 +4,13 @@
 // down is hidden there (`hideLamp` in town/props.js) and drawn here lying. Also the traffic lights' lit lamps.
 import * as THREE from 'three';
 import { MeshBuilder } from './town/kit.js';
+import { glowTexture } from './town/materials.js';
+import { moneyIn } from '../sim/furniture.js';
 
 const CAP = 140;
 const REACH = 150; // metres round the car the small things are drawn in
+const GLITTER = 60; // the things with money in them that glitter at once
+const GLITTER_REACH = 110;
 
 function geometries(look) {
   const C = (c) => new THREE.Color(c);
@@ -107,6 +111,19 @@ export function createThingsView(scene, look = {}) {
   const axis = new THREE.Vector3();
   const near = [];
   let standing = { x: Infinity, z: Infinity, version: -1, counts: {} };
+  // The glitter over a thing that has money in it (Robin, 2026-11-30: "Saker i världen som man kan köra på för att
+  // få pengar borde glittra lite"): three small stars a thing that wink on and off about it, each in a new place
+  // every time it comes on. One set of points for all of them near the car.
+  const rich = []; // the standing things with money in them, near the car: [x, y, z, its number]
+  const glitterPos = new Float32Array(GLITTER * 3 * 3);
+  const glitterGeo = new THREE.BufferGeometry();
+  glitterGeo.setAttribute('position', new THREE.BufferAttribute(glitterPos, 3));
+  const glitter = new THREE.Points(glitterGeo, new THREE.PointsMaterial({ map: glowTexture(), color: 0xfff3b0, size: 0.85, sizeAttenuation: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  glitter.frustumCulled = false;
+  glitter.name = 'glitter';
+  glitter.renderOrder = 3;
+  scene.add(glitter);
+  const frac = (v) => v - Math.floor(v);
 
   function put(mesh, i, x, y, z, rot, tilt = 0, fx = 0, fz = 0) {
     pos.set(x, y, z);
@@ -123,13 +140,15 @@ export function createThingsView(scene, look = {}) {
 
   return {
     /** Each frame: the things near (x, z), standing and fallen. `groundAt(x, z)` the ground's height. */
-    update(things, x, z, groundAt) {
+    update(things, x, z, groundAt, time = 0) {
       if (!things) return;
       // The standing ones are written again only when the car has moved on or something fell.
       const fresh = Math.hypot(x - standing.x, z - standing.z) > 25 || things.version !== standing.version;
       if (fresh) {
         const counts = Object.fromEntries(Object.keys(meshes).map((k) => [k, 0]));
+        rich.length = 0;
         for (const p of things.near(x, z, REACH, near)) {
+          if (rich.length < GLITTER && moneyIn(p) > 0 && Math.hypot(p.x - x, p.z - z) < GLITTER_REACH) rich.push([p.x, groundAt(p.x, p.z), p.z, p.id]);
           if (p.k === 'lamp') continue; // in the tiles
           const i = counts[p.k];
           if (i >= CAP - 40) continue;
@@ -152,6 +171,25 @@ export function createThingsView(scene, look = {}) {
         meshes[k].count = n[k];
         meshes[k].instanceMatrix.needsUpdate = true;
       }
+      // The glitter: each star is on for a little over half of its turn, somewhere new about the thing each turn.
+      let g = 0;
+      for (const [px, py, pz, id] of rich) {
+        if (things.isDown(id)) continue;
+        for (let s = 0; s < 3; s++) {
+          const turn = time * (1.5 + s * 0.35) + frac(id * 0.618 + s * 0.37) * 7;
+          const n0 = Math.floor(turn);
+          if (turn - n0 > 0.6) continue;
+          const h1 = frac(Math.sin(id * 12.9898 + s * 78.233 + n0 * 37.719) * 43758.5453);
+          const h2 = frac(Math.sin(id * 93.9898 + s * 67.345 + n0 * 11.135) * 24634.6345);
+          const h3 = frac(Math.sin(id * 41.123 + s * 19.871 + n0 * 73.156) * 31415.9265);
+          glitterPos[g * 3] = px + (h1 - 0.5) * 0.9;
+          glitterPos[g * 3 + 1] = py + 0.25 + h2 * 1.1;
+          glitterPos[g * 3 + 2] = pz + (h3 - 0.5) * 0.9;
+          g++;
+        }
+      }
+      glitterGeo.setDrawRange(0, g);
+      glitterGeo.attributes.position.needsUpdate = true;
     },
     /** The traffic lights near (x, z) at the traffic's time `t`: the one lit lamp of each post. */
     signals(signals, t, x, z, groundAt) {
@@ -175,6 +213,8 @@ export function createThingsView(scene, look = {}) {
     },
     clear() {
       for (const k of Object.keys(meshes)) meshes[k].count = 0;
+      rich.length = 0;
+      glitterGeo.setDrawRange(0, 0);
       lit.count = 0;
       standing = { x: Infinity, z: Infinity, version: -1, counts: {} };
     },

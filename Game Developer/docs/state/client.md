@@ -195,6 +195,13 @@ towers and beach palms are solids; `state.worldB` stops a boat at a bather; the 
 `afloat`; `updateSeaLife` says a word at the first dolphins and the first shark; `state.sandTold` at the first
 sand under a road car. The street label reads "på stranden".
 
+**Thickets and glitter (2026-11-30, group 29).** `state.thicket` goes to `createTownChunks` (`thicket`):
+`addPropSpots` puts each square's tree into the tiles (`thicket`: two blunt shapes of leaves, 40 triangles;
+`thicketRoots`: a trunk) and thins the sawgrass (a step of 8 m, a quarter of it under the trees);
+`state.worldB` stops a boat at a tree. `view\things.js` keeps the standing things with money in them
+(`moneyIn`) within 110 m and draws three stars each as one set of points (`glitter`), on for six tenths of a
+turn and somewhere new each turn; `update` takes the game's time.
+
 **Ten improvements (2026-11-30).** On the Seven Mile Bridge a hint says what it is and his record;
 `updateBridgeRecord` keeps a run's best once he has slowed 9 km/h from it. A boat station by the sea has a
 second row, "Kör ett bojlopp" (the safari's code with buoys: `startSafari(station, 'buoys')`, rings of kind
