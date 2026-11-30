@@ -262,8 +262,20 @@
       }
       /* The notch set by the pedals: one pip per step, the first one red when backing up. */
       /* With the stick the speed is its rows, not notches. */
-      body.stick #notch {
+      body.stick #notch,
+      body.keys #notch {
         display: none;
+      }
+      /* On a keyboard the gear is under the speed (Shift up, Q down). */
+      #gear {
+        display: none;
+        font-size: 14px;
+        font-weight: 700;
+        margin-top: 2px;
+        color: #ffe9a8;
+      }
+      body.keys #gear {
+        display: block;
       }
       #notch {
         display: flex;

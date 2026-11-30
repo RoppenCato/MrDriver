@@ -53,6 +53,10 @@ till Key West" and "Kör upp till Miami" (the bridge), "Kör upp längs The Keys
 Keys". On the water: "Kör ett bojlopp", "Bojlopp", "Loppet klart!". The counter: "Alligatorer · N av M hittade i
 träsket". The sights carry the map's own names, cut as their signs are.
 
+On a computer (mine, 2026-11-30): "Växel N · km/h" ("topp" for the last) under the speed; in "Så spelar du"
+"På datorn": "W gasar, S bromsar (och backar), A och D styr. Shift växlar upp: varje växel går fortare. Q växlar
+ner. Håll mellanslag för att sladda."
+
 The beach and the sea (mine, 2026-11-30): the row "Hyr en strandbuggy" ("Fem minuter. Den flyger fram på
 sanden, där en vanlig bil kör fast."), the card "Hyrd strandbuggy", "Strandbuggyn är din i 5 minuter. Ut på
 sanden!", "Tack för turen! Buggyn står vid … igen."; on sand in a road car "Sanden är tung för den här bilen. En

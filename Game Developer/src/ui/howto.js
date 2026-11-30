@@ -15,6 +15,9 @@ const PEDALS = [
   ['💨', 'Sladda', 'Tryck två gånger snabbt på BROMS: handbromsen! Bakdelen glider ut i kurvan.'],
 ];
 
+// On a computer (Robin, 2026-11-30): the keys, whichever controls are chosen for the screen.
+const KEYS = ['⌨️', 'På datorn', 'W gasar, S bromsar (och backar), A och D styr. Shift växlar upp: varje växel går fortare. Q växlar ner. Håll mellanslag för att sladda.'];
+
 const POINTS = [
   ['💼', 'Jobb', 'Tryck på Jobb för uppdrag nära dig: taxi, varor, mat, medicin och gatulopp. Följ den blå linjen.'],
   ['⭕', 'Ringarna', 'Stanna i en ring för att hämta, lämna eller gå in: macken, biltvätten, verkstan, bilhallen, mäklaren, stationen.'],
@@ -42,7 +45,7 @@ export function createHowTo({ onClose, controls = () => 'stick' } = {}) {
     if (onClose) onClose();
   };
   function render() {
-    const points = [...(controls() === 'pedals' ? PEDALS : STICK), ...POINTS];
+    const points = [...(controls() === 'pedals' ? PEDALS : STICK), KEYS, ...POINTS];
     el.innerHTML = `
     <div class="sh"><b>Så spelar du</b><button type="button" class="x">Kör!</button></div>
     ${points.map(([icon, title, text]) => `<div class="hp"><span>${icon}</span><div><b>${title}</b><p>${text}</p></div></div>`).join('')}

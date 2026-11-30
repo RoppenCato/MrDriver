@@ -1,6 +1,6 @@
 // The HUD while driving: the menu button, the town's name, the street under the car, the landmark passed, the
 // speed in km/h with the notch set by the pedals, and a hint on the first drive. The words are in docs/names.md.
-import { NOTCHES } from './controls.js';
+import { NOTCHES, KEY_GEARS } from './controls.js';
 
 export function createHud(root, { onMenu }) {
   const menuBtn = root.querySelector('#menuBtn');
@@ -44,6 +44,17 @@ export function createHud(root, { onMenu }) {
       fpsEl.hidden = !v;
     },
     showNotch,
+    /** On a keyboard: the gear under the speed, and how fast it goes ("Växel 3 · 70"; the last "topp"). */
+    showGear(gear) {
+      let el = root.querySelector('#gear');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'gear';
+        root.querySelector('#speed').appendChild(el);
+      }
+      const top = gear === KEY_GEARS.length - 1;
+      el.textContent = `Växel ${gear + 1} · ${top ? 'topp' : KEY_GEARS[gear]}`;
+    },
     /** A line of help that fades after a few seconds. */
     hint(text, ms = 6000) {
       hintEl.textContent = text;

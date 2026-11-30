@@ -681,6 +681,7 @@ syncCar();
 effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
+controls.onGear((g) => hud.showGear(g));
 
 const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, homes: [], races: [] };
 // Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.

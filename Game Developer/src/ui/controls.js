@@ -3,7 +3,12 @@
 // number of times to increase/decrease speed"): the pedals are tapped, not held. A tap on GAS steps the speed up
 // one notch, a tap on BRAKE steps it down; below 0 is backing up; holding BRAKE stops the car and clears the notch.
 // The car holds the notch by itself, so both thumbs are free to steer: the upper left half steers left, the upper
-// right half steers right, as many fingers as he likes. Keys for a computer: arrows or WASD, Space to stop.
+// right half steers right, as many fingers as he likes.
+//
+// On a computer (Robin, 2026-11-30: "When playing on PC. Driving should be with aswd, and you shift gear with shift,
+// going faster up. drifting with spacebar"): W is the gas, held; S the brake, held (and, stopped, it backs up); A
+// and D steer. Shift shifts up a gear: each gear lets the car go faster (`KEY_GEARS`); Q shifts down. Let go of W
+// and the car rolls. Space held is the drift (the handbrake). The arrows do as W, A, S, D.
 //
 // The stick ("Spak", Robin, 2026-11-05: "gas and steering when touching, bottom fourth screen controls, touching
 // further up in that area increases speed, touching left and right at the same time with the same finger steers,
@@ -19,6 +24,10 @@
 // off it and keeps steering.
 
 const ZONES = ['left', 'right', 'brake', 'gas', 'stick'];
+/** The gears on a keyboard: the speed each lets W reach, km/h (the last is the car's own top). Mine until felt. */
+export const KEY_GEARS = [30, 50, 70, 100, 140, 190, 400];
+const GAS_KEYS = ['KeyW', 'ArrowUp'];
+const BRAKE_KEYS = ['KeyS', 'ArrowDown'];
 /** The speed notches in km/h; one below 0 backs up. Mine until felt. */
 export const NOTCHES = [0, 15, 30, 50, 70, 90];
 export const REVERSE_KMH = -10;
@@ -88,6 +97,17 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   let row = null; // the stick's row under the thumb
   let rowChanged = null; // a listener (the click)
   let tapped = null; // a listener: a short tap of the left thumb on the picture
+  // The keyboard: the gear (an index of KEY_GEARS), whether the keys drive now (the last thing that drove was a
+  // key, not a finger), and a listener for the gear (the HUD).
+  let gear = 0;
+  let keyDriving = false;
+  let gearChanged = null;
+  const setGear = (g) => {
+    const next = Math.max(0, Math.min(KEY_GEARS.length - 1, g));
+    if (next === gear) return;
+    gear = next;
+    if (gearChanged) gearChanged(gear);
+  };
   const knob = overlay.querySelector('.stick .knob');
   const rowEls = [...overlay.querySelectorAll('.stick .row')].reverse(); // bottom first, as STICK_ROWS
   // Tilt steering (step 10, a setting): the phone's left-right lean, held upright; null until the phone tells it.
@@ -179,6 +199,8 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
   surface.addEventListener('pointerdown', (e) => {
     if (e.target.closest('[data-ui]')) return;
     const zone = zoneOf(e.clientX, e.clientY);
+    // (A finger drives now; a mouse click on the picture leaves the keys driving.)
+    if (e.pointerType !== 'mouse') keyDriving = false;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, zone, at: now() });
     if (zone === 'gas' || zone === 'brake') pedalDown(zone);
     if (zone === 'stick') {
@@ -223,17 +245,19 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
-    if (e.code === 'ArrowUp' || e.code === 'KeyW') pedalDown('gas');
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') pedalDown('brake');
-    if (e.code === 'Space') {
-      setNotch(0);
-      stopping = true;
+    if (GAS_KEYS.includes(e.code) || BRAKE_KEYS.includes(e.code)) {
+      if (!keyDriving) {
+        keyDriving = true;
+        setNotch(0);
+        if (gearChanged) gearChanged(gear);
+      }
     }
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') setGear(gear + 1);
+    if (e.code === 'KeyQ') setGear(gear - 1);
     if (e.code === 'KeyJ' && tapped) tapped();
   });
   window.addEventListener('keyup', (e) => {
     keys.delete(e.code);
-    if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space') pedalUp();
   });
 
   /**
@@ -281,8 +305,10 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       const g = Math.abs(gamma) < 3 ? 0 : gamma - Math.sign(gamma) * 3;
       steer += Math.max(-1, Math.min(1, g / 22));
     }
-    if (keys.has('ArrowUp') || keys.has('KeyW')) on.gas = true;
-    if (keys.has('ArrowDown') || keys.has('KeyS')) on.brake = true;
+    const keyGas = GAS_KEYS.some((k) => keys.has(k));
+    const keyBrake = BRAKE_KEYS.some((k) => keys.has(k));
+    if (keyGas) on.gas = true;
+    if (keyBrake) on.brake = true;
     if (brakeHeldSince !== null && now() - brakeHeldSince >= HOLD_MS) {
       stopping = true;
       setNotch(0);
@@ -319,9 +345,18 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       knob.hidden = !p;
       if (p) knob.style.transform = `translate(${p.x - pad().left}px, ${p.y - (window.innerHeight - band())}px)`;
     }
-    asked = kmh;
-    const handbrake = now() < handbrakeUntil || drifting || keys.has('KeyX') || keys.has('ShiftLeft');
+    const handbrake = now() < handbrakeUntil || drifting || keys.has('KeyX') || keys.has('Space');
     document.body.classList.toggle('drifting', drifting);
+    document.body.classList.toggle('keys', keyDriving && !p);
+    // The keyboard drives (no finger on the stick): W up to the gear's speed, S the brake (and back), neither rolls.
+    if (keyDriving && !p) {
+      const out = { steer: Math.max(-1, Math.min(1, steer)), cruise: null, gas: 0, brake: 0, stop: false, handbrake, drifting: drifting || keys.has('Space') };
+      if (keyBrake) out.brake = 1;
+      else if (keyGas) out.cruise = KEY_GEARS[gear] / 3.6;
+      asked = keyBrake ? -1 : keyGas ? KEY_GEARS[gear] : 0;
+      return out;
+    }
+    asked = kmh;
     return { steer: Math.max(-1, Math.min(1, steer)), cruise: kmh / 3.6, stop: stopping, handbrake, drifting };
   }
 
@@ -332,6 +367,14 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
     setNotch,
     onNotch(fn) {
       changed = fn;
+    },
+    /** The keyboard's gear (an index of KEY_GEARS), and whether the keys drive now. */
+    gear: () => gear,
+    keyDriving: () => keyDriving,
+    setGear,
+    /** `fn(gear)` when the keyboard's gear changes, or the keys take over the driving. */
+    onGear(fn) {
+      gearChanged = fn;
     },
     /** `fn()` on a short tap of the left thumb on the picture (the jump, and the trick in the air). */
     onTap(fn) {
@@ -388,6 +431,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
         this.nudge(dir > 0 ? 'back' : 'stick');
         return dir > 0 ? 'Stopp! Dra ner tummen till BACKA.' : 'Stopp! Flytta upp tummen för att köra framåt.';
       }
+      if (keyDriving) return null;
       if (notch === 0 || Math.sign(notch) !== dir) return null;
       setNotch(0);
       this.nudge(dir > 0 ? 'brake' : 'gas');
@@ -408,6 +452,7 @@ export function createControls(surface, { now = () => performance.now() } = {}) 
       keys.clear();
       pedalUp();
       setNotch(0);
+      setGear(0);
       stickId = null;
       latch = 0;
     },

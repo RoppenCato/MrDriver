@@ -637,6 +637,24 @@ are live at mrdriver.pages.dev, build `index-4rxg0cVx.js`. Opened in the pane on
 with its six places, one Miami with its four buttons in the list, the Everglades with its trees and its big
 alligators, no error.
 
+## 31. Driving on a computer (Robin, 2026-11-30) [x]
+
+"When playing on PC. Driving should be with aswd, and you shift gear with shift, going faster up. drifting with
+spacebar."
+
+- [x] **W** is the gas, held: the car goes up to its gear's speed. Let go and it rolls. **S** is the brake, held;
+  stopped, it backs. **A** and **D** steer. The arrows do the same.
+- [x] **Shift** shifts up a gear: 30, 50, 70, 100, 140, 190 km/h, and the seventh is the car's own top. **Q**
+  shifts down. The gear shows under the speed ("Växel 3 · 70").
+- [x] **Space** held is the drift. (Before: Space stopped the car and Shift was the handbrake.)
+- [x] "Så spelar du" has a line for the computer. A finger on the screen takes the driving back.
+
+**Mine**: the gears' speeds, Q to shift down (Ctrl would close the tab with W), that the gear stays when he lets
+go of W.
+
+**Not done or not seen**: tried in the pane with keys sent by the page, not on his own keyboard; no sound of a
+gear change.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
