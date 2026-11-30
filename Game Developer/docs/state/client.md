@@ -107,8 +107,8 @@ and its meshes, and runs the loop.
   jobs', radio's and view's buttons stand in a column beside the minimap and the stack starts further right. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
   kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
-- **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or left
-  Shift on a keyboard): the tail swings out, the turn tightens, the car slides and slows (`sim\car.js`). A slide
+- **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or Space
+  on a keyboard): the tail swings out, the turn tightens, the car slides and slows (`sim\car.js`). A slide
   lays black tyre marks from the rear wheels (a ring of 700 pieces) and puffs smoke (`src\view\fx.js`); a bump
   throws sparks off the front and shakes the camera; over a crest at speed the car leaves the ground and lands with
   a little bounce, a squash, a thump and a shake (`src\view\playerCar.js`). A level up: a big banner grows in the
@@ -233,8 +233,9 @@ and the pedal that gets it out flashes three times (BRAKE ahead, GAS behind); th
 steer left and steer right by halves: every steering finger counts for the half it is in now (pointer events on
 `#game`, tracked on the window), so both thumbs steer while the car holds the notch; **how far from the middle**
 the finger is sets how much (a quarter lock near the middle, full lock at 85% of the way to the edge; Robin,
-2026-11-04, "make it feel nicer"). Keys: arrows or WASD the same way (a press is a tap; a key is full lock), Space
-stops. **The stick** ("Spak", the default since 2026-11-05; the pedals are a setting, "Kontroller"). Robin,
+2026-11-04, "make it feel nicer"). Keys (2026-11-30, Robin: "aswd ... shift gear with shift ... drifting with
+spacebar"): W held is the gas up to the gear's speed (`KEY_GEARS`, Shift up, Q down, shown as `#gear`), S held
+the brake and back, A and D steer, Space the drift; the arrows as WASD; a finger takes over (`keyDriving`). **The stick** ("Spak", the default since 2026-11-05; the pedals are a setting, "Kontroller"). Robin,
 2026-11-05: "gas and steering when touching, bottom fourth screen controls, touching further up in that area
 increases speed, touching left and right at the same time with the same finger steers (Kind of like a joystick)",
 and "you cant actually feel it. So it needs to have some help", and "its too big area to steer. It needs to be
