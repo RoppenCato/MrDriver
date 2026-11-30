@@ -152,6 +152,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "add lots of Miami/Florida vibes to the nature around and the cities. Like cubans smoking cigars,
+  flamingos, aligators, lots of plantation etc." (Robin): group 24. Which animals and plants, how many, where,
+  and how each looks: mine.
 - 2026-11-30: "Jag vill att man ska kunna åka ner till The keys också" (Robin): group 23. That the Keys are Key
   West, that he drives there himself from a ring on Brickell Avenue for nothing, the airport there: mine.
 

@@ -3,10 +3,12 @@
 // Pure.
 import { bbox, pointInRing, signedArea, walkLine, roadIndex } from './geom.js';
 import { mulberry32, hash, unit } from './rand.js';
+import { isWarm } from './florida.js';
 
 /** The trees of a town: [{ x, z, s (size 0.75..1.35), rot, kind: 'wood' | 'park' | 'street' }], at most `cap`. */
 export function scatterTrees(town, cap = 4000, free = null) {
   const rand = mulberry32(hash(town.id || 'town'));
+  const warm = isWarm(town);
   const out = [];
   for (const a of town.areas || []) {
     if (a.k !== 'wood' && a.k !== 'park') continue;
@@ -42,6 +44,17 @@ export function scatterTrees(town, cap = 4000, free = null) {
       const tz = z - dx * off;
       if (free && !free(tx, tz, 0.9)) return;
       out.push({ x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10, s: 0.7 + unit(`s${ri}-${Math.round(s)}`) * 0.35, rot: unit(`r${ri}-${Math.round(s)}`) * 6.283, kind: 'street' });
+    });
+    // A warm town's streets are lined on both sides (Robin, 2026-11-30: "lots of plantation"): palms on the
+    // lamps' side too, half a step along from the others and a metre further from the kerb.
+    if (!warm) return;
+    walkLine(r.p, 22, 20, (x, z, dx, dz, s) => {
+      if (out.length >= cap || unit(`${Math.round(s)}u${ri}#w`) > 0.5) return;
+      if (index.otherRoadNear(x, z, r, 12)) return;
+      const tx = x - dz * (off + 1);
+      const tz = z + dx * (off + 1);
+      if (free && !free(tx, tz, 0.9)) return;
+      out.push({ x: Math.round(tx * 10) / 10, z: Math.round(tz * 10) / 10, s: 0.7 + unit(`${Math.round(s)}s${ri}#w`) * 0.35, rot: unit(`${Math.round(s)}r${ri}#w`) * 6.283, kind: 'street' });
     });
   });
   return out;

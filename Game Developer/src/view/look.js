@@ -74,6 +74,11 @@ LOOKS.miami = {
   glass: [0x9fc9de, 0x86b7c9, 0xe9eef0, 0xb5c7d2, 0x7fb0bf],
   trim: 0xffffff,
   canopy: [0x3f9d4c, 0x4fb056, 0x358f45, 0x62b858, 0x74c05a],
+  // The bushes: green, and bougainvillea in full bloom (magenta, orange-red, pink) and a white oleander.
+  bush: [0x3f9a48, 0x55a94c, 0xe0218a, 0x4a9f46, 0xff5a3c, 0xf46fb0, 0x5fae52, 0xf7f3ea],
+  flowers: [0xff3d7f, 0xffb11f, 0xffffff, 0xff6a2a],
+  // Lawns cut short: fewer tufts of long grass than a Swedish town (and room in the budget for the plants).
+  tufts: 0.55,
   awnings: [0xff5fa2, 0x19b5c8, 0xffc23a, 0xff7a4d, 0x7b5fe0, 0x2fbf71],
 };
 
@@ -91,7 +96,7 @@ export function getLook(name = 'varm', override = null) {
     return v;
   };
   const look = {};
-  for (const [k, v] of Object.entries(base)) look[k] = k === 'day' || k === 'name' || k === 'startHour' ? v : toColor(v);
+  for (const [k, v] of Object.entries(base)) look[k] = k === 'day' || k === 'name' || k === 'startHour' || k === 'tufts' ? v : toColor(v);
   cache.set(key, look);
   return look;
 }

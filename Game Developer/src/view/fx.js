@@ -116,7 +116,7 @@ export function createFx(scene) {
           continue;
         }
         p.s.position.y += dt * (p.rise ?? 0.7);
-        const size = (0.8 + t * 2.4) * (0.75 + p.k * 0.45);
+        const size = (0.8 + t * 2.4) * (0.75 + p.k * 0.45) * (p.tiny || 1);
         p.s.scale.set(size, size, 1);
         p.s.material.opacity = (1 - t) * Math.min(0.8, 0.3 + 0.3 * p.k);
       }
@@ -146,7 +146,21 @@ export function createFx(scene) {
       p.s.visible = true;
       p.k = Math.min(2.4, k);
       p.rise = rise;
+      p.tiny = 1;
       p.s.material.color.setHex(0xffffff);
+    },
+    /** A wisp of cigar smoke at (x, y, z): small, slow, drifting up. */
+    smoke(x, y, z) {
+      const p = puffs[puffNext];
+      puffNext = (puffNext + 1) % PUFFS;
+      p.life = 0;
+      p.max = 1.8 + Math.random() * 0.6;
+      p.s.position.set(x, y, z);
+      p.s.visible = true;
+      p.k = 0.9;
+      p.rise = 0.4;
+      p.tiny = 0.2;
+      p.s.material.color.setHex(0xe9ecef);
     },
     /** A bump at (x, y, z) with the wall's normal (nx, nz) and its strength 0..1: sparks fly back off it. */
     sparks(x, y, z, nx, nz, strength) {

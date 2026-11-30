@@ -53,6 +53,7 @@ import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
 import { gatesOf } from './sim/gates.js';
+import { wildOf } from './sim/florida.js';
 import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
@@ -764,6 +765,7 @@ function buildMeshes() {
     look: state.town.look && LOOKS[state.town.look] ? getLook(state.town.look) : look,
     openSea: state.world.hasSea ? state.world.openSea : null,
     trees: state.world.trees,
+    wild: state.wild,
     parked: state.world.parked,
     furniture: state.world.props,
     gone: (id) => !!state.things && state.things.isDown(id),
@@ -809,6 +811,9 @@ async function startTown(id, { at = null } = {}) {
   state.marinas = town.range ? [] : marinasOf(town, state.world, state.graph);
   state.basePlaces.push(...state.marinas);
   marinasView.build(state.marinas, state.world);
+  // A warm town's own life: flamingos, alligators, mangroves, domino tables (sim/florida.js).
+  state.wild = town.range ? [] : wildOf(town, state.world, state.graph, state.marinas);
+  state.tables = state.wild.filter((w) => w.k === 'domino');
   state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
@@ -1712,6 +1717,19 @@ function updateDay(dt) {
 /** The juice each frame: marks and smoke in a slide, a thump and a shake on a hard landing. */
 function updateFx(dt, landed) {
   const car = state.car;
+  // The cigars at the domino tables near him smoke: a wisp from one of them every third of a second.
+  if (state.tables && state.tables.length) {
+    state.smokeAt = (state.smokeAt || 0) + dt;
+    if (state.smokeAt > 0.33) {
+      state.smokeAt = 0;
+      state.smokeN = (state.smokeN || 0) + 1;
+      for (const t of state.tables) {
+        if (Math.abs(t.x - car.x) > 55 || Math.abs(t.z - car.z) > 55) continue;
+        const c = t.cigars[state.smokeN % t.cigars.length];
+        fx.smoke(c[0], state.world.groundAt(t.x, t.z) + c[1] + 0.06, c[2]);
+      }
+    }
+  }
   const sh = driving.entry.shape;
   // A boat leaves white water: foam off its stern, and spray off its bow when it is fast.
   if (state.afloat) {
@@ -2008,6 +2026,8 @@ window.dev = {
   coins: () => state.coins,
   /** The boat stations; the nearest one's shelf opened; a boat put in the water there; back ashore. */
   marinas: () => state.marinas,
+  /** A warm town's life (sim/florida.js): the flamingos, alligators, mangroves and domino tables. */
+  wild: () => state.wild,
   afloat: () => state.afloat,
   boats: () => {
     const c = state.car;

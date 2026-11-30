@@ -6,6 +6,8 @@ import { createTownChunks } from '../src/view/town/chunks.js';
 import { buildWorld } from '../src/sim/world.js';
 import { QUALITY } from '../src/view/quality.js';
 import { LOOKS, getLook } from '../src/view/look.js';
+import { wildOf } from '../src/sim/florida.js';
+import { buildRoadGraph } from '../src/sim/roads.js';
 
 // Step 2 of the plan: the budgets. Each town is built here in Node at each quality level, as the phone would, and
 // the numbers printed; a change that makes a town much heavier fails. The budgets are mine (2026-11-04), set with
@@ -34,7 +36,7 @@ function townStats(id, level, distance = null) {
   // As the phone builds it: the chunks within the draw distance of the start (a big town is never built whole:
   // Robin, 2026-11-20, the whole of Norrköping; view/town/chunks.js).
   // (With the town's own look and no ground under the open sea, as the game builds it.)
-  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
+  const chunks = createTownChunks(town, { quality: QUALITY[level], heightAt: world.groundAt, trees: world.trees, parked: world.parked, openSea: world.hasSea ? world.openSea : null, wild: wildOf(town, world, buildRoadGraph(town.roads)), ...(town.look && LOOKS[town.look] ? { look: getLook(town.look) } : {}) });
   chunks.ensure(town.spawn.x, town.spawn.z, distance ?? QUALITY[level].drawDistance);
   const stats = { ...chunks.stats };
   const tiles = [...chunks.chunks.values()].flatMap((c) => c.tiles);

@@ -44,7 +44,11 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
   const paint = rect ? new Map() : new Array(cols * rows).fill(null);
   const setPaint = (k, c) => (rect ? paint.set(k, c) : (paint[k] = c));
   const getPaint = (k) => (rect ? paint.get(k) || null : paint[k]);
+  // (On level ground a water is drawn exactly, as its own flat shape: painting the ground's ten-metre cells
+  // blue under it would only smear its banks, and an alligator on the bank would lie in "water".)
+  const level = town.terrain && town.terrain.flat !== undefined;
   for (const kind of PAINTED) {
+    if (level && kind === 'water') continue;
     const color = look.area[kind];
     for (const a of town.areas) {
       if (a.k !== kind || a.sea) continue;

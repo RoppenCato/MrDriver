@@ -156,6 +156,14 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     ground under the open sea and Swedish trees where the game draws none and palms: Key West looked 150 000
     triangles too heavy and Miami 70 000 too light. Rule: the test passes the same options the game does (the
     town's look, `openSea`), and `tools\dev\weigh.mjs` shows where the weight is before anything is thinned.
+33. **The hash's last characters hardly move its number** (2026-11-30). `unit('fa2704,-170,0')` and
+    `unit('fa2704,-170,1')` differ by 0.004: nine flamingos stood on one spot. The hash multiplies once per
+    character, so the last one only stirs the low bits. Rule: a key that differs in its last character gets a
+    fixed tail (`#fl`), or the changing part goes first. The older keys are left as they are (a town's trees
+    and bushes must not move).
+34. **Paint under a shape that is drawn exactly only smears it.** On level ground the ponds were painted into
+    the ground's ten-metre cells and also drawn as their own shape: the paint reached up to ten metres past the
+    bank, and an alligator on the bank lay in "water". Rule: one of the two.
 32. **The free map server is sometimes too busy for half an hour.** The second fetch of Key West (for the
     airport's name) gave up after six tries. Rule: fetch once and keep the cached answer; what a town still
     lacks goes in its config line (`airport`), not in a second fetch.

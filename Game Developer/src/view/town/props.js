@@ -13,12 +13,43 @@ import { MeshBuilder, instanced } from './kit.js';
 import { glowTexture, blobTexture, dayUniforms } from './materials.js';
 import { lowCarGeometry, lowCarMaterial } from '../car/low.js';
 import { CAR_BY_ID } from '../../data/cars.js';
+import { DOMINO_SEATS } from '../../sim/florida.js';
 
 const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'culture']);
 
 /** The spots of every prop into the tiles. */
 export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
-  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0 };
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0 };
+  // A warm town (Miami, the Keys): its gardens grow palmettos and banana plants among the bushes.
+  const warm = !!given.palms;
+  const plant = (key) => {
+    if (!warm) return 'bush';
+    const r = unit(`${key}#pl`);
+    return r < 0.36 ? 'palmetto' : r < 0.5 ? 'banana' : 'bush';
+  };
+  // A warm town's own life (sim/florida.js): flamingos in the shallows, alligators on the banks, mangroves at the
+  // wild shores, a domino table outside a café.
+  for (const w of given.wild || []) {
+    const y = hAt(w.x, w.z);
+    if (w.k === 'flamingo') {
+      tiles.spot(w.pose ? 'flamingoFeed' : 'flamingo', w.x, w.z, [w.x, y - (w.inWater ? 0.2 : 0), w.z, w.s, w.rot]);
+      counts.flamingos++;
+    } else if (w.k === 'gator') {
+      // (`low`: a swimming one, its back and eyes over the water.)
+      tiles.spot('gator', w.x, w.z, [w.x, y + (w.low ? -0.12 : 0.02), w.z, w.s, w.rot, w.croc ? 1 : 0]);
+      counts.gators++;
+    } else if (w.k === 'mangrove') {
+      tiles.spot('mangrove', w.x, w.z, [w.x, y - 0.1, w.z, w.s, w.rot]);
+      counts.mangroves++;
+    } else if (w.k === 'domino') {
+      tiles.spot('domino', w.x, w.z, [w.x, y, w.z, 1, w.rot]);
+      counts.tables++;
+    } else if (w.k === 'reed') {
+      tiles.spot('reed', w.x, w.z, [w.x, y - 0.05, w.z, w.s, w.rot, w.c || 0]);
+    } else if (w.k === 'lily') {
+      tiles.spot('lily', w.x, w.z, [w.x, y + 0.075, w.z, w.s, w.rot]);
+    }
+  }
   // `given.trees` and `given.parked`: the world's own (a chunk of a big town draws the ones a car bumps into).
   for (const t of given.trees || scatterTrees(town)) {
     const y = hAt(t.x, t.z) - 0.15;
@@ -49,12 +80,27 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         const bz = z + dx * boff;
         if (roadIdx.covers(bx, bz, 1.2)) return; // a bend, a lane beside: never in a street
         for (let k = 0; k < 3; k++) {
-          const ox = dx * (k - 1) * 0.9;
-          const oz = dz * (k - 1) * 0.9;
-          tiles.spot('bush', bx + ox, bz + oz, [bx + ox, hAt(bx + ox, bz + oz) - 0.1, bz + oz, 0.7 + unit(`bs${s},${k}`) * 0.5, s + k]);
-          counts.bushes++;
+          const ox = dx * (k - 1) * (warm ? 1.5 : 0.9);
+          const oz = dz * (k - 1) * (warm ? 1.5 : 0.9);
+          const kind = plant(`${k}:${x | 0},${z | 0}`);
+          tiles.spot(kind, bx + ox, bz + oz, [bx + ox, hAt(bx + ox, bz + oz) - 0.1, bz + oz, 0.7 + unit(`bs${s},${k}`) * 0.5, s + k]);
+          if (kind === 'bush') counts.bushes++;
+          else counts.plants++;
         }
       });
+      // And on the trees' side in a warm town: a palmetto or a banana plant between the palms, further from the kerb.
+      if (warm) {
+        walkLine(r.p, 17, 13, (x, z, dx, dz, s) => {
+          if (unit(`gp${x | 0},${z | 0}#g`) > 0.5 * density) return;
+          if (roadIdx.otherRoadNear(x, z, r, 10)) return;
+          const px = x + dz * (r.w / 2 + 4.4);
+          const pz = z - dx * (r.w / 2 + 4.4);
+          if (roadIdx.covers(px, pz, 1.4)) return;
+          const kind = unit(`gk${x | 0},${z | 0}#g`) < 0.62 ? 'palmetto' : 'banana';
+          tiles.spot(kind, px, pz, [px, hAt(px, pz) - 0.1, pz, 0.8 + unit(`gs${s | 0}#g`) * 0.5, s]);
+          counts.plants++;
+        });
+      }
     }
   }
   for (const c of given.parked || scatterParked(town)) {
@@ -78,9 +124,9 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
         if (!pointInRing(x, z, a.p) || roadIdx.covers(x, z, 2)) continue;
         const n = 2 + Math.floor(rand() * 3);
         for (let b = 0; b < n; b++) {
-          const bx = x + (rand() - 0.5) * 2.4;
-          const bz = z + (rand() - 0.5) * 2.4;
-          tiles.spot('bush', bx, bz, [bx, hAt(bx, bz) - 0.1, bz, 0.8 + rand() * 0.7, rand() * 6]);
+          const bx = x + (rand() - 0.5) * (warm ? 4 : 2.4);
+          const bz = z + (rand() - 0.5) * (warm ? 4 : 2.4);
+          tiles.spot(plant(`${b}:${bx | 0},${bz | 0}`), bx, bz, [bx, hAt(bx, bz) - 0.1, bz, 0.8 + rand() * 0.7, rand() * 6]);
           counts.bushes++;
         }
         break;
@@ -368,6 +414,151 @@ export function propKit(look, lite) {
   // A slab and its railing as one box: the railing's front face, the slab's light top, 10 triangles.
   balcony.box(0, 0, 0.05, 2.6, 1.05, 1.0, rail, 0, C(0xcdc9bf));
 
+  // ---- A warm town's own (Robin, 2026-11-30: "cubans smoking cigars, flamingos, aligators, lots of plantation").
+  // A flamingo, its head to -z: standing on one leg with the other tucked up, or feeding with its head down.
+  const flamingo = (feeding) => {
+    const m = new MeshBuilder();
+    const pink = C(0xffb0c8);
+    const deep = C(0xff8fb0);
+    const leg = C(0xff9db8);
+    m.box(0.05, 0, 0.02, 0.035, 0.64, 0.035, leg);
+    if (feeding) m.box(-0.05, 0, -0.02, 0.035, 0.64, 0.035, leg);
+    else {
+      m.box(-0.05, 0.4, 0.02, 0.035, 0.24, 0.035, leg);
+      m.box(-0.05, 0.4, 0.12, 0.035, 0.035, 0.2, leg);
+    }
+    m.box(0, 0.6, 0.02, 0.25, 0.24, 0.5, deep, 0, pink);
+    m.box(0, 0.68, 0.3, 0.14, 0.11, 0.16, deep);
+    if (feeding) {
+      m.box(0, 0.38, -0.3, 0.07, 0.34, 0.07, pink);
+      m.box(0, 0.12, -0.38, 0.07, 0.3, 0.07, pink);
+      m.box(0, 0.04, -0.47, 0.1, 0.1, 0.15, pink);
+      m.box(0, 0.01, -0.57, 0.06, 0.06, 0.1, C(0x1c1c1c));
+    } else {
+      m.box(0, 0.78, -0.24, 0.07, 0.36, 0.07, pink);
+      m.box(0, 1.1, -0.28, 0.07, 0.24, 0.07, pink);
+      m.box(0, 1.3, -0.33, 0.1, 0.1, 0.16, pink);
+      m.box(0, 1.27, -0.44, 0.06, 0.08, 0.1, C(0x1c1c1c), 0, C(0xffd9e3));
+    }
+    return m.build();
+  };
+  // An alligator, its nose to -z, four and a half metres at full size: a low wide body, a long flat snout with a
+  // pale line of teeth, eyes on top, a ridged back, a tail that curls to one side.
+  const gator = new MeshBuilder();
+  {
+    const back = C(0x51613a);
+    const side = C(0x39472c);
+    gator.box(0, 0.05, 0, 0.62, 0.3, 1.5, side, 0, back);
+    gator.box(0, 0.07, -1.0, 0.46, 0.25, 0.62, side, 0, back);
+    gator.box(0, 0.08, -1.56, 0.3, 0.15, 0.64, side, 0, back);
+    gator.box(0, 0.04, -1.56, 0.33, 0.05, 0.62, C(0xe6e2c8));
+    for (const sx of [-1, 1]) gator.box(sx * 0.15, 0.3, -1.1, 0.1, 0.09, 0.13, back, 0, C(0xd9c23a));
+    gator.box(0.04, 0.05, 1.05, 0.44, 0.25, 0.72, side, 0.12, back);
+    gator.box(0.17, 0.04, 1.7, 0.3, 0.2, 0.72, side, 0.32, back);
+    gator.box(0.42, 0.03, 2.28, 0.16, 0.16, 0.7, side, 0.55, back);
+    for (let i = 0; i < 6; i++) gator.box(0, 0.35, -0.6 + i * 0.26, 0.3, 0.05, 0.13, back);
+    for (const [sx, sz] of [[-1, -0.5], [1, -0.5], [-1, 0.55], [1, 0.55]]) gator.box(sx * 0.42, 0, sz, 0.32, 0.14, 0.2, side, sx * 0.3);
+  }
+  // A mangrove: a low wide crown over the water on a ring of stilt roots.
+  const mangroveRoots = new MeshBuilder();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * 6.2832 + 0.3;
+    const rr = 0.7 + (i % 2) * 0.5;
+    mangroveRoots.box(Math.cos(a) * rr, -0.4, Math.sin(a) * rr, 0.08, 1.7 - (i % 2) * 0.3, 0.08, C(0x6a5a44));
+  }
+  // A palmetto: nine stiff fans from one point, some upright, some lying out.
+  const leaves = (make) => {
+    const pos = [];
+    make(pos);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+    return g;
+  };
+  const palmetto = leaves((pos) => {
+    for (let f = 0; f < 9; f++) {
+      const a = (f / 9) * 6.2832 + (f % 2) * 0.25;
+      const up = [0.95, 0.6, 0.3][f % 3];
+      const len = 1.15 + (f % 2) * 0.25;
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const out = len * Math.sqrt(1 - up * up * 0.8);
+      const h = len * up * 0.9 + 0.15;
+      const w = 0.42;
+      const mid = [dx * out * 0.62, 0.12 + h * 0.7, dz * out * 0.62];
+      pos.push(dx * 0.08, 0.12, dz * 0.08, mid[0] - dz * w, mid[1], mid[2] + dx * w, dx * out, 0.12 + h, dz * out);
+      pos.push(dx * 0.08, 0.12, dz * 0.08, dx * out, 0.12 + h, dz * out, mid[0] + dz * w, mid[1], mid[2] - dx * w);
+    }
+  });
+  // A banana plant: six big leaves that rise from a short stem and bend over.
+  const banana = leaves((pos) => {
+    for (let f = 0; f < 6; f++) {
+      const a = (f / 6) * 6.2832 + 0.3 * (f % 2);
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      const len = 1.9 + (f % 3) * 0.25;
+      const rise = f % 2 ? 2.5 : 2.0;
+      const pts = [[0.05, 0.9, 0.08], [0.45, rise, 0.36], [1, rise - 0.8, 0.05]].map(([u, h, w]) => [[dx * len * u - dz * w, h, dz * len * u + dx * w], [dx * len * u + dz * w, h, dz * len * u - dx * w]]);
+      for (let s = 0; s + 1 < pts.length; s++) pos.push(...pts[s][0], ...pts[s + 1][0], ...pts[s + 1][1], ...pts[s][0], ...pts[s + 1][1], ...pts[s][1]);
+    }
+    for (let k = 0; k < 4; k++) {
+      const a0 = (k / 4) * 6.2832;
+      const a1 = ((k + 1) / 4) * 6.2832;
+      const p = (a, y) => [Math.cos(a) * 0.1, y, Math.sin(a) * 0.1];
+      pos.push(...p(a0, 0), ...p(a1, 0), ...p(a1, 1.0), ...p(a0, 0), ...p(a1, 1.0), ...p(a0, 1.0));
+    }
+  });
+  // Sawgrass standing in the swamp's water: seven long blades from one foot. A lily pad: a flat round leaf.
+  const reed = leaves((pos) => {
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.2832 + i * 0.5;
+      const out = 0.25 + (i % 3) * 0.22;
+      const h = 1.3 + ((i * 5) % 4) * 0.28;
+      const cx = Math.cos(a);
+      const cz = Math.sin(a);
+      const w = 0.09;
+      pos.push(cx * 0.1 - cz * w, 0, cz * 0.1 + cx * w, cx * 0.1 + cz * w, 0, cz * 0.1 - cx * w, cx * (0.1 + out), h, cz * (0.1 + out));
+    }
+  });
+  // A domino table (the seats are sim/florida.js's): four old men round a small table on the pavement, straw
+  // hats, light shirts, a cigar with a glowing end between two of them.
+  const domino = new MeshBuilder();
+  {
+    const shirts = [0xffffff, 0xbfe3f7, 0xfff2a8, 0xc9f0dc].map(C);
+    const skins = [0xb97a57, 0x8d5a3b, 0xd9a47c, 0xa9714b].map(C);
+    const slacks = [0xcbb994, 0x4a4e57, 0xe8e1cf, 0x6b5a48].map(C);
+    const straw = C(0xf2e3b3);
+    const dark = C(0x3a2c22);
+    const chair = C(0xb9895a);
+    domino.box(0, 0, 0, 0.1, 0.7, 0.1, dark);
+    domino.box(0, 0.7, 0, 0.82, 0.05, 0.82, C(0x7a4e2e), 0, C(0x2f7d4f));
+    for (const [tx, tz, tr] of [[-0.12, 0.05, 0.3], [0.1, -0.08, 1.2], [0.02, 0.16, 2.0], [-0.2, -0.16, 0.8]]) domino.box(tx, 0.75, tz, 0.1, 0.02, 0.05, C(0xf4f1e6), tr);
+    DOMINO_SEATS.forEach(([a, hat, smokes], i) => {
+      const sn = Math.sin(a);
+      const cs = Math.cos(a);
+      // A box in the man's own frame: lx to his side, lz behind him (he faces the table).
+      const put = (lx, y0, lz, w, h, d, col, top) => domino.box(sn * 0.8 + lx * cs + lz * sn, y0, cs * 0.8 - lx * sn + lz * cs, w, h, d, col, a, top);
+      // (A light folding chair: a seat on a slim leg, a back.)
+      put(0, 0, 0.08, 0.12, 0.4, 0.12, chair);
+      put(0, 0.4, 0.06, 0.4, 0.05, 0.4, chair);
+      put(0, 0.45, 0.25, 0.4, 0.42, 0.04, chair);
+      put(0, 0.44, -0.18, 0.36, 0.14, 0.46, slacks[i]);
+      put(0, 0, -0.4, 0.34, 0.46, 0.14, slacks[i]);
+      put(0, 0.5, 0.03, 0.42, 0.52, 0.24, shirts[i]);
+      for (const sx of [-1, 1]) put(sx * 0.25, 0.74, -0.2, 0.1, 0.1, 0.44, skins[i], shirts[i]);
+      put(0, 1.05, -0.01, 0.2, 0.23, 0.22, skins[i], hat ? skins[i] : C(0xd8d8d4));
+      if (hat) {
+        put(0, 1.27, -0.01, 0.4, 0.03, 0.4, straw);
+        put(0, 1.3, -0.01, 0.22, 0.1, 0.22, straw);
+      }
+      if (smokes) {
+        put(0.05, 1.11, -0.2, 0.035, 0.035, 0.14, C(0x6b3f22));
+        put(0.05, 1.105, -0.285, 0.045, 0.045, 0.04, C(0xff7a1a));
+      }
+    });
+  }
+
   return {
     shadows: !lite,
     lite,
@@ -379,6 +570,20 @@ export function propKit(look, lite) {
     palmTrunk: { geom: palmTrunk, mat: lambert({ color: 0x9c8a70 }) },
     palmCrown: { geom: palmCrown, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
+    // (Their own material, with a glow of their pink: a thin bird in the shade would read as dark red.)
+    flamingo: { geom: flamingo(false), mat: lambert({ vertexColors: true, emissive: 0xff5f95, emissiveIntensity: 0.45 }) },
+    flamingoFeed: { geom: flamingo(true), mat: lambert({ vertexColors: true, emissive: 0xff5f95, emissiveIntensity: 0.45 }) },
+    gator: { geom: gator.build(), mat: vc },
+    gatorColors: [new THREE.Color(0xffffff), new THREE.Color(1.5, 1.42, 1.15)], // an alligator; a crocodile, paler and sandier
+    mangrove: { geom: smooth(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), 1.75, 2.3, 0.95, 2.3), mat: lambert({ color: 0xffffff }) },
+    mangroveRoots: { geom: mangroveRoots.build(), mat: vc },
+    palmetto: { geom: palmetto, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    banana: { geom: banana, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    reed: { geom: reed, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    reedColors: [0xa9b04a, 0x8fa33c, 0xc2b65a, 0x7f9a3a].map((c) => new THREE.Color(c)),
+    lily: { geom: new THREE.CircleGeometry(0.55, 7).rotateX(-Math.PI / 2), mat: lambert({ color: 0x4f9a4a }) },
+    domino: { geom: domino.build(), mat: vc },
+    leafColors: look.canopy,
     soil: { geom: flat(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), 0.05), mat: lambert({ color: 0x5a4030 }) },
     flower: { geom: smooth(new THREE.IcosahedronGeometry(0.22, 0), 0.15), mat: lambert({ color: 0xffffff }) },
     tuft: { geom: tuftGeom(), mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
@@ -458,6 +663,27 @@ export function propMeshes(spots, kit) {
   }
   const bushes = get('bush');
   if (bushes.length) out.push(named('bush', instanced(kit.bush.geom, kit.bush.mat, bushes, (sp) => kit.bushColors[Math.floor(unit(`bu${sp[0]},${sp[2]}`) * kit.bushColors.length)])));
+  // A warm town's own: the garden plants, the mangroves, the animals, the domino tables.
+  const leaf = (sp) => kit.leafColors[Math.floor(unit(`lf${sp[0]},${sp[2]}#l`) * kit.leafColors.length)];
+  for (const k of ['palmetto', 'banana']) {
+    const list = get(k);
+    if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, leaf)));
+  }
+  const mangroves = get('mangrove');
+  if (mangroves.length) {
+    out.push(named('mangrove', instanced(kit.mangrove.geom, kit.mangrove.mat, mangroves, (sp) => kit.leafColors[2].clone().lerp(kit.leafColors[0], unit(`mc${sp[0]},${sp[2]}#l`)), kit.shadows)));
+    if (!kit.lite) out.push(named('mangroveRoots', instanced(kit.mangroveRoots.geom, kit.mangroveRoots.mat, mangroves)));
+  }
+  const reeds = get('reed');
+  if (reeds.length) out.push(named('reed', instanced(kit.reed.geom, kit.reed.mat, reeds, (sp) => kit.reedColors[sp[5] || 0])));
+  const lilies = get('lily');
+  if (lilies.length) out.push(named('lily', instanced(kit.lily.geom, kit.lily.mat, lilies)));
+  for (const k of ['flamingo', 'flamingoFeed', 'domino']) {
+    const list = get(k);
+    if (list.length) out.push(named(k, instanced(kit[k].geom, kit[k].mat, list, null, kit.shadows)));
+  }
+  const gators = get('gator');
+  if (gators.length) out.push(named('gator', instanced(kit.gator.geom, kit.gator.mat, gators, (sp) => kit.gatorColors[sp[5] || 0], kit.shadows)));
   const soil = get('soil');
   if (soil.length) out.push(named('soil', instanced(kit.soil.geom, kit.soil.mat, soil)));
   const tufts = get('tuft');

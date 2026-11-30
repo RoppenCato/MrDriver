@@ -154,6 +154,13 @@ down the screen); a tap and he is in his car at that station's ring. "🛟 Till 
 sets the boat off the nearest jetty. At a station the train's rows are one per other town: "Tåget till Knivsta",
 "Flyget till Miami" (five tickets; by air he comes out at the town's start).
 
+**Florida's own life (2026-11-30).** The props of a tile (`view\town\props.js`) know nine more shapes:
+`flamingo`, `flamingoFeed`, `gator`, `mangrove` with `mangroveRoots`, `palmetto`, `banana`, `domino`, and `reed`
+and `lily` for a swamp. The animals, mangroves and tables come from the simulation (`wild`, given to the chunks
+as the trees are); the garden plants are the view's own, in place of some of a street's bushes when the look has
+`palms`. The look also carries `bush` (with bougainvillea), `flowers` and `tufts` (how much long grass: 0.55).
+The cigars smoke: a wisp from each table within 55 m, three a second (`fx.smoke`). `dev.wild()` lists them.
+
 **The Keys (2026-11-30).** A fourth card on the start screen, "Key West". In Miami a green ring on Brickell
 Avenue (the map's south-west corner; 🛣️ on the map, a green sign at the roadside) opens "Vägen till The Keys" with
 one row, "Kör ner till The Keys": free, and he is on the Overseas Highway east of Key West, the bridge in front

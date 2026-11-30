@@ -292,6 +292,15 @@ water."
   on the way out, `arrive: { x, z, heading }` on the way in). On a one-way carriageway he faces along it; on
   another road, out of town at the ring and into town where he comes in. The words per road are `ROAD_WORDS`
   ("Vägen till The Keys", "Kör ner till The Keys"); a road with none is "Vägen till <town>".
+- **A warm town's own life** (`florida.js`, 2026-11-30): a town is warm by its look (`isWarm`: `miami`,
+  `everglades`). `wildOf(town, world, graph, marinas)` gives `[{ k, x, z, rot, s }]`: `flamingo` (`pose` 0 on one
+  leg, 1 feeding; `inWater`), `gator` (`id`, its number in the town), `mangrove`, `domino` (a table; `cigars`, where
+  its smoke rises). It walks every water's edge eight metres at a time: mangroves stand in the sea where the land
+  behind is open and is no beach, flocks of flamingos where the water is shallow and nobody is near (210 m
+  apart, 46 flocks at most), alligators on the banks of waters under 80 000 m² (one to four each). Domino tables:
+  a third of the cafés and restaurants, on the pavement on the place's side, 140 m apart, not at a chain.
+  `gatorNear(wild, x, z, seen)`: the nearest alligator not yet found. The keys of its random numbers end in a
+  fixed tail (lesson 33). `scatterTrees` lines a warm town's streets on both sides.
 - **An airport** is a place of kind `airport` (services as a station: the travel rows and a taxi fare). Its ring
   is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
   cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.

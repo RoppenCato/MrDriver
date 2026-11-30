@@ -399,6 +399,29 @@ round Duval Street it is the heaviest place in the game at Hög (1 592k triangle
 of its many small houses); the fresh fetch for the airport's own name failed (the map server was busy), so the
 name comes from the config.
 
+## 24. Florida's own life (Robin, 2026-11-30) [x]
+
+"After you are done with those points, i want you to add lots of Miami/Florida vibes to the nature around and the
+cities. Like cubans smoking cigars, flamingos, aligators, lots of plantation etc."
+
+- [x] Flamingos in flocks of four to nine in the shallows off the beaches and the wild shores, and in the ponds
+  (about 300 in Miami, 290 in Key West). Standing on one leg, or feeding with the head down.
+- [x] Alligators on the banks of the ponds and canals (59 in Miami, 70 in Key West).
+- [x] Domino tables on the pavement outside cafés and restaurants (36 in Miami, 13 in Key West, never at a
+  chain's counter): four old men in straw hats and light shirts, two with a cigar that glows and smokes.
+- [x] Much more green: palms on both sides of every street, palmettos and banana plants in the gardens,
+  bougainvillea in bloom among the bushes (magenta, orange, pink, white), mangroves on stilt roots along the
+  shores nobody has built on.
+- [x] A water's bank is drawn where it is (the ground was painted blue up to ten metres past it).
+
+**Mine**: every shape and colour (stand-ins until Walter, AD draws them), how many of each and where, that the
+lawns have fewer tufts of long grass (which paid for the plants: Key West is 1 627k triangles at Hög, Miami
+1 189k, of 1 700k).
+
+**Not done or not seen**: nothing moves (a flamingo does not walk, an alligator does not slide into the water);
+the animals are not in the way (a car drives through them); no Cubans among the people who walk; no pelicans,
+no iguanas, no parrots; nothing tried on a phone.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

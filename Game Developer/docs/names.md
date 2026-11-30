@@ -36,6 +36,9 @@ Spyder, Öppen jeep, Polaris Slingshot; Kajak, Trampbåt Flamingo, Gummibåt, Va
 Turbo, Motorbåt, Racerbåt, Lyxyacht. The words on the water: "Båtstationen", "Hyr en tur", "Köp", "⛵ Sjösätt din
 båt", "⚓ Gå iland", "🛟 Ut på vattnet", "Flyget till Miami".
 
+Florida's life has no names on screen (2026-11-30): the flamingos, alligators, mangroves and domino tables are
+only seen.
+
 The road between Miami and the Keys (mine, 2026-11-30): "Vägen till The Keys", "Kör ner till The Keys", "Till Key
 West, där vägen tar slut. 26 mil söderut, över broarna."; "Vägen till Miami", "Kör upp till Miami"; the kind
 "Väg till en annan stad". The airport: "Key West Airport" (the map has no name for it), kind "Flygplats".
