@@ -20,7 +20,8 @@ const POINTS = [
   ['⭕', 'Ringarna', 'Stanna i en ring för att hämta, lämna eller gå in: macken, biltvätten, verkstan, bilhallen, mäklaren, stationen.'],
   ['⭐', 'Stjärnor och pengar', 'Snabbt och utan krockar ger tre stjärnor och mest pengar. Pengarna räcker till fälgar, lack, motor, nya bilar och hus.'],
   ['🏠', 'Hus', 'Köp ett hem: där startar du, du får fler platser för bilar och lite hyra varje dag.'],
-  ['🚆', 'Tåget', 'På stationen tar du tåget till den andra staden. Bilen följer med.'],
+  ['🚆', 'Resa', 'På stationen tar du tåget till en annan stad, eller flyget till Miami. Bilen följer med.'],
+  ['⛵', 'Båtar', 'I Miami finns båtstationer vid vattnet: hyr eller köp en båt eller vattenskoter. Tryck ⚓ vid en brygga för att gå iland.'],
   ['🗺️', 'Karta', 'Tryck på den runda kartan för att se hela stan. Tryck på en plats och "Kör dit".'],
   ['🛟', 'Fastnat?', 'Tryck på "Till vägen" (den kommer efter en krock, och finns alltid i ☰) så hamnar bilen på gatan.'],
 ];

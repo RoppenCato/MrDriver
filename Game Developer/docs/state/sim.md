@@ -253,6 +253,41 @@ bridge's wall stood across a road that met it, the other carriageway or the next
 bridge over another road still climbs all its height by itself (the roads to it are not raised), so a short one
 is a steep hump; two carriageways each have their own hump.
 
+## The sea, the boats and the boat stations (2026-11-30)
+
+Robin: "Add different types of boats and other water vehicles for driving on the water around the beach. There
+will need to be stations around the beaches where you can rent (or buy permanent vehicle) those to go in the
+water."
+
+- **The sea in the world** (`world.js`): a water area with `sea` is too big to ask ring by ring (3 000 corners,
+  39 islands), so it is kept in cells of 5 m, a bit each (`fillSea`: a row at a time from where the rings cross
+  it). `inSea(x, z)`: within 7 m of the shore the side of the nearest edge decides, else the cell. `openSea(x, z,
+  r)`: sea with no shore within r (nothing of the land to draw there). `waterAt(x, z)`: the water's surface there
+  (the sea's, or a lake's at its lowest shore), or null on land. A car is held ashore by the shore's walls (none
+  across a street the hand-drawn coast runs into), and put ashore if it is out at sea. `seaLevel`, `hasSea`.
+- **A boat** keeps to the water: `collideBoat(x, z, r)` pushes it off every water's edge (kept whole in the grid
+  `shores`, no gap under a bridge) and sets it back on the water if it is on land; it passes under the bridges.
+  It is stepped by the car's own `stepCar` in a world where the water is the road (`onRoad` true, no hill).
+  `physicsOf` gives a boat (`water` in the catalog) its own numbers: it slides (the drift's limit 0.6 rad), its
+  helm answers slowly, it turns at speed, it loses way when the throttle is off, it barely backs.
+- **Bridges over the sea** stand high enough for a boat: a bridge the map draws in several pieces is lifted at
+  the joints between them, 6.5 cm for each metre from the land along it, to 4.4 m at most (a joint where an
+  ordinary road comes in is the land); a bridge of one piece of 45 m or more over the sea arches (a twentieth of
+  its length, 4.4 m at most). Only in a town with a sea: Norrköping's bridges are as they were.
+- **The boat stations** (`marinas.js`, `marinasOf(town, world, graph)`): walked along the sea's shore every 40 m,
+  a place is good where the land behind is dry and free, the water in front open for 70 m (and 14 m to each
+  side of where a boat sets out) and a street within 330 m for the ring. A beach and one of the map's own
+  marinas count for more; then the best, 650 m apart, sixteen at most. Miami: sixteen ("Strandbåtar Ocean
+  Drive" 190 m from the start, "Miami Beach Marina", "Miamarina" …). Each is a place of kind `boats` with its
+  `shore`, its `jetty` and its `launch` (out past the jetty's end). `marinaNear(marinas, x, z)`: the station a
+  boat is near enough (34 m) to come ashore at. Only in a town by the sea: a river town's water lies under steep
+  banks at several heights (tried in Norrköping, where the hut stood seven metres over its jetty).
+- **The catalog** (`data\cars.js`): nine cars with `town: 'miami'` and `detail` (their own lines `top`, `roof`,
+  `plan` and their own face), `MIAMI_RIDES` (seven) and `BOATS` (nine, each with `rent`). `TOWN_MODELS.miami`
+  (`parked.js`): what stands at Miami's kerbs and drives in its traffic.
+- **The places**: a town with more than 180 restaurants, 60 hotels, 70 shops or 8 stations keeps them 150 to
+  500 m apart (Miami has 430 restaurants); Norrköping keeps every one.
+
 ## The test ground (`range.js`, 2026-11-21)
 
 `rangeTown()` is a town's data made in code (id 'range', `range: true`): a paved square, a ring road, a straight, a

@@ -86,3 +86,12 @@ The distance driven goes to the rules once a second (`drove`); a jump of the car
 second the car's state goes into its physics: under 50% condition the top speed drops (to 60% at nothing), an empty
 tank crawls at 20 km/h with 40% pull, a snack gives 20% more pull and 5% more top speed for a minute. The car's dirt
 and wear show on its paint. The player starts at home when home is in the town.
+
+## Boats and far towns (2026-11-30)
+
+`rentBoat { model }`: a boat's hire for one trip is paid (`rented`); nothing else changes. `buyCar` with a boat
+makes it his (no garage place needed) but never the vehicle on the road; `selectCar` refuses a boat ("En båt
+sjösätter du vid en båtstation"); his last car for the road cannot be sold, though boats are left (`landCars`).
+`travel { town, far }`: `far` (another country, by air) costs five times the train's ticket. The game itself
+keeps what is out on the water (`state.afloat` in `main.js`): a boat is not saved; a reload puts him back on
+land in his car.

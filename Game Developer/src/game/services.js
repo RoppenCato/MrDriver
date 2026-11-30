@@ -55,9 +55,11 @@ export function rowsFor(place, state, doors, ctx = {}) {
         break;
       }
       case 'train': {
-        if (!ctx.otherTown) break;
-        const price = priceOf(state, 'train');
-        rows.push({ key, icon: '🚆', label: `Tåget till ${ctx.otherTown}`, note: 'Bilen följer med', price, disabled: state.money < price });
+        // Every other town: the train within the country, a flight abroad (five times the ticket).
+        for (const t of ctx.towns || []) {
+          const price = priceOf(state, 'train') * (t.far ? 5 : 1);
+          rows.push({ key: `train:${t.id}`, icon: t.far ? '✈️' : '🚆', label: `${t.far ? 'Flyget' : 'Tåget'} till ${t.name}`, note: 'Bilen följer med', price, disabled: state.money < price });
+        }
         break;
       }
       case 'shop':

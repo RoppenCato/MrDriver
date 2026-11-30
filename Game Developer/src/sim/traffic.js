@@ -79,13 +79,13 @@ export function withTraffic(world, traffic) {
  * The town's traffic on a road graph (sim/roads.js). `count` cars, `seed` for every choice. `step(dt, player, people)`
  * moves them: `player` { x, z, heading, speed }, `people` the pedestrians on the road ([{ x, z }]).
  */
-export function createTraffic(graph, { seed = 1, count = 20, signals = null } = {}) {
+export function createTraffic(graph, { seed = 1, count = 20, signals = null, models = PARKED_MODELS } = {}) {
   let time = 0;
   const rng = mulberry32(seed);
   const pick = (list) => list[Math.floor(rng() * list.length)];
   // Where a car may be: the streets and the big roads, long enough to hold one.
   const roads = graph.edges.filter((e) => e.len > 25 && (e.road.k === 'street' || e.road.k === 'major'));
-  const modelPool = PARKED_MODELS.flatMap(([id, w]) => Array(w).fill(id));
+  const modelPool = models.flatMap(([id, w]) => Array(w).fill(id));
   const cars = [];
 
   function place(car, e, fwd, s) {

@@ -132,6 +132,27 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     after he picked the toy figures on the other branch). The driving game still had box people. Rule: when he
     picks a look, bring it to every place that draws the same thing, or tell him where it is not yet.
 
+26. **The sea is not on the map as water** (Miami, 2026-11-30). OpenStreetMap draws lakes and rivers as areas but
+    the sea only as its coastline, ways with the land on their left. A town by the sea came out as an island of
+    streets on grass. Rule: for a town on a coast, fetch the coastline wider than the town, chain it, cut it to
+    the square and close it along the square's edge (`tools\sea.mjs`); look at the map's picture before
+    anything else.
+27. **One huge area must not be asked point by point.** The sea was one polygon of 3 000 corners with 39 holes,
+    over every cell of the world's grid: every tree, lamp and car asked it, a point in a ring each time. Rule: a
+    feature that covers the town gets its own grid of cells (a bit a cell, filled a row at a time), with the
+    exact edge asked only near the shore.
+28. **Handing the whole 3D library to a function brings the whole library** (2026-11-30). `build({ THREE, … })`
+    passed Three.js's namespace as a value; the bundler could no longer tell what was used and the script grew
+    by 230 kB. Rule: every file imports what it uses by name or by `THREE.Thing`; a library is never passed
+    about as a value. The build's size is read after every new file.
+29. **A river town is not a sea town.** The boat stations found four good shores in Norrköping by the same rule,
+    and the first one's hut stood seven metres over its own jetty: the stream lies under steep banks, at several
+    heights, under low bridges. Rule: a feature built on level ground is tried in the hilly town before it is
+    switched on there.
+30. **A number that should be exactly 1 is sometimes a hair over.** A hull's last section was `cos(k π / 2)`
+    with k = 1.0000000000000002, a negative number, raised to 0.8: not a number, and a boat with holes. Rule:
+    clamp what is fed to a root or a power.
+
 ## The balance after the bot (step 16, mine until Robin plays it)
 
 The bot earns 4 300 to 7 000 kr an hour of play (a player perhaps twice that): a first upgrade in about ten minutes,

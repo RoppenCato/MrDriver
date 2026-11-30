@@ -163,6 +163,32 @@ from 200 to 820 m, a hemisphere light (sky blue over grass green) and a warm sun
 one 2048 soft shadow map 260 m wide moved with the car. ACES filmic tone mapping at exposure 1.05. `?lite=1` turns
 the shadows and antialias off and the pixel ratio to 1.
 
+## Miami (2026-11-30; all mine, stand-ins for Walter, AD)
+
+- **The town's look** (`LOOKS.miami`, used when the town's file says `look: 'miami'`): a turquoise sea, pale
+  sand, bright lawns, pastel walls (cream, peach, mint, pale yellow; pink and baby blue shops), pale flat roofs
+  with some of red tile, glass for a building over 45 m (`glass`), no chimneys, the American flag at the flag
+  poles, and palms (`palms`): most trees are a palm (a leaning trunk in four lengths, nine fronds that arch and
+  droop), nearly all along a street. The sea is one flat polygon drawn once; the ground under open sea is not
+  drawn.
+- **Miami's cars** (`view\car\exotic.js`, a face per car, called from `createCarModel` when the catalog entry has
+  `detail`): each car has its real length, width, height and wheelbase and its own side lines and plan
+  (`shape.js` takes `top`, `roof`, `plan`, `cabB`, `cabT`, `fo`; `smooth` draws them as curves). The faces were
+  drawn against photographs of the real cars (Wikipedia's pages, looked at in the pane on 2026-11-30): the
+  Testarossa's strakes, slatted tail and deck; the Countach's wedge, air boxes, duct, flares and V wing; the
+  Corvette's corner intakes, side scoop and lamp pairs; the open Mustang's grille, three-bar lamps and its
+  driver; the F8's hood duct and round lamps; the 720S's dark eyes and glass roof; the SVJ's Y lamps, high
+  pipes, fins and wing; the Chiron's horseshoe, C line and two blues (`two`, `paint2`); the G 63's box, round
+  lamps, grille bars and spare wheel. Helpers lay a part on the nose, the tail, the top or the side so it
+  follows the body. Pictures: `docs\pictures\miami2-cars-front.jpg`, `miami2-cars-rear.jpg`.
+- **The fun ones and the boats** (`view\car\extra.js`, built into the small vehicles' model): a quad, a buggy, a
+  Slingshot, a Spyder, a trike, an open jeep; a kayak (he paddles), a flamingo pedal boat (he pedals), an
+  inflatable, a jet ski, an airboat (its propeller turns), a motor boat, an offshore racer in teal and pink, a
+  yacht (he stands at the wheel on the bridge). `hullGeometry` makes a hull. A boat rocks lying still, lifts its
+  bow with speed and banks into a turn.
+- **A boat station** (`view\marinas.js`): a wooden jetty with a head, an aqua hut with a pink striped roof, a
+  rack of kayaks, an orange pennant on a tall pole, two small boats at the jetty.
+
 ## The icon
 
 `tools\make-icons.mjs`: a red rounded square on a road-grey square on the page's dark blue, 192 and 512.

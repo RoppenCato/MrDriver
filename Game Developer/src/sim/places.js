@@ -63,13 +63,20 @@ export function spotFor(graph, x, z, reach = 90) {
  * always, madeUp, b (the building's index, for a made-up one) }. `graph` is the town's road graph; `free(x, z)`
  * says whether a car fits there (a petrol station's canopy is a building to the world: its ring moves out from under).
  */
+// A town with more of a kind than this (Miami has 430 restaurants and 260 hotels) keeps them this far apart, so
+// a street is not ring after ring. Norrköping has fewer of each and keeps every one. Mine.
+const CROWD = { food: [180, 150], hotel: [60, 200], supermarket: [70, 180], station: [8, 500] };
+
 export function placesOf(town, graph, free = () => true) {
   const out = [];
   const source = town.places || town.landmarks || [];
+  const count = {};
+  for (const p of source) count[p.t] = (count[p.t] || 0) + 1;
   for (const p of source) {
     if (!SERVICES[p.t]) continue;
     // One place per kind within 30 m (a shop drawn as a point and as a building).
-    if (out.some((o) => o.kind === p.t && Math.hypot(o.x - p.x, o.z - p.z) < 30)) continue;
+    const apart = CROWD[p.t] && count[p.t] > CROWD[p.t][0] ? CROWD[p.t][1] : 30;
+    if (out.some((o) => o.kind === p.t && Math.hypot(o.x - p.x, o.z - p.z) < apart)) continue;
     const spot = spotFor(graph, p.x, p.z);
     if (!spot) continue;
     out.push(place(out.length, p.t, p.n || null, p.x, p.z, spot, false, -1));

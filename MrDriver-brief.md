@@ -146,6 +146,12 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   and more fitting of a car game", "Look especially at bridges" (Robin): group 21. The bonus is half again more,
   the time is reckoned at 18 km/h, a job is 1.7 km at most, and every note and number of the rest: mine. Open for
   him: which of the three songs stays.
+- 2026-11-30: "Lets add Miami to the available towns. With new fancy sports cars. Work extra hard on making the
+  sports cars look like they do in real life (look up reference pictures)", "other typical fun vehicles that would
+  be in Miami, like buggys, tricycles, spyder etc", "different types of boats and other water vehicles for driving
+  on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
+  to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
+  Miami's vehicles are sold in Miami, and where the stations stand: mine.
 
 ## Open questions
 

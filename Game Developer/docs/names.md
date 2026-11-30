@@ -17,10 +17,23 @@ The towns carry their real names from the map; they are not placeholders.
 | --- | --- | --- | --- |
 | knivsta | Knivsta | real (Robin, 2026-11-04) | 2026-11-04 |
 | norrkoping | Norrköping | real (Robin, 2026-11-04) | 2026-11-04 |
+| miami | Miami | real (Robin, 2026-11-30) | 2026-11-30 |
 
 Streets show their real names from the map under the town's name while driving. The landmarks' signs say the
 brand or the name from the map (ICA, Willys, Knivsta …); a landmark the map does not name gets a Swedish word for
 its kind (mine, 2026-11-04): Station, Butik, Bensin, Apotek, Sjukhus, Kyrka, Skola, Hotell.
+
+Miami's signs are the map's own English names; a nameless one gets an English word (mine, 2026-11-30): Gas,
+Pharmacy, Car wash, Auto repair, Car dealer, Realtor, Hospital, Church, Hotel, Marina. Its boat stations are
+called after the map's marina or the nearest street: "Strandbåtar Ocean Drive", "Båtstation …", "Miami Beach
+Marina" (mine).
+
+Miami's vehicles (mine, 2026-11-30; real makes and models as the other cars): Ford Mustang GT Cabriolet,
+Mercedes-AMG G 63, Chevrolet Corvette Stingray, Ferrari Testarossa, Lamborghini Countach, Ferrari F8 Tributo,
+McLaren 720S, Lamborghini Aventador SVJ, Bugatti Chiron; Strandcykel, Fyrhjuling, Strandbuggy, Trike, Can-Am
+Spyder, Öppen jeep, Polaris Slingshot; Kajak, Trampbåt Flamingo, Gummibåt, Vattenskoter, Sumpbåt, Vattenskoter
+Turbo, Motorbåt, Racerbåt, Lyxyacht. The words on the water: "Båtstationen", "Hyr en tur", "Köp", "⛵ Sjösätt din
+båt", "⚓ Gå iland", "🛟 Ut på vattnet", "Flyget till Miami".
 
 ## Creatures and things
 

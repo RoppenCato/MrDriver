@@ -48,6 +48,34 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
 5. The file is written to `public\towns\<id>.json` and `public\towns\index.json` is rebuilt from the config (in its
    order) with each town's stats and size. `test\towns.test.js` checks every listed town.
 
+## A town by the sea (Miami, 2026-11-30)
+
+Robin, 2026-11-30: "Lets add Miami to the available towns", "driving on the water around the beach". Miami is the
+third town: an 8.4 km square (`radius` 4 200) round 25.779, -80.155, from Downtown and Brickell in the west over
+the bay, the port, the causeways and their islands to South Beach and a kilometre and a half of ocean; Fisher
+Island in the south, the Julia Tuttle Causeway in the north. Which part is mine. Its line in
+`tools\towns.config.mjs` carries what an American town by the sea needs:
+
+- `sea`: the map has no polygon for the sea, only `natural=coastline`, ways with the land on their left. A second
+  Overpass query (`coastQuery`, the town's square and 1 800 m more, cached as `<id>.coast.json`) fetches them and
+  `tools\sea.mjs` (pure, tested) chains them head to tail, cuts them to the square plus `SEA_MARGIN` (1 500 m),
+  and closes each piece along the square's edge, clockwise from where it leaves to where the next comes in: that
+  is the sea. Closed chains inside are islands (holes) when they run counter-clockwise. The lines are thinned to
+  a metre. Miami: one water area with `sea: 1`, 2 719 points, 39 islands. It is put first among the areas.
+- `flat: 0`: level ground (`terrain: { x0, z0, step, cols, rows, flat }`, no heights): the height source reads
+  Miami's towers as hills.
+- `lang: 'en'`: English words on nameless signs (Gas, Pharmacy, Car wash …), no sign for a nameless station (the
+  Metromover's stops), and the number first in an address ("1020 Ocean Drive").
+- `lanes`: a street is as wide as its lanes (3.3 m each, 20 m at most) where the map counts them.
+- `maxHeight: 260`: its towers stand taller than 90 m (167 buildings over 60 m; the file says `maxHeight`).
+- `noSidewalks`: the map has every pavement as its own way; they are left out. `noRails: ['light_rail']`: the
+  Metromover runs on a viaduct the game does not build.
+- `spawn: [lat, lon]`: the start is the street nearest that point (Ocean Drive at 10th Street).
+- `look: 'miami'`: the town's own colours (`src\view\look.js`).
+
+The query also asks for `natural=beach|sand` (the area kind `sand`) and `leisure=marina` (a landmark of kind
+`marina`). The file: 8 583 roads (6 797 drivable), 8 044 buildings, 1 428 areas, 3.3 MB.
+
 ## The file's form (version 1)
 
 ```
@@ -62,7 +90,8 @@ later is easy; about a town centre, 1 to 2 km², per map; Knivsta first, then No
                                                            a the address ("Östra Promenaden 9": the building's own, else
                                                            the first address point inside it), o an open roof's underside
                                                            (building=roof|carport: a petrol station's canopy; no wall)
-  areas:     [{ k, p, i? }],                               k park|wood|water|pitch|parking|plaza|farm
+  areas:     [{ k, p, i?, sea? }],                         k park|wood|water|pitch|parking|plaza|farm|sand; sea 1 on the
+                                                           one water area that is the sea
   barriers:  [{ k, p }],                                   k fence|hedge|wall, open lines
   spots:     [{ k, x, z }],                                k crossing|signal|bus
   landmarks: [{ n, t, x, z, b }],                          the sign's text, the kind, where, b the building's index or -1
@@ -85,7 +114,8 @@ the file. The fields added in step 5 are optional, so the version stays 1.
 ## Budgets (mine)
 
 A town file under 1.5 MB on disk (the test allows 2.5), about a quarter of that gzipped; a town under 4 000
-buildings so it builds in under a second on a phone. A bigger town is cut into districts (idea bank 9).
+buildings so it builds in under a second on a phone. A whole city (Norrköping 4.8 MB, Miami 3.3 MB) is read whole
+and drawn a 600 m square at a time; its file may be 6 MB.
 
 ## The towns now
 

@@ -349,6 +349,33 @@ music", from a piece of his own, "more happy, casual and more fitting of a car g
 Gordon, SD has made none of it; which of the three songs stays is Robin's pick; a bridge over a road is still a
 steep hump; the new things and the coins have my stand-in look (Walter, AD may redraw); nothing tried on a phone.
 
+## 22. Miami: sports cars, fun vehicles, boats and boat stations (Robin, 2026-11-30) [x]
+
+"Lets add Miami to the available towns. With new fancy sports cars. Work extra hard on making the sports cars look
+like they do in real life (look up reference pictures). Also add other typical fun vehicles that would be in
+Miami, like buggys, tricycles, spyder etc. Add different types of boats and other water vehicles for driving on
+the water around the beach. There will need to be stations around the beaches where you can rent (or buy
+permanent vehicle) those to go in the water."
+
+- [x] Miami, an 8.4 km square from Downtown to South Beach and the ocean; the sea made from the coastline.
+- [x] Its own look: turquoise sea, sand, palms, pastel walls, glass towers.
+- [x] Nine cars with their real sizes, their own lines and their own faces, drawn against photographs.
+- [x] Seven fun vehicles: a quad, a buggy, a Slingshot, a Spyder, a trike, an open jeep, a beach bicycle.
+- [x] Nine boats, from a kayak to a yacht; a boat keeps to the water, a car to the land.
+- [x] Sixteen boat stations on Miami's shores: hire for a trip or buy; "⚓ Gå iland" at any jetty.
+- [x] The bay's bridges high enough for a boat to pass under.
+- [x] Miami's own cars at the kerbs and in the traffic; a flight to Miami from any station.
+
+**Mine**: which part of Miami; which cars, fun vehicles and boats; every price, level, hire and driving number;
+that Miami's vehicles are sold in Miami (his own he drives anywhere); that a hire lasts until he comes ashore;
+where the stations stand; how a boat goes; the look of all of it.
+
+**Not done or not seen**: nothing tried on a phone, and nobody has heard a boat (they sound as cars do); a boat
+is not saved (a reload puts him on land); there is nothing to do on the water but drive (no jobs, no coins);
+boats only in Miami (Norrköping's stream was tried and left out); a yacht is taller than the bridges; the
+script is 1 013 kB (the budget went from 1 000 to 1 100); the canals of the map are shut off from the sea by a
+wall where they meet; Walter, AD has drawn none of it and Gordon, SD has made no sound for it.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

@@ -16,6 +16,9 @@ export const MARINA = { gap: 650, cap: 16, reach: 330, jetty: 16, ashore: 34 };
  * `world` is the town's (sim/world.js: waterAt, free, bounds); `graph` its roads.
  */
 export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.cap } = {}) {
+  // Only by the sea for now: a river town's water lies under steep banks, at several heights, under low bridges
+  // (Norrköping's stream was tried on 2026-11-30: the hut stood seven metres over its own jetty).
+  if (!world.hasSea) return [];
   const b = world.bounds;
   const inTown = (x, z, m) => x > b.minX + m && x < b.maxX - m && z > b.minZ + m && z < b.maxZ - m;
   const wet = (x, z) => world.waterAt(x, z) !== null;
@@ -50,17 +53,36 @@ export function marinasOf(town, world, graph, { gap = MARINA.gap, cap = MARINA.c
     }
   }
   found.sort((p, q) => q.score - p.score);
+  // A station is called after the nearest street with a name.
+  const named = (town.roads || []).filter((r) => r.n && r.d);
+  const streetNear = (x, z) => {
+    let best = null;
+    let bestD = 600;
+    for (const r of named) {
+      for (let i = 0; i < r.p.length; i += 4) {
+        const d = Math.hypot(r.p[i] - x, r.p[i + 1] - z);
+        if (d < bestD) {
+          bestD = d;
+          best = r.n;
+        }
+      }
+    }
+    return best;
+  };
   const out = [];
   for (const c of found) {
     if (out.length >= cap) break;
     if (out.some((o) => Math.hypot(o.shore.x - c.x, o.shore.z - c.z) < gap)) continue;
     if (out.some((o) => Math.hypot(o.sx - c.spot.x, o.sz - c.spot.z) < 30)) continue;
     const J = MARINA.jetty;
-    const name = c.near ? c.near.n : c.beach ? `Strandens båtar${c.spot.road.n ? `, ${c.spot.road.n}` : ''}` : `Båtstation${c.spot.road.n ? ` ${c.spot.road.n}` : ''}`;
+    const street = c.spot.road.n || streetNear(c.x, c.z);
+    const base = c.near ? c.near.n : `${c.beach ? 'Strandbåtar' : 'Båtstation'}${street ? ` ${street}` : ''}`;
+    let name = base;
+    for (let n = 2; out.some((o) => o.name === name); n++) name = `${base} ${n}`;
     out.push({
       id: `boats:${town.id}:${out.length}`,
       kind: 'boats',
-      name: out.some((o) => o.name === name) ? `${name} ${out.length + 1}` : name,
+      name,
       x: Math.round((c.x + c.nx * 6) * 10) / 10,
       z: Math.round((c.z + c.nz * 6) * 10) / 10,
       sx: c.spot.x,

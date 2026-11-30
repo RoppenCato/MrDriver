@@ -288,7 +288,7 @@ export function propKit(look, lite) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
     g.computeVertexNormals();
-    const tuft = new THREE.IcosahedronGeometry(0.42, 0).toNonIndexed();
+    const tuft = new THREE.IcosahedronGeometry(0.42, 0);
     tuft.translate(tx, ty + 0.1, 0);
     tuft.computeVertexNormals();
     return mergeIndexed([g, tuft]);

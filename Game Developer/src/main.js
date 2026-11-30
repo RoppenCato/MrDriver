@@ -52,6 +52,7 @@ import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
+import { modelsOf } from './sim/parked.js';
 import { createMarinasView } from './view/marinas.js';
 import { parksOf } from './sim/jobs.js';
 import { ACHIEVEMENT_BY_ID } from './data/achievements.js';
@@ -883,7 +884,7 @@ async function startTown(id, { at = null } = {}) {
   state.races = raceCourses(town, state.graph);
   state.townHouses = housesFor(town, state.homes, Math.round(14 * Math.min(4, roomy)));
   // The traffic and the people, as many as the quality allows; the player's car bumps into the cars too.
-  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals });
+  state.traffic = createTraffic(state.graph, { seed: hash(`traffic:${id}`), count: town.range ? 0 : QUALITY[level].traffic, signals: state.signals, models: modelsOf(id) });
   state.people = createPeople(state.graph, town.spots || [], { seed: hash(`people:${id}`), count: town.range ? 0 : QUALITY[level].people });
   // (The cars of the evening's meet stand in the way too.)
   state.worldT = withTrams(withTraffic(withMeet(state.world, () => (state.meet ? state.meet.cars : [])), state.traffic), state.trams);
@@ -1275,8 +1276,9 @@ function updatePlaces(dt) {
 }
 
 function placeCtx() {
-  const other = state.index ? state.index.towns.find((t) => t.id !== state.town.id) : null;
-  return { now: Date.now(), otherTown: other ? other.name : null, otherId: other ? other.id : null, sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
+  const here = state.index ? state.index.towns.find((t) => t.id === state.town.id) : null;
+  const towns = state.index && here ? state.index.towns.filter((t) => t.id !== here.id).map((t) => ({ id: t.id, name: t.name, far: t.country !== here.country })) : [];
+  return { now: Date.now(), towns, sights: state.sights ? state.sights.length : 0, meetCars: state.meet ? state.meet.cars.length : 0 };
 }
 
 function openPlace(p) {
@@ -1378,12 +1380,14 @@ function placeAction(key, p) {
     openShop('cars');
     return;
   }
-  if (key === 'train') {
-    const ctx = placeCtx();
-    const r = session.act({ t: 'travel', town: ctx.otherId });
+  if (key.startsWith('train:')) {
+    const to = placeCtx().towns.find((t) => t.id === key.slice(6));
+    if (!to) return;
+    const r = session.act({ t: 'travel', town: to.id, far: to.far });
     if (r.events.some((e) => e.t === 'refused')) return;
     placePanel.hide();
-    startTown(ctx.otherId, { at: 'station' });
+    // (By air he comes out at the town's own start; by train at its station.)
+    startTown(to.id, { at: to.far ? null : 'station' });
     return;
   }
   if (doorHandlers[key]) {
@@ -1704,8 +1708,8 @@ function updateFx(dt, landed) {
       const fzh = -Math.cos(car.heading);
       const y = state.afloat.level + 0.12;
       const k = Math.min(2.2, 0.5 + v / 12) * Math.min(1.6, 0.6 + sh.W / 3);
-      for (const s of [-1, 1]) fx.spray(car.x - fxh * sh.L * 0.48 + Math.cos(car.heading) * s * sh.W * 0.3, y, car.z - fzh * sh.L * 0.48 + Math.sin(car.heading) * s * sh.W * 0.3, k, 0.08);
-      if (v > 9) for (const s of [-1, 1]) fx.spray(car.x + fxh * sh.L * 0.2 + Math.cos(car.heading) * s * sh.W * 0.5, y + 0.1, car.z + fzh * sh.L * 0.2 + Math.sin(car.heading) * s * sh.W * 0.5, k * 0.7, 0.9);
+      for (const s of [-1, 1]) fx.spray(car.x - fxh * sh.L * 0.48 + Math.cos(car.heading) * s * sh.W * 0.3, y, car.z - fzh * sh.L * 0.48 + Math.sin(car.heading) * s * sh.W * 0.3, k * 0.8, 0.08);
+      if (v > 12) for (const s of [-1, 1]) fx.spray(car.x + fxh * sh.L * 0.2 + Math.cos(car.heading) * s * sh.W * 0.5, y + 0.1, car.z + fzh * sh.L * 0.2 + Math.sin(car.heading) * s * sh.W * 0.5, k * 0.35, 0.7);
     }
     return;
   }

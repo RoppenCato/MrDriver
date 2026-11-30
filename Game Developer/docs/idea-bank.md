@@ -62,6 +62,16 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     the top of the view from under it; open roofs as their own mesh a tile, faded while the car is under one (half
     a day).
 
+26. **Something to do on the water** (Arthur, GD, 2026-11-30): coins in rows over the bay, a boat race round
+    buoys, a water taxi between the stations, a delivery to a yacht at anchor. The boats only drive for now
+    (a day or two for the first two).
+27. **Boats in Norrköping** (Arthur, GD, 2026-11-30): the inner harbour and the stream. Tried and left out: the
+    water lies under steep banks at several heights and the bridges are low. Needs a quay drawn at the water's
+    edge and the bridges looked at one by one (two days).
+28. **Boats that are saved, and other boats on the water** (Arthur, GD, 2026-11-30): a reload now puts him back
+    on land; nothing else moves on the bay (a day each).
+29. **A sound of their own for the boats** (for Gordon, SD): an outboard, a jet ski, the wash, a paddle.
+
 ## Decided (moved to the brief; kept here as a record)
 
 - 2026-11-04: the towns, the data, the look, the controls, the area per town, the first two towns: Robin's first

@@ -669,8 +669,9 @@ function applyAction(state, action, ctx = {}) {
     case 'travel': {
       if (action.town === s.town) return refuse(state, 'Du är redan här');
       // `free`: the start screen's choice of town; the train costs a ticket.
-      const ticket = action.free ? 0 : PRICES.train;
-      if (s.money < ticket) return refuse(state, `Tåget kostar ${kr(ticket)}`);
+      // (`far`: abroad, by air, five times the train's ticket.)
+      const ticket = action.free ? 0 : PRICES.train * (action.far ? 5 : 1);
+      if (s.money < ticket) return refuse(state, `${action.far ? 'Flyget' : 'Tåget'} kostar ${kr(ticket)}`);
       pay(s, ticket, ev, 'train');
       s.town = action.town;
       ev.push({ t: 'travelled', town: action.town });

@@ -10,15 +10,22 @@ export const PARKED = { length: 3.6, width: 1.6 };
 export const PARKED_MODELS = [
   ['up', 3], ['golf', 3], ['v70', 3], ['v240', 2], ['xc90', 2], ['polestar2', 1], ['saab900', 1], ['transporter', 1], ['model3', 1], ['modely', 1],
 ];
-const WEIGHT = PARKED_MODELS.reduce((t, [, w]) => t + w, 0);
+// A town with its own cars (Miami, 2026-11-30: Teslas, big square Mercedes, Mustangs with the top down, now and
+// then a Corvette or a Porsche). Mine.
+export const TOWN_MODELS = {
+  miami: [['model3', 3], ['modely', 3], ['xc90', 2], ['g63', 2], ['mustang', 2], ['golf', 2], ['polestar2', 1], ['v70', 1], ['transporter', 1], ['c8', 1], ['p911', 1], ['up', 1], ['cybertruck', 1], ['raggar', 1]],
+};
+/** The models a town's parked cars and traffic are drawn from: its own, or everybody's. */
+export const modelsOf = (townId) => TOWN_MODELS[townId] || PARKED_MODELS;
 
-export function parkedModel(key) {
-  let r = unit(key) * WEIGHT;
-  for (const [id, w] of PARKED_MODELS) {
+export function parkedModel(key, townId = null) {
+  const list = modelsOf(townId);
+  let r = unit(key) * list.reduce((t, [, w]) => t + w, 0);
+  for (const [id, w] of list) {
     r -= w;
     if (r < 0) return id;
   }
-  return PARKED_MODELS[0][0];
+  return list[0][0];
 }
 
 /** The parked cars of a town: [{ x, z, heading, c (colour 0..7), m (model id) }], at most `cap`. */
@@ -38,7 +45,7 @@ export function scatterParked(town, cap = 1200, free = null) {
       if (Math.hypot(px - spawn.x, pz - spawn.z) < 20) return;
       if (index.otherRoadNear(x, z, r, 12)) return; // a junction is nobody's parking
       if (free && !free(px, pz)) return; // a house's corner, a fence, a tree
-      out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8), m: parkedModel(`m${key}`) });
+      out.push({ x: Math.round(px * 10) / 10, z: Math.round(pz * 10) / 10, heading: Math.atan2(dx, -dz), c: Math.floor(unit(`c${key}`) * 8), m: parkedModel(`m${key}`, town.id) });
     });
   });
   return out;

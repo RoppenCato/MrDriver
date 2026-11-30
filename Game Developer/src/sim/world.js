@@ -12,6 +12,10 @@ import { scatterFurniture } from './furniture.js';
 const CLEARANCE = 4.6; // metres under a bridge that crosses a road
 const DECK_OVER = 0.15; // and over the ground anywhere between them, at least
 const DECK_LIFT = 0.3; // a bridge's deck over the ground at its ends (a kerb's step)
+// Over the sea a bridge stands high enough for a boat to pass under (Miami, 2026-11-30): so high at most, and it
+// climbs to that no steeper than this from where it leaves the land. Mine.
+const BOAT_CLEAR = 4.4;
+const BRIDGE_RAMP = 0.065;
 
 /** The height of a bridge's deck `along` metres from its start: a line between its ends plus a hump if it needs clearance. */
 export function deckHeight(deck, along) {
@@ -57,9 +61,26 @@ export function buildWorld(town, { terrainScale } = {}) {
     let L = 0;
     for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
     L = Math.max(L, 0.01);
-    const h0 = groundAt(p[0], p[1]) + DECK_LIFT;
-    const h1 = groundAt(p[p.length - 2], p[p.length - 1]) + DECK_LIFT;
+    const h0 = groundAt(p[0], p[1]) + DECK_LIFT + (lifts.get(`${line.p[0]},${line.p[1]}`) || 0);
+    const h1 = groundAt(p[p.length - 2], p[p.length - 1]) + DECK_LIFT + (lifts.get(`${line.p[line.p.length - 2]},${line.p[line.p.length - 1]}`) || 0);
     let R = 0;
+    // A bridge of one piece over the sea (both its ends on the land): it arches, as high as its length lets it.
+    if (seaMask && line.w && L >= 45 && h0 - groundAt(p[0], p[1]) < 1 && h1 - groundAt(p[p.length - 2], p[p.length - 1]) < 1) {
+      let wet = 0;
+      let n = 0;
+      let s = 0;
+      for (let i = 2; i < p.length; i += 2) {
+        const len = Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+        for (let d = 0; d < len; d += 6) {
+          const t = (s + d) / L;
+          if (t < 0.25 || t > 0.75) continue;
+          n++;
+          if (seaCell(p[i - 2] + ((p[i] - p[i - 2]) * d) / len, p[i - 1] + ((p[i + 1] - p[i - 1]) * d) / len)) wet++;
+        }
+        s += len;
+      }
+      if (n && wet / n > 0.6) R = Math.min(BOAT_CLEAR, L * 0.05);
+    }
     let s0 = 0;
     for (let i = 2; i < p.length; i += 2) {
       const ax = p[i - 2];
@@ -111,7 +132,6 @@ export function buildWorld(town, { terrainScale } = {}) {
   }
   for (const road of town.roads) {
     if (!road.b) continue;
-    road.deck = makeDeck(road);
     const p = road.p;
     const half = road.w / 2 + 0.6;
     let s0 = 0;
@@ -122,7 +142,6 @@ export function buildWorld(town, { terrainScale } = {}) {
       s0 += len;
     }
   }
-  for (const rail of town.rails || []) if (rail.b) rail.deck = makeDeck(rail);
 
   /** The bridge segment under (x, z) within `extra` metres of its edge, with the distance along it, or null. */
   function bridgeAt(x, z, extra = 0) {
@@ -375,6 +394,57 @@ export function buildWorld(town, { terrainScale } = {}) {
     }
   }
   if (seas.length) seaMask = fillSea(seas);
+
+  // The bridges' decks, now that the sea is known. A bridge the map draws in several pieces over the sea is
+  // lifted at the joints between them: the further from the land along the bridge, the higher, up to BOAT_CLEAR
+  // (so a causeway's bridge rises from each shore and runs level between, and a boat passes under it). A joint
+  // where an ordinary road comes in is the land.
+  const lifts = new Map(); // "x,z" of a joint between bridge pieces → metres over the ground there
+  if (seaMask) {
+    const key = (x, z) => `${x},${z}`;
+    const land = new Set();
+    for (const r of town.roads) if (!r.b) for (let i = 0; i < r.p.length; i += 2) land.add(key(r.p[i], r.p[i + 1]));
+    const adj = new Map();
+    const link = (a, b, len) => {
+      if (!adj.has(a)) adj.set(a, []);
+      adj.get(a).push({ to: b, len });
+    };
+    for (const r of town.roads) {
+      if (!r.b) continue;
+      const p = r.p;
+      let len = 0;
+      for (let i = 2; i < p.length; i += 2) len += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+      const a = key(p[0], p[1]);
+      const b = key(p[p.length - 2], p[p.length - 1]);
+      link(a, b, len);
+      link(b, a, len);
+    }
+    // How far each joint is from the land along the bridge (the shortest way over its pieces).
+    const dist = new Map();
+    const open = [];
+    for (const k of adj.keys()) {
+      const [x, z] = k.split(',').map(Number);
+      if (land.has(k) || adj.get(k).length < 2 || !seaCell(x, z)) {
+        dist.set(k, 0);
+        open.push(k);
+      }
+    }
+    while (open.length) {
+      let bi = 0;
+      for (let i = 1; i < open.length; i++) if (dist.get(open[i]) < dist.get(open[bi])) bi = i;
+      const k = open.splice(bi, 1)[0];
+      for (const e of adj.get(k) || []) {
+        const d = dist.get(k) + e.len;
+        if (d < (dist.get(e.to) ?? Infinity)) {
+          dist.set(e.to, d);
+          open.push(e.to);
+        }
+      }
+    }
+    for (const [k, d] of dist) if (d > 0 && Number.isFinite(d)) lifts.set(k, Math.min(BOAT_CLEAR, d * BRIDGE_RAMP));
+  }
+  for (const road of town.roads) if (road.b) road.deck = makeDeck(road);
+  for (const rail of town.rails || []) if (rail.b) rail.deck = makeDeck(rail);
 
   /** The height of the water's surface at (x, z), or null on land. */
   function waterAt(x, z) {

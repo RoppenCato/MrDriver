@@ -144,6 +144,16 @@ and its meshes, and runs the loop.
   where its body has room and no car passes (`liftSpot`, `sim.md`), facing along it, at rest. Hidden during a race's
   countdown.
 
+**Miami and the water (2026-11-30).** The town's card on the start screen like the others. A dealer shows the
+vehicles of its town (`town` in the catalog) beside everybody's, and his own wherever he is. A **boat station**'s
+ring opens its panel ("Båtar och vattenskotrar"), and that the hall with the boats' shelves ("Paddla & trampa",
+"Vattenskotrar", "Motorbåtar"): "Hyr en tur" with the price, "Köp", or "⛵ Sjösätt din båt" for his own. Out on the
+water (`launchBoat`): the boat lies off the jetty, the controls are the same, no place opens, the job board says
+the jobs are on land, white water follows the stern. Near any jetty "⚓ Gå iland" shows (`#ashore`, a quarter
+down the screen); a tap and he is in his car at that station's ring. "🛟 Till vägen" reads "🛟 Ut på vattnet" and
+sets the boat off the nearest jetty. At a station the train's rows are one per other town: "Tåget till Knivsta",
+"Flyget till Miami" (five tickets; by air he comes out at the town's start).
+
 ## The controls (`src\ui\controls.js`)
 
 Robin, 2026-11-04: left and right parts of the screen to steer, gas and brake at the bottom; after his first drive
@@ -199,6 +209,11 @@ buildMs, grid cells), `frames()`, `errors`, `load(id)`, `menu()`, `pressed()` (t
 (the rules' state), `act(action)`, `navigate(x, z, name)`, `navigateKind(kind)` (the nearest dealer, fuel …),
 `nav()` (the target, the length, how far along, the turns), `map()` (opens the map), `autopilot(seconds, kmh)` (a
 test driver that follows the GPS route and says where it got: arrived, metres left, hits, new routes).
+
+Since 2026-11-30: `marinas()`, `afloat()`, `boats()` (the nearest station's shelf), `launch(model, i)` (a boat in
+the water at the nearest or the i-th station), `ashore()`, and `shot(x, y, z, tx, ty, tz, reach)` (a picture from
+anywhere: the camera there, looking there, the game standing still). On `?page=cars`: `carsPage.sheet(id)` (one
+vehicle from six sides in one picture) and `carsPage.grid([[id, angle, near, up], …], cols)`.
 
 ## Quality, the logs (step 2 of the plan)
 

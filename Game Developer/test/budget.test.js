@@ -55,7 +55,7 @@ function townStats(id, level, distance = null) {
 }
 
 describe('the budgets', () => {
-  for (const id of ['knivsta', 'norrkoping']) {
+  for (const id of ['knivsta', 'norrkoping', 'miami']) {
     for (const level of ['high', 'low']) {
       it(`${id} at ${level} stays inside the budget`, () => {
         const { stats, maxTri, maxMeshes, ms, kb, big } = townStats(id, level);
