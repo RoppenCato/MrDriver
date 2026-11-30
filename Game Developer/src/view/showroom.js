@@ -161,9 +161,15 @@ export function createShowroom(renderer, envMap) {
       const size = Math.max(entry.shape.L, entry.shape.H * 2.4);
       view = { dist: 5.8 + size * 1.0 + Math.max(0, entry.shape.L - 6) * 1.6, height: 1.6 + entry.shape.H * 0.8, lookY: entry.shape.H * 0.45 };
       // A bicycle or a board with its rider is a quarter of a car: shown from nearer, or it is a dot.
-      if (entry.ride) view = { dist: 2.6 + entry.shape.L * 0.6 + Math.max(0, entry.shape.H - 1.6) * 2, height: 0.9, lookY: 0.95 };
+      // (A wide one, a quad or a buggy, from a little further off, or its wheels are cut off.)
+      if (entry.ride) view = { dist: 2.6 + entry.shape.L * 0.6 + Math.max(0, entry.shape.H - 1.6) * 2 + Math.max(0, entry.shape.W - 1.0) * 2.2, height: 0.9, lookY: 0.95 };
       // A boat: all of it in the picture, a yacht from well back and higher up.
-      if (entry.water) view = { dist: 3.4 + entry.shape.L * 0.95 + entry.shape.H * 0.9, height: 1.3 + entry.shape.H * 0.5, lookY: Math.max(0.6, entry.shape.H * 0.36) };
+      // (A long one stands on the turntable as a model of itself, nine metres long: the hall's lamps reach no further.)
+      if (entry.water) {
+        const k = Math.min(1, 9 / entry.shape.L);
+        car.group.scale.setScalar(k);
+        view = { dist: 3.4 + entry.shape.L * k * 0.95 + entry.shape.H * k * 0.9, height: 1.3 + entry.shape.H * k * 0.5, lookY: Math.max(0.6, entry.shape.H * k * 0.36) };
+      }
       return car;
     },
     /**
