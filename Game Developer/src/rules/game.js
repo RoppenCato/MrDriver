@@ -70,6 +70,9 @@ export const SIGHT_REWARD = { money: 600, xp: 120, all: 8000 };
 export const GATOR_REWARD = { money: 150, croc: 600, xp: 40, all: 6000 };
 // An alligator safari: for each alligator shown, and for showing them all in time. Mine.
 export const SAFARI_PAY = { each: 120, all: 400, xp: 30 };
+// What is hired on land, and for how much: a beach buggy for five minutes. Mine.
+export const RIDE_RENT = { buggy: 150 };
+export const RIDE_RENT_SECONDS = 300;
 // A buoy race: for each buoy rounded, and for all of them in time. Mine.
 export const BUOY_PAY = { each: 100, all: 350, xp: 25 };
 
@@ -383,6 +386,15 @@ function applyAction(state, action, ctx = {}) {
       if (s.money < m.rent) return refuse(state, `Hyran är ${kr(m.rent)}`);
       pay(s, m.rent, ev, `rent:${m.id}`);
       ev.push({ t: 'rented', model: m.id });
+      return { state: s, events: ev };
+    }
+    // A vehicle hired for a while on land (a beach buggy at a beach's boat station): the hire is paid, nothing else.
+    case 'rentRide': {
+      const price = RIDE_RENT[action.model];
+      if (!CAR_BY_ID[action.model] || !price) return refuse(state, 'Den går inte att hyra');
+      if (s.money < price) return refuse(state, `Hyran är ${kr(price)}`);
+      pay(s, price, ev, `rent:${action.model}`);
+      ev.push({ t: 'rented', model: action.model });
       return { state: s, events: ev };
     }
     case 'sellCar': {

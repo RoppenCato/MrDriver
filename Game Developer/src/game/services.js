@@ -1,7 +1,7 @@
 // What a place offers, as the panel's rows (step 7 of the plan): the services the rules sell (fuel, a wash, a
 // snack, a repair, a night at the hotel, the train) with their prices from the rules, and the doors to the bigger
 // screens (the garage's shop, the dealer, the houses, the jobs) when the game has them. The words are Swedish.
-import { priceOf, activeCar, gameDay, buffNow, WAKE_HOURS } from '../rules/game.js';
+import { priceOf, activeCar, gameDay, buffNow, WAKE_HOURS, RIDE_RENT } from '../rules/game.js';
 import { houseIncome, HOUSE_SLOTS, RENT_WEEK, MEALS, MEAL_BY_ID, MEAL_MINUTES } from '../data/economy.js';
 import { CAR_BY_ID } from '../data/cars.js';
 import { kr } from '../ui/status.js';
@@ -82,6 +82,8 @@ export function rowsFor(place, state, doors, ctx = {}) {
         // alligators. Any other has the boats and the jet skis.
         if (doors.has(key) && place.swamp) rows.push({ key, icon: '🚤', label: 'Sumpbåt och kajak', note: 'Hyr för en tur eller köp, kör ut i träsket och leta alligatorer', go: true });
         else if (doors.has(key)) rows.push({ key, icon: '⛵', label: 'Båtar och vattenskotrar', note: 'Hyr för en tur eller köp, och kör ut på vattnet', go: true });
+        // (A station on a beach hires out a buggy for the sand: a road car wades there.)
+        if (!place.swamp && place.beach && doors.has('buggy')) rows.push({ key: 'buggy', icon: '🏖️', label: 'Hyr en strandbuggy', note: 'Fem minuter. Den flyger fram på sanden, där en vanlig bil kör fast.', price: RIDE_RENT.buggy, disabled: state.money < RIDE_RENT.buggy });
         // (On the sea: a race round buoys, on the station's jet ski.)
         if (!place.swamp && doors.has('buoys')) rows.push({ key: 'buoys', icon: '🚩', label: 'Kör ett bojlopp', note: 'Runda bojarna på två och en halv minut. Vattenskotern ingår, och du får betalt.', go: true });
         if (place.swamp && doors.has('safari')) rows.push({ key: 'safari', icon: '🐊', label: 'Kör en alligatorsafari', note: 'Visa turisterna fem alligatorer på fyra minuter. Sumpbåten ingår, och du får betalt.', go: true });

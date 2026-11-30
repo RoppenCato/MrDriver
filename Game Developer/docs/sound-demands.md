@@ -49,6 +49,10 @@ A song? no
 Also wanted, smaller: a flamingo flock's honk when it runs, an alligator's hiss, the marsh's own air (frogs,
 insects) in place of the town's hum.
 
+Also wanted for the beaches (group 28, 2026-11-30), smaller: the surf on a beach (a slow wash, louder by the
+water), a beach's murmur of voices near the camps, a dolphin's whistle and the splash of its leap, a low note
+when a shark circles the boat. None of it sounds today.
+
 ## Rules for every piece
 
 Delivered whole into `out\<name>\` with the files, the loop points and gains, a NOTES.md (with every file's origin,

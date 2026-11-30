@@ -53,7 +53,7 @@ import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
 import { gatesOf } from './sim/gates.js';
-import { wildOf, gatorNear, isWarm } from './sim/florida.js';
+import { wildOf, gatorNear, isWarm, BEACH } from './sim/florida.js';
 import { createAnimals, withAnimals } from './sim/animals.js';
 import { createAnimalsView } from './view/animals.js';
 import { modelsOf } from './sim/parked.js';
@@ -80,7 +80,7 @@ import { drive as driveRoute, newDriver } from './sim/autopilot.js';
 import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
 import { createBlocket } from './ui/blocket.js';
-import { gameDay, gameHour, buffNow } from './rules/game.js';
+import { gameDay, gameHour, buffNow, RIDE_RENT_SECONDS } from './rules/game.js';
 import { MEAL_BY_ID, RENT_WEEK } from './data/economy.js';
 
 const q = new URLSearchParams(location.search);
@@ -378,6 +378,14 @@ doorHandlers.safari = (p) => startSafari(p);
 // And on the sea: a race round buoys.
 doors.add('buoys');
 doorHandlers.buoys = (p) => startSafari(p, 'buoys');
+// A beach buggy for five minutes, from a station on a beach (Robin, 2026-11-30: "Buggys etc should probably be moer
+// convinent and easy on beaches than cars").
+doors.add('buggy');
+doorHandlers.buggy = (p) => {
+  const r = session.act({ t: 'rentRide', model: 'buggy' });
+  if (r.events.some((e) => e.t === 'refused')) return;
+  testDrive('buggy', { seconds: RIDE_RENT_SECONDS, from: 'beach', place: p });
+};
 doorHandlers.boats = (p) => {
   state.boatPlace = p;
   openShop('boats');
@@ -829,9 +837,21 @@ async function startTown(id, { at = null } = {}) {
   state.gatorTotal = state.wild.filter((w) => w.k === 'gator').length;
   // The flamingos and alligators live, and they and the domino tables are in the way (sim/animals.js).
   state.safari = null;
-  state.animals = createAnimals(state.wild, state.world, { seed: hash(`animals:${id}`), solids: state.tables.map((t) => ({ x: t.x, z: t.z, r: 1.25 })) });
+  state.sandTold = false;
+  // (So are a beach's camps and its lifeguards' towers, and to a boat the bathers.)
+  const still = state.tables.map((t) => ({ x: t.x, z: t.z, r: 1.25 }));
+  for (const w of state.wild) if (w.k === 'camp' || w.k === 'tower' || w.k === 'bpalm') still.push({ x: w.x, z: w.z, r: w.k === 'camp' ? BEACH.campR : w.k === 'tower' ? BEACH.towerR : BEACH.palmR });
+  state.animals = createAnimals(state.wild, state.world, { seed: hash(`animals:${id}`), solids: still });
+  state.seaTold = { dolphin: false, shark: false, circle: false };
   animalsView.clear();
-  state.worldB = { onRoad: () => true, collide: (x, z, r) => state.world.collideBoat(x, z, r) };
+  state.worldB = {
+    onRoad: () => true,
+    collide: (x, z, r) => {
+      const a = state.world.collideBoat(x, z, r);
+      const b = state.animals.pushOut(a.x, a.z, r);
+      return b.hit ? { x: b.x, z: b.z, hit: true, nx: b.nx, nz: b.nz } : a;
+    },
+  };
   state.basePlaces.push(...state.sights);
   if (state.villa) state.basePlaces.push(state.villa);
   // The roads to other towns, each a ring on the road at the map's edge.
@@ -1214,12 +1234,13 @@ function goAshore() {
 }
 
 /** A test drive (step 9): a minute in a car from the dealer, then back to the dealer with it on the turntable. */
-function testDrive(model, { seconds = 60, from = 'dealer' } = {}) {
-  driving.test = { model, until: state.time + seconds, from };
+function testDrive(model, { seconds = 60, from = 'dealer', place = null } = {}) {
+  driving.test = { model, until: state.time + seconds, from, place };
   setDriving(CAR_BY_ID[model], defaultLook(CAR_BY_ID[model]), {});
   carMesh.setWear(0, 1);
   driving.P = driving.base;
-  status.toast(`Provkör ${CAR_BY_ID[model].name} en minut!`, 'level', 2600);
+  if (from === 'beach') status.toast(`Strandbuggyn är din i ${Math.round(seconds / 60)} minuter. Ut på sanden!`, 'level', 3600);
+  else status.toast(`Provkör ${CAR_BY_ID[model].name} en minut!`, 'level', 2600);
   hud.show();
   controls.setVisible(true);
   resume();
@@ -1237,6 +1258,18 @@ function endTestDrive() {
     status.toast('Provkörningen är slut. Lamborghinin finns i bilhallen när du har råd.', 'level', 4500);
     if (villaCar) villaCar.visible = true;
     controls.setNotch(0);
+    return;
+  }
+  // A hired buggy goes back to its station: he is in his own car there.
+  if (t.from === 'beach') {
+    const st = t.place;
+    if (st) {
+      state.car = { ...state.car, x: st.sx, z: st.sz, heading: st.heading, speed: 0, steer: 0, deck: null };
+      state.leftPlace = st;
+      chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
+    }
+    controls.setNotch(0);
+    status.toast(`Tack för turen! Buggyn står vid ${st ? st.name : 'stationen'} igen.`, 'level', 3600);
     return;
   }
   // Back at the dealer, the car still on the turntable.
@@ -1704,10 +1737,12 @@ function updateStreetLife(dt) {
   if (!state.traffic) return;
   const car = state.car;
   let rem = Math.min(dt, 1);
+  // (The life of the sea knows a boat from a car: the dolphins run with one, a shark circles one.)
+  const seen = state.afloat ? { x: car.x, z: car.z, speed: car.speed, heading: car.heading, afloat: true } : car;
   while (rem > 1e-6) {
     const h = Math.min(rem, 1 / 30);
     state.people.step(h, car);
-    state.animals.step(h, car);
+    state.animals.step(h, seen);
     // (The traffic waits for an alligator crossing the road as it does for a person.)
     const gators = state.animals.onRoad();
     state.traffic.step(h, car, gators.length ? state.people.onRoad().concat(gators) : state.people.onRoad());
@@ -1725,7 +1760,42 @@ function updateStreetLife(dt) {
   coinsView.update(state.coins, car.x, car.z, state.time, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
   streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
-  animalsView.update(state.animals, view.camera.position, state.world.groundAt);
+  animalsView.update(state.animals, view.camera.position, state.world.groundAt, leapSplash);
+  updateSeaLife();
+}
+
+/** Where a leaping dolphin breaks the water: white water flies. */
+function leapSplash(x, y, z, k) {
+  for (let i = 0; i < 4; i++) fx.spray(x + (Math.random() - 0.5) * 0.9, y, z + (Math.random() - 0.5) * 0.9, 0.9 * k, 0.5 + Math.random() * 0.8);
+}
+
+// The first time he is near the dolphins and near a shark in a town, a word about them (Robin, 2026-11-30: "Add
+// some life in the water like dolphins and sharks").
+const seaScratch = [];
+function updateSeaLife() {
+  const told = state.seaTold;
+  if (!told || !state.car || (told.dolphin && told.shark && told.circle)) return;
+  state.seaLook = (state.seaLook || 0) + 1;
+  if (state.seaLook % 20) return;
+  for (const a of state.animals.near(state.car.x, state.car.z, 70, seaScratch)) {
+    if (a.k === 'dolphin' && !told.dolphin && a.alt > 0) {
+      told.dolphin = true;
+      status.toast(state.afloat ? 'Delfiner! Kör fort, så simmar de med båten och hoppar.' : 'Delfiner i vattnet! I en båt som kör fort simmar de med.', 'level', 5200);
+      return;
+    }
+    if (a.k !== 'shark' || a.depth > 0.4) continue;
+    const d = Math.hypot(a.x - state.car.x, a.z - state.car.z);
+    if (!told.shark && d < 45) {
+      told.shark = true;
+      status.toast('En haj! Fenan skär genom vattnet.', 'level', 4200);
+      return;
+    }
+    if (!told.circle && a.state === 'circle' && d < 16) {
+      told.circle = true;
+      status.toast('Hajen cirklar runt båten…', 'warn', 4200);
+      return;
+    }
+  }
 }
 
 function openMap() {
@@ -1782,6 +1852,11 @@ function step(input) {
     return;
   }
   state.car = stepCar(before, input, DT, state.worldR || state.worldT || state.world, driving.P);
+  // On the sand in a car that is not made for it: he is told once a town what is.
+  if (state.car.sand && !state.sandTold && !driving.test && driving.P.sandFactor < driving.P.offRoadFactor * 0.8 && Math.abs(state.car.speed) > 1) {
+    state.sandTold = true;
+    status.toast('Sanden är tung för den här bilen. En strandbuggy, fyrhjuling eller jeep flyger fram här: hyr en buggy vid en båtstation på stranden.', 'info', 6000);
+  }
   // An alligator run into turns its jaws to the car; he is told once what moves it.
   const bit = state.animals ? state.animals.takeHit() : null;
   if (bit && Math.abs(before.speed) > 2.5 && state.time - (state.bitAt ?? -9) > 5) {
@@ -2020,7 +2095,8 @@ function update(dt) {
     // On the test ground a vehicle is tried for as long as he likes: no clock, no card.
   } else if (driving.test) {
     const left = driving.test.until - state.time;
-    jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);
+    if (driving.test.from === 'beach') jobUi.card('🏖️', 'Hyrd strandbuggy', 'Går tillbaka till stationen när tiden är slut', left, left < 20);
+    else jobUi.card('🔑', `Provkör ${CAR_BY_ID[driving.test.model].name}`, 'Tillbaka till bilhallen när tiden är slut', left, left < 10);
     if (left <= 0) endTestDrive();
   }
   updateNav(dt);

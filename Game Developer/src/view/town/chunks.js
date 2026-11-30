@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { bbox } from '../../sim/geom.js';
 import { buildTownGroup, disposeGroup, TILE } from './index.js';
 import { Tiles } from './kit.js';
-import { addWater } from './ground.js';
+import { addWater, surfMesh } from './ground.js';
 import { propKit } from './props.js';
 import { townMaterials, groundMaterial } from './materials.js';
 import { getLook } from '../look.js';
@@ -62,6 +62,13 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
         stats.triangles += mb.count;
         stats.meshes++;
       }
+    }
+    // The surf along the beaches, the whole town's in one.
+    const surf = surfMesh((wild || []).filter((w) => w.k === 'surf'), heightAt, look, inSea);
+    if (surf) {
+      group.add(surf);
+      stats.triangles += surf.geometry.attributes.position.count / 3;
+      stats.meshes++;
     }
   }
 
@@ -121,7 +128,7 @@ export function createTownChunks(town, { quality = { shadows: true, density: 1 }
     stats.meshes += c.meshes;
     stats.tiles += c.tiles.length;
     // What was put out in it, counted up (the log, the budget's tests).
-    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'statues', 'boats', 'landmarks', 'spots', 'barriers', 'plants', 'flamingos', 'gators', 'mangroves', 'tables', 'reeds']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
+    for (const k of ['lamps', 'trees', 'parked', 'bushes', 'benches', 'flags', 'flowers', 'statues', 'boats', 'landmarks', 'spots', 'barriers', 'plants', 'flamingos', 'gators', 'mangroves', 'tables', 'reeds', 'camps', 'towers']) stats[k] = (stats[k] || 0) + (built.stats[k] || 0);
     return c;
   }
 

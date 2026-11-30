@@ -182,6 +182,19 @@ clock, green rings (`gatorSpot`) on the alligators to show, paid at the end or w
 tile shows `6 × density` signs at most, at least three, the kinds a driver looks for first; a tile's parked cars
 are two shapes; `dev.drawn()` and `dev.drawnBy()` say what a picture cost, by name.
 
+**The beaches and the sea (2026-11-30, group 28).** `view\town\props.js` has four camps and three towers as
+instanced shapes (`camp0..3`, `tower0..2`) and beach grass (`dune`, the reed's blades); a beach palm is a `palm`.
+`view\town\ground.js surfMesh` makes the surf, one mesh a town, built once with the water: strips along the
+water's edge with an alpha a vertex and `aSlide` (the way up the beach, and the band: 0 the wet sand, 1 the foam
+that runs up and back, 2 and 2.5 two waves coming in); `materials.js surfMaterial` moves them by the clock and is
+lit as the sand is. The ground's material gives light warm sand ripples and patches. `view\animals.js` draws the
+bathers (three bodies, arms of their own, six skins by tint), the dolphins and the sharks, and calls `splash`
+where a leaping dolphin breaks the water (`fx.spray`). `main.js`: the hire is `doorHandlers.buggy` (the rule,
+then `testDrive('buggy', { from: 'beach', place })`; `endTestDrive` sets him back at the station); the camps,
+towers and beach palms are solids; `state.worldB` stops a boat at a bather; the animals are stepped with
+`afloat`; `updateSeaLife` says a word at the first dolphins and the first shark; `state.sandTold` at the first
+sand under a road car. The street label reads "på stranden".
+
 **Ten improvements (2026-11-30).** On the Seven Mile Bridge a hint says what it is and his record;
 `updateBridgeRecord` keeps a run's best once he has slowed 9 km/h from it. A boat station by the sea has a
 second row, "Kör ett bojlopp" (the safari's code with buoys: `startSafari(station, 'buoys')`, rings of kind

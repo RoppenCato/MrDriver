@@ -96,6 +96,9 @@ sjösätter du vid en båtstation"); his last car for the road cannot be sold, t
 40 xp, a crocodile 600 kr, all of a town (`total`) 6 000 kr more (`GATOR_REWARD`); events `gatorFound { found,
 total, croc }`, `gatorsAll`. The save is version 7: `gators: []`, with its migration. Two achievements count
 them (`gators10`, `gators40`).
+`rentRide { model }` (2026-11-30): a vehicle hired on land for a while, today a beach buggy: 150 kr
+(`RIDE_RENT`), five minutes (`RIDE_RENT_SECONDS`), event `rented`; refused for what is not in the list or for
+too little money. Nothing else changes: the client lends the vehicle as a test drive.
 `bridgeTop { kmh }` (2026-11-30): his fastest over the Seven Mile Bridge, kept in `stats.bridgeTop` when it beats
 the last (event `bridgeRecord { kmh, before }`); two achievements read it. `safari` with `buoys: true` is a buoy
 race: 100 kr and 25 xp a buoy, 350 kr more for all (`BUOY_PAY`).

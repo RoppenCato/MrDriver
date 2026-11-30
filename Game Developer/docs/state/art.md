@@ -191,6 +191,12 @@ the shadows and antialias off and the pixel ratio to 1.
   an alligator lofted from ten rings (a long flat snout with a pale line of teeth, eyes on top, two rows of
   ridges), lighter than the animal is so that it shows on asphalt, with a tail of its own that swings. A
   crocodile is the same, paler. 310 triangles a bird, 580 an alligator.
+- **The beach** (`view\town\props.js`, `ground.js`, 2026-11-30, mine): camps of box people on sunbeds and
+  towels under striped parasols with a cooler, a beach ball or a sand castle (190 to 320 triangles a camp); a
+  lifeguard's tower on stilts in three colour pairs (230 triangles); the surf (wet sand, foam, two waves); ripples
+  in the sand. **In the sea** (`view\animals.js`): bathers (72 triangles and two arms), a dolphin lofted from
+  nine rings with a fin, flukes and flippers (138), a shark from seven with a tall fin and a standing tail (106).
+  All stand-ins until Walter, AD has drawn them.
 - **A Little Havana walker**: the game's own figure with a straw hat (a low crown, a brim all round) and a cigar
   with a glowing end.
 - **A boat station** (`view\marinas.js`): a wooden jetty with a head, an aqua hut with a pink striped roof, a

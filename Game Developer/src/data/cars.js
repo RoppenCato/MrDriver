@@ -354,7 +354,7 @@ MORE_RIDES.push(
 // Can-Am Spyder (two in front, he sits astride), a chopper trike (two behind), a quad bike, an open jeep and a
 // beach cruiser bicycle. Sold in Miami. All on three or four wheels are `solid`: nobody falls off. Mine.
 export const MIAMI_RIDES = [
-  { ...ride('cruiser', 'Strandcykel', 'bike', 1800, 1, 0x2fc4c0, 24, 2.8, { brake: 7, steer: 0.75, offRoad: 0.8 }), town: 'miami' },
+  { ...ride('cruiser', 'Strandcykel', 'bike', 1800, 1, 0x2fc4c0, 24, 2.8, { brake: 7, steer: 0.75, offRoad: 0.8 }), town: 'miami', sand: 1 },
   { ...ride('quad', 'Fyrhjuling', 'quad', 22000, 2, 0xe2541c, 95, 12, { solid: true, grip: 1.15, steer: 1.05, mass: 0.35, brake: 13, offRoad: 1.0, engine: 'sporty', shape: { L: 2.1, W: 1.2, H: 1.25, wb: 1.3, pwb: 1.5, wr: 0.3 } }), town: 'miami' },
   { ...ride('buggy', 'Strandbuggy', 'buggy', 35000, 3, 0xff8a1f, 115, 11, { solid: true, grip: 1.1, steer: 1.05, mass: 0.6, brake: 13, offRoad: 1.0, engine: 'sporty', shape: { L: 3.3, W: 1.75, H: 1.5, wb: 2.1, pwb: 2.1, wr: 0.34 } }), town: 'miami' },
   { ...ride('trike', 'Trike', 'trike', 38000, 4, 0x15171a, 160, 12, { solid: true, grip: 1.1, steer: 0.85, mass: 0.5, brake: 14, offRoad: 0.45, engine: 'big', shape: { L: 3.3, W: 1.8, H: 1.35, wb: 2.3, pwb: 2.3, wr: 0.33 } }), town: 'miami' },
@@ -534,6 +534,17 @@ export function physicsOf(model, perf = {}, base = {}, look = null) {
     s.accel *= h.accel;
     small.offRoadFactor = (small.offRoadFactor ?? base.offRoadFactor ?? 0.35) * h.offRoad;
   }
+  // On sand: how much of a beach vehicle it is, from how it goes off the road at all (`offRoad`: a buggy, a quad
+  // and a mountain bike 1, the open jeep 0.95, a G 63 0.8, a road car nothing). A whole one keeps on the beach
+  // what it has on grass and loses nothing to the sand; a road car has little more than half its grass speed
+  // there and is dragged down hard. `sand` on a model says it outright (the beach bicycle).
+  const offF = small.offRoadFactor ?? base.offRoadFactor ?? 0.35;
+  const offD = small.offRoadDrag ?? base.offRoadDrag ?? 2;
+  const beach = model.sand ?? Math.max(0, Math.min(1, ((model.offRoad ?? 0.5) - 0.5) / 0.45));
+  small.sandFactor = offF * (0.55 + 0.45 * beach);
+  small.sandDrag = offD * (1.7 - 0.7 * beach) * (1 - 0.7 * beach);
+  // (However fast on the road, a road car wades through sand at thirty at most.)
+  small.sandFactor = Math.min(small.sandFactor, (8.5 + beach * 60) / (s.top / 3.6));
   return {
     ...base,
     ...small,

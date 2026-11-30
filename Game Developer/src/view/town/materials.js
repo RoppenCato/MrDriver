@@ -171,7 +171,12 @@ export function groundMaterial(opts = {}) {
         float gMul = (0.74 + 0.34 * gBlade + 0.18 * gFine) * (0.84 + 0.32 * gPatch) * (0.92 + 0.16 * gWide) * (0.80 + 0.40 * smoothstep(0.25, 0.75, gClump));
         vec3 gDry = vec3(diffuseColor.g * 1.05, diffuseColor.g * 0.98, diffuseColor.b * 0.8);
         vec3 gCol = mix(diffuseColor.rgb, gDry, smoothstep(0.62, 0.9, gPatch) * 0.35) * gMul;
-        diffuseColor.rgb = mix(diffuseColor.rgb * (0.94 + 0.12 * gBlade), gCol, gGreen);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.94 + 0.12 * gBlade), gCol, gGreen);
+        // Sand (light and warm: a beach): the wind's ripples across it, near; lighter and darker in wide patches.
+        float gSand = clamp((diffuseColor.r - diffuseColor.b - 0.3) * 12.0, 0.0, 1.0) * smoothstep(0.76, 0.84, diffuseColor.r) * (1.0 - gGreen);
+        float gRipAt = vGroundAt.x * 2.3 + sin(vGroundAt.z * 0.41) * 1.7 + gPatch * 5.0;
+        float gRip = sin(gRipAt) * (1.0 - smoothstep(0.5, 2.0, fwidth(gRipAt)));
+        diffuseColor.rgb *= mix(1.0, (0.9 + 0.17 * gPatch) * (0.97 + 0.035 * gRip) * (0.96 + 0.07 * gFine), gSand);`,
       );
   };
   return mat;
@@ -195,6 +200,39 @@ function waterMaterial() {
         float glint = smoothstep(1.25, 1.55, w + sin(vWorld.x * 0.7 - uTime * 1.3) * 0.35);
         diffuseColor.rgb += vec3(glint) * 0.35 * (1.0 - uNight * 0.8);`,
       );
+  };
+  return mat;
+}
+
+/**
+ * The surf along a beach (view/town/ground.js `surfMesh`): lit as the sand is (so the wet sand is darker than
+ * the dry at every hour) and see-through by its vertices' alpha. Its
+ * `aSlide` says how a vertex moves: (the way up the beach in x and z, which band). Band 0 lies still (the wet
+ * sand); band 1 is the foam that runs up the sand and back; band 2 (and 2.5, half a turn later) a wave coming in
+ * from eleven metres out, rising and dying as it comes.
+ */
+export function surfMaterial() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 });
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = dayUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aSlide;\nuniform float uTime;\nvarying float vFade;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vFade = 1.0;
+        float ph = position.x * 0.045 + position.z * 0.037;
+        if (aSlide.z > 1.5) {
+          float u = fract(uTime * 0.1 + ph * 0.12 + fract(aSlide.z));
+          transformed.xz += aSlide.xy * (u * 9.0);
+          vFade = sin(u * 3.14159);
+        } else if (aSlide.z > 0.5) {
+          transformed.xz += aSlide.xy * ((sin(uTime * 0.7 + ph) * 0.5 + 0.5) * 2.4);
+        }`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vFade;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vFade;');
   };
   return mat;
 }

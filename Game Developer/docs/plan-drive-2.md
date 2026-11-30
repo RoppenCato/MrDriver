@@ -528,6 +528,50 @@ build `index-BaFHzpDC.js`, six places in its index. Opened in the pane: the firs
 it (the page's saved copy), which with the new town files shows the roads' plain words ("Kör till Miami"); the
 second load ran the new build with everything right. A phone does the same: close the game and open it twice.
 
+## 28. The beaches, a buggy on the sand, dolphins and sharks (Robin, 2026-11-30) [x]
+
+"Make the beaches look nice, people tanning, chilling, bathing. Buggys etc should probably be moer convinent and
+easy on beaches than cars. Add some life in the water like dolphins and sharks."
+
+- [x] **Sand is heavy for a road car.** On a beach a road car wades: an Up 22 km/h, a Golf or a Corvette 31
+  (on grass 61 and 95), and the sand pulls it down hard when he lifts. What is built for it loses nothing: a
+  buggy 115, a quad 95, the open jeep 152, the mountain bike and the beach bicycle as on grass. A G 63 does
+  150, a Cybertruck 108. `node tools\dev\sand.mjs` lists them. The street's name reads "på stranden" there,
+  and the first time in a town a road car is on the sand he is told what goes well on it.
+- [x] **A beach buggy for hire.** A boat station on a beach has a row "Hyr en strandbuggy": 150 kr, five
+  minutes, a card counts them down, and he is back at the station in his own car when they are out.
+- [x] **The beach lives.** Up the sand from the water stand camps in five rows: four kinds (two sunbeds under a
+  red parasol; a turquoise one with a cooler; two towels in the sun with a beach ball; a yellow one with two
+  sitting and a sand castle), box people as the town's are, lying or sitting, in six skins. A lifeguard's tower
+  every 230 m in three colour pairs (pink and turquoise, turquoise and yellow, yellow and lilac). Beach grass and
+  palms where the sand ends. The eight metres by the water are left free to drive along. Miami has 760 camps and
+  27 towers, Key West 208 and 8. They are in a car's way.
+- [x] **Bathers.** In the sea off every beach, from the ankles to the shoulders: they bob, wade or swim a few
+  metres now and then, paddle with their arms, wave now and then (and when he honks), swim out of a fast boat's
+  way, and are in a boat's way. Miami 243, Key West 258.
+- [x] **The surf.** Along every beach the sand is dark and wet by the water, white foam runs up it and back, and
+  two waves come in behind each other. The sand itself has the wind's ripples and lighter and darker patches.
+- [x] **Dolphins.** Eighteen pods of three to five in the open sea of Miami, Key West and by the Seven Mile
+  Bridge (there within 40 m of the road). A pod swims about its place, each comes up to breathe in a roll, and
+  leaps now and then with white water. A boat going over 18 km/h within 80 m draws them: they run before its bow
+  at up to 86 km/h and leap more than half the times they come up. There is a pod straight out from every
+  beach's boat station.
+- [x] **Sharks.** Eight in each of the three: a fin and the tip of a tail going round a place. It dives from a
+  boat that comes at it fast, and comes to circle a boat that lies still, nine metres off. A word the first time
+  he is near the dolphins and near a shark in a town.
+
+**Mine**: every number above; that sand is a third of grass for a road car; the hire's price and time; what the
+camps hold and their colours; that the bathers and the camps are solid and the dolphins and sharks are not; that
+a shark never comes within 40 m of a shore (none by the bathers); that nothing is paid for seeing a dolphin.
+
+**Not done or not seen**: nothing tried on a phone; no sound of any of it (no surf, no voices, no dolphin);
+the people are box figures of mine and none of it is Walter, AD's; nobody walks on a beach, plays or builds;
+the foam at the water's edge reads a little like a pale kerb from far off; with a job running its card hides
+the hire's clock; a dolphin by the bridge is small from a car; the script is 1 097 kB of the 1 100 allowed, so
+the next thing needs the script split or the budget raised. Pictures: `docs\pictures\beach0-before.jpg`,
+`beach1-life.jpg`, `beach2-buggy.jpg`, `beach3-tower.jpg`, `beach4-dolphins.jpg`, `beach5-shark.jpg`,
+`beach6-hire.jpg`.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

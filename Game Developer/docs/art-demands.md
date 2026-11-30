@@ -83,6 +83,23 @@ Needed: when you can
 Big work? no
 ```
 
+```
+Request: the beach and the sea's animals  (drive 2, wave 3, group 28)
+For: South Beach from a car on the sand and from a boat off it, at 412 × 915
+Exists now: four camps and three lifeguard towers in src\view\town\props.js, the surf in
+  src\view\town\ground.js, bathers, a dolphin and a shark in src\view\animals.js; pictures
+  docs\pictures\beach1-life.jpg, beach3-tower.jpg, beach4-dolphins.jpg, beach5-shark.jpg
+Budget: a camp under 330 triangles (there are 760 in Miami), a tower under 260, a bather under 100 with its
+  arms as their own shape, a dolphin and a shark under 200 each; the dolphin's middle at the water's level
+Decided: "Make the beaches look nice, people tanning, chilling, bathing", "life in the water like dolphins
+  and sharks" (Robin, 2026-11-30)
+Yours to choose: the people (they are box figures now, as the town's), what a camp holds, the towers' colours,
+  the surf and the sand, how a dolphin and a shark look
+Reference: none from Robin yet
+Needed: when you can; the game runs with the stand-ins
+Big work? the people on the beach yes: three stills first; the rest no
+```
+
 ## Rules for every piece
 
 Judged at the judging size in the real scene (the GD's test page `?page=cars` shows any car on a turntable); whole

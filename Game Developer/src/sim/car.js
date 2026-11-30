@@ -16,6 +16,10 @@ export const CAR = {
   rolling: 0.5, // m/s² lost when coasting (low, so a hill can roll the car)
   offRoadFactor: 0.35, // the top speed off the road, as a share (Robin, 2026-11-04: "slow down on grass")
   offRoadDrag: 2, // m/s² extra lost off the road (under the reverse's pull, so a car on the grass can always back off it)
+  // Sand (Robin, 2026-11-30: "Buggys etc should probably be moer convinent and easy on beaches than cars"): a road
+  // car's wheels dig in, slower than on grass; data/cars.js gives a buggy, a quad, a jeep the whole beach.
+  sandFactor: 0.19,
+  sandDrag: 3.4,
   slopeGravity: 9.81, // m/s² down a vertical drop: real gravity, so a hill rolls the car and holds it back
   cruiseUphill: 2.5, // a climb of 10% takes a quarter off the notch (Robin, 2026-11-04: "hills feel too mild")
   cruiseDownhill: 1.5, // a descent of 10% adds 15% to the notch
@@ -91,7 +95,8 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
   steer += dSteer;
 
   const onRoad = world ? world.onRoad(x, z) : true;
-  const maxForward = onRoad ? P.maxSpeed : P.maxSpeed * P.offRoadFactor;
+  const sand = !onRoad && !!world && !!world.sandAt && world.sandAt(x, z);
+  const maxForward = onRoad ? P.maxSpeed : P.maxSpeed * (sand ? P.sandFactor ?? P.offRoadFactor : P.offRoadFactor);
 
   // The hill under the car: the ground's rise over 8 m along its heading, as a slope (0.1 is 10%, up).
   let slope = 0;
@@ -185,7 +190,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     speed -= speed * P.drag * dt;
     if (gas === 0 && brake === 0) speed = toward(speed, 0, P.rolling * dt);
   }
-  if (!onRoad) speed = toward(speed, 0, P.offRoadDrag * dt);
+  if (!onRoad) speed = toward(speed, 0, (sand ? P.sandDrag ?? P.offRoadDrag : P.offRoadDrag) * dt);
   // A hill: downhill pulls, uphill holds back, whether the pedals or the cruise drive.
   if (!holding) speed -= P.slopeGravity * slope * dt;
   // The top speed is a hard cap; the lower off-road cap is eased into when the road ends under the car.
@@ -327,7 +332,7 @@ export function stepCar(car, rawInput, dt, world = null, P = CAR) {
     }
   }
 
-  return { x, z, heading, speed, steer, onRoad, crash, odometer, deck, drift, blocked, push };
+  return { x, z, heading, speed, steer, onRoad, sand, crash, odometer, deck, drift, blocked, push };
 }
 
 function clamp(v, lo, hi) {

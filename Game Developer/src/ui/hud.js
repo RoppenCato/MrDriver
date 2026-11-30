@@ -56,7 +56,7 @@ export function createHud(root, { onMenu }) {
       if (notch !== undefined) showNotch(notch);
       if (tick++ % 10 === 0) {
         const road = world.roadAt(car.x, car.z);
-        const street = road && road.n ? road.n : car.onRoad ? '' : 'utanför vägen';
+        const street = road && road.n ? road.n : car.onRoad ? '' : car.sand ? 'på stranden' : 'utanför vägen';
         if (street !== lastStreet) {
           streetEl.textContent = street;
           lastStreet = street;

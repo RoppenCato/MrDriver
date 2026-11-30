@@ -152,6 +152,10 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-11-30: "Make the beaches look nice, people tanning, chilling, bathing", "Buggys etc should probably be
+  moer convinent and easy on beaches than cars", "Add some life in the water like dolphins and sharks" (Robin):
+  group 28. How slow a road car is on sand, the buggy's hire and its price, what stands on a beach, and how the
+  dolphins and the sharks behave: mine.
 - 2026-11-30: "Make a list of improvements that can be made for the new map and gameplay. Then execute that
   list." (Robin): group 27. The ten things on it and every number in them are mine.
 - 2026-11-30: "Fix these things": nothing moves, the animals are not in the way, the boats sound like cars, no

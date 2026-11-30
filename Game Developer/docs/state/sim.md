@@ -318,6 +318,18 @@ water."
   is given to the traffic with the people. `pushOut(x, z, r)`: three rounds along an alligator that is not
   swimming, one for a flamingo (it then runs), one for each of `solids` (the domino tables); `withAnimals(world,
   animals)` puts that into `collide`. Each animal has its own stream of numbers from the seed.
+- **The beach and the sea (2026-11-30, group 28)**: `world.sandAt(x, z)` is true on a `sand` area;
+  `stepCar` caps a car off the road on sand at `P.sandFactor` of its top speed and takes `P.sandDrag` from it
+  (`data\cars.js physicsOf`: from the model's `offRoad`, or its `sand`; a road car at most 8.5 m/s), and gives
+  `sand` in the car's state. `wildOf` also gives `camp` (`v` 0..3, `rot` its +z to the sea; rows at 11, 20, 30,
+  43 and 58 m from the water, never within the 8 m lane), `tower` (`c` 0..2, every 232 m of beach), `dune`,
+  `bpalm`, `bather` (`deep` 0.15..1, `look`), `surf` (`p`: the water's edge along a beach as x, z, nx, nz with n
+  toward the land), `dolphin` (`pod`, `ox`, `oz`, `roam`) and `shark` (`round`). `BEACH` and `WILD` hold the
+  numbers. `createAnimals` runs the bathers (`bob`, `swim`, `dodge`), the pods (a pod has the way and the pace;
+  each dolphin its place in it and its breath: `alt`, `pitch`, `leap`, `arc`) and the sharks (`patrol`, `circle`,
+  `dive`; `depth`). The player it is given says `afloat` in a boat: only a boat draws a pod or a shark. A
+  dolphin and a shark are kept in the cell they are in (`moved`), not their home's. `pushOut` stops a boat at a
+  bather; the solids (tables, camps, towers, beach palms) are in the same cells.
 - **More of the animals (2026-11-30)**: a flamingo `fly`s from what comes at over 5 m/s within 16 m: out,
   round its place (`alt` its height, 7 to 12 m), home and down. `honk(x, z)`: flamingos within 70 m take off, a
   crossing alligator hurries (2.6 times as fast), a basking one by the water within 25 m slides in.

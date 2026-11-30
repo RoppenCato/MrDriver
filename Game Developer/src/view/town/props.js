@@ -19,7 +19,7 @@ const FLAG_TYPES = new Set(['station', 'civic', 'hotel', 'church', 'school', 'cu
 
 /** The spots of every prop into the tiles. */
 export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
-  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0, reeds: 0 };
+  const counts = { trees: 0, lamps: 0, parked: 0, bushes: 0, benches: 0, flags: 0, flowers: 0, statues: 0, boats: 0, plants: 0, flamingos: 0, gators: 0, mangroves: 0, tables: 0, reeds: 0, camps: 0, towers: 0 };
   // A warm town (Miami, the Keys): its gardens grow palmettos and banana plants among the bushes.
   const warm = given.palms === true;
   const plant = (key) => {
@@ -30,10 +30,22 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   // A warm town's own life (sim/florida.js): flamingos in the shallows, alligators on the banks, mangroves at the
   // wild shores, a domino table outside a café.
   for (const w of given.wild || []) {
+    // (The flamingos, the alligators, the bathers, the dolphins and the sharks live: sim/animals.js moves them,
+    // view/animals.js draws them. The surf is the whole town's: view/town/ground.js.)
+    if (w.k === 'flamingo' || w.k === 'gator' || w.k === 'bather' || w.k === 'dolphin' || w.k === 'shark' || w.k === 'surf') continue;
     const y = hAt(w.x, w.z);
-    // (The flamingos and the alligators live: sim/animals.js moves them, view/animals.js draws them.)
-    if (w.k === 'flamingo' || w.k === 'gator') continue;
-    if (w.k === 'mangrove') {
+    if (w.k === 'camp') {
+      tiles.spot(`camp${w.v}`, w.x, w.z, [w.x, y + 0.02, w.z, 1, w.rot]);
+      counts.camps++;
+    } else if (w.k === 'tower') {
+      tiles.spot(`tower${w.c}`, w.x, w.z, [w.x, y, w.z, 1, w.rot]);
+      counts.towers++;
+    } else if (w.k === 'dune') {
+      tiles.spot('dune', w.x, w.z, [w.x, y - 0.03, w.z, w.s, w.rot, w.c]);
+    } else if (w.k === 'bpalm') {
+      tiles.spot('palm', w.x, w.z, [w.x, y - 0.15, w.z, w.s, w.rot]);
+      counts.trees++;
+    } else if (w.k === 'mangrove') {
       tiles.spot('mangrove', w.x, w.z, [w.x, y - 0.1, w.z, w.s, w.rot]);
       counts.mangroves++;
     } else if (w.k === 'domino') {
@@ -552,9 +564,141 @@ export function propKit(look, lite) {
     });
   }
 
+  // ---- A beach's own (Robin, 2026-11-30: "Make the beaches look nice, people tanning, chilling, bathing").
+  // A camp of sunbathers, its +z toward the sea: box people as the town's are, lying with their feet to the water
+  // or sitting up looking at it, on a sunbed or a towel, most under a striped parasol. Four of them.
+  const SKINS = [0xe9bb93, 0xc98f63, 0x9c6b46, 0xf2cba8, 0x7b5337, 0xd9a47c].map(C);
+  const SUITS = [0xe8455a, 0x2a6fdb, 0xf2b632, 0x19b5a5, 0xf07db0, 0xffffff, 0x222831, 0x7ed957].map(C);
+  const HAIRS = [0x2b2018, 0x4a3526, 0xd9b46a, 0x8a5a33, 0x1c1c1c].map(C);
+  const linen = C(0xf7f5ef);
+  /** Someone lying along z at (px, pz), the head toward -z: `up` on the back, else face down; `whole` a swimsuit. */
+  const lying = (mb, px, pz, y0, n, up, whole) => {
+    const skin = SKINS[n % SKINS.length];
+    const suit = SUITS[(n * 3 + 1) % SUITS.length];
+    const hair = HAIRS[n % HAIRS.length];
+    mb.box(px, y0, pz - 0.74, 0.2, 0.2, 0.22, hair, 0, up ? skin : hair);
+    mb.box(px, y0, pz - 0.36, 0.4, 0.19, 0.5, whole ? suit : skin);
+    mb.box(px, y0, pz - 0.02, 0.38, 0.19, 0.2, suit);
+    for (const sx of [-1, 1]) {
+      mb.box(px + sx * 0.1, y0, pz + 0.5, 0.15, 0.15, 0.84, skin);
+      mb.box(px + sx * 0.27, y0, pz - 0.3, 0.1, 0.1, 0.56, skin);
+    }
+  };
+  /** Someone sitting on the sand at (px, pz), legs out toward the sea, leaning back on the hands. */
+  const sitting = (mb, px, pz, y0, n, whole) => {
+    const skin = SKINS[n % SKINS.length];
+    const suit = SUITS[(n * 3 + 1) % SUITS.length];
+    const hair = HAIRS[n % HAIRS.length];
+    mb.box(px, y0, pz, 0.38, 0.2, 0.26, suit);
+    mb.box(px, y0 + 0.2, pz - 0.03, 0.4, 0.46, 0.2, whole ? suit : skin);
+    mb.box(px, y0 + 0.69, pz - 0.03, 0.2, 0.22, 0.21, skin, 0, hair);
+    for (const sx of [-1, 1]) {
+      mb.box(px + sx * 0.1, y0, pz + 0.52, 0.15, 0.15, 0.8, skin);
+      mb.box(px + sx * 0.27, y0, pz - 0.2, 0.1, 0.52, 0.1, skin);
+    }
+  };
+  const sunbed = (mb, px, pz) => {
+    mb.box(px, 0.2, pz, 0.66, 0.08, 1.95, linen);
+    for (const dz of [-0.7, 0.7]) mb.box(px, 0, pz + dz, 0.6, 0.2, 0.06, C(0xd9d4c7));
+  };
+  const towel = (mb, px, pz, a, b, rot = 0) => {
+    mb.box(px, 0, pz, 0.85, 0.03, 1.9, a, rot);
+    mb.box(px, 0.005, pz, 0.87, 0.03, 0.5, b, rot);
+  };
+  /** A parasol at (px, pz): a linen pole, eight gores in `a` and linen. */
+  const parasol = (mb, px, pz, a, r = 1.55) => {
+    mb.box(px, 0, pz, 0.07, 2.25, 0.07, linen);
+    const top = [px, 2.55, pz];
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i / 8) * 6.2832;
+      const a1 = ((i + 1) / 8) * 6.2832;
+      const p0 = [px + Math.cos(a0) * r, 2.08, pz + Math.sin(a0) * r];
+      const p1 = [px + Math.cos(a1) * r, 2.08, pz + Math.sin(a1) * r];
+      const col = i % 2 ? linen : a;
+      mb.tri(top, p0, p1, [0, 1, 0], col);
+      mb.tri(top, p0, p1, [0, -1, 0], C(i % 2 ? 0xc9c6bd : 0x8a8a8a).lerp(col, 0.5)); // (its shaded underside)
+    }
+  };
+  const cooler = (mb, px, pz, col) => mb.box(px, 0, pz, 0.5, 0.34, 0.34, col, 0.3, linen);
+  /** A beach ball: six gores. */
+  const ball = (mb, px, pz, r = 0.24) => {
+    const cols = [0xe8455a, 0xffffff, 0x2a6fdb, 0xf2b632, 0xffffff, 0x19b5a5].map(C);
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * 6.2832;
+      const a1 = ((i + 1) / 6) * 6.2832;
+      const e0 = [px + Math.cos(a0) * r, r, pz + Math.sin(a0) * r];
+      const e1 = [px + Math.cos(a1) * r, r, pz + Math.sin(a1) * r];
+      const out1 = [Math.cos((a0 + a1) / 2), 0.6, Math.sin((a0 + a1) / 2)];
+      mb.tri([px, r * 2, pz], e0, e1, out1, cols[i]);
+      mb.tri([px, 0, pz], e0, e1, [out1[0], -0.6, out1[2]], cols[i]);
+    }
+  };
+  /** A sand castle with a red bucket beside it. */
+  const castle = (mb, px, pz) => {
+    const s = C(0xd9c48f);
+    mb.box(px, 0, pz, 0.8, 0.22, 0.8, s);
+    mb.box(px, 0.22, pz, 0.34, 0.34, 0.34, s);
+    for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) mb.box(px + dx * 0.34, 0, pz + dz * 0.34, 0.2, 0.42, 0.2, s);
+    mb.box(px + 0.7, 0, pz + 0.3, 0.2, 0.22, 0.2, C(0xe8455a));
+  };
+  const camps = [0, 1, 2, 3].map(() => new MeshBuilder());
+  // 0: two sunbeds under a red parasol, one on the back, one face down.
+  parasol(camps[0], 0, -0.5, C(0xe8455a));
+  sunbed(camps[0], -0.85, 0.2);
+  sunbed(camps[0], 0.85, 0.2);
+  lying(camps[0], -0.85, 0.25, 0.28, 0, true, false);
+  lying(camps[0], 0.85, 0.25, 0.28, 1, false, true);
+  // 1: a turquoise parasol, one on a sunbed, one sitting on a towel beside it, a cooler.
+  parasol(camps[1], -0.3, -0.6, C(0x19b5a5));
+  sunbed(camps[1], -0.9, 0.2);
+  lying(camps[1], -0.9, 0.25, 0.28, 2, true, true);
+  towel(camps[1], 0.75, 0.3, C(0xf2b632), linen);
+  sitting(camps[1], 0.75, -0.1, 0.03, 3, false);
+  cooler(camps[1], 0.1, -0.9, C(0x2a6fdb));
+  // 2: no parasol: two towels in the sun, two tanning, a beach ball.
+  towel(camps[2], -0.65, 0, C(0xf07db0), linen, 0.12);
+  towel(camps[2], 0.7, 0.1, C(0x2a6fdb), C(0xf2b632), -0.1);
+  lying(camps[2], -0.65, 0.05, 0.035, 4, false, true);
+  lying(camps[2], 0.7, 0.15, 0.035, 5, true, false);
+  ball(camps[2], 0.05, 1.35);
+  // 3: a yellow parasol, two sitting in its shade looking at the sea, a cooler, a sand castle in front.
+  parasol(camps[3], 0, -0.3, C(0xf2b632), 1.7);
+  towel(camps[3], -0.6, 0.1, C(0x7ed957), linen);
+  towel(camps[3], 0.6, 0.1, C(0xe8455a), linen);
+  sitting(camps[3], -0.6, -0.2, 0.03, 6, true);
+  sitting(camps[3], 0.6, -0.2, 0.03, 7, false);
+  cooler(camps[3], 0, -1.0, C(0xe8455a));
+  castle(camps[3], 0.3, 1.9);
+
+  // A lifeguard's tower, its front (+z) to the sea: a painted hut on stilts with a wide roof, a deck with a rail,
+  // steps down the back, a flag. Miami Beach's are every colour: three of them here.
+  const tower = (body, roof, trim) => {
+    const mb = new MeshBuilder();
+    const wood = C(0xb99870);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.box(sx * 1.2, 0, sz * 1.2 + 0.2, 0.18, 1.5, 0.18, wood);
+    mb.box(0, 1.5, 0.3, 3.4, 0.14, 3.8, trim, 0, C(0xe9dcc4));
+    mb.box(0, 1.64, -0.3, 2.5, 1.9, 2.3, body);
+    mb.box(0, 2.35, 0.86, 1.5, 0.7, 0.04, C(0x2c3e50));
+    mb.box(0.8, 1.64, 0.86, 0.5, 1.5, 0.04, trim);
+    mb.box(0, 3.54, -0.15, 3.3, 0.18, 3.2, roof, 0, roof);
+    mb.box(0, 3.72, -0.15, 2.3, 0.14, 2.2, roof);
+    // The rail round the front of the deck: posts and a top bar.
+    for (const [x, z] of [[-1.62, 2.1], [1.62, 2.1], [0, 2.1], [-1.62, 0.9], [1.62, 0.9]]) mb.box(x, 1.64, z, 0.08, 0.85, 0.08, trim);
+    mb.box(0, 2.45, 2.1, 3.32, 0.08, 0.08, trim);
+    for (const sx of [-1, 1]) mb.box(sx * 1.62, 2.45, 1.5, 0.08, 0.08, 1.28, trim);
+    // The steps down the back.
+    for (let i = 0; i < 4; i++) mb.box(0, 0, -1.75 - i * 0.42, 1.0, 1.3 - i * 0.34, 0.42, trim, 0, C(0xe9dcc4));
+    mb.box(1.3, 3.86, -1.1, 0.05, 1.5, 0.05, linen);
+    mb.box(1.62, 4.9, -1.1, 0.6, 0.42, 0.03, C(0xe8455a));
+    return mb.build();
+  };
+  const towers = [tower(C(0xf7a8c4), C(0x35c9c0), linen), tower(C(0x5fd3c6), C(0xf7d154), linen), tower(C(0xf7dc6f), C(0xb48be0), C(0xf7a8c4))];
+
   return {
     shadows: !lite,
     lite,
+    camps: camps.map((mb) => ({ geom: mb.build(), mat: vc })),
+    towers: towers.map((geom) => ({ geom, mat: vc })),
     trunk: { geom: flat(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6), 1.1), mat: lambert({ color: look.trunk }) },
     birchTrunk: { geom: flat(new THREE.CylinderGeometry(0.12, 0.18, 3.4, 6), 1.7), mat: lambert({ color: look.birch }) },
     leafy: { geom: leafyGeom, mat: lambert({ color: 0xffffff }) },
@@ -569,6 +713,8 @@ export function propKit(look, lite) {
     banana: { geom: banana, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     reed: { geom: reed, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
     reedColors: [0xa9b04a, 0x8fa33c, 0xc2b65a, 0x7f9a3a].map((c) => new THREE.Color(c)),
+    // (Beach grass at the back of the sand: the same blades, paler and drier.)
+    duneColors: [0xb7c47c, 0x9fb568, 0xd3cb8e].map((c) => new THREE.Color(c)),
     lily: { geom: new THREE.CircleGeometry(0.55, 7).rotateX(-Math.PI / 2), mat: lambert({ color: 0x4f9a4a }) },
     domino: { geom: domino.build(), mat: vc },
     leafColors: look.canopy,
@@ -664,10 +810,21 @@ export function propMeshes(spots, kit) {
   }
   const reeds = get('reed');
   if (reeds.length) out.push(named('reed', instanced(kit.reed.geom, kit.reed.mat, reeds, (sp) => kit.reedColors[sp[5] || 0])));
+  const dunes = get('dune');
+  if (dunes.length) out.push(named('dune', instanced(kit.reed.geom, kit.reed.mat, dunes, (sp) => kit.duneColors[sp[5] || 0])));
   const lilies = get('lily');
   if (lilies.length) out.push(named('lily', instanced(kit.lily.geom, kit.lily.mat, lilies)));
   const tables = get('domino');
   if (tables.length) out.push(named('domino', instanced(kit.domino.geom, kit.domino.mat, tables, null, kit.shadows)));
+  // A beach's camps and its lifeguards' towers.
+  kit.camps.forEach((c, i) => {
+    const list = get(`camp${i}`);
+    if (list.length) out.push(named('camp', instanced(c.geom, c.mat, list, null, kit.shadows)));
+  });
+  kit.towers.forEach((c, i) => {
+    const list = get(`tower${i}`);
+    if (list.length) out.push(named('tower', instanced(c.geom, c.mat, list, null, kit.shadows)));
+  });
   const soil = get('soil');
   if (soil.length) out.push(named('soil', instanced(kit.soil.geom, kit.soil.mat, soil)));
   const tufts = get('tuft');

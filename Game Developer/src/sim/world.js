@@ -533,6 +533,18 @@ export function buildWorld(town, { terrainScale } = {}) {
     for (const w of walls.query(x, z, r, scratch)) if (distPointSeg(x, z, w.ax, w.az, w.bx, w.bz).d < r) return true;
     return false;
   };
+  // The sand (a beach): where a road car bogs down and a buggy does not (sim/car.js).
+  const sands = new Grid(24);
+  for (const a of town.areas || []) {
+    if (a.k !== 'sand') continue;
+    const bx = bbox(a.p);
+    sands.insertBox(bx.minX, bx.minZ, bx.maxX, bx.maxZ, a);
+  }
+  const sandScratch = [];
+  const sandAt = (x, z) => {
+    for (const a of sands.query(x, z, 0.5, sandScratch)) if (pointInRing(x, z, a.p)) return true;
+    return false;
+  };
   const free = (x, z, margin = 0.5, onRoad = false) => {
     if (!onRoad) for (const s of roads.query(x, z, margin, scratch)) if (distPointSeg(x, z, s.ax, s.az, s.bx, s.bz).d < s.half - 0.6 + margin) return false;
     return !inBlock(x, z) && !nearWall(x, z, 0.45);
@@ -823,6 +835,7 @@ export function buildWorld(town, { terrainScale } = {}) {
     parked,
     props,
     free,
+    sandAt,
     roadAt,
     onRoad,
     heightAt,

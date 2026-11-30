@@ -75,6 +75,12 @@ games we could do with maps like this? ... Doesnt have to be a driving game"; Ar
     at Key West. A stretch of its own between the two, the Seven Mile Bridge from Marathon to Bahia Honda: eleven
     kilometres of bridge over open sea, driven on the way down and the way up. A long thin map (the tool makes
     squares today), a ring at each end. About a day.
+37. **Something for seeing them** (mine, 2026-11-30): a small sum the first time each day he rides with the
+    dolphins, a find for each shark as the alligators are found, a photo job from a beach station.
+36. **More on the sand** (mine, 2026-11-30): people who walk along the water, a volleyball net with a game on,
+    a hire for a quad as well, a race along the beach in buggies, an ice cream van to drive.
+35. **The script is at its budget** (mine, 2026-11-30): 1 097 kB of 1 100. Split what is seldom used (the
+    showroom, the test ground, the map screen) into parts loaded when asked for, or raise the budget.
 34. **More life in the animals** (mine, 2026-11-30): a flamingo that takes off and flies a circle; an alligator
     that snaps at a car that bumps it (a dent, a fright); pelicans on the jetties, an iguana on a wall, a manatee
     under a boat; smoke from a walker's cigar.

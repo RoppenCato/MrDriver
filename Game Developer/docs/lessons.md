@@ -166,6 +166,18 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+41. **What is to be seen from the driver's seat must be ahead of it.** The first dolphins ran beside the boat
+    and a little behind, as they do: the camera behind a boat on an upright phone sees fifteen degrees to each
+    side, and saw none of them. Before the bow they are the whole picture. The pods by the Seven Mile Bridge were
+    a hundred metres to the side and not seen from the car for the same reason. Rule: place what he should see
+    inside the camera's own cone, and look from the game's camera, not from a free one.
+40. **A thing painted over lit ground must take the light too.** The wet sand by the water was an unlit dark
+    brown laid over the sand: beside sand in full sun it showed exactly as bright as the sand, and nothing was
+    seen of it though it was drawn (painting it red found it). Lit as the ground is, it is darker than the dry
+    sand at every hour. Rule: an overlay on the ground uses the ground's kind of material.
+39. **A cap that is eased into is only a cap for the speed strip.** A car's speed off the road is brought down
+    to its cap over a second, so a test that held the pedal to the floor saw a Corvette at 42 on sand where the
+    game, driven by the speed strip, holds it at 31. Rule: test a speed the way the game asks for it.
 38. **A thing that is to move cannot live in a tile's baked props.** The first flamingos and alligators were
     instances in the tiles; to move they came out, into five meshes for the whole town that hold only the
     animals near the camera. Rule: what will ever move or be hit starts in the simulation, with the picture

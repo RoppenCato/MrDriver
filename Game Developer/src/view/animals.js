@@ -2,15 +2,25 @@
 // flamingos and alligators near the camera, drawn each frame from the simulation's own (sim/animals.js), so a
 // flamingo's legs step as it walks and an alligator's tail swings as it crawls and sinks as it swims. One
 // instanced mesh per part for the whole town (a body standing, a body feeding, a leg, an alligator, its tail); only
-// those within `RANGE` of the camera are in them. The shapes are rounded ones of mine, stand-ins until
-// Walter, AD has drawn the animals.
+// those within `RANGE` of the camera are in them. And the beach's and the sea's own (Robin, 2026-11-30: "people
+// tanning, chilling, bathing", "life in the water like dolphins and sharks"): the bathers in the shallows, whose
+// arms paddle and wave; the dolphins, that roll and leap; the sharks, a fin and a tail's tip over the water. The
+// shapes are rounded ones of mine, stand-ins until Walter, AD has drawn them.
 import * as THREE from 'three';
 
 const RANGE = 300; // how far off an animal is drawn
 const FLAMINGOS = 110;
 const GATORS = 44;
+const BATHERS = 90;
+const BATHER_RANGE = 230;
+const DOLPHINS = 40;
+const SHARKS = 10;
 const HIP = [0.05, 0.68, 0.03]; // where a flamingo's leg hangs from, a side
 const TAIL_Z = 0.8; // where an alligator's tail joins its body
+const SHOULDER_B = [0.26, 1.42, 0]; // a bather's shoulder
+const NECK = 1.14; // how deep a bather stands at the deepest: to the shoulders
+// A bather's skin, as a tint over the whole figure: six from pale to dark.
+const TONES = [[1, 1, 1], [0.94, 0.86, 0.8], [0.84, 0.72, 0.62], [0.72, 0.58, 0.48], [0.6, 0.46, 0.38], [1, 0.93, 0.9]];
 
 const C = (h) => new THREE.Color(h);
 
@@ -173,12 +183,64 @@ export function animalShapes() {
   const gator = merge(gatorParts).scale(K, K * 1.25, K);
   const gatorTail = merge(tailParts).scale(K, K * 1.25, K);
   for (const g of [gator, gatorTail]) g.computeBoundingSphere();
-  return { flamingoStand, flamingoFeed, flamingoFly, wing, leg, gator, gatorTail };
+
+  // ---- A bather, standing, facing -z, its feet at 0: a box figure as the town's people are. Three of them: blue
+  // trunks, a red swimsuit, yellow trunks. Its arms are their own shape (they paddle, stroke and wave).
+  const tan = C(0xe9bb93);
+  const box = (w, h, d, x, y, z, col) => painted(at(new THREE.BoxGeometry(w, h, d), x, y + h / 2, z), col);
+  const bather = (suit, whole, hair) =>
+    merge([
+      box(0.15, 0.8, 0.16, -0.1, 0, 0, tan),
+      box(0.15, 0.8, 0.16, 0.1, 0, 0, tan),
+      box(0.38, 0.2, 0.22, 0, 0.78, 0, suit),
+      box(0.4, 0.48, 0.21, 0, 0.98, 0, whole ? suit : tan),
+      box(0.2, 0.23, 0.21, 0, 1.5, 0, tan),
+      box(0.22, 0.09, 0.23, 0, 1.69, 0.01, hair),
+      ...(whole ? [box(0.21, 0.26, 0.07, 0, 1.44, 0.13, hair)] : []),
+    ]);
+  const bathers = [bather(C(0x2a6fdb), false, C(0x4a3526)), bather(C(0xe8455a), true, C(0x2b2018)), bather(C(0xf2b632), false, C(0xd9b46a))];
+  // (An arm hangs from the shoulder, its own top.)
+  const arm = merge([box(0.1, 0.56, 0.1, 0, -0.56, 0, tan)]);
+
+  // ---- A dolphin, its beak to -z, two and a half metres, its middle at 0: grey-blue above, pale below, a
+  // curved fin on its back, flat flukes, two flippers.
+  const fins = (tris, color) => {
+    const pos = [];
+    const col = [];
+    for (const [a, b, c] of tris) {
+      for (const order of [[a, b, c], [a, c, b]]) for (const p of order) {
+        pos.push(...p);
+        col.push(color.r, color.g, color.b);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const dBack = C(0x86a9c2);
+  const dFin = C(0x7396b0);
+  const dBelly = C(0xe6eef3);
+  const dolphin = merge([
+    painted(loft([{ z: -1.25, w: 0.04, h: 0.04, y: -0.06 }, { z: -1.05, w: 0.1, h: 0.09, y: -0.09 }, { z: -0.86, w: 0.16, h: 0.14, y: -0.11 }, { z: -0.74, w: 0.3, h: 0.31, y: -0.15 }, { z: -0.35, w: 0.46, h: 0.48, y: -0.24 }, { z: 0.1, w: 0.5, h: 0.54, y: -0.27 }, { z: 0.6, w: 0.38, h: 0.42, y: -0.21 }, { z: 1.0, w: 0.18, h: 0.24, y: -0.12 }, { z: 1.2, w: 0.07, h: 0.12, y: -0.06 }], 8, 2.2), (x, y) => (y < -0.07 ? dBelly : dBack)),
+    fins([[[0, 0.24, -0.08], [0, 0.24, 0.4], [0, 0.62, 0.44]], [[0, 0, 1.1], [0.44, 0, 1.44], [0, 0, 1.3]], [[0, 0, 1.1], [-0.44, 0, 1.44], [0, 0, 1.3]], [[0.2, -0.15, -0.42], [0.52, -0.32, -0.14], [0.2, -0.17, -0.2]], [[-0.2, -0.15, -0.42], [-0.52, -0.32, -0.14], [-0.2, -0.17, -0.2]]], dFin),
+  ]);
+  // ---- A shark, its nose to -z, three and a half metres, its middle at 0: grey with a white belly, a tall fin,
+  // a tail that stands up. Only the fin and the tail's tip are over the water.
+  const sBack = C(0x6b7882);
+  const sFin = C(0x586570);
+  const shark = merge([
+    painted(loft([{ z: -1.7, w: 0.05, h: 0.05, y: -0.05 }, { z: -1.4, w: 0.3, h: 0.22, y: -0.14 }, { z: -0.9, w: 0.52, h: 0.46, y: -0.26 }, { z: -0.2, w: 0.6, h: 0.58, y: -0.31 }, { z: 0.6, w: 0.44, h: 0.46, y: -0.24 }, { z: 1.2, w: 0.2, h: 0.24, y: -0.12 }, { z: 1.5, w: 0.07, h: 0.1, y: -0.05 }], 8, 2.2), (x, y) => (y < -0.09 ? C(0xf1f3f4) : sBack)),
+    fins([[[0, 0.25, -0.38], [0, 0.25, 0.24], [0, 0.9, 0.22]], [[0, 0, 1.4], [0, 0.72, 1.96], [0, 0.05, 1.62]], [[0, 0, 1.4], [0, -0.36, 1.76], [0, -0.03, 1.6]], [[0.28, -0.2, -0.5], [0.86, -0.36, -0.04], [0.28, -0.2, -0.1]], [[-0.28, -0.2, -0.5], [-0.86, -0.36, -0.04], [-0.28, -0.2, -0.1]]], sFin),
+  ]);
+  return { flamingoStand, flamingoFeed, flamingoFly, wing, leg, gator, gatorTail, bathers, arm, dolphin, shark };
 }
 
 /**
- * The animals' picture in `scene`. `update(animals, eye, heightAt)` each frame: `animals` the simulation's
- * (sim/animals.js), `eye` where the camera is ({ x, z }). `clear()` when the town is left.
+ * The animals' picture in `scene`. `update(animals, eye, heightAt, splash)` each frame: `animals` the simulation's
+ * (sim/animals.js), `eye` where the camera is ({ x, z }), `splash(x, y, z, k)` called where a leaping dolphin
+ * breaks the water. `clear()` when the town is left.
  */
 export function createAnimalsView(scene, { shadows = true } = {}) {
   const S = animalShapes();
@@ -203,6 +265,17 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
   const SHOULDER = [0.1, 0.86, 0];
   const body = pool(S.gator, matG, GATORS, 'gator');
   const tail = pool(S.gatorTail, matG, GATORS, 'gatorTail');
+  const bathers = S.bathers.map((g, i) => pool(g, matG, BATHERS, `bather${i}`));
+  const arms = pool(S.arm, matG, BATHERS * 2, 'batherArm');
+  // (A fin is seen from both its sides.)
+  const matS = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const dolphins = pool(S.dolphin, matS, DOLPHINS, 'dolphin');
+  const sharks = pool(S.shark, matS, SHARKS, 'shark');
+  const tones = TONES.map(([r, g, b]) => new THREE.Color(r, g, b));
+  const lie = new THREE.Matrix4();
+  const bodyM = new THREE.Matrix4();
+  const X = new THREE.Vector3(1, 0, 0);
+  const q2 = new THREE.Quaternion();
   const plain = C(0xffffff);
   const croc = new THREE.Color(1.45, 1.38, 1.12); // a crocodile: paler and sandier
   const base = new THREE.Matrix4();
@@ -213,11 +286,15 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
   const sc = new THREE.Vector3();
   const Y = new THREE.Vector3(0, 1, 0);
   const scratch = [];
-  const all = [stand, feed, legs, flying, wings, body, tail];
+  const all = [stand, feed, legs, flying, wings, body, tail, ...bathers, arms, dolphins, sharks];
 
   return {
     range: RANGE,
-    update(animals, eye, heightAt) {
+    update(animals, eye, heightAt, splash = null) {
+      const nb = [0, 0, 0];
+      let na = 0;
+      let nd = 0;
+      let nk = 0;
       let ns = 0;
       let nf = 0;
       let nl = 0;
@@ -270,6 +347,70 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
               part.setPosition(HIP[0] * sx, HIP[1] - bob, HIP[2]);
               legs.setMatrixAt(nl++, m.multiplyMatrices(base, part));
             }
+          } else if (a.k === 'bather') {
+            const kind = a.look % 3;
+            if (nb[0] + nb[1] + nb[2] >= BATHERS || Math.abs(a.x - eye.x) > BATHER_RANGE || Math.abs(a.z - eye.z) > BATHER_RANGE) continue;
+            const tone = tones[a.look % tones.length];
+            const swims = a.deep >= 0.5 && a.moving;
+            const bob = Math.sin(a.gait * (swims ? 1 : 0.8)) * 0.05;
+            q.setFromAxisAngle(Y, -a.rot);
+            sc.set(a.s, a.s, a.s);
+            if (swims) {
+              // Swimming: flat on the water, the head a little up, the arms going round.
+              p.set(a.x, ground - 0.16 * a.s + bob, a.z);
+              base.compose(p, q, sc);
+              lie.makeRotationX(-1.4);
+              lie.setPosition(0, 0, 0.8);
+              bodyM.multiplyMatrices(base, lie);
+            } else {
+              // Standing in it, to the ankles or to the neck (and bobbing with the waves where it is deep).
+              p.set(a.x, ground - a.deep * NECK * a.s + (a.deep > 0.6 ? bob : 0) + (a.moving ? Math.abs(Math.sin(a.gait)) * 0.03 : 0), a.z);
+              bodyM.compose(p, q, sc);
+            }
+            bathers[kind].setMatrixAt(nb[kind], bodyM);
+            bathers[kind].setColorAt(nb[kind], tone);
+            nb[kind]++;
+            for (const sx of [-1, 1]) {
+              // An arm: round and round when it swims; out on the water when it stands deep; swinging when it
+              // wades; hanging when it stands; and up, waving, now and then.
+              let rx = 0;
+              let rz = sx * 0.12;
+              if (swims) rx = a.gait * 0.9 + (sx > 0 ? Math.PI : 0);
+              else if (a.wave > 0 && sx > 0) {
+                rx = Math.PI;
+                rz = 0.35 + Math.sin(a.gait * 3.2) * 0.4;
+              } else if (a.deep > 0.6) {
+                // (Its hands in the water in front of it, paddling.)
+                rx = -0.75 + Math.sin(a.gait + sx) * 0.22;
+                rz = sx * (0.3 + Math.sin(a.gait * 0.7) * 0.12);
+              } else if (a.moving) rx = Math.sin(a.gait) * 0.5 * sx;
+              q2.setFromAxisAngle(X, rx);
+              part.makeRotationFromQuaternion(q2);
+              if (rz) part.premultiply(mirror.makeRotationZ(rz));
+              part.setPosition(SHOULDER_B[0] * sx, SHOULDER_B[1], SHOULDER_B[2]);
+              arms.setMatrixAt(na, m.multiplyMatrices(bodyM, part));
+              arms.setColorAt(na, tone);
+              na++;
+            }
+          } else if (a.k === 'dolphin') {
+            // Under the water it is not drawn. Up, it rolls its back over the water, or leaps clear of it.
+            const up = a.alt > 0.05;
+            if (a.leap && splash && up !== !!a.shownUp && a.arc > 0) splash(a.x, ground + 0.1, a.z, a.s);
+            a.shownUp = up;
+            if (a.alt < -0.62 || nd >= DOLPHINS) continue;
+            p.set(a.x, ground + a.alt * a.s, a.z);
+            q.setFromAxisAngle(Y, -a.rot);
+            q2.setFromAxisAngle(X, a.pitch);
+            q.multiply(q2);
+            sc.set(a.s, a.s, a.s);
+            dolphins.setMatrixAt(nd++, base.compose(p, q, sc));
+          } else if (a.k === 'shark') {
+            if (a.depth > 0.92 || nk >= SHARKS) continue;
+            // Its body just under the water, the fin and the tail's tip over it; its tail sweeps it from side to side.
+            p.set(a.x, ground - (0.36 + a.depth * 1.3) * a.s, a.z);
+            q.setFromAxisAngle(Y, -a.rot + Math.sin(a.gait) * 0.09);
+            sc.set(a.s, a.s, a.s);
+            sharks.setMatrixAt(nk++, base.compose(p, q, sc));
           } else {
             if (ng >= GATORS) continue;
             // An alligator: its body sways as it crawls, sinks as it swims; its tail swings behind.
@@ -299,11 +440,17 @@ export function createAnimalsView(scene, { shadows = true } = {}) {
       wings.count = nw;
       body.count = ng;
       tail.count = ng;
+      bathers.forEach((b, i) => {
+        b.count = nb[i];
+      });
+      arms.count = na;
+      dolphins.count = nd;
+      sharks.count = nk;
       for (const mesh of all) {
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
-      return ns + nf + nfl + ng;
+      return ns + nf + nfl + ng + nb[0] + nb[1] + nb[2] + nd + nk;
     },
     clear() {
       for (const mesh of all) mesh.count = 0;

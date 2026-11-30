@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { pointInRing, bbox } from '../../sim/geom.js';
 import { UP, jitter, addPolygon } from './kit.js';
-import { groundMaterial } from './materials.js';
+import { groundMaterial, surfMaterial } from './materials.js';
 import { unit } from '../../sim/rand.js';
 
 const PAINTED = ['farm', 'park', 'wood', 'pitch', 'sand', 'parking', 'plaza', 'water']; // painted in this order
@@ -105,6 +105,71 @@ export function addGround(tiles, group, town, terrain, look, { far: withFar = tr
     }
   }
   return n;
+}
+
+/**
+ * The surf along the beaches (Robin, 2026-11-30: "Make the beaches look nice"), one mesh for the whole town: the
+ * sand dark and wet by the water, white foam that runs up it and back, and two waves coming in behind each other.
+ * `runs` are sim/florida.js's ('surf': the water's edge as [x, z, nx, nz, …], n toward the land); `inSea` says
+ * where there is sea enough for a wave to come in over. Null when the town has no beach.
+ */
+export function surfMesh(runs, hAt, look, inSea = null) {
+  const pos = [];
+  const col = [];
+  const slide = [];
+  const sand = look.area.sand;
+  const wet = [sand.r * 0.5, sand.g * 0.47, sand.b * 0.4];
+  const foam = [1, 1, 1];
+  // A strip between two cross-sections (i and j of the run) from `o0` to `o1` metres up the beach, its alpha a0 at
+  // o0 and a1 at o1; `band` as the material reads it.
+  const strip = (run, i, j, o0, o1, a0, a1, c, band, lvl) => {
+    const v = (k, o, a) => {
+      const x = run[k * 4] + run[k * 4 + 2] * o;
+      const z = run[k * 4 + 1] + run[k * 4 + 3] * o;
+      return [x, (o > 0 ? Math.max(lvl, hAt(x, z)) : lvl) + 0.08 + band * 0.01, z, a, run[k * 4 + 2], run[k * 4 + 3]];
+    };
+    const q = [v(i, o0, a0), v(j, o0, a0), v(j, o1, a1), v(i, o1, a1)];
+    // (Each of its two triangles wound so that it faces up, whichever way the shore runs or bends.)
+    for (const [a, b, d] of [[0, 1, 2], [0, 2, 3]]) {
+      const up = (q[b][2] - q[a][2]) * (q[d][0] - q[a][0]) - (q[b][0] - q[a][0]) * (q[d][2] - q[a][2]) >= 0;
+      for (const k of up ? [a, b, d] : [a, d, b]) {
+        pos.push(q[k][0], q[k][1], q[k][2]);
+        col.push(c[0], c[1], c[2], q[k][3]);
+        slide.push(q[k][4], q[k][5], band);
+      }
+    }
+  };
+  for (const { p: run } of runs) {
+    const n = run.length / 4;
+    for (let i = 0; i + 1 < n; i++) {
+      const mx = (run[i * 4] + run[i * 4 + 4]) / 2;
+      const mz = (run[i * 4 + 1] + run[i * 4 + 5]) / 2;
+      const lvl = hAt(mx - run[i * 4 + 2] * 3, mz - run[i * 4 + 3] * 3);
+      strip(run, i, i + 1, -1, 3.2, 0.8, 0.72, wet, 0, lvl);
+      strip(run, i, i + 1, 3.2, 6.5, 0.72, 0, wet, 0, lvl);
+      strip(run, i, i + 1, -1.3, 0, 0, 0.5, foam, 1, lvl);
+      strip(run, i, i + 1, 0, 0.28, 0.9, 0.95, foam, 1, lvl);
+      // (A wave needs sea to come in over: not in a narrow water.)
+      if (inSea && !inSea(mx - run[i * 4 + 2] * 15, mz - run[i * 4 + 3] * 15)) continue;
+      for (const band of [2, 2.5]) {
+        strip(run, i, i + 1, -12.6, -11.8, 0, 0.8, foam, band, lvl);
+        strip(run, i, i + 1, -11.8, -11.1, 0.8, 0, foam, band, lvl);
+      }
+    }
+  }
+  if (!pos.length) return null;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('aSlide', new THREE.Float32BufferAttribute(slide, 3));
+  const nor = new Float32Array(pos.length);
+  for (let i = 1; i < nor.length; i += 3) nor[i] = 1;
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, surfMaterial());
+  mesh.name = 'surf';
+  mesh.renderOrder = 2;
+  return mesh;
 }
 
 /** Each water area as a flat polygon at its lowest shore, in the tile of its first point. */
