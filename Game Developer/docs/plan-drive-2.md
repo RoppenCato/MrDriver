@@ -572,6 +572,11 @@ the next thing needs the script split or the budget raised. Pictures: `docs\pict
 `beach1-life.jpg`, `beach2-buggy.jpg`, `beach3-tower.jpg`, `beach4-dolphins.jpg`, `beach5-shark.jpg`,
 `beach6-hire.jpg`.
 
+**Published** 2026-11-30 (Robin, to "Shall I publish it?": "Yes"): group 28 is live at mrdriver.pages.dev,
+build `index-CznhlVp2.js`. Opened in the pane on its second load: Miami has its 760 camps, 243 bathers, 68
+dolphins and 8 sharks, ten boat stations on a beach, an Up at 17 km/h on the sand with the word about buggies, and
+no error. A phone runs the build before it on its first load: close the game and open it twice.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
