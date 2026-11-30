@@ -617,7 +617,7 @@ sun. Pictures: `docs\pictures\mangrove1-tunnel.jpg`, `mangrove2-gator.jpg`, `man
 - [x] **Choose the part in the menu** (Robin, 2026-11-30: "you can do whats practical. Maybe you can choose in
   the menu?"): under Miami's card are four buttons, Miami, Key West, Seven Mile Bridge, Everglades; each starts
   him there.
-- [x] **The bath house and Nolaskolan have rings** (Robin: "Google it"): Örnsköldsvik has seven places to find.
+- [x] **The bath house and Nolaskolan have rings** (Robin: "Google it"): Örnsköldsvik has six places to find (the sports hall's ring fell on another's and is left out).
   Nolaskolan stands at the house the map has as Viktoriaesplanaden 31 (the town's own pages give that address).
   The bath house, Paradiset, is Lasarettsgatan 15: the map has no house of that number, so its ring is at the
   large house on that side of the street by the sports hall, which is my reading. The five others are the map's
@@ -631,6 +631,11 @@ sun. Pictures: `docs\pictures\mangrove1-tunnel.jpg`, `mangrove2-gator.jpg`, `man
 through without a stop: that is a big piece of work and Robin's to ask for. The bath house's ring may be at the wrong house (see above).
 Car parks on a slope are drawn rough. Nothing tried on a phone. Pictures: `docs\pictures\ovik1-centre.jpg`,
 `ovik2-willys.jpg`.
+
+**Published** 2026-11-30 (Robin, to "Shall I publish what is done?": "Yes after the changes"): groups 29 and 30
+are live at mrdriver.pages.dev, build `index-4rxg0cVx.js`. Opened in the pane on its second load: Örnsköldsvik
+with its six places, one Miami with its four buttons in the list, the Everglades with its trees and its big
+alligators, no error.
 
 ## What the big town changed, and what is open
 
