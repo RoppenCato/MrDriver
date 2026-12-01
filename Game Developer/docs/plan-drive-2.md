@@ -693,7 +693,11 @@ takes 2 to 3 ms to make, sim and drawing; the card is not the trouble. Two thing
   "Basic Render", the browser draws without the card (its hardware acceleration is off).
 
 **Not done or not seen**: the pane was hidden, so the judder fix was not seen running on a screen; it is tested
-by itself (`test\keyboard.test.js`).
+by itself (`test\keyboard.test.js`), and run in a headless Chrome on his PC: the game's own loop with W
+held and Shift, no error.
+
+**Published** 2026-12-01 (Robin: "and then publish"): groups 32 and 33 are live at mrdriver.pages.dev, build
+`index-C9qWz7qZ.js`. Run on the live site in a headless Chrome: Knivsta, W and Shift, "Växel 2 · 50", no error.
 
 ## What the big town changed, and what is open
 
