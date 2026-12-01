@@ -19,7 +19,7 @@ import { loadSettings, saveSettings } from './game/settings.js';
 import { createSession } from './game/session.js';
 import { createStatus, kr } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
-import { bodyOf, newCar, stepCar, CAR } from './sim/car.js';
+import { bodyOf, newCar, stepCar, CAR, carBetween } from './sim/car.js';
 import { buildRoadGraph, liftSpot, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
 import { createGps } from './view/gps.js';
 import { createNav } from './ui/nav.js';
@@ -2123,11 +2123,13 @@ function update(dt) {
   updateSafari(dt);
   updateBridgeRecord();
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
-  const landed = carMesh.update(state.car, dt, heightAt);
+  // (The car and the camera where it is between its steps: smooth on a fast screen.)
+  const seen = state.drawCar || state.car;
+  const landed = carMesh.update(seen, dt, heightAt);
   updateFx(dt, landed);
   chase.setBodyY(carMesh.group.position.y);
-  chase.update(state.car, dt, view.portrait(), heightAt, ceilingAt, solidAt);
-  view.followLight(state.car.x, state.car.z);
+  chase.update(seen, dt, view.portrait(), heightAt, ceilingAt, solidAt);
+  view.followLight(seen.x, seen.z);
   state.shown = state.chunks.update(view.camera.position.x, view.camera.position.z, view.drawDistance());
   hud.update(state.car, state.world, frames(), controls.notch());
 }
@@ -2151,13 +2153,20 @@ function frame(now) {
   state.acc += dt;
   let steps = 0;
   while (state.acc >= DT && steps < 4) {
+    state.prevCar = state.car;
     step(input);
     state.acc -= DT;
     steps++;
   }
   if (steps === 4) state.acc = 0;
+  // The car is drawn between its last two steps (Robin, 2026-12-01: "Its also very laggy on pc for some reason,
+  // very low fps"): the game steps sixty times a second, and a computer's screen often shows 144 pictures or more,
+  // so most pictures had no step and the car stood still in them, then jumped: it juddered however fast the
+  // computer. Now each picture shows it where it is between the steps.
+  state.drawCar = carBetween(state.prevCar, state.car, state.acc / DT);
   update(dt);
   view.render();
+  state.drawCar = null;
 }
 
 /** The frame log: the average and the worst of the last 240 frames. */
@@ -2173,6 +2182,17 @@ function frames() {
   return { fps: Math.round(1000 / avg), avgMs: Math.round(avg * 10) / 10, worstMs: Math.round(worst * 10) / 10 };
 }
 
+/** The graphics card the browser draws with, as the browser names it (a software one means no card is used). */
+function gpuName() {
+  try {
+    const gl = view.renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)).slice(0, 90);
+  } catch {
+    return 'okänd';
+  }
+}
+
 /** The text of the log panel: what Robin can copy and send. */
 function report() {
   const f = frames();
@@ -2184,6 +2204,7 @@ function report() {
     `Kvalitet: ${QUALITY[level].name}${forced ? ' (vald)' : ' (automatisk)'}`,
     f ? `Bilder/s: ${f.fps} (medel ${f.avgMs} ms, sämsta ${f.worstMs} ms)` : 'Bilder/s: ingen körning än',
     `Ritat: ${info.calls} anrop, ${info.triangles} trianglar`,
+    `Grafik: ${gpuName()}`,
     s ? `Stad: ${state.town.name}, ${s.tiles} rutor (${state.shown} synliga), ${s.meshes} delar, ${s.triangles} trianglar, byggd på ${state.buildMs} ms` : 'Stad: ingen laddad',
     `Fel: ${errors.length ? '' : 'inga'}`,
     ...errors.slice(-20).map((e) => `  ${e}`),

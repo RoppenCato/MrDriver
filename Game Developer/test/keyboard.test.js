@@ -109,3 +109,27 @@ describe('the keyboard', () => {
     expect(controls.read().cruise).not.toBe(null);
   });
 });
+
+// "Its also very laggy on pc for some reason, very low fps" (Robin, 2026-12-01): the game steps 60 times a
+// second; a computer's screen shows 144 pictures or more, so the car is drawn between its steps.
+import { carBetween } from '../src/sim/car.js';
+describe('the car drawn between its steps', () => {
+  const p = { x: 0, z: 0, heading: 3.1, speed: 20, deck: null };
+  const c = { x: 0.3, z: -0.1, heading: -3.1, speed: 20, deck: null };
+  it('lies on the way from the step before to the last, its heading the short way round', () => {
+    const h = carBetween(p, c, 0.5);
+    expect(h.x).toBeCloseTo(0.15, 6);
+    expect(h.z).toBeCloseTo(-0.05, 6);
+    expect(Math.abs(Math.abs(h.heading) - Math.PI)).toBeLessThan(0.05); // through pi, not through 0
+    expect(h.speed).toBe(20);
+    expect(carBetween(p, c, 1).x).toBe(0.3);
+    expect(carBetween(p, c, 0)).toBe(c);
+  });
+  it('is the car itself after a jump across town, a reset, or onto a bridge', () => {
+    expect(carBetween(p, { ...c, x: 40 }, 0.5).x).toBe(40);
+    expect(carBetween(null, c, 0.5)).toBe(c);
+    expect(carBetween(p, { ...c, deck: { b: 1 } }, 0.5).x).toBe(0.3);
+    const d1 = { ...p, deck: { b: 1 } };
+    expect(carBetween(d1, { ...c, deck: { b: 1 } }, 0.5).x).toBeCloseTo(0.15, 6);
+  });
+});

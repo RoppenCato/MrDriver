@@ -348,3 +348,17 @@ function toward(v, target, step) {
   if (v < target) return Math.min(target, v + step);
   return v;
 }
+
+/**
+ * The car to draw `a` (0..1) of the way from its step before (`p`) to its last (`c`), for a screen that shows more
+ * pictures than the game takes steps (Robin, 2026-12-01: "very laggy on pc"); `c` itself after a jump, a reset or
+ * a change of deck.
+ */
+export function carBetween(p, c, a) {
+  if (!p || !c || p === c || !(a > 0) || Math.hypot(c.x - p.x, c.z - p.z) > 8 || !!p.deck !== !!c.deck) return c;
+  let dh = c.heading - p.heading;
+  while (dh > Math.PI) dh -= 2 * Math.PI;
+  while (dh < -Math.PI) dh += 2 * Math.PI;
+  const t = Math.min(1, a);
+  return { ...c, x: p.x + (c.x - p.x) * t, z: p.z + (c.z - p.z) * t, heading: c.heading - dh * (1 - t) };
+}

@@ -166,6 +166,10 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+42. **A fixed step judders on a fast screen.** The game steps 60 times a second; on a computer's 144 Hz screen
+    most pictures fell between two steps and the car stood still in them, then jumped: "very laggy", on a
+    graphics card that makes a picture in 3 ms. Rule: draw what the player watches (his car, the camera) between
+    its last two steps by the time left over; measure a frame's cost before blaming the card.
 41. **What is to be seen from the driver's seat must be ahead of it.** The first dolphins ran beside the boat
     and a little behind, as they do: the camera behind a boat on an upright phone sees fifteen degrees to each
     side, and saw none of them. Before the bow they are the whole picture. The pods by the Seven Mile Bridge were

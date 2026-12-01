@@ -675,6 +675,26 @@ showed "Växel 2 · 50", "Så spelar du" has the line "På datorn", no error.
 **Not done or not seen**: nobody has heard it; I tested it with a made-up sound device (`test\sound.test.js`).
 A sound of Gordon, SD's for the gearbox is still to ask for.
 
+## 33. Smooth on a computer's screen (Robin, 2026-12-01) [x]
+
+"Its also very laggy on pc for some reason, very low fps."
+
+What I measured on his PC (an RTX 5070 Ti, a 2560 × 1440 screen): a whole picture of Norrköping at 1600 × 900
+takes 2 to 3 ms to make, sim and drawing; the card is not the trouble. Two things are:
+
+- [x] **The judder.** The game takes 60 steps a second; a computer's screen often shows 144 pictures a second or
+  more. Most pictures came between two steps and showed the car where it was, then it jumped: it juddered at any
+  speed, however fast the computer. Now each picture shows the car and the camera where it is between its steps
+  (`carBetween` in `src\sim\car.js`). The traffic and the animals were already moved each picture.
+- [ ] **A stop when a new part of town is built.** The town's picture is made a 600 m square at a time as he
+  drives; one takes 50 to 150 ms even on his PC. At 90 km/h it comes now and then; with Shift up to 250 km/h it
+  comes several times in ten seconds. Not done: it wants the building spread over many pictures, a bigger piece.
+- [x] The log ("Logg och prestanda") names the graphics card the browser draws with: if it says SwiftShader or
+  "Basic Render", the browser draws without the card (its hardware acceleration is off).
+
+**Not done or not seen**: the pane was hidden, so the judder fix was not seen running on a screen; it is tested
+by itself (`test\keyboard.test.js`).
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
