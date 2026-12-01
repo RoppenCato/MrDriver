@@ -659,6 +659,22 @@ gear change.
 `index-DrV3ex50.js`. Opened in the pane on its second load: W drove to 30, Shift went to the second gear and
 showed "Växel 2 · 50", "Så spelar du" has the line "På datorn", no error.
 
+## 32. The engine heard in the gear he chose (Robin, 2026-12-01) [x]
+
+"Make the car sound change when shifting gear."
+
+- [x] Driven by the keys, the engine is in the gear he chose: the revs climb through the gear to its top, and
+  there, with W held, the engine bounces on its limiter until he shifts up.
+- [x] **Shift up**: a clunk of the gearbox, the engine quiet a moment (the clutch), and the revs drop to the
+  higher gear. **Shift down** (Q): a clunk and a blip of the throttle, the revs jump up.
+- [x] An electric car and a boat have no gearbox: nothing to hear. On the touch screen the engine shifts by
+  itself as before.
+
+**Mine**: how long the dip and the blip are, the clunk's sound, the limiter.
+
+**Not done or not seen**: nobody has heard it; I tested it with a made-up sound device (`test\sound.test.js`).
+A sound of Gordon, SD's for the gearbox is still to ask for.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start

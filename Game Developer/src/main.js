@@ -10,7 +10,7 @@ import { QUALITY, createAutoQuality, lower } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
 import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook, marketOf, SWAMP_BOATS } from './data/cars.js';
 import { createChase } from './view/chase.js';
-import { createControls } from './ui/controls.js';
+import { createControls, KEY_GEARS } from './ui/controls.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createLogPanel } from './ui/logPanel.js';
@@ -681,7 +681,14 @@ syncCar();
 effectivePhysics();
 hud.showFps(flags.fps);
 controls.onNotch((n) => hud.showNotch(n));
-controls.onGear((g) => hud.showGear(g));
+// A gear changed on the keyboard: shown under the speed, and heard (Robin, 2026-12-01: "Make the car sound change
+// when shifting gear").
+let shownGear = 0;
+controls.onGear((g) => {
+  hud.showGear(g);
+  if (g !== shownGear) sound.shift(g > shownGear);
+  shownGear = g;
+});
 
 const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, homes: [], races: [] };
 // Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.
@@ -2086,7 +2093,9 @@ function update(dt) {
   state.frameNo++;
   updateStreetLife(dt);
   const c = state.car;
-  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true, grind: state.grind && state.grind.landed ? state.grind.v : 0 });
+  // (Driven by the keys, the engine is in the gear he chose: its top is the gear's speed, or the car's own.)
+  const gearTop = controls.keyDriving() ? Math.min(KEY_GEARS[controls.gear()] / 3.6, driving.P.maxSpeed) : null;
+  sound.drive({ speed: c.speed, top: driving.P.maxSpeed, pull: Math.max(0, Math.min(1, ((state.cruise || 0) - c.speed) / 4)), drift: c.drift || 0, offRoad: !c.onRoad, running: true, grind: state.grind && state.grind.landed ? state.grind.v : 0, gearTop, gas: gearTop ? controls.pressed().gas : false });
   // The music while driving (Robin, 2026-11-23): the song of the settings, unless the radio plays.
   const song = radio.on || settings.song === 'off' ? null : settings.song || 'solsken';
   if (sound.songPlaying !== song) sound.song(song);

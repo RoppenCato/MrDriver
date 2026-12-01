@@ -49,6 +49,9 @@ A song? no
 Also wanted, smaller: a flamingo flock's honk when it runs, an alligator's hiss, the marsh's own air (frogs,
 insects) in place of the town's hum.
 
+Also wanted for the keyboard's gears (group 32, 2026-12-01): a gearbox's clunk for a shift up and down, and
+the engine's limiter at a gear's top; made in code now (`sound.shift`).
+
 Also wanted for the beaches (group 28, 2026-11-30), smaller: the surf on a beach (a slow wash, louder by the
 water), a beach's murmur of voices near the camps, a dolphin's whistle and the splash of its leap, a low note
 when a shark circles the boat. None of it sounds today.

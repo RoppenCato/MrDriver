@@ -152,6 +152,7 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   on the water around the beach", "stations around the beaches where you can rent (or buy permanent vehicle) those
   to go in the water" (Robin): group 22. Which part of Miami, which vehicles, every price and number, that
   Miami's vehicles are sold in Miami, and where the stations stand: mine.
+- 2026-12-01: "Make the car sound change when shifting gear" (Robin): group 32. How it sounds: mine.
 - 2026-11-30: "When playing on PC. Driving should be with aswd, and you shift gear with shift, going faster up.
   drifting with spacebar" (Robin): group 31. The gears' speeds and Q to shift down: mine.
 - 2026-11-30: "Borde inte alla de ställena sitta ihop som 'Miami'? Det borde inte vara olika delar", "Jag

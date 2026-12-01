@@ -87,6 +87,11 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let wash = null; // a hull through the water
   let roar = null; // an airboat's propeller
   let strokeAt = 0; // when the next paddle stroke falls
+  // A gear changed by hand (Robin, 2026-12-01: "Make the car sound change when shifting gear"): until `shiftAt` +
+  // a moment the engine dips (the clutch), and on a shift down it blips up first. `lastRpm` the engine's last revs.
+  let shiftAt = -1;
+  let shiftUp = true;
+  let lastRpm = 0;
 
   function noiseBuffer() {
     const len = ctx.sampleRate * 2;
@@ -345,6 +350,37 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       vol = { ...vol, ...v };
       apply();
     },
+    /**
+     * A gear changed by hand (`up` true for a shift up): a clunk of the gearbox, and the engine's dip (up) or blip
+     * (down) on the next frames of `drive`. Nothing for an electric car or a boat, which have no gearbox to hear.
+     */
+    shift(up) {
+      if (!ctx) return;
+      shiftAt = ctx.currentTime;
+      shiftUp = !!up;
+      const E = ENGINES[kind];
+      if (!E || E.water || kind === 'electric' || kind === 'none') return;
+      // The gearbox: a short dull knock and a click over it.
+      const t = ctx.currentTime;
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = up ? 700 : 900;
+      f.Q.value = 1.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.32, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      src.connect(f).connect(g).connect(sfx);
+      src.start(t, Math.random());
+      src.stop(t + 0.1);
+      tone([up ? 190 : 230, 0.05, 'square', 0.05]);
+    },
+    /** The engine's revs at the last `drive`, 0..1 (for the tests). */
+    get rpm() {
+      return lastRpm;
+    },
     /** The engine's kind: small | sporty | big | electric | moped | none, or a boat's: outboard | jet | fan | paddle. */
     setEngine(k, v = null) {
       setKind(k);
@@ -354,7 +390,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
      * Each frame while driving: the speed (m/s), the car's top speed, the pull (0..1: the cruise asking for more),
      * the slide (the car's drift), off the road, and whether the game runs (a pause hushes the car).
      */
-    drive({ speed, top, pull, drift, offRoad, running, grind = 0 }) {
+    drive({ speed, top, pull, drift, offRoad, running, grind = 0, gearTop = null, gas = false }) {
       if (!ctx) return;
       const t = ctx.currentTime;
       const E = ENGINES[kind];
@@ -364,7 +400,14 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       if (kind === 'electric') rpm = frac;
       // (A boat has no gears: the note follows the throttle, a little ahead of the speed.)
       else if (E.water) rpm = v < 0.3 && pull < 0.05 ? 0.06 : Math.min(1, 0.12 + 0.6 * frac + 0.28 * pull);
-      else {
+      else if (gearTop) {
+        // The gear he chose on a keyboard (`gearTop`: how fast it goes, m/s): the revs climb through it to the top
+        // of the gear, where the engine bounces on its limiter until he shifts up; a shift up drops them, a shift
+        // down raises them.
+        const inGear = Math.min(1, v / Math.max(1, gearTop));
+        rpm = v < 0.5 ? 0.08 : 0.16 + 0.82 * inGear;
+        if (inGear > 0.96 && gas && running) rpm -= 0.035 * (Math.sin(t * 52) > 0 ? 1 : 0);
+      } else {
         // Five gears: the pitch climbs through each and drops at the change.
         const g = Math.min(4.999, frac * 5);
         const inGear = g - Math.floor(g);
@@ -374,15 +417,27 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       // A less monotonous drive (Robin, 2026-11-20: "less monotonous driving sound"): the engine never holds one
       // note (two slow wavers, a few Hz wide), it falls back and goes quiet when the gas is let up, and comes on
       // with a little surge when it is pressed again; the wind and the road grow with the speed.
-      liftedFor = pull < 0.05 && v > 2 ? liftedFor + 1 / 60 : 0;
-      const coast = Math.min(1, liftedFor / 0.6);
+      // (On the keys the gas is W held, whatever the speed: at the gear's top he is still on it.)
+      const onGas = gearTop ? gas : pull >= 0.05;
+      liftedFor = !onGas && v > 2 ? liftedFor + 1 / 60 : 0;
+      let coast = Math.min(1, liftedFor / 0.6);
+      // Just after a shift: the clutch in, the revs fall away and the engine goes quiet a moment; a shift down
+      // blips the throttle first, so the revs jump up to the lower gear.
+      const since = t - shiftAt;
+      if (since >= 0 && since < 0.32 && !E.water && kind !== 'electric') {
+        if (shiftUp) {
+          coast = Math.max(coast, since < 0.16 ? 1 : 1 - (since - 0.16) / 0.16);
+          rpm *= since < 0.16 ? 0.82 : 1;
+        } else if (since < 0.14) rpm = Math.min(1, rpm + 0.22 * (1 - since / 0.14));
+      }
+      lastRpm = rpm;
       // (A jet ski skips over the water: its note jumps as it leaves and lands.)
       const waver = 1 + 0.012 * Math.sin(t * 5.3) + 0.009 * Math.sin(t * 2.1 + 1.3) + 0.006 * Math.sin(t * 11.7) + (E.skip ? 0.07 * frac * Math.sin(t * 7.1) * Math.sin(t * 1.9) : 0);
       const f = (E.lo + (E.hi - E.lo) * rpm) * voice.pitch * waver * (1 - 0.06 * coast);
       eng.o1.frequency.setTargetAtTime(f, t, 0.05);
       eng.o2.frequency.setTargetAtTime(f / 2, t, 0.05);
       eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright * voice.bright * (1 - 0.35 * coast), t, 0.08);
-      const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * pull) * (1 - 0.3 * coast) : 0;
+      const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * (gearTop && gas ? Math.max(pull, 0.6) : pull)) * (1 - 0.3 * coast) : 0;
       eng.g.gain.setTargetAtTime(loud, t, 0.1);
       // A boat's own: the beat on its engine, the propeller's roar, the hull through the water, a paddle's strokes.
       const pace = E.rate ? E.rate[0] + (E.rate[1] - E.rate[0]) * rpm : 20;

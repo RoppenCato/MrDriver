@@ -98,3 +98,64 @@ describe('the engine on the water', () => {
     expect(pad.gains.some((g) => g.gain.value > 0)).toBe(true); // the water is heard
   });
 });
+
+// A gear changed by hand on a keyboard (Robin, 2026-12-01: "Make the car sound change when shifting gear").
+describe('the engine in the gear he chose', () => {
+  const engine = (kind = 'sporty') => {
+    const ctx = fakeContext();
+    const sound = createSound({ context: ctx });
+    sound.unlock();
+    sound.setEngine(kind);
+    const drive = (speed, gearTop, extra = {}) => {
+      ctx.currentTime += 1 / 60;
+      sound.drive({ speed, top: 60, pull: 0, drift: 0, offRoad: false, running: true, gearTop, gas: true, ...extra });
+      return sound.rpm;
+    };
+    return { ctx, sound, drive };
+  };
+
+  it('revs climb through a gear to its top; a higher gear at the same speed revs lower', () => {
+    const { drive } = engine();
+    const slow = drive(4, 50 / 3.6);
+    const top = drive(13.5, 50 / 3.6);
+    expect(top).toBeGreaterThan(slow + 0.4);
+    const sameInThird = drive(13.5, 70 / 3.6);
+    const sameInSixth = drive(13.5, 190 / 3.6);
+    expect(sameInThird).toBeLessThan(top);
+    expect(sameInSixth).toBeLessThan(sameInThird);
+  });
+
+  it('a shift up drops the revs and quiets the engine a moment; a shift down blips them up', () => {
+    const { ctx, sound, drive } = engine();
+    drive(13, 50 / 3.6);
+    const before = sound.rpm;
+    const sources = ctx.made.filter((n) => n.kind === 'source').length;
+    sound.shift(true);
+    expect(ctx.made.filter((n) => n.kind === 'source').length).toBe(sources + 1); // the gearbox's clunk
+    const right = drive(13, 70 / 3.6);
+    expect(right).toBeLessThan(before * 0.8);
+    // Down again: a blip over where the lower gear sits.
+    for (let i = 0; i < 40; i++) drive(13, 70 / 3.6);
+    sound.shift(false);
+    const blip = drive(13, 50 / 3.6);
+    for (let i = 0; i < 30; i++) drive(13, 50 / 3.6);
+    expect(blip).toBeGreaterThan(sound.rpm);
+  });
+
+  it('at a gear\'s top with the gas held the engine bounces on its limiter', () => {
+    const { drive } = engine();
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) seen.add(Math.round(drive(13.9, 50 / 3.6) * 1000));
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it('an electric car and a boat have no gearbox to hear', () => {
+    for (const kind of ['electric', 'jet']) {
+      const { ctx, sound, drive } = engine(kind);
+      drive(10, 50 / 3.6);
+      const n = ctx.made.length;
+      sound.shift(true);
+      expect(ctx.made.length, kind).toBe(n);
+    }
+  });
+});

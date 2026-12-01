@@ -9,7 +9,10 @@ Nothing plays before the first tap (the browsers' rule) and nothing at all with 
 - **The engine**: a saw and a square an octave down through a low-pass, by the car's class (`CAR_CLASSES[cls].engine`:
   small, sporty, big, electric). The pitch climbs through five gears with the speed and drops at each change; the
   filter opens and the level rises with the pull (the cruise asking for more than the car does). An electric car
-  whines instead (a sine and a triangle, no gears). A pause (a menu, a shop, a panel) hushes it.
+  whines instead (a sine and a triangle, no gears). A pause (a menu, a shop, a panel) hushes it. Driven by the keys (2026-12-01, Robin: "Make the car sound
+  change when shifting gear"), `drive({ gearTop, gas })` puts the engine in the gear he chose: the revs climb to the
+  gear's top and bounce on a limiter there with W held; `shift(up)` plays a gearbox's clunk and, for a few frames,
+  dips the engine (up) or blips it (down). `rpm` gives the last revs (the tests).
 - **The tyres**: band-passed noise in a slide (the car's drift over 0.06 above 6 m/s); a low rumble off the road.
 - **A bump**: a noise burst and a low thump, by how hard (the crash meter).
 - **The horn** (📯, right side under the minimap's row): two square tones; the people within 30 m jump.
