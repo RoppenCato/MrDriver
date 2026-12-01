@@ -655,6 +655,10 @@ go of W.
 **Not done or not seen**: tried in the pane with keys sent by the page, not on his own keyboard; no sound of a
 gear change.
 
+**Published** 2026-12-01 (Robin: "publish it"): group 31 is live at mrdriver.pages.dev, build
+`index-DrV3ex50.js`. Opened in the pane on its second load: W drove to 30, Shift went to the second gear and
+showed "Växel 2 · 50", "Så spelar du" has the line "På datorn", no error.
+
 ## What the big town changed, and what is open
 
 - The file is 4.8 MB (1.2 MB before it is unpacked by the phone); read whole, about 200 MB in memory at the start
