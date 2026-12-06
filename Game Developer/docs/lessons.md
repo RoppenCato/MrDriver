@@ -218,3 +218,11 @@ calls at high, medium and low.
   the GUIDE points a 3D or map-data game at the new file.
 - Harvested: 2026-11-05, the hits (lessons 13 and 14 here): the template's MrDriver lesson 11, its felt number, and
   `common-mistakes.md` 54 to 57.
+- Harvested: 2026-12-06, on Robin's ask ("See if you think you could add 'driving game' as a template. With code,
+  graphics, sounds, instructions etc."; then "Yes but also with ideas on how to expand easily if user requests
+  it"): lessons 15 to 42 here into the template's `lessons/mrdriver-3d-real-towns.md` (its 18 to 37 and the felt
+  numbers) and `common-mistakes.md` 87 to 101; three startup questions; `platforms/phone-3d.md` brought up to date;
+  and **the driving starter**, `starters/driving-3d` in the template: this game's driving, town tool, chunked
+  picture, controls and sound, cut down to one made-up town and one job, with three stand-in cars and no song
+  of ours; its `MAPS.md` (how to get a town) and `EXPAND.md` (how each next thing is added, and where it is here);
+  `tools/new-game.mjs --platform driving-3d`. The template is committed there, not pushed.
