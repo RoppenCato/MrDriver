@@ -257,3 +257,8 @@ calls at high, medium and low.
   picture, controls and sound, cut down to one made-up town and one job, with three stand-in cars and no song
   of ours; its `MAPS.md` (how to get a town) and `EXPAND.md` (how each next thing is added, and where it is here);
   `tools/new-game.mjs --platform driving-3d`. The template is committed there, not pushed.
+- Harvested: 2026-12-11, lessons 43 to 46 (laggy on his computer): the template's MrDriver lessons 34 (corrected)
+  and 38 to 40 with the watch's felt numbers, `common-mistakes.md` 102 to 105, `platforms/phone-3d.md`; and the
+  mend itself carried into the driving starter (the watch by the clock, the smaller picture, the start screen's
+  note, the log's lines, the start screen's top, its test) with `tools/dev/headless.mjs` made to stop its browser
+  for certain. The template is committed there, not pushed.
