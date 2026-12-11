@@ -286,19 +286,49 @@ vehicle from six sides in one picture) and `carsPage.grid([[id, angle, near, up]
 `src\view\quality.js`: three levels. **Hög**: shadows 2048, pixel ratio up to 2, antialias, draw distance 760 m, every
 prop. **Mellan**: shadows 1024, pixel ratio 1.5, 560 m, 70% of the visual props. **Låg**: no shadows, pixel ratio 1,
 no antialias, 400 m, 45%. The props the car collides with (trees, parked cars) are always all drawn. The level: a flag
-(`?q=`, `?lite=1`) wins, then the setting, then what auto mode found last time (`settings.detected`), then Hög. Auto
-mode (`createAutoQuality`) watches the median of 90 frames after a town loads and steps down one level when it is over
-24 ms, rebuilding the town's props at the new density, and remembers the level. `scene.setQuality` applies pixel
-ratio, shadows, shadow size, fog (from 30% of the distance to the distance), the camera's far plane and the sky's size
-live; antialias only at creation.
+(`?q=`, `?lite=1`) wins, then the setting, then what auto mode found last time (`settings.detected`), then Hög.
+`scene.setQuality` applies pixel ratio, shadows, shadow size, fog (from 30% of the distance to the distance), the
+camera's far plane and the sky's size live; antialias only at creation.
+
+**Auto mode** (`createAutoQuality`; Robin, 2026-12-11: "Its laggy like crazy on pc") watches each picture's real time
+for the whole drive. A watch is 90 pictures, or sooner by the clock: 2.5 seconds of at least eight. A median over
+24 ms steps down one level, rebuilding the town's props at the new density; over 80 ms (about twelve pictures a
+second and worse) it goes to Låg at once. From a town's load until the picture has once been fast enough, one slow
+watch is enough and what is found is kept for next time: it is about the device. Later it takes two slow watches in a
+row and the step is for this drive only: it is about the moment (a heavy part of the town, another program taking the
+computer). The first picture after the page was away is not counted.
+
+**Under Låg the picture itself is made smaller** (`SCALES`: 75, 55 and 40% of the screen's pixels a side;
+`scene.setScale`; kept in `settings.detectedScale`), a step a watch, or straight to 40% for a very slow picture. The
+first watch after a shrink judges it: one that made the picture no faster by 15% is taken back and there is no more
+shrinking, because then the script is what is slow, not the drawing. Choosing "Auto" in the settings measures afresh
+from Hög at full size (the way back up); a level chosen by hand is drawn at full size.
+
+**What a browser can do to make any game slow** (`quality.js`; `slowReason` in `main.js`): draw without the graphics
+card (`softwareGraphics`: the card's name says SwiftShader, Basic Render Driver or llvmpipe), or run the script with
+its fast engine off, as Edge's "enhanced security" does for a site (`scriptSpeed`: a small loop against the same work
+done by the browser itself, asked again twice when it reads slow, since a busy start can read slow once). Either puts
+a yellow note on the start screen (`#slowNote`) that says what to switch on, and a line in the log.
+
+Measured on Robin's computer, 2026-12-11 (`npm run frames`; a hidden Edge at 3440 by 1440, Norrköping):
+
+| The browser | Before | Now |
+| --- | --- | --- |
+| as it should be | 4 ms of script a picture, sixty and more a second | the same |
+| no graphics card (SwiftShader) | 1.4 pictures a second, at Hög for over a minute | 12 a second (Låg, 40%), in ten seconds, and the note |
+| no graphics card (Windows' stand-in) | 6 a second | 41 a second (Låg, 40%), and the note |
+| the fast script engine off | 43 a second, half-second stops at speed | the same, and the note |
+| the processor 16 times slower, from after the start | 8 a second, never noticed | 16 a second (Låg; the shrink tried and taken back) |
 
 The settings (`src\game\settings.js`): `localStorage` key `mrdriver.settings`, version 1 with a migration table;
-defaults when missing or broken: quality, detected, volumes, steering, sensitivity, fuel and wear.
+defaults when missing or broken: quality, detected, detectedScale, volumes, steering, sensitivity, fuel and wear.
 
-**Logg och prestanda** (`src\ui\logPanel.js`), from the start screen: the screen size, the quality and whether it was
-chosen or automatic, frames per second (average and worst of 240), what the GPU drew last frame (calls, triangles),
-the town's tiles (shown of all), meshes, triangles, build time, and the last 20 errors with their time; "Kopiera"
-copies the text.
+**Logg och prestanda** (`src\ui\logPanel.js`), from the start screen: the screen size, the quality, whether it was
+chosen or automatic and the picture's size when under 100%, frames per second (average and worst of 240, the
+pictures' real times), what the GPU drew last frame (calls, triangles), the graphics card by name ("UTAN GRAFIKKORT"
+when it is a program standing in for one), the script's speed (the loop's ms against the browser's own, "snabbt" or
+"LÅNGSAMT"), the town's tiles (shown of all), meshes, triangles, build time, and the last 20 errors and notes (a level
+stepped down, the picture made smaller) with their time; "Kopiera" copies the text.
 
 ## The view (`src\view\`)
 

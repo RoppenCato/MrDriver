@@ -166,6 +166,37 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+46. **A list centred in its box loses its top when it is taller than the screen.** The start screen was a column
+    centred up and down: with four towns the title was cut on a phone, and nothing could scroll to it. Seen only
+    when a warning was put at the top and its first lines were gone. Rule: a scrolling list starts at the top;
+    it is centred by the first and the last thing's own margins ("auto"), which give way when there is no room.
+45. **The watch over the picture's speed counted pictures, so the slower the game, the longer it waited.** 120
+    pictures before the first step down is two seconds at sixty a second and over a minute at two. It then
+    stopped watching for good, so a game that turned slow after the start stayed slow. And the log cut each
+    picture's time at a tenth of a second: two pictures a second read as "10". Rule: a watch over time is
+    counted by the clock and never stops; what it finds at the start is about the device and is kept, what it
+    finds later is about the moment and is for this drive; a log shows what was measured, not what the game's
+    clock was cut to. A smaller picture helps only when the drawing is what is slow: try it, measure, take it
+    back when it gave nothing.
+44. **Twelve test browsers were left running on his computer, and their numbers sent me after the sound.** A
+    hidden Edge started by a script starts itself again under another process id; killing the one the script
+    started leaves the browser, with the game running in it. After half an hour twelve were running (one
+    drawing without the graphics card, on every core). My next measurements were three to twenty times slower,
+    and I told Robin the sound made the game slow, and wrote down numbers for a slowed browser that were twice
+    the truth. Rule: a script that starts a browser stops everything that holds its profile when it ends,
+    however it ends, and the run closes with a count of hidden browsers left: 0 (`npm run frames` does both).
+    A number that is suddenly several times worse is first a question about the computer (what else is
+    running), then about the game.
+43. **"Laggy on a computer" was looked for in the game twice before it was measured on the computer.** Robin,
+    2026-12-01: "very laggy on pc... very low fps". I mended the judder of a fast screen (lesson 42) without
+    asking what his screen shows: sixty pictures a second, so it changed nothing for him, and on 2026-12-11 he
+    wrote "Its laggy like crazy on pc". Measured then on his own computer (a hidden Edge and Chrome at his
+    screen's size, every town, 120 and 250 km/h, five minutes, sound on and off): 4 ms of work a picture, sixty
+    and more a second. It was laggy like that only when the browser drew without the graphics card (one to six
+    pictures a second), when its fast script engine was off (half-second stops), or when something else had
+    the computer. Rule: "slow" is measured on the device before anything is changed; when the game is fast
+    there, the browser and the computer are measured next; and the game says what it is drawn with (the start
+    screen's note, the log's "Grafik" and "Skript"), so the player's own screen can answer.
 42. **A fixed step judders on a fast screen.** The game steps 60 times a second; on a computer's 144 Hz screen
     most pictures fell between two steps and the car stood still in them, then jumped: "very laggy", on a
     graphics card that makes a picture in 3 ms. Rule: draw what the player watches (his car, the camera) between

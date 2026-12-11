@@ -42,6 +42,7 @@ export function createScene(canvas, { quality, look }) {
   scene.add(sun.target);
 
   let current = null;
+  let scale = 1; // the picture's size against the screen's own pixels (quality.js, SCALES)
   let drawDistance = 760;
   let light = null;
   const lightDir = new THREE.Vector3(-0.6, 0.7, 0.4);
@@ -49,7 +50,7 @@ export function createScene(canvas, { quality, look }) {
   /** Applies a quality level: pixel ratio, shadows on or off and their size, the draw distance, the fog. */
   function setQuality(q) {
     const shadowChange = !current || current.shadows !== q.shadows;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pixelRatio) * scale);
     renderer.shadowMap.enabled = q.shadows;
     sun.castShadow = q.shadows;
     if (sun.shadow.mapSize.x !== q.shadowSize) {
@@ -88,6 +89,14 @@ export function createScene(canvas, { quality, look }) {
     sun,
     resize,
     setQuality,
+    /** The picture's size: 1 the screen's own pixels (up to the level's limit), less for a computer that cannot keep up. */
+    setScale(k) {
+      scale = k;
+      if (!current) return;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, current.pixelRatio) * scale);
+      resize();
+    },
+    scale: () => scale,
     drawDistance: () => drawDistance,
     portrait: () => camera.aspect < 1,
     light: () => light,

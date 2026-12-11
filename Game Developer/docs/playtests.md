@@ -170,6 +170,23 @@ makes sense, and do a trick if tapping again while in air."
 
 Not tried on his phone; the numbers are mine.
 
-## Round 11, _date_: _…_
+## Round 11, 2026-12-11: on his computer (the driving game, the live build)
+
+Robin, 2026-12-01: "Its also very laggy on pc for some reason, very low fps". Robin, 2026-12-11, after W, A, S, D and
+the smooth car were live: "Its laggy like crazy on pc".
+
+| Note (his words) | Found | Done | Rule |
+| --- | --- | --- | --- |
+| "very low fps" (12-01) | not measured on his computer; a fast screen's judder was guessed and mended. His screen shows sixty pictures a second, so nothing changed for him | the car drawn between its steps (kept: right for a fast screen) | slow is measured on the device before anything is changed |
+| "laggy like crazy on pc" (12-11) | on his computer the game is smooth in every test with the graphics card: 4 ms of work a picture in Edge and Chrome, at his screen's size, in every town, at 250 km/h, for five minutes, sound on or off. Laggy like that only when the browser draws without the graphics card (1 to 6 pictures a second), with its fast script engine off (stops of half a second), or with the computer busy with something else | the game sees a slow picture in seconds instead of a minute, goes to the lowest level at once and then makes the picture smaller; it keeps watching for the whole drive; the start screen says in a yellow note when the browser is the cause, and what to switch on; the log shows the real pictures a second and two new lines | when the game is fast on the device, the browser and the computer are next; the game says what it is drawn with |
+| (found on the way) | the start screen's title was cut on a phone with four towns | the list starts at the top | lesson 46 |
+| (my own doing) | twelve hidden test browsers of mine were left running on his computer for half an hour and slowed it; I blamed the sound on their numbers | stopped, the numbers taken again, the measuring tool stops its browser for certain (`npm run frames`) | lesson 44 |
+
+**Not known yet: which of the three it is on his computer.** His own log answers (the start screen, "Logg och
+prestanda", after a minute's drive): the lines "Grafik", "Kvalitet" and "Bilder/s", and "Skript" once this build is
+live. World of Warcraft was running on the computer during the measuring; whether it runs while he plays is his to
+say. Not tried by him; the numbers of the watch (24 and 80 ms, the sizes 75, 55, 40%) are mine.
+
+## Round 12, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._

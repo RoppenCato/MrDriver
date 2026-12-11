@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "town": "node tools/fetch-town.mjs",
     "towns": "node tools/fetch-town.mjs --all",
-    "icons": "node tools/make-icons.mjs"
+    "icons": "node tools/make-icons.mjs",
+    "frames": "node tools/dev/frames.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

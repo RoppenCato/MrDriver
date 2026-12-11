@@ -6,7 +6,7 @@ import { createScene } from './view/scene.js';
 import { setTownNight } from './view/town/index.js';
 import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
-import { QUALITY, createAutoQuality, lower } from './view/quality.js';
+import { QUALITY, SCALES, createAutoQuality, lower, scriptSpeed, smaller, softwareGraphics } from './view/quality.js';
 import { createPlayerCar } from './view/playerCar.js';
 import { CAR_BY_ID, CARS, ALL_RIDES, physicsOf, defaultLook, marketOf, SWAMP_BOATS } from './data/cars.js';
 import { createChase } from './view/chase.js';
@@ -94,8 +94,16 @@ window.addEventListener('unhandledrejection', (e) => errors.push(`${new Date().t
 
 const settings = loadSettings();
 // The level: a flag wins, then the setting, then what auto mode found last time, then high.
-const forced = flags.lite ? 'low' : QUALITY[flags.q] ? flags.q : settings.quality !== 'auto' ? settings.quality : null;
+const forcedLevel = () => (flags.lite ? 'low' : QUALITY[flags.q] ? flags.q : settings.quality !== 'auto' ? settings.quality : null);
+let forced = forcedLevel();
 let level = forced || settings.detected || 'high';
+// The picture's size (auto mode, under the lowest level): what was found last time. A shrink is judged at the next
+// watch (`judgeShrink`): `shrink` is the one waiting, `shrinking` goes false when one made nothing faster.
+let scale = forced ? 1 : settings.detectedScale || 1;
+let shrink = null;
+let shrinking = true;
+// How fast the browser runs the script (quality.js, `scriptSpeed`): measured once, just after the start.
+let script = null;
 const auto = createAutoQuality();
 // The sound (step 14): made in the browser until the Sound Director's files land; silent with ?mute=1.
 const sound = createSound({ volume: settings.volume, muted: flags.mute });
@@ -114,6 +122,7 @@ const gameEl = document.getElementById('game');
 // The look: the default, or a studio's look.json from public/looks/ (`?look=<name>`), loaded before the scene.
 let look = getLook('varm');
 const view = createScene(document.getElementById('view'), { quality: QUALITY[level], look });
+if (scale !== 1) view.setScale(scale);
 const controls = createControls(gameEl);
 const hud = createHud(document.getElementById('hud'), { onMenu: openPause });
 const menu = createMenu(document.getElementById('menu'), {
@@ -1308,7 +1317,18 @@ function applySetting(patch) {
   if ('navMode' in patch) setNavMode(settings.navMode);
   if ('stickSide' in patch) controls.setStickSide(settings.stickSide);
   if ('quality' in patch) {
-    const want = settings.quality === 'auto' ? settings.detected || 'high' : settings.quality;
+    // "Auto" chosen: measured afresh from the top (the way back up after a slow moment took the picture down).
+    // A level chosen by hand is drawn at its full size.
+    forced = forcedLevel();
+    if (settings.quality === 'auto') {
+      settings.detected = null;
+      auto.reset();
+    }
+    shrink = null;
+    shrinking = true;
+    if (scale !== 1 || settings.detectedScale) setScale(1);
+    saveSettings(settings);
+    const want = settings.quality === 'auto' ? 'high' : settings.quality;
     if (QUALITY[want] && want !== level) {
       level = want;
       view.setQuality(QUALITY[level]);
@@ -1326,14 +1346,49 @@ function borrowed() {
   return jobs.borrowed || !!driving.test || boating;
 }
 
-/** Steps the quality down one level (auto mode), keeps it for next time, and rebuilds the props' density. */
-function stepDown() {
-  const next = lower(level);
-  if (next === level) return;
-  level = next;
-  view.setQuality(QUALITY[level]);
-  settings.detected = level;
+/** The picture's size (quality.js, SCALES); `keep` for next time too. */
+function setScale(k, keep = true) {
+  scale = k;
+  view.setScale(k);
+  if (!keep) return;
+  settings.detectedScale = k === 1 ? null : k;
   saveSettings(settings);
+}
+
+/**
+ * A shrink, judged by the first watch after it: one that made the picture no faster (the script is what is slow,
+ * not the drawing) is taken back, and there is no more shrinking.
+ */
+function judgeShrink() {
+  const { from, ms, keep } = shrink;
+  shrink = null;
+  if (auto.last < ms * 0.85) return;
+  shrinking = false;
+  setScale(from, keep);
+  errors.push('en mindre bild gick inte fortare: full storlek igen');
+}
+
+/**
+ * Makes the picture lighter (auto mode; Robin, 2026-12-11: "Its laggy like crazy on pc"): a level down with the
+ * props' density rebuilt; and under the lowest level a smaller picture. `far` is a very slow picture (about twelve
+ * a second and worse): the lowest level at once, then the smallest picture at once. `keep` (what the watch found
+ * early, about the device itself) is kept for next time; a step for a slow moment later is for this drive only.
+ */
+function stepDown(far = false, keep = true) {
+  if (level === 'low') {
+    const next = far ? SCALES[SCALES.length - 1] : smaller(scale);
+    if (!shrinking || shrink || next === scale) return;
+    shrink = { from: scale, ms: auto.last, at: auto.watches, keep };
+    setScale(next, keep);
+    errors.push(`bilden förminskad till ${Math.round(scale * 100)} %`);
+    return;
+  }
+  level = far ? 'low' : lower(level);
+  view.setQuality(QUALITY[level]);
+  if (keep) {
+    settings.detected = level;
+    saveSettings(settings);
+  }
   if (state.town) buildMeshes();
   if (state.traffic) state.traffic.setCount(QUALITY[level].traffic);
   if (state.people) state.people.setCount(QUALITY[level].people);
@@ -2134,19 +2189,32 @@ function update(dt) {
   hud.update(state.car, state.world, frames(), controls.notch());
 }
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) state.away = true;
+});
+
 function frame(now) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, state.last ? (now - state.last) / 1000 : 0);
+  // (The game's time moves a tenth of a second a picture at the most; the log and the quality's watch get the
+  // picture's real time, or a computer at two pictures a second reads as ten.)
+  const real = state.last ? now - state.last : 0;
+  const dt = Math.min(0.1, real / 1000);
   state.last = now;
   if (!state.running) {
     // Paused (a menu, a shop, a panel): the car hushes.
     sound.drive({ speed: 0, top: 1, pull: 0, drift: 0, offRoad: false, running: false });
     return;
   }
-  frameLog.times[frameLog.at] = dt * 1000;
-  frameLog.at = (frameLog.at + 1) % frameLog.times.length;
-  frameLog.n = Math.min(frameLog.n + 1, frameLog.times.length);
-  if (!forced && auto.frame(dt * 1000) === 'down') stepDown();
+  // (The first picture after the page was away is not a slow picture.)
+  if (state.away) state.away = false;
+  else {
+    frameLog.times[frameLog.at] = real;
+    frameLog.at = (frameLog.at + 1) % frameLog.times.length;
+    frameLog.n = Math.min(frameLog.n + 1, frameLog.times.length);
+    const verdict = forced ? null : auto.frame(real);
+    if (shrink && auto.watches > shrink.at) judgeShrink();
+    else if (verdict) stepDown(verdict === 'far', auto.early);
+  }
   const input = controls.read();
   // The steering's sensitivity (a setting): more turns the wheel further for the same finger or lean.
   input.steer = Math.max(-1, Math.min(1, input.steer * (settings.sensitivity || 1)));
@@ -2193,6 +2261,46 @@ function gpuName() {
   }
 }
 
+/**
+ * What in the browser makes the game slow, when something does: 'graphics' (it draws without the graphics card)
+ * or 'script' (its fast script engine is off); null when all is well.
+ */
+function slowReason() {
+  if (softwareGraphics(gpuName())) return 'graphics';
+  return script && script.slow ? 'script' : null;
+}
+const SLOW_TEXT = {
+  graphics: '⚠️ Webbläsaren ritar spelet utan datorns grafikkort, så det går mycket långsamt. Slå på ”Använd grafikacceleration” i webbläsarens inställningar (under System) och starta om webbläsaren.',
+  script: '⚠️ Webbläsaren kör spelet i ett långsamt läge, så det går trögare och hackar. Stäng av webbläsarens extra säkerhetsläge för den här sidan (i Edge: ”Förbättra din säkerhet på webben”, under Sekretess, sökning och tjänster) och ladda om sidan.',
+};
+/** Says on the start screen what is wrong with the browser, when something is. */
+function showSlowNote() {
+  const why = slowReason();
+  const note = document.getElementById('slowNote');
+  if (!note || !why) return;
+  note.textContent = SLOW_TEXT[why];
+  note.hidden = false;
+}
+/**
+ * The script's speed, measured just after the start (the page is up first). A slow reading is asked again, twice,
+ * a second and a half apart: while a page loads, the browser's fast script engine can be late with its work on a
+ * busy computer, and one reading then says "slow" of a browser that is not (the test suite, all cores busy, read
+ * it so). A browser with the engine off reads slow every time.
+ */
+function measureScript(tries = 3) {
+  const s = scriptSpeed(() => performance.now());
+  if (s.slow && tries > 1) {
+    setTimeout(() => measureScript(tries - 1), 1500);
+    return;
+  }
+  script = s;
+  showSlowNote();
+}
+setTimeout(() => {
+  showSlowNote();
+  measureScript();
+}, 300);
+
 /** The text of the log panel: what Robin can copy and send. */
 function report() {
   const f = frames();
@@ -2201,10 +2309,11 @@ function report() {
   const lines = [
     `MrDriver ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
     `Skärm: ${innerWidth} × ${innerHeight}, pixeltäthet ${devicePixelRatio}`,
-    `Kvalitet: ${QUALITY[level].name}${forced ? ' (vald)' : ' (automatisk)'}`,
+    `Kvalitet: ${QUALITY[level].name}${forced ? ' (vald)' : ' (automatisk)'}${scale < 1 ? `, bilden ${Math.round(scale * 100)} %` : ''}`,
     f ? `Bilder/s: ${f.fps} (medel ${f.avgMs} ms, sämsta ${f.worstMs} ms)` : 'Bilder/s: ingen körning än',
     `Ritat: ${info.calls} anrop, ${info.triangles} trianglar`,
-    `Grafik: ${gpuName()}`,
+    `Grafik: ${gpuName()}${softwareGraphics(gpuName()) ? ' (UTAN GRAFIKKORT: webbläsarens grafikacceleration är av)' : ''}`,
+    script ? `Skript: ${Math.round(script.loopMs * 10) / 10} ms mot ${Math.round(script.ownMs * 10) / 10}${script.slow ? ' (LÅNGSAMT: webbläsarens snabba läge för skript är av)' : ' (snabbt)'}` : 'Skript: inte mätt än',
     s ? `Stad: ${state.town.name}, ${s.tiles} rutor (${state.shown} synliga), ${s.meshes} delar, ${s.triangles} trianglar, byggd på ${state.buildMs} ms` : 'Stad: ingen laddad',
     `Fel: ${errors.length ? '' : 'inga'}`,
     ...errors.slice(-20).map((e) => `  ${e}`),

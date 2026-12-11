@@ -59,6 +59,7 @@ earlier games made, so the pane and Robin's device are part of the check.
 | `test\florida.test.js` | `npm test` | a town is warm by its look; a domino table has four seats and two cigars; the look has bougainvillea, short lawns (`tufts` a number) and every new shape whole, finite and light; a Swedish town has none of it; Miami's is the same on every phone: flamingos in flocks (in the water or on free ground, no two on one spot), alligators on dry banks off the street with water five metres away, mangroves in the sea and none at a boat station, domino tables on free ground 140 m apart with their cigars; an alligator is found from near by and not twice; palms on both sides of the streets |
 | `test\keys.test.js` | `npm test` | the map tool knows an airport (not the navy's); Miami and Key West name each other as the town a road leads to; Key West has its sea, starts on Duval Street, has boat stations and one airport whose rows are the flights (and the bus station none); it sells what Miami sells and has its own cars; each town's gate is a ring on a big named road inside the map, he comes in outside the ring heading into town; the way from there to Duval Street is over the bridge, which stands over the sea; by road is free |
 | `test\purity.test.js` | `npm test` | `src\sim` imports only itself and never touches Three.js, the screen, the clock, the network or `Math.random` |
+| `test\quality.test.js` | `npm test` | the watch over the picture's speed judges by the clock (two pictures a second is seen in five seconds, not a minute), keeps watching, needs two slow watches later, starts again at a new town; the picture's sizes; a graphics card that is a program is known by its name; a script engine switched off reads slow, a coarse clock says nothing |
 | the build | `npm run build` | everything parsed and bundled; the chunk size |
 
 ## Before a commit
@@ -80,4 +81,15 @@ that never saw the game.
 | Low | 158 | 72 000 | 1.11 million |
 
 The pane's frame times say little about a phone; Robin's device with `?fps=1` is the judge. Auto mode steps down a
-level when the median frame is over 24 ms.
+level when the median frame is over 24 ms (`docs\state\client.md`, "Quality, the logs").
+
+## "It is laggy" on a computer: measure before changing anything
+
+`npm run frames` (`tools\dev\frames.mjs`; the game served first) runs the game in a hidden browser on this computer
+and prints the pictures a second, the script's part of a picture, the game's own log and what it kept for next time.
+`--browser edge`, `--size 3440x1440`, `--town miami`, `--drive fly:250` (through the town at speed, walls off),
+`--sound`, `--profile` (where the script's time goes), and the three ways a computer is slow: `--no-card` (the browser
+draws without the graphics card), `--no-jit` (its fast script engine off), `--slow 16` (the processor sixteen times
+slower from after the start). It ends with "hidden browsers left on this computer: 0". **That line must say 0**: a
+hidden Edge left running keeps playing the game and makes every later number wrong (lesson 44). When the game is
+fast here and slow for Robin, the answer is in his own log: the lines "Grafik", "Skript", "Kvalitet" and "Bilder/s".

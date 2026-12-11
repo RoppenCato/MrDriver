@@ -9,6 +9,7 @@ export function defaultSettings() {
     v: SETTINGS_VERSION,
     quality: 'auto', // 'auto' | 'high' | 'medium' | 'low'
     detected: null, // the level auto mode settled on last time
+    detectedScale: null, // the picture's size auto mode settled on last time, when under 1 (view/quality.js, SCALES)
     volume: { master: 0.8, music: 0.6, sfx: 0.9 },
     controls: 'stick', // 'stick' | 'pedals' (Robin, 2026-11-05: the stick, "kind of like a joystick"; the pedals before)
     stickSide: 'right', // where the stick's pad sits: 'left' | 'middle' | 'right' (Robin, 2026-11-05: "move it to left, middle or right in menu"; the right is mine)
