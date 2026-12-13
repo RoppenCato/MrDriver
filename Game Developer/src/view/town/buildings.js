@@ -415,6 +415,23 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
         const P = (along, outD, y) => [edge.mx + tx * along + edge.nx * outD, y, edge.mz + tz * along + edge.nz * outD];
         roofs.quad(P(a0, 0.1, gy + 3.35), P(a1, 0.1, gy + 3.35), P(a1, 1.7, gy + 2.85), P(a0, 1.7, gy + 2.85), col);
       }
+      // Beside the front, on six shops in ten: a rack of four hoops for bicycles, and a flower box under the window.
+      if (w >= 7 && unit(`rack${index}`) < 0.6) {
+        const steel = new THREE.Color(0x8d939b);
+        for (let k = 0; k < 4; k++) {
+          const along = w / 2 - 0.6 - k * 0.55;
+          const x = edge.mx + tx * along + edge.nx * 2.3;
+          const z = edge.mz + tz * along + edge.nz * 2.3;
+          const gyk = hAt(x, z) + 0.2;
+          roofs.box(x - edge.nx * 0.3, gyk, z - edge.nz * 0.3, 0.05, 0.75, 0.05, steel, rot);
+          roofs.box(x + edge.nx * 0.3, gyk, z + edge.nz * 0.3, 0.05, 0.75, 0.05, steel, rot);
+          roofs.box(x, gyk + 0.72, z, 0.05, 0.05, 0.65, steel, rot);
+        }
+        const bx0 = edge.mx - tx * (w / 2 - 1.4) + edge.nx * 0.42;
+        const bz0 = edge.mz - tz * (w / 2 - 1.4) + edge.nz * 0.42;
+        roofs.box(bx0, gy + 0.02, bz0, 2.0, 0.42, 0.42, new THREE.Color(0x6a4a34), rot);
+        roofs.box(bx0, gy + 0.44, bz0, 1.8, 0.24, 0.34, new THREE.Color(0x4f9a4a), rot, new THREE.Color(unit(`fb${index}`) < 0.5 ? 0xd9486b : 0xe8b530));
+      }
     } else if (b.h >= 3 && edge.len >= 3) {
       // The door and its frame: two flat faces on the wall, the door a finger in front of the frame. (They were two
       // boxes, twenty triangles a house where four do; a town of small houses has thousands of doors. 2026-11-30.)

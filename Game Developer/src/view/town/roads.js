@@ -4,6 +4,8 @@
 // crossings, traffic lights and bus stops at the map's points.
 import { ribbon, dedupe, walkLine, distPointSeg, bbox } from '../../sim/geom.js';
 import { deckHeight } from '../../sim/world.js';
+import * as THREE from 'three';
+import { unit } from '../../sim/rand.js';
 import { UP, scaled, subdivide } from './kit.js';
 
 // Heights above the ground: every drivable road at one height; a pavement stands a kerb's height over it along a
@@ -306,6 +308,41 @@ function addStopLines(tiles, road, yOff, color, hAt, index) {
   }
 }
 
+/**
+ * The small iron of a street (my idea 6 of the eight, Robin, 2026-12-13): a round manhole cover in a lane every
+ * fifty metres or so, and a drain's grate by the kerb every thirty, none in a junction. Flat on the road, dark.
+ */
+function addStreetIron(tiles, road, yOff, hAt, index, ri) {
+  const half = road.w / 2;
+  const iron = new THREE.Color(0x1d2024);
+  const rim = new THREE.Color(0x8e939c);
+  const pt = (x, z, lift = 0) => [x, hAt(x, z) + yOff + lift, z];
+  walkLine(road.p, 48, 19, (x, z, dx, dz, s) => {
+    if (unit(`mh${ri}-${Math.round(s)}`) > 0.7 || index.otherRoadNear(x, z, road, half + 8)) return;
+    const side = unit(`mhs${ri}-${Math.round(s)}`) < 0.5 ? 1 : -1;
+    const cx = x - dz * side * half * 0.45;
+    const cz = z + dx * side * half * 0.45;
+    const mb = tiles.mb('roads', cx, cz);
+    for (const [r, col, lift] of [[0.44, rim, 0], [0.37, iron, 0.002]]) {
+      for (let k = 0; k < 8; k++) {
+        const a0 = (k / 8) * Math.PI * 2;
+        const a1 = ((k + 1) / 8) * Math.PI * 2;
+        mb.tri(pt(cx, cz, lift), pt(cx + Math.cos(a0) * r, cz + Math.sin(a0) * r, lift), pt(cx + Math.cos(a1) * r, cz + Math.sin(a1) * r, lift), UP, col);
+      }
+    }
+  });
+  walkLine(road.p, 31, 9, (x, z, dx, dz, s) => {
+    if (index.otherRoadNear(x, z, road, half + 8)) return;
+    const side = Math.round(s / 31) % 2 ? 1 : -1;
+    const cx = x - dz * side * (half - 0.24);
+    const cz = z + dx * side * (half - 0.24);
+    const mb = tiles.mb('roads', cx, cz);
+    const c = (a, o) => pt(cx + dx * a - dz * o, cz + dz * a + dx * o);
+    mb.quad(c(-0.3, -0.19), c(0.3, -0.19), c(0.3, 0.19), c(-0.3, 0.19), rim);
+    for (let k = 0; k < 3; k++) mb.quad(c(-0.24 + k * 0.18, -0.14), c(-0.14 + k * 0.18, -0.14), c(-0.14 + k * 0.18, 0.14), c(-0.24 + k * 0.18, 0.14), iron);
+  });
+}
+
 /** A plain deck for a bridge when the view runs without the simulation's (a test page). */
 function plainDeck(r, hAt) {
   const p = dedupe(r.p);
@@ -324,6 +361,7 @@ export function addRoads(tiles, town, hAt, look, index) {
     if (r.k === 'path' && !deck) addRibbon(tiles, 'roads', r.p, r.w, y, look.path, hAt);
     else addRoadStrips(tiles, r, hAt, deck, y, pave, look, index);
     if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !deck) addLaneDashes(tiles, r, y + 0.01, look.lane, hAt, index);
+    if (pave && r.w >= 5) addStreetIron(tiles, r, y + 0.009, hAt, index, n);
     if ((r.k === 'street' || r.k === 'major') && r.w >= 5 && !deck) addStopLines(tiles, r, y + 0.011, look.zebra, hAt, index);
     n++;
   }

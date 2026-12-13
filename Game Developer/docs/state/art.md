@@ -269,3 +269,7 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
 5. **Wind in what grows** (`sway` in `src\view\town\props.js`): tree crowns, palms, bushes, reeds and grass tufts
    lean to and fro, more the higher up, each in its own time, with gusts that come and go. In the vertex shader
    (no cost to the processor); shadows stay still; off on the low level. Not done: more kinds of trees.
+6. **Street things** (`addStreetIron` in `roads.js`, the shop front in `buildings.js`): a round manhole cover in a
+   lane every fifty metres or so, a drain's grate by the kerb every thirty, none in a junction; beside six shop
+   fronts in ten a rack of four hoops for bicycles and a flower box. (Fences and hedges were there, from the map.)
+   The racks are only drawn: the car drives through them (open). Picture `look10-iron.jpg`.
