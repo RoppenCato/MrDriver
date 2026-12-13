@@ -196,3 +196,9 @@ by him; the numbers of the watch (24 and 80 ms, the sizes 75, 55, 40%) are mine.
 ## Round 12, _date_: _…_
 
 _The next round. A round with nothing to fix is still written: "all six work well" is a felt number confirmed._
+
+**Published again** 2026-12-13 (Robin, to "Do you want me to publish these four parts to mrdriver.pages.dev?":
+"Yes"): the vehicles' second pass, the driving effects, people who jump aside or are thrown, the town's surfaces.
+Build `index-B29AFGin.js`; the live name matched; the live game in hidden Edge at 3440 by 1440, flying at 120 for
+12 s: 167 pictures a second, the script 2.1 ms, Hög, no errors, no hidden browser left. Not seen on his phone; the
+flowers in the grass not seen by me; the effects' cost while driving not measured.
