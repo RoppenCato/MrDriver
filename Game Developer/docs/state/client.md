@@ -107,6 +107,15 @@ and its meshes, and runs the loop.
   jobs', radio's and view's buttons stand in a column beside the minimap and the stack starts further right. The camera follows a small vehicle from nearer (`chase.setNear`: 0.6 a board and a
   kick-scooter, 0.72 a bicycle and a moped); the showroom too. Traffic lights and bus stops now stand where no road is (a pole stood in
   the street at some junctions).
+- **Alive at speed** (Robin, 2026-12-13: "lines after the car, wind, things that makes driving feel more alive";
+  which and how much are mine; `fx.drive` in `src\view\fx.js`, fed from `updateFx`): **wind streaks** from 70 km/h
+  (forty thin strips lying along the way the car goes, standing in the air while it passes, each turned to the
+  camera, alive until behind it); **a trail off each rear corner** from 60 km/h (a ribbon of twenty points, white
+  by day, the tail lamps' red by night, none in the air or backing); **leaves and grit** whirled up behind the
+  car from 30 km/h (ninety round points; most off the road); **dust** rolling off the rear wheels on grass; **a
+  grey puff from the pipe** pulling away (none on an electric car or a small vehicle); **a hard stop from over 43
+  km/h** lays tyre marks and a little smoke; above 120 km/h the picture trembles a little (`chase.js`). The brake
+  lamps and the nose's dip are in `art.md`. Pictures: `docs\pictures\look2-*.jpg`.
 - **The feel** (step 15): two quick taps on BRAKE pull the handbrake for 0.65 s and keep the speed notch (X or Space
   on a keyboard): the tail swings out, the turn tightens, the car slides and slows (`sim\car.js`). A slide
   lays black tyre marks from the rear wheels (a ring of 700 pieces) and puffs smoke (`src\view\fx.js`); a bump

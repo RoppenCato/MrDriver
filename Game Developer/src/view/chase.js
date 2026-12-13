@@ -15,6 +15,7 @@ export function createChase(camera) {
 
   let shakeAmp = 0;
   let shakeT = 0;
+  let buzzT = 0;
   let near = 1; // 1 for a car; under it for a bicycle or a board, which is a quarter of a car's size
   // The view from inside (Robin, 2026-11-21: "Try a first person driving also, from inside the car"): the eye at
   // the driver's place, over the bonnet for a car and at the rider's head for a small vehicle, looking where the
@@ -107,6 +108,13 @@ export function createChase(camera) {
       camera.position.x += Math.sin(shakeT * 1.7) * shakeAmp;
       camera.position.y += Math.sin(shakeT * 2.3 + 1) * shakeAmp * 0.7;
       shakeAmp *= Math.exp(-dt * 7);
+    }
+    // Very fast, the picture trembles a little (from 120 km/h; mine).
+    const buzz = Math.min(0.03, Math.max(0, Math.abs(car.speed) - 33) * 0.0009) * near;
+    if (buzz > 0) {
+      buzzT += dt * 60;
+      camera.position.x += Math.sin(buzzT * 1.31) * buzz;
+      camera.position.y += Math.sin(buzzT * 1.93 + 2) * buzz;
     }
     camera.up.set(0, 1, 0);
     camera.lookAt(look);

@@ -2047,6 +2047,7 @@ function updateDay(dt) {
   const light = view.setDay(state.hour, dt);
   setTownNight(state.kit, light.night, state.time);
   carMesh.setNight(light.night);
+  state.night = light.night;
   // The lights' button is only there when the lights matter: from dusk to dawn.
   document.body.classList.toggle('dark', light.night > 0.3);
   sound.setDay(light.night < 0.5);
@@ -2109,7 +2110,14 @@ function updateFx(dt, landed) {
   // more dust is created").
   state.driftFor = slide > 0.15 ? (state.driftFor || 0) + dt : Math.max(0, (state.driftFor || 0) - dt * 3);
   const power = slide * (0.55 + Math.min(1.6, state.driftFor * 0.55) * Math.min(1.2, Math.abs(car.speed) / 18));
-  fx.update(dt, wheels, slide, power, !car.onRoad);
+  // A hard stop from speed locks the wheels for a moment: marks and a little smoke (mine, Arthur, GD).
+  const skid = !carMesh.flying && car.speed > 12 && carMesh.accel < -10.5 && !driving.entry.ride;
+  fx.update(dt, wheels, Math.max(slide, skid ? 0.3 : 0), Math.max(power, skid ? 0.4 : 0), !car.onRoad);
+  fx.drive(dt, {
+    x: car.x, y: heightAt(car.x, car.z), z: car.z, heading: car.heading, speed: car.speed, W: sh.W, L: sh.L,
+    lampY: sh.tail ? sh.tail - 0.1 : Math.min(0.8, (sh.H || 1) * 0.5), night: state.night || 0, offRoad: !car.onRoad, flying: carMesh.flying,
+    accel: carMesh.accel, pipe: !driving.entry.ride && driving.entry.cls !== 'electric', green: state.town && state.town.look === 'miami' ? 0.2 : 0.5, camera: view.camera,
+  });
   // A trick done: its name; one not done when the wheels touch: off he comes.
   const did = carMesh.takeTrick();
   if (did) {

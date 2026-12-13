@@ -182,6 +182,13 @@ export function createPlayerCar(env) {
     get vy() {
       return air ? air.vy : 0;
     },
+    /** How fast the speed changes (m/s², smoothed; under 0 slowing when going forward) and the brake lamps (0..1). */
+    get accel() {
+      return motion.accel;
+    },
+    get braking() {
+      return motion.brake;
+    },
     /** True while the car is in the air. */
     get flying() {
       return !!(air && air.flying);
