@@ -123,7 +123,7 @@ export function makeJob(kind, ctx, seed, from = null) {
     if (kind === 'cardelivery') {
       // A customer's car the player does not own yet: from the next levels up, never the Up.
       const lv = ctx.level || 1;
-      const cars = CARS.filter((c) => c.id !== 'up' && c.level > lv - 2 && c.level <= lv + 8);
+      const cars = CARS.filter((c) => c.id !== 'up' && c.price > 0 && c.level > lv - 2 && c.level <= lv + 8);
       job.model = (cars.length ? pick(cars, rng) : CARS[1]).id;
     }
     return job;

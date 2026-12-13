@@ -2,7 +2,7 @@
 // scooters, electric kickbikes. Start with 3 different models of each. Each with their own type of handling and
 // crash physics. You should start with a car and a simple bike."
 import { describe, expect, it } from 'vitest';
-import { CARS, RIDES, MORE_RIDES, ALL_RIDES, CAR_BY_ID, physicsOf, engineOf } from '../src/data/cars.js';
+import { CARS, RIDES, MORE_RIDES, ALL_RIDES, CAR_BY_ID, physicsOf, engineOf, defaultLook } from '../src/data/cars.js';
 import { CAR, newCar, stepCar, bodyOf } from '../src/sim/car.js';
 import { newGame, apply, readSave, carCount, garageSlots, activeCar, STATE_VERSION } from '../src/rules/game.js';
 import { carValue, fuelPerKm } from '../src/data/economy.js';
@@ -54,10 +54,10 @@ describe('the small vehicles', () => {
     expect(engineOf(CAR_BY_ID.cykel)).toBe('none');
   });
 
-  it('a new player has the Up and a simple bicycle; the bicycle needs no garage place', () => {
+  it('a new player has the Passat and a simple bicycle; the bicycle needs no garage place', () => {
     let s = newGame();
-    expect(s.cars.map((c) => c.model)).toEqual(['up', 'cykel']);
-    expect(activeCar(s).model).toBe('up');
+    expect(s.cars.map((c) => c.model)).toEqual(['passat', 'cykel']);
+    expect(activeCar(s).model).toBe('passat');
     expect(carCount(s)).toBe(1);
     expect(garageSlots(s)).toBe(2);
     s = { ...s, money: 100000 };
@@ -67,7 +67,7 @@ describe('the small vehicles', () => {
     expect(apply(s, { t: 'buyCar', model: 'saab900' }).events[0].t).toBe('refused');
     s = apply(s, { t: 'buyCar', model: 'board' }).state;
     s = apply({ ...s, level: 5 }, { t: 'buyCar', model: 'vespa' }).state;
-    expect(s.cars.map((c) => c.model)).toEqual(['up', 'cykel', 'v240', 'board', 'vespa']);
+    expect(s.cars.map((c) => c.model)).toEqual(['passat', 'cykel', 'v240', 'board', 'vespa']);
     expect(activeCar(s).model).toBe('vespa');
     // Back onto the bicycle.
     s = apply(s, { t: 'selectCar', uid: 'c0' }).state;
@@ -88,12 +88,31 @@ describe('the small vehicles', () => {
     const old = { ...newGame({ bike: false }), v: 3 };
     const s = readSave(JSON.stringify(old));
     expect(s.v).toBe(STATE_VERSION);
-    expect(s.cars.map((c) => c.model)).toEqual(['up', 'cykel']);
+    expect(s.cars.map((c) => c.model)).toEqual(['passat', 'cykel']);
     expect(s.active).toBe('c1');
     expect(new Set(s.cars.map((c) => c.uid)).size).toBe(2);
     // And one who has a small vehicle already gets no second.
     const has = { ...newGame(), v: 3 };
     expect(readSave(JSON.stringify(has)).cars).toHaveLength(2);
+  });
+
+  // Robin, 2026-12-13: "give my character that car, and also make it the starting car for new players".
+  it('a game begun in the Up gets the white Passat beside it, and sits in it; nothing is lost', () => {
+    const fresh = newGame();
+    const up = { ...fresh.cars[0], model: 'up', look: { ...defaultLook(CAR_BY_ID.up), plate: 'ROBIN 1', paint: 0x123456 }, perf: { engine: 2, tyres: 0, brakes: 0, weight: 0 } };
+    const old = { ...fresh, v: 7, cars: [up, fresh.cars[1]], money: 4321 };
+    const s = readSave(JSON.stringify(old));
+    expect(s.v).toBe(STATE_VERSION);
+    expect(s.cars.map((c) => c.model)).toEqual(['up', 'cykel', 'passat']);
+    expect(s.cars[0]).toEqual(up);
+    expect(s.money).toBe(4321);
+    expect(activeCar(s).model).toBe('passat');
+    expect(activeCar(s).look).toMatchObject({ paint: 0xf4f5f2, plate: 'ROBIN 1' });
+    expect(new Set(s.cars.map((c) => c.uid)).size).toBe(3);
+    // Read again, it gets no second one; and it can be driven, sold for little, never bought.
+    expect(readSave(JSON.stringify(s)).cars).toHaveLength(3);
+    expect(apply({ ...s, money: 999999 }, { t: 'buyCar', model: 'up' }).state.cars.length).toBeGreaterThanOrEqual(3);
+    expect(CAR_BY_ID.passat.price).toBe(0);
   });
 
   it('every one can be built, with wheels that turn and a rider that falls', () => {

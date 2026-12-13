@@ -46,7 +46,7 @@ describe('his cars', () => {
     expect(activeCar(s).model).toBe('v240');
     const back = apply(s, { t: 'selectCar', uid: s.cars[0].uid }, { now: 0, day: 1 });
     expect(back.events.some((e) => e.t === 'selected')).toBe(true);
-    expect(activeCar(back.state).model).toBe('up');
+    expect(activeCar(back.state).model).toBe('passat');
     expect(apply(s, { t: 'selectCar', uid: 'nope' }, { now: 0, day: 1 }).events[0].t).toBe('refused');
   });
 });

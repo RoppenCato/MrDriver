@@ -464,6 +464,98 @@ export const EXOTIC = {
     },
   },
 
+  // Volkswagen Passat estate, 2017, in white (Robin's own car in the game and the one every new player starts in,
+  // 2026-12-13). Looked for, against photographs of white ones from the front, the side and the rear: the grille's
+  // four bright bars that run straight on into slim lamps, the round badge in its middle, the wide low intake with
+  // a bright line and a small lamp at each end, bumpers in the car's paint, bright roof rails and a bright line low
+  // on the doors, the wide flat tail lamps that wrap round the corners, the badge on the tailgate with the plate
+  // under it, the lip over the rear window, the dark foot of the rear bumper with a bright line and two flat pipes.
+  passat: {
+    bumpers: 'paint',
+    frontPlate: 0.2,
+    plateY: 0.46,
+    build(c) {
+      const k = kit(c);
+      const { add, mats, sh, box, nose, tail, pair, onSide, yTop, zOf, hw, L2, front } = k;
+      // The round badge: a bright ring, a dark blue field, the letters in bright strokes.
+      const badge = (z, r, back) => {
+        add(new THREE.CylinderGeometry(r, r, 0.03, 20).rotateX(Math.PI / 2), mats.chrome, 0, back ? 0.9 : 0.6, z);
+        if (typeof document === 'undefined') return;
+        const cv = document.createElement('canvas');
+        cv.width = 64;
+        cv.height = 64;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#d9dde2';
+        g.beginPath();
+        g.arc(32, 32, 32, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = '#12305e';
+        g.beginPath();
+        g.arc(32, 32, 26, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = '#eef1f4';
+        g.lineWidth = 5;
+        g.lineJoin = 'miter';
+        g.beginPath();
+        for (const [x, y] of [[20, 10], [32, 30], [44, 10]]) g.lineTo(x, y);
+        g.stroke();
+        g.beginPath();
+        for (const [x, y] of [[10, 22], [22, 54], [32, 34], [42, 54], [54, 22]]) g.lineTo(x, y);
+        g.stroke();
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        const m = add(new THREE.CircleGeometry(r * 0.94, 20), new THREE.MeshStandardMaterial({ map: t, roughness: 0.3, metalness: 0.4 }), 0, back ? 0.9 : 0.6, z + (back ? 0.017 : -0.017));
+        if (!back) m.rotation.y = Math.PI;
+        m.castShadow = false;
+      };
+      // The face: a dark grille between the lamps, four bright bars across it and on into the lamps.
+      nose(0.84, 0.15, mats.trim, 0, 0.6, { out: 0.02, r: 0.02 });
+      for (let i = 0; i < 4; i++) nose(0.84, 0.014, mats.chrome, 0, 0.545 + i * 0.037, { out: 0.03, r: 0 });
+      badge(front - 0.04, 0.075, false);
+      // The low intake, wide and dark, a bright line across it.
+      nose(1.2, 0.13, mats.trim, 0, 0.36, { out: 0.03, r: 0.03 });
+      nose(1.42, 0.012, mats.chrome, 0, 0.3, { out: 0.036, r: 0 });
+      pair((s) => {
+        // A slim lamp: its dark housing, the bright lamp in it, a white line under it, the two upper bars run in.
+        nose(0.36, 0.115, mats.lens, s * 0.6, 0.618, { out: 0.02, r: 0.03 });
+        nose(0.24, 0.045, mats.lightF, s * 0.61, 0.628, { out: 0.03, r: 0.02 });
+        nose(0.32, 0.012, mats.lightW, s * 0.59, 0.582, { out: 0.034, r: 0 });
+        nose(0.33, 0.01, mats.chrome, s * 0.59, 0.667, { out: 0.034, r: 0 });
+        nose(0.05, 0.04, mats.amber, s * 0.75, 0.63, { out: 0.03, r: 0.012 });
+        // The small lamp at each end of the intake, a bright hook round it.
+        nose(0.2, 0.09, mats.trim, s * 0.64, 0.36, { out: 0.03, r: 0.02 });
+        nose(0.1, 0.04, mats.lightW, s * 0.64, 0.365, { out: 0.04, r: 0.012 });
+        nose(0.2, 0.012, mats.chrome, s * 0.64, 0.315, { out: 0.04, r: 0 });
+        // A bright line low on the doors, and the blinker in the mirror.
+        onSide(s, 0.46, sh.sill + 0.17, sh.L * 0.4, 0.022, mats.chrome, { t: 0.014 });
+        const um = sh.wb0 - 0.035;
+        box(0.1, 0.018, 0.03, mats.amber, s * (hw(um) * 0.95 + 0.1), yTop(um) + 0.07, zOf(um, sh.L) - 0.055);
+        // The tail lamp: wide and flat, the brake's strip through it, white for backing at its inner end; round
+        // the corner onto the wing.
+        tail(0.46, 0.15, mats.lens, s * 0.54, 0.87, { out: 0.02, r: 0.03 });
+        tail(0.4, 0.1, mats.lightR, s * 0.55, 0.875, { out: 0.028, r: 0.025 });
+        tail(0.36, 0.03, mats.stop, s * 0.55, 0.89, { out: 0.034, r: 0.01 });
+        tail(0.07, 0.035, mats.reverse, s * 0.39, 0.84, { out: 0.034, r: 0.01 });
+        tail(0.09, 0.035, mats.amber, s * 0.69, 0.84, { out: 0.034, r: 0.01 });
+        // A reflector in the bumper, and a flat pipe's bright frame in its dark foot.
+        tail(0.16, 0.03, mats.stop, s * 0.66, 0.5, { out: 0.03, r: 0.008 });
+        tail(0.2, 0.06, mats.chrome, s * 0.48, 0.325, { out: 0.036, r: 0.015 });
+        tail(0.16, 0.035, mats.lens, s * 0.48, 0.325, { out: 0.042, r: 0.01 });
+      });
+      // The tailgate: the badge, the plate's hollow under it; the bumper's dark foot and its bright line.
+      badge(L2 + 0.03, 0.07, true);
+      // (A panel in the paint over the tail's middle: the body's end is dark under it.)
+      tail(1.44, 0.34, mats.paint, 0, 0.6, { out: 0.004, r: 0.03 });
+      tail(0.62, 0.16, mats.seam, 0, sh.sill + 0.46, { out: 0.016, r: 0.02 });
+      tail(1.36, 0.13, mats.trim, 0, 0.33, { out: 0.026, r: 0.03 });
+      tail(1.4, 0.012, mats.chrome, 0, 0.41, { out: 0.034, r: 0 });
+      // The lip over the rear window.
+      const lip = box(hw(sh.rr) * 1.3, 0.03, 0.15, mats.paint, 0, sh.H - 0.03, zOf(sh.rr, sh.L) + 0.07, 0.012);
+      lip.rotation.x = 0.1;
+      return null;
+    },
+  },
+
   // Mercedes-AMG G 63, 2023, in black. Looked for: the box of it, round lamps, the grille's upright bright bars
   // with the star, the turn lamps standing on the front wings, the spare wheel on the back door, the black
   // flares, the bright pipes under each side, the strip along the doors.

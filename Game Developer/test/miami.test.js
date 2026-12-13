@@ -163,7 +163,7 @@ describe.runIf(existsSync(file))('Miami', () => {
 });
 
 describe("Miami's vehicles", () => {
-  const exotics = CARS.filter((c) => c.detail);
+  const exotics = CARS.filter((c) => c.detail && c.town === 'miami');
   it('are nine cars with their own faces, sold in Miami', () => {
     expect(exotics.map((c) => c.id).sort()).toEqual(['c8', 'chiron', 'countach', 'f8', 'g63', 'm720s', 'mustang', 'svj', 'testarossa']);
     for (const c of exotics) {

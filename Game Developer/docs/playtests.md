@@ -207,3 +207,7 @@ flowers in the grass not seen by me; the effects' cost while driving not measure
 clean road and the kerb. Build `index-BvvH4LUZ.js`, the live name matched, 167 pictures a second in hidden Edge, no
 errors. The eight steps after it (markings, building feet, light, wet roads, moving trees, street things, the car on
 the kerb, the sky) are not published: one ask, one publish.
+
+**Published a fourth time** 2026-12-13 (Robin: "Yea publish. Then add a Volkswagen passat (white) to the game."):
+the eight steps. Build `index-DGA5bFfe.js`, the live name matched, 167 pictures a second in hidden Edge, no errors.
+The white Passat built after it (the starting car, and one for every earlier game) is not published.

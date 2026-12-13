@@ -12,13 +12,13 @@ const run = (state, ...actions) => actions.reduce((acc, a) => {
 }, { state, events: [] });
 
 describe('a new game', () => {
-  it('starts with the white Up, a little money, in Norrköping', () => {
+  it('starts with the white Passat, a little money, in Norrköping', () => {
     const s = newGame();
     expect(s.v).toBe(STATE_VERSION);
     expect(s.money).toBe(START_MONEY);
     expect(s.town).toBe('norrkoping');
-    expect(activeCar(s)).toMatchObject({ model: 'up', fuel: 1, condition: 1, dirt: 0 });
-    expect(activeCar(s).look.paint).toBe(0xf2f3f0);
+    expect(activeCar(s)).toMatchObject({ model: 'passat', fuel: 1, condition: 1, dirt: 0 });
+    expect(activeCar(s).look.paint).toBe(0xf4f5f2);
     expect(garageSlots(s)).toBe(2);
   });
 });

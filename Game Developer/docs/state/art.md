@@ -127,7 +127,10 @@ The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is
 ## The cars (step 4 of the plan; Robin, 2026-11-04: "make a massive graphical update to cars so its not just a block")
 
 - **The line-up** (`src\data\cars.js`): fifteen cars, each with its price, level, class, paint, driving stats and shape:
-  Volkswagen up! 2012 (Robin's white car, free), Volvo 240 GL Kombi, Saab 900 Turbo, Volkswagen Transporter,
+  Volkswagen Passat Kombi 2017 (Robin's white car and the starting car since 2026-12-13, free, never sold; its own
+  face in `src\\view\\car\\exotic.js`, drawn against photographs: the four bright grille bars into slim lamps, the
+  badge, paint-coloured bumpers, bright roof rails, wide flat tail lamps; pictures `docs\\pictures\\passat-*.jpg`),
+  Volkswagen up! 2012 (the first starting car, now 4 800 kr), Volvo 240 GL Kombi, Saab 900 Turbo, Volkswagen Transporter,
   Volkswagen Golf GTI, Volvo V70, Volvo XC90, Polestar 2, Tesla Model 3, Tesla Model Y, Tesla Cybertruck, a
   monster truck (its own class; a shape's `tw` and `out` are its wheels' width and how far they stand out, and
   `build.js` adds its axles, springs and roof lamps), Porsche 911, Lamborghini Huracán, Koenigsegg Jesko. Real makes while the game is

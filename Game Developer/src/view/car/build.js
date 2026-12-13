@@ -305,9 +305,11 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   // wings and pipes from there; the rest get the plain ones below.
   const own = model.detail ? EXOTIC[model.detail] : null;
   // Bumpers, front and rear, in black plastic; a sports car's front lip in its paint.
+  // (A car of today with its own face has them in its paint: `bumpers: 'paint'`.)
+  const paintBumpers = !!own && own.bumpers === 'paint';
   const bw = sh.W * (sh.style === 'van' ? 0.95 : 0.86);
-  add(rounded(bw * taper(0.98, sh), 0.2, 0.26, 0.07, 3), sh.style === 'sports' ? mats.paint : mats.trim, 0, sh.sill + 0.1, front + 0.1);
-  add(rounded(bw * taper(0.02, sh), 0.2, 0.24, 0.07, 3), mats.trim, 0, sh.sill + 0.11, L2 - 0.09);
+  add(rounded(bw * taper(0.98, sh), 0.2, 0.26, 0.07, 3), sh.style === 'sports' || paintBumpers ? mats.paint : mats.trim, 0, sh.sill + 0.1, front + 0.1);
+  add(rounded(bw * taper(0.02, sh), 0.2, 0.24, 0.07, 3), paintBumpers ? mats.paint : mats.trim, 0, sh.sill + 0.11, L2 - 0.09);
   // The grille (none on an electric car or a mid-engined one), the lights.
   const noseMid = (lineAt(lines.top, 0.99) + sh.sill) / 2;
   const hr = hw(0.015);
@@ -361,14 +363,14 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   }
   if (model.cls !== 'electric' && !own) add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8).rotateX(Math.PI / 2), mats.chrome, hr * 0.55, sh.sill + 0.08, L2 + 0.0);
   if (sh.style === 'wagon' || sh.style === 'suv') {
-    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.05, (sh.rf - sh.rr) * sh.L * 0.95), mats.trim, s * hw(0.4) * 0.72, sh.H + 0.03, zOf((sh.rr + sh.rf) / 2, sh.L));
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.05, (sh.rf - sh.rr) * sh.L * 0.95), sh.rails === 'bright' ? mats.chrome : mats.trim, s * hw(0.4) * 0.72, sh.H + 0.03, zOf((sh.rr + sh.rf) / 2, sh.L));
   }
   // The number plates.
   const tex = plateTexture(look.plate);
   const plateMat = new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf2f2ee });
   const plateGeom = new THREE.PlaneGeometry(0.52, 0.115);
   // (A car with its own face carries no plate in front: Florida asks for none, and the nose is the car.)
-  if (!own) add(plateGeom, plateMat, 0, sh.sill + 0.25, front - 0.035).rotation.y = Math.PI;
+  if (!own || own.frontPlate) add(plateGeom, plateMat, 0, sh.sill + (own ? own.frontPlate : 0.25), front - (own ? 0.05 : 0.035)).rotation.y = Math.PI;
   add(plateGeom, plateMat, 0, sh.sill + (own && own.plateY ? own.plateY : 0.36), L2 + (own ? 0.045 : 0.025));
   let doll = null;
   if (own) {
@@ -402,7 +404,7 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
       w.rotation.y = turn;
       w.castShadow = false;
     }
-    if (model.cls === 'electric' || sh.style === 'suv') add(rounded(0.05, 0.07, 0.2, 0.02), mats.trim, 0, sh.H + 0.03, zOf(sh.rr + 0.02, sh.L));
+    if (model.cls === 'electric' || sh.style === 'suv' || sh.fin) add(rounded(0.05, 0.07, 0.2, 0.02), mats.trim, 0, sh.H + 0.03, zOf(sh.rr + 0.02, sh.L));
     else if (model.cls !== 'super' && model.cls !== 'sports') {
       const rod = add(new THREE.CylinderGeometry(0.004, 0.006, 0.4, 5), mats.trim, hw(sh.rr) * 0.5, sh.H + 0.17, zOf(sh.rr + 0.01, sh.L) + 0.1);
       rod.rotation.x = 0.4;

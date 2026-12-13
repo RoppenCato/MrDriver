@@ -63,9 +63,25 @@ export const CAR_CLASSES = {
 // the level that opens it: the Volvo 240 three, the Saab six, the Porsche and the Koenigsegg fourteen.
 export const CARS = [
   {
-    id: 'up', name: 'Volkswagen up!', year: 2012, cls: 'small', price: 0, level: 1, paint: 0xf2f3f0,
+    id: 'up', name: 'Volkswagen up!', year: 2012, cls: 'small', price: 4800, level: 1, paint: 0xf2f3f0,
     stats: { top: 115, accel: 7.5, brake: 14, grip: 1.0, steer: 1.05, mass: 0.9 },
     shape: { L: 3.54, W: 1.64, H: 1.49, wb: 2.42, wr: 0.3, sill: 0.24, belt: 0.98, hood: 0.92, nose: 0.66, tail: 0.86, rg: 0.04, rr: 0.16, rf: 0.6, wb0: 0.76, style: 'hatch', p: 3.4 },
+  },
+  {
+    // The starting car (Robin, 2026-12-13: "add a Volkswagen passat (white) to the game. Look up reference pictures
+    // and try to make it look as similar as possible. Then give my character that car, and also make it the
+    // starting car for new players"). Which Passat is mine: the estate of 2015 to 2019 (the B8 Variant), the one
+    // most often seen in Sweden, in its real length, width, height and wheelbase, with its own face
+    // (view/car/exotic.js). No price new, as the Up had none: it is given, not sold. Its numbers are mine: a
+    // little over the Up's, under the first cars he buys; and it is as cheap to fill, mend and tune as the Up was
+    // (`engine`, `factor`), so a new game's money is what it was.
+    id: 'passat', name: 'Volkswagen Passat Kombi', year: 2017, cls: 'estate', price: 0, level: 1, paint: 0xf4f5f2, detail: 'passat', engine: 'small', factor: 1,
+    look: { rim: 'split', rimColor: 0xb9bec5 },
+    stats: { top: 135, accel: 7.6, brake: 14, grip: 1.0, steer: 0.98, mass: 1.15 },
+    shape: { L: 4.77, W: 1.83, H: 1.46, wb: 2.79, wr: 0.335, sill: 0.24, belt: 1.0, hood: 0.95, nose: 0.66, tail: 0.84, rg: 0.03, rr: 0.11, rf: 0.6, wb0: 0.72, style: 'wagon', p: 3.8, fo: 0.47, cabB: 0.95, cabT: 0.8, rails: 'bright', fin: true,
+      top: [[0, 0.96], [0.008, 1.0], [0.03, 1.0], [0.4, 0.98], [0.72, 0.95], [0.88, 0.87], [0.975, 0.78], [1, 0.73]],
+      bot: [[0, 0.3], [0.025, 0.24], [0.975, 0.24], [1, 0.28]],
+      plan: [[0, 0.95], [0.04, 0.99], [0.12, 1.0], [0.82, 1.0], [0.94, 0.97], [1, 0.91]] },
   },
   {
     id: 'v240', name: 'Volvo 240 GL Kombi', year: 1988, cls: 'classic', price: 5000, level: 1, paint: 0x8a1f1f,

@@ -42,7 +42,8 @@ prize (`data\meets.js`, pure). `physicsOf(model, perf, base, look)` takes the lo
 
 `{ v, town, money, xp, level, cars[{ uid, model, look, perf, fuel, dirt, condition, km }], active, nextUid,
 houses[{ id, town, name, price, x, z, heading }], home, day, daily[], boostUntil, stats{ km, jobs, hits, races{} },
-tutorial }`. A new game: the white Up, 1 500 kr, level 1, Norrköping (Robin, 2026-11-04, assumptions 2 and 6 of the
+tutorial }`. A new game: the white Passat (Robin, 2026-12-13; the Up before it; a game saved before version 8 gets a Passat
+beside its cars and sits in it), 1 500 kr, level 1, Norrköping (Robin, 2026-11-04, assumptions 2 and 6 of the
 plan: kronor, the start town).
 
 ## The actions

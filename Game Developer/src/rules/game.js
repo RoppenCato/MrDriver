@@ -10,20 +10,21 @@ import { START_MONEY, START_GARAGE, levelOf, classFactor, PRICES, USE, fuelPerKm
 import { blocketOffers, buyerMax } from '../data/blocket.js';
 import { mulberry32, hash } from '../sim/rand.js';
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 export const START_HOUR = 8;
 export const WAKE_HOURS = [6, 12, 18, 24];
 
-/** A new game: the white Up, a little money, Norrköping (the plan's assumption 6). */
+/** A new game: the white Passat, a little money, Norrköping (the plan's assumption 6). */
 export function newGame({ town = 'norrkoping', plate = 'MRD 001', bike = true } = {}) {
-  const up = CAR_BY_ID.up;
+  const first = CAR_BY_ID[START_CAR];
   return {
     v: STATE_VERSION,
     money: START_MONEY,
     xp: 0,
     level: 1,
-    // The white Up and a simple bicycle (Robin, 2026-11-20: "You should start with a car and a simple bike").
-    cars: [{ uid: 'c1', model: 'up', look: { ...defaultLook(up), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 }, ...(bike ? [starterBike('c0', plate)] : [])],
+    // The white Passat (Robin, 2026-12-13: "make it the starting car for new players"; the Up before it) and a
+    // simple bicycle (Robin, 2026-11-20: "You should start with a car and a simple bike").
+    cars: [{ ...starterCar('c1', plate) }, ...(bike ? [starterBike('c0', plate)] : [])],
     active: 'c1',
     nextUid: 2,
     houses: [],
@@ -101,6 +102,12 @@ export const garageSlots = (s) => START_GARAGE + s.houses.length * HOUSE_SLOTS;
 export const carCount = (s) => s.cars.filter((c) => !CAR_BY_ID[c.model].ride).length;
 /** What he has for the road: everything but the boats (they lie at the boat stations). */
 export const landCars = (s) => s.cars.filter((c) => !CAR_BY_ID[c.model].water);
+/** The car a game starts with, as new. */
+export const START_CAR = 'passat';
+function starterCar(uid, plate = 'MRD 001') {
+  const m = CAR_BY_ID[START_CAR];
+  return { uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 };
+}
 function starterBike(uid, plate = 'MRD 001') {
   const m = CAR_BY_ID.cykel;
   return { uid, model: m.id, look: { ...defaultLook(m), plate }, perf: { engine: 0, tyres: 0, brakes: 0, weight: 0 }, condition: 1, dirt: 0, fuel: 1, partsValue: 0 };
@@ -833,6 +840,18 @@ const MIGRATIONS = {
   5: (s) => ({ ...s, v: 6, ...since6() }),
   // 7 (2026-11-30): the alligators found.
   6: (s) => ({ ...s, v: 7, ...since7() }),
+  // 8 (2026-12-13): the white Passat (Robin: "give my character that car"). A game begun before it gets one beside
+  // what it has, and sits in it; nothing is taken away (it may stand one over the garage's places). Mine: that
+  // every earlier game gets it, his brother's too.
+  7: (s) => {
+    const cars = s.cars || [];
+    if (cars.some((c) => c.model === START_CAR)) return { ...s, v: 8 };
+    const n = s.nextUid || cars.length + 1;
+    const car = starterCar(`c${n}`, cars[0] && cars[0].look ? cars[0].look.plate : undefined);
+    const driving = cars.find((c) => c.uid === s.active);
+    const afloat = driving && CAR_BY_ID[driving.model] && CAR_BY_ID[driving.model].water;
+    return { ...s, v: 8, cars: [...cars, car], nextUid: n + 1, active: afloat ? s.active : car.uid };
+  },
 };
 
 /** A saved game read back: migrated to the current version and checked; null when it cannot be read. */

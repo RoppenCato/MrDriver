@@ -258,12 +258,12 @@ describe('an alligator in the rules', () => {
   });
 
   it('a game saved before there were any is read with none found', () => {
-    expect(STATE_VERSION).toBe(7);
+    expect(STATE_VERSION).toBeGreaterThanOrEqual(7);
     const old = { ...newGame(), v: 6 };
     delete old.gators;
     const s = readSave(JSON.stringify(old));
     expect(s).toBeTruthy();
-    expect(s.v).toBe(7);
+    expect(s.v).toBe(STATE_VERSION);
     expect(s.gators).toEqual([]);
   });
 

@@ -7,11 +7,14 @@ import { parkedModel, PARKED_MODELS } from '../src/sim/parked.js';
 
 // Step 4 of the plan: the line-up, how each car drives, and that every car can be built.
 describe('the line-up', () => {
-  it('has ten cars with their own ids, and the white Up is free at level 1', () => {
+  it('has its cars with their own ids, and the white Passat is the free one at level 1', () => {
     // (Twenty-five, and Miami's nine since 2026-11-30: test/miami.test.js.)
-    expect(CARS).toHaveLength(34);
-    expect(new Set(CARS.map((c) => c.id)).size).toBe(34);
-    expect(CAR_BY_ID.up).toMatchObject({ price: 0, level: 1, paint: 0xf2f3f0 });
+    // (And the Passat since 2026-12-13: the starting car, given and never sold; the Up has a price now.)
+    expect(CARS).toHaveLength(35);
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(35);
+    expect(CAR_BY_ID.passat).toMatchObject({ price: 0, level: 1, paint: 0xf4f5f2, cls: 'estate' });
+    expect(CARS.filter((c) => c.price === 0).map((c) => c.id)).toEqual(['passat']);
+    expect(CAR_BY_ID.up.price).toBeGreaterThan(0);
   });
 
   // Robin, 2026-11-21: "Add three teslas, a monstertruck".

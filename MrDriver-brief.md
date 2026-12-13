@@ -183,6 +183,11 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   and how each looks: mine.
 - 2026-11-30: "Jag vill att man ska kunna åka ner till The keys också" (Robin): group 23. That the Keys are Key
   West, that he drives there himself from a ring on Brickell Avenue for nothing, the airport there: mine.
+- 2026-12-13: "add a Volkswagen passat (white) to the game. Look up reference pictures and try to make it look as
+  similar as possible. Then give my character that car, and also make it the starting car for new players" (Robin).
+  This replaces "The starting car stays the Up" of 2026-11-20. Which Passat (the estate of 2015 to 2019), its
+  driving numbers, that it costs as little to keep as the Up did, that every earlier game gets one beside its
+  cars, and that the Up is now sold for 4 800 kr: mine.
 
 ## Open questions
 
