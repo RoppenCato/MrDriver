@@ -166,6 +166,11 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+47. **A link to my own server was given a day and a half after it was last asked.** Robin, 2026-12-13: "Also link
+    doesnt work". `http://localhost:5174` answered on the evening of the 11th; the app stopped the server soon
+    after, and the message with the link went out on the 13th with nothing asked again. Rule: a link to a server
+    on his computer is asked in the same turn it is given, and the message says it only lives while this chat
+    runs; a build he is to try for more than a moment goes live on his word, and the live link is the one given.
 46. **A list centred in its box loses its top when it is taller than the screen.** The start screen was a column
     centred up and down: with four towns the title was cut on a phone, and nothing could scroll to it. Seen only
     when a warning was put at the top and its first lines were gone. Rule: a scrolling list starts at the top;

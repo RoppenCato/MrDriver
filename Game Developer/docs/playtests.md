@@ -181,11 +181,17 @@ the smooth car were live: "Its laggy like crazy on pc".
 | "laggy like crazy on pc" (12-11) | on his computer the game is smooth in every test with the graphics card: 4 ms of work a picture in Edge and Chrome, at his screen's size, in every town, at 250 km/h, for five minutes, sound on or off. Laggy like that only when the browser draws without the graphics card (1 to 6 pictures a second), with its fast script engine off (stops of half a second), or with the computer busy with something else | the game sees a slow picture in seconds instead of a minute, goes to the lowest level at once and then makes the picture smaller; it keeps watching for the whole drive; the start screen says in a yellow note when the browser is the cause, and what to switch on; the log shows the real pictures a second and two new lines | when the game is fast on the device, the browser and the computer are next; the game says what it is drawn with |
 | (found on the way) | the start screen's title was cut on a phone with four towns | the list starts at the top | lesson 46 |
 | (my own doing) | twelve hidden test browsers of mine were left running on his computer for half an hour and slowed it; I blamed the sound on their numbers | stopped, the numbers taken again, the measuring tool stops its browser for certain (`npm run frames`) | lesson 44 |
+| "Also link doesnt work" (12-13) | the link to try the new build was `http://localhost:5174`, my own server on his computer. The app had stopped that server a day and a half before I gave the link, and I gave it without asking it again | the server started again; the build published on his word the same morning, so the live link is the one to use | lesson 47 |
 
-**Not known yet: which of the three it is on his computer.** His own log answers (the start screen, "Logg och
-prestanda", after a minute's drive): the lines "Grafik", "Kvalitet" and "Bilder/s", and "Skript" once this build is
-live. World of Warcraft was running on the computer during the measuring; whether it runs while he plays is his to
-say. Not tried by him; the numbers of the watch (24 and 80 ms, the sizes 75, 55, 40%) are mine.
+**Published** 2026-12-13 (Robin, to "Want me to publish this build to the live game at mrdriver.pages.dev?": "Yes
+publish it"): build `index-BtH1buLd.js` is live. 498 tests passed before it went. Run on the live site in a hidden
+Edge at his screen's size, 120 km/h through Norrköping for 15 seconds: 239 pictures a second, 1.8 ms of script a
+picture, "Kvalitet: Hög (automatisk)", "Skript: 0.4 ms mot 0.7 (snabbt)", no warning, no error.
+
+**Not known yet: which of the three it is on his computer.** His own log answers (the live game's start screen,
+"Logg och prestanda", after a minute's drive): the lines "Grafik", "Skript", "Kvalitet" and "Bilder/s". World of
+Warcraft was running on the computer during the measuring; whether it runs while he plays is his to say. Not tried
+by him; the numbers of the watch (24 and 80 ms, the sizes 75, 55, 40%) are mine.
 
 ## Round 12, _date_: _…_
 

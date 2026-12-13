@@ -26,6 +26,7 @@ anywhere, friends by a link. Not for a game that needs a keyboard or a mouse to 
 
 - `npm run dev` in `Game Developer\`: Vite at `http://localhost:5174/`, and on the LAN for a phone (find the address
   with `ipconfig`; Vite prints it too). In the browser pane through the root `.claude\launch.json` (entry `game`).
+  The app stops that server when the chat rests: ask the link again before giving it to Robin (lesson 47).
 - Query flags: `?town=knivsta` skips the menu; `?mute=1` keeps the sound off (every page the AI opens); `?lite=1`
   turns the shadows and antialias off; `?fps=1` shows the frame log; `?drive=1` stops the clock so a test steps the
   game with `window.dev.step(n, { steer, gas, brake })` (lesson 41: never held keys over real time).
