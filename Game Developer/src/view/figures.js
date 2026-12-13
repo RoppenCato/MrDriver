@@ -327,8 +327,18 @@ export function createFigures(scene, { shadows = false, outline = true } = {}) {
     const y = ground + (f.hop || 0) + P.bob;
 
     put('shadow', I, Ms.shadow * w, 1, Ms.shadow * w, white, f.x, ground + 0.03, f.z);
-    Q.setFromEuler(E.set(0, -f.heading, 0));
-    root.compose(V.set(f.x, y, f.z), Q, S.set(w, h, w));
+    // Head over heels in the air (`tumble`) or on his back (`lie`): turned about the hips, which come down to the
+    // ground as he lies.
+    const lie = f.lie || 0;
+    const turn = (f.tumble || 0) + lie * (Math.PI / 2);
+    if (turn) {
+      Q.setFromEuler(E.set(turn, -f.heading, 0));
+      root.compose(V.set(f.x, y + Ms.hipY * h * (1 - lie) + 0.2 * lie, f.z), Q, S.set(w, h, w));
+      root.multiply(L.makeTranslation(0, -Ms.hipY, 0));
+    } else {
+      Q.setFromEuler(E.set(0, -f.heading, 0));
+      root.compose(V.set(f.x, y, f.z), Q, S.set(w, h, w));
+    }
     joint(pelvis, root, 0, Ms.hipY, 0);
     joint(chest, pelvis, 0, 0, 0, -P.spine, P.twist, 0);
 
@@ -377,7 +387,7 @@ export function createFigures(scene, { shadows = false, outline = true } = {}) {
   return {
     /**
      * Draws the figures of `list` this picture. Each: { id, x, z, heading, speed, look, lift (metres over the
-     * ground: a pavement's height), hop, panic, phase }. `eye` is where the camera is ({ x, z }): a figure far
+     * ground: a pavement's height), hop, panic, phase, tumble (radians head over heels), lie (0..1 on his back) }. `eye` is where the camera is ({ x, z }): a figure far
      * from it is drawn without its line.
      */
     draw(list, dt, groundAt, eye = null) {

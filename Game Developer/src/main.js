@@ -1806,6 +1806,8 @@ function openHouses() {
 function updateStreetLife(dt) {
   if (!state.traffic) return;
   const car = state.car;
+  // (A bicycle or a board throws nobody: people only jump out of its way.)
+  state.people.setVehicle(driving.entry.shape.W, driving.entry.shape.L, !!driving.entry.ride);
   let rem = Math.min(dt, 1);
   // (The life of the sea knows a boat from a car: the dolphins run with one, a shark circles one.)
   const seen = state.afloat ? { x: car.x, z: car.z, speed: car.speed, heading: car.heading, afloat: true } : car;
@@ -1829,6 +1831,12 @@ function updateStreetLife(dt) {
   thingsView.update(state.things, car.x, car.z, state.world.groundAt, state.time);
   coinsView.update(state.coins, car.x, car.z, state.time, state.world.groundAt);
   thingsView.signals(state.signals, state.traffic.time, car.x, car.z, state.world.groundAt);
+  // Somebody thrown by the car: a thump and a small shake (the sound is the bump's, quieter; mine, Arthur, GD).
+  for (const hit of state.people.takeHits()) {
+    sound.crash(Math.min(0.4, 0.12 + hit.v * 0.012));
+    chase.shake(Math.min(0.16, 0.04 + hit.v * 0.004));
+    fx.sparks(hit.x, state.world.groundAt(hit.x, hit.z) + 0.9, hit.z, 0, 0, 0.1);
+  }
   streetLife.people(state.people.people, state.world.groundAt, dt, view.camera.position);
   animalsView.update(state.animals, view.camera.position, state.world.groundAt, leapSplash);
   updateSeaLife();

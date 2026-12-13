@@ -389,8 +389,17 @@ afterwards holds still only while the player touches its front. `withTraffic(wor
 world's `collide`, so a bump wears the car like a wall; the walls have the last word, so a car never shoves the
 player into a building. `createPeople(graph,
 spots, { seed, count })`: people walking the pavements of streets within 220 m (1.5 m outside the kerb), turning
-at the corners, crossing at a zebra crossing about half the time they pass one; one the player's car comes at fast
-hops aside. The counts are the quality's: 26 cars and 40 people at high, 16 and 24 at medium, 8 and 12 at low.
+at the corners, crossing at a zebra crossing about half the time they pass one. **What the player's car does to
+them** (`react`; Robin, 2026-12-13: "They should jump to the side or be flown away if hit"; the measures mine): a
+car coming at somebody within 6 m (less when slow) and within 0.9 m of its own width makes him **jump aside**
+once, across the car's way, 3.6 m/s for 0.42 s and half a metre up, then stand frightened for 0.8 s and walk on;
+a car that reaches him all the same over 9 km/h (dead on, that is from about 60 km/h) **throws him**: ahead at
+0.8 of the car's speed and a little aside, up at 3 to 9 m/s, head over heels, one bounce, 1.3 s on his back, half a
+second getting up, then he runs back to his pavement (3.4 m/s at most). Toy figures: nobody is hurt, nothing is
+counted. A car passing within 3.2 m over 20 km/h makes him start on the spot. A bicycle, a board or another
+small vehicle throws nobody (`setVehicle(W, L, soft)`). `takeHits()` gives the throws to the screen (a thump, a
+small shake, a few sparks). Before, a person within 5 m of a fast car was pushed 1.6 m further at every step,
+which showed as shaking. For the view: `mode`, `hop`, `tumble`, `lie`, `panic`, `back`. The counts are the quality's: 26 cars and 40 people at high, 16 and 24 at medium, 8 and 12 at low.
 
 ## Tests
 

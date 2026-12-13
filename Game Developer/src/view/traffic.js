@@ -113,8 +113,9 @@ export function createStreetLife(scene, { shadows = false, outline = true } = {}
       for (const p of list) {
         let look = looks.get(p.id);
         if (!look) looks.set(p.id, (look = lookOf(p.id * 13 + 5, { warm })));
-        const scared = (p.hop || 0) > 0.02;
-        drawn.push({ id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.walking ? p.v || 1.3 : 0, look, lift: 0.17, hop: p.hop || 0, panic: scared, phase: p.phase });
+        const scared = p.panic || (p.hop || 0) > 0.02;
+        // (Thrown, he turns head over heels; down, he lies on his back; back to his pavement he runs.)
+        drawn.push({ id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.walking === false ? 0 : p.back ? 3.4 : p.v || 1.3, look, lift: p.mode === 'fly' || p.lie ? 0.02 : 0.17, hop: p.hop || 0, panic: scared, phase: p.phase, tumble: p.tumble || 0, lie: p.lie || 0 });
       }
       figures.draw(drawn, dt, groundAt, eye);
     },
