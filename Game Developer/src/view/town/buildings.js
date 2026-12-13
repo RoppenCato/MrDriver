@@ -201,6 +201,8 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
   const tower = look.glass && b.h > 45;
   const wallColor = tower ? jitter(look.glass[Math.floor(unit(`gl${index}`) * look.glass.length)], 0.04, `w${index}`) : jitter(look.walls[b.c] || look.walls[0], 0.07, `w${index}`);
   const darkWall = scaled(wallColor, 0.72);
+  const stoneBase = !tower && !b.t && unit(`st${index}`) < 0.6;
+  const stoneColor = jitter(new THREE.Color(0xc9c2b2), 0.05, `sb${index}`);
   const roof = b.t && BRAND_ROOF.has(b.t) ? new THREE.Color(signColors(b.n, b.t)[0]) : jitter(look.roofs[b.c] || look.roofs[0], 0.07, `r${index}`);
   const base = baseOf(b.p, hAt);
   const floor = base - 1.5;
@@ -251,9 +253,19 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
         walls.tri([ax, foot, az], [bx, foot, bz], [bx, band, bz], want, wallColor, plain);
         walls.tri([ax, foot, az], [bx, band, bz], [ax, band, az], want, wallColor, plain);
       }
+      // A house of three floors or more stands on a ground floor of pale stone, with a ledge over it (my idea 2 of
+      // the eight, Robin, 2026-12-13: "work through 1-8").
+      const yG = base + FOOT + rowH;
+      const stone = stoneBase && floorCount >= 3 && skip === 0 && top > yG + 1 && !hole;
       if (top > band) {
-        walls.tri([ax, band, az], [bx, band, bz], [bx, top, bz], want, wallColor, [[u0, v(band)], [u1, v(band)], [u1, v(top)]]);
-        walls.tri([ax, band, az], [bx, top, bz], [ax, top, az], want, wallColor, [[u0, v(band)], [u1, v(top)], [u0, v(top)]]);
+        const split = stone ? yG : band;
+        if (stone) {
+          walls.tri([ax, band, az], [bx, band, bz], [bx, yG, bz], want, stoneColor, [[u0, v(band)], [u1, v(band)], [u1, v(yG)]]);
+          walls.tri([ax, band, az], [bx, yG, bz], [ax, yG, az], want, stoneColor, [[u0, v(band)], [u1, v(yG)], [u0, v(yG)]]);
+          if (len >= 3) roofs.box((ax + bx) / 2, yG - 0.08, (az + bz) / 2, len + 0.24, 0.16, 0.3, look.trim, Math.atan2(bz - az, bx - ax) * -1);
+        }
+        walls.tri([ax, split, az], [bx, split, bz], [bx, top, bz], want, wallColor, [[u0, v(split)], [u1, v(split)], [u1, v(top)]]);
+        walls.tri([ax, split, az], [bx, top, bz], [ax, top, az], want, wallColor, [[u0, v(split)], [u1, v(top)], [u0, v(top)]]);
       }
       if (wallTop > top) {
         // The parapet over the roof's level: plain.
@@ -416,6 +428,14 @@ export function addBuilding(B, b, index, hAt, look, roadIdx, opts) {
       };
       face(0.675, gy, gy + 2.35, 0.15, look.trim);
       face(0.525, gy + 0.05, gy + 2.2, 0.17, doorColor);
+      face(0.3, gy + 1.45, gy + 1.95, 0.19, new THREE.Color(0x9fb4c4)); // a pane in the door
+      // A small roof over the door: its top and its front edge.
+      {
+        const Q = (along, outD, y) => [edge.mx + tx * along + edge.nx * outD, y, edge.mz + tz * along + edge.nz * outD];
+        const canopy = scaled(look.trim, 0.8);
+        roofs.quad(Q(-0.95, 0.1, gy + 2.62), Q(0.95, 0.1, gy + 2.62), Q(0.95, 0.95, gy + 2.5), Q(-0.95, 0.95, gy + 2.5), canopy);
+        roofs.quad(Q(-0.95, 0.95, gy + 2.5), Q(0.95, 0.95, gy + 2.5), Q(0.95, 0.95, gy + 2.4), Q(-0.95, 0.95, gy + 2.4), scaled(canopy, 0.8), [edge.nx, 0, edge.nz]);
+      }
       roofs.box(edge.mx + edge.nx * 0.45, gy - 0.12, edge.mz + edge.nz * 0.45, 1.8, 0.2, 0.9, look.concrete, rot); // the step
     }
   }

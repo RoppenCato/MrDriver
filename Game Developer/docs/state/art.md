@@ -250,3 +250,6 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
 1. **Road markings** (`src\view\town\roads.js`, `props.js`): a white line along each edge of a big road (7 m or
    wider), none in a junction; a stop line where a road ends at a road that goes on past it, across the lane that
    drives in, a metre before the other road; a painted bay round every parked car. Picture `look6-markings.jpg`.
+2. **Building feet and doors** (`src\view\town\buildings.js`): six in ten houses of three floors or more stand on a
+   ground floor of pale stone with a light ledge over it; every front door has a pane and a small roof. (Shop
+   fronts with awnings, the plinth and the step were there.) Pictures `look7-stone.jpg`, `look7-door.jpg`.
