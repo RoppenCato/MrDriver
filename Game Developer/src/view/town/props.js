@@ -156,6 +156,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
   // (A tile's parked cars are drawn in two shapes at most: each shape is a batch of its own for the phone to draw,
   // and a town that mixes eleven models had four batches of parked cars a tile. The cars stand where they stood,
   // in their own colours; the next tile has two other shapes. 2026-11-30.)
+  const bayColor = new THREE.Color(0xe9e6dc);
   const shapesOf = new Map(); // a tile → the two models its parked cars are drawn as
   for (const c of given.parked || scatterParked(town)) {
     const key = `${Math.floor(c.x / tiles.size)},${Math.floor(c.z / tiles.size)}`;
@@ -167,6 +168,20 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       else m = shapes[Math.floor(mixed(`pk${Math.round(c.x)},${Math.round(c.z)}`) * 2)];
     }
     tiles.spot(`parked:${m}`, c.x, c.z, [c.x, hAt(c.x, c.z), c.z, 1, -c.heading, c.c]);
+    // Its bay painted on the road: a line at each end and one along the traffic's side.
+    {
+      const fx = Math.sin(c.heading);
+      const fz = -Math.cos(c.heading);
+      const sx = -fz;
+      const sz = fx;
+      const mb = tiles.mb('roads', c.x, c.z);
+      const at = (f, o) => [c.x + fx * f + sx * o, hAt(c.x + fx * f + sx * o, c.z + fz * f + sz * o) + 0.181, c.z + fz * f + sz * o];
+      const bar = (f0, f1, o0, o1) => mb.quad(at(f0, o0), at(f1, o0), at(f1, o1), at(f0, o1), bayColor);
+      bar(-2.6, -2.5, -1.0, 1.0);
+      bar(2.5, 2.6, -1.0, 1.0);
+      bar(-2.6, 2.6, -1.05, -0.95);
+      bar(-2.6, 2.6, 0.95, 1.05);
+    }
     counts.parked++;
   }
   // Flower beds in the parks: a ring of blooms on dark soil; and benches with a bin along the parks' paths.

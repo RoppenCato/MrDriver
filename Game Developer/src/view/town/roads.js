@@ -129,6 +129,12 @@ function addRoadStrips(tiles, road, hAt, deck, yRoad, pave, look, index) {
         }
       }
     }
+    // A white line along each edge of a big road, none in a junction (Robin, 2026-12-13: "work through 1-8"; road
+    // markings were my idea 1).
+    if (road.k === 'major' && road.w >= 7 && !index.otherRoadNear(mx, mz, road, half + 7)) {
+      strip(half - 0.42, half - 0.3, yRoad + 0.008, look.zebra, roadMb);
+      strip(-half + 0.3, -half + 0.42, yRoad + 0.008, look.zebra, roadMb);
+    }
     if (deck) addBridgePiece(roadMb, i, corner, half, pt, hAt, groundOrDeck, p, dirs, look, road, index);
   }
   for (let i = 1; i < n - 1; i++) {
@@ -249,6 +255,57 @@ function addLaneDashes(tiles, road, yOff, color, hAt, index) {
   });
 }
 
+/**
+ * A stop line where a road ends at a road that goes on past it: across the lane that drives in (the right-hand one),
+ * a metre before the other road's edge. Two roads that only meet end to end get none.
+ */
+function addStopLines(tiles, road, yOff, color, hAt, index) {
+  const p = dedupe(road.p);
+  const n = p.length / 2;
+  if (n < 2) return;
+  for (const end of [0, 1]) {
+    // The road's points from this end back along it.
+    const q = [];
+    for (let i = 0; i < n; i++) {
+      const k = end ? n - 1 - i : i;
+      q.push(p[2 * k], p[2 * k + 1]);
+    }
+    const hit = index.otherCovering(q[0], q[1], road);
+    if (!hit) continue;
+    const op = hit.road.p;
+    let oLen = 0;
+    for (let i = 2; i < op.length; i += 2) oLen += Math.hypot(op[i] - op[i - 2], op[i + 1] - op[i - 1]);
+    if (hit.along < 5 || hit.along > oLen - 5) continue; // end to end: a bend, not a junction
+    // Back along the road until it is clear of the other road.
+    let done = false;
+    let walked = 0;
+    for (let i = 2; i < q.length && !done && walked < 18; i += 2) {
+      const len = Math.hypot(q[i] - q[i - 2], q[i + 1] - q[i - 1]) || 1;
+      const dx = (q[i] - q[i - 2]) / len;
+      const dz = (q[i + 1] - q[i - 1]) / len;
+      for (let t = 0.5; t <= len && walked + t < 18; t += 0.5) {
+        const x = q[i - 2] + dx * t;
+        const z = q[i - 1] + dz * t;
+        if (index.otherCovering(x, z, road) || index.otherRoadNear(x, z, road, 1)) continue;
+        if (t + 1.2 > len) break;
+        // (dx, dz) points away from the junction; the lane driving in is on its left seen this way.
+        const cx = x + dx * 1.0;
+        const cz = z + dz * 1.0;
+        const lx = dz;
+        const lz = -dx;
+        const w0 = 0.15;
+        const w1 = road.w / 2 - 0.3;
+        const pt = (a, b) => [a, hAt(a, b) + yOff, b];
+        const c = (o, f) => pt(cx + lx * o + dx * f, cz + lz * o + dz * f);
+        tiles.mb('roads', cx, cz).quad(c(w0, 0), c(w1, 0), c(w1, 0.4), c(w0, 0.4), color);
+        done = true;
+        break;
+      }
+      walked += len;
+    }
+  }
+}
+
 /** A plain deck for a bridge when the view runs without the simulation's (a test page). */
 function plainDeck(r, hAt) {
   const p = dedupe(r.p);
@@ -267,6 +324,7 @@ export function addRoads(tiles, town, hAt, look, index) {
     if (r.k === 'path' && !deck) addRibbon(tiles, 'roads', r.p, r.w, y, look.path, hAt);
     else addRoadStrips(tiles, r, hAt, deck, y, pave, look, index);
     if ((r.k === 'street' || r.k === 'major') && r.w >= 6 && !deck) addLaneDashes(tiles, r, y + 0.01, look.lane, hAt, index);
+    if ((r.k === 'street' || r.k === 'major') && r.w >= 5 && !deck) addStopLines(tiles, r, y + 0.011, look.zebra, hAt, index);
     n++;
   }
   for (const r of town.rails || []) addRibbon(tiles, 'roads', r.p, 1.6, Y.rail, look.rail, hAt, r.b ? r.deck || plainDeck(r, hAt) : null);

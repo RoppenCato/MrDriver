@@ -244,3 +244,9 @@ Off on the low level (`townMaterials(look, detail)`, detail when the density is 
 flying at 120 over Norrköping in hidden browsers: 167 pictures a second at 3440 by 1440 and at 412 by 915, the script
 2.2 ms, Hög, no errors (before: the same within the noise of the measure). Not seen on Robin's phone.
 Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`.
+
+## The eight looks after the kerb (Robin, 2026-12-13: "work through 1-8 while testing after each step"; the ideas and every measure mine)
+
+1. **Road markings** (`src\view\town\roads.js`, `props.js`): a white line along each edge of a big road (7 m or
+   wider), none in a junction; a stop line where a road ends at a road that goes on past it, across the lane that
+   drives in, a metre before the other road; a painted bay round every parked car. Picture `look6-markings.jpg`.

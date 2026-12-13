@@ -202,3 +202,8 @@ _The next round. A round with nothing to fix is still written: "all six work wel
 Build `index-B29AFGin.js`; the live name matched; the live game in hidden Edge at 3440 by 1440, flying at 120 for
 12 s: 167 pictures a second, the script 2.1 ms, Hög, no errors, no hidden browser left. Not seen on his phone; the
 flowers in the grass not seen by me; the effects' cost while driving not measured.
+
+**Published a third time** 2026-12-13 (Robin: "Publish, then work through 1-8 while testing after each step."): the
+clean road and the kerb. Build `index-BvvH4LUZ.js`, the live name matched, 167 pictures a second in hidden Edge, no
+errors. The eight steps after it (markings, building feet, light, wet roads, moving trees, street things, the car on
+the kerb, the sky) are not published: one ask, one publish.
