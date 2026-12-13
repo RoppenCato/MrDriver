@@ -61,7 +61,7 @@ export function createScene(canvas, { quality, look }) {
       }
     }
     drawDistance = q.drawDistance;
-    scene.fog.near = drawDistance * 0.3;
+    scene.fog.near = drawDistance * 0.2; // a haze that starts nearer: the far streets fade into the sky
     scene.fog.far = drawDistance;
     camera.far = drawDistance + 300;
     camera.updateProjectionMatrix();
@@ -104,12 +104,18 @@ export function createScene(canvas, { quality, look }) {
     setDay(hour, dt = 0) {
       light = sky.update(hour, camera, dt, drawDistance + 200);
       // The sun by day; by night the moon, opposite it and high, pale and blue.
-      lightDir.copy(light.dir);
-      if (lightDir.y < 0.12) {
+      // A low sun throws long shadows (never lower than seventeen degrees, or they would cross the whole town). As it
+      // goes under, its light fades out, and the moon's fades in from the other side: no jump of the shadows.
+      let fade = 1;
+      if (light.dir.y >= 0) {
+        lightDir.set(light.dir.x, Math.max(0.3, light.dir.y), light.dir.z).normalize();
+        fade = Math.min(1, light.dir.y / 0.07);
+      } else {
         lightDir.set(-light.dir.x * 0.6, Math.max(0.35, -light.dir.y), -light.dir.z * 0.6).normalize();
+        fade = Math.min(1, -light.dir.y / 0.07);
       }
       sun.color.copy(light.sun);
-      sun.intensity = light.sunI;
+      sun.intensity = light.sunI * (0.25 + 0.75 * fade);
       hemi.color.copy(light.hemiSky);
       hemi.groundColor.copy(light.hemiGround);
       hemi.intensity = light.hemiI;

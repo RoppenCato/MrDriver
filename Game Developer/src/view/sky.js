@@ -6,9 +6,16 @@ import * as THREE from 'three';
 import { HAS_DOM } from './town/kit.js';
 import { lightAt } from './look.js';
 
-/** The direction toward the sun (or, at night, the moon) at an hour: east at 6, south at 12, west at 18. */
+// The sun is up from 5.4 to 20.4 (a summer day, as the hours' colours in look.js have it: the evening light at
+// 18.5 and 20 is a low warm sun, not a sun already set). Mine.
+export const SUNRISE = 5.4;
+export const SUNSET = 20.4;
+
+/** The direction toward the sun at an hour: east at sunrise, south and highest in the middle of the day, west at sunset; under the ground at night. */
 export function sunDirection(hour, out = new THREE.Vector3()) {
-  const theta = ((hour - 6) / 12) * Math.PI;
+  const h = ((hour % 24) + 24) % 24;
+  const day = SUNSET - SUNRISE;
+  const theta = h >= SUNRISE && h <= SUNSET ? ((h - SUNRISE) / day) * Math.PI : Math.PI + ((((h - SUNSET) % 24) + 24) % 24 / (24 - day)) * Math.PI;
   const elev = Math.sin(theta) * THREE.MathUtils.degToRad(52);
   out.set(Math.cos(theta) * Math.cos(elev), Math.sin(elev), Math.sin(theta) * Math.cos(elev));
   return out.normalize();

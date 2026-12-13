@@ -87,7 +87,10 @@ function wallMaterial(look, detail = true) {
         `vec4 mk = texture2D(map, vMapUv);
         float glass = mk.g;
         float frame = mk.r * (1.0 - mk.g);
-        float lit = step(0.6, hash21(floor(vMapUv) + vec2(vSeed * 1.37, vSeed * 0.71)));
+        // (The house's number rounded and kept small: as it came, a big number times the hash's own factors ran out
+        // of a float's digits, and a lit window was speckled.)
+        float wId = floor(vSeed + 0.5);
+        float lit = step(0.6, hash21(floor(vMapUv + 0.001) + vec2(mod(wId * 1.37, 61.0), mod(wId * 0.71, 53.0))));
         vec3 glassC = uGlass + mk.b * 0.22;
         vec3 wallC = vColor.rgb;
         ${grain ? WALL_SURFACE : ''}

@@ -253,3 +253,9 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
 2. **Building feet and doors** (`src\view\town\buildings.js`): six in ten houses of three floors or more stand on a
    ground floor of pale stone with a light ledge over it; every front door has a pane and a small roof. (Shop
    fronts with awnings, the plinth and the step were there.) Pictures `look7-stone.jpg`, `look7-door.jpg`.
+3. **Softer light** (`src\view\sky.js`, `scene.js`): the sun is up from 5.4 to 20.4, so the warm evening hours have
+   a low sun and long shadows (before, the sun set at 18 and the evening was lit from the moon's side). The sun's
+   light fades as it goes under and the moon's fades in: no jump of the shadows. The light never comes from lower
+   than seventeen degrees. The haze starts nearer (a fifth of the draw distance, was three tenths). Found on the
+   way: a lit window at night was speckled (a float ran out of digits in the wall shader); now evenly lit.
+   Picture `look8-evening.jpg`.
