@@ -220,3 +220,23 @@ the shadows and antialias off and the pixel ratio to 1.
 ## The icon
 
 `tools\make-icons.mjs`: a red rounded square on a road-grey square on the page's dark blue, 192 and 512.
+
+## The surfaces (Robin, 2026-12-13: "Add more textures to grass, road, sidewalks, buildings etc so it looks more 'real'")
+
+Mine (Arthur, GD) until Walter, AD draws them. Nothing is a picture file: one small grain picture made at the start
+(`grainTexture` in `src\view\town\materials.js`: a speckle, soft blotches, a few cracks) is read at several sizes by
+where a thing stands in the world, and multiplies the look's own colours, so every look keeps its palette.
+
+- **Roads**: stones in the asphalt, lighter and darker stretches, mended patches, cracks in some stretches. Painted
+  lines keep their paint.
+- **Pavements**: concrete slabs 70 cm square with joints, each slab its own tone, stains. The joints fade with distance.
+- **Walls**: a red wall is brick (courses, each brick its own tone, pale mortar, fading to plain far away); any other
+  is plaster with a fine grain, wide stains and streaks running down.
+- **Roofs**: grain and weathering; a pitched roof has rows of tiles.
+- **Grass**: worn patches of bare earth and small white and yellow flowers near the camera, over the blades and
+  patches it had.
+
+Off on the low level (`townMaterials(look, detail)`, detail when the density is over 0.5). Measured 2026-12-13,
+flying at 120 over Norrköping in hidden browsers: 167 pictures a second at 3440 by 1440 and at 412 by 915, the script
+2.2 ms, Hög, no errors (before: the same within the noise of the measure). Not seen on Robin's phone.
+Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`.

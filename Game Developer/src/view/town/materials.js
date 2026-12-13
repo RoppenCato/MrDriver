@@ -40,8 +40,29 @@ export function windowMask() {
   return maskTex;
 }
 
-function wallMaterial(look) {
+// A wall's surface, by its own map (one tile is 3 m along the wall and up): a red wall is brick (courses of 7.5 cm,
+// each brick its own tone, pale mortar), any other is plaster (a fine grain, wide stains, streaks running down).
+const WALL_SURFACE = `
+        vec2 wu = vMapUv;
+        float wSand = texture2D(uGrain, wu * 3.1).r;
+        float wStain = texture2D(uGrain, wu * 0.37 + vSeed * 0.13).g;
+        float wRun = texture2D(uGrain, vec2(wu.x * 1.9 + vSeed * 0.31, wu.y * 0.09)).g;
+        float wRed = clamp((vColor.r - max(vColor.g, vColor.b) * 1.45) * 7.0, 0.0, 1.0);
+        vec2 bu = wu * vec2(13.0, 40.0);
+        bu.x += step(1.0, mod(bu.y, 2.0)) * 0.5;
+        vec2 bf = fract(bu);
+        float bw = max(fwidth(bu.y), fwidth(bu.x) * 0.4);
+        float bNear = 1.0 - smoothstep(0.25, 0.85, bw);
+        float mortar = max(1.0 - smoothstep(0.0, 0.13 + bw, bf.y), 1.0 - smoothstep(0.0, 0.05 + fwidth(bu.x), bf.x)) * bNear;
+        float bTone = hash21(floor(bu) + 3.0);
+        vec3 brick = vColor.rgb * (0.84 + 0.3 * bTone * bNear + 0.1 * wSand) * (0.86 + 0.26 * wStain);
+        brick = mix(brick, vec3(0.66, 0.62, 0.56) * (0.8 + 0.3 * wStain), mortar * 0.48);
+        vec3 plaster = vColor.rgb * (0.93 + 0.1 * wSand) * (0.86 + 0.24 * wStain) * (0.9 + 0.16 * wRun);
+        wallC = mix(plaster, brick, wRed);`;
+
+function wallMaterial(look, detail = true) {
   const map = windowMask();
+  const grain = detail ? grainTexture() : null;
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, map });
   if (!map) return mat; // Node: a plain coloured wall
   const trim = look.trim.clone();
@@ -50,6 +71,7 @@ function wallMaterial(look) {
     shader.uniforms.uTrim = { value: trim };
     shader.uniforms.uGlass = { value: new THREE.Color(0x2b3a4d) };
     shader.uniforms.uLit = { value: new THREE.Color(0xffc773).multiplyScalar(1.4) };
+    shader.uniforms.uGrain = { value: grain };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float seed;\nvarying float vSeed;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSeed = seed;');
@@ -57,7 +79,7 @@ function wallMaterial(look) {
       .replace(
         '#include <common>',
         `#include <common>
-        uniform float uNight; uniform vec3 uTrim; uniform vec3 uGlass; uniform vec3 uLit; varying float vSeed;
+        uniform float uNight; uniform vec3 uTrim; uniform vec3 uGlass; uniform vec3 uLit; uniform sampler2D uGrain; varying float vSeed;
         float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`,
       )
       .replace(
@@ -67,12 +89,161 @@ function wallMaterial(look) {
         float frame = mk.r * (1.0 - mk.g);
         float lit = step(0.6, hash21(floor(vMapUv) + vec2(vSeed * 1.37, vSeed * 0.71)));
         vec3 glassC = uGlass + mk.b * 0.22;
-        diffuseColor.rgb = mix(mix(vColor.rgb, uTrim, frame), glassC, glass);
+        vec3 wallC = vColor.rgb;
+        ${grain ? WALL_SURFACE : ''}
+        diffuseColor.rgb = mix(mix(wallC, uTrim, frame), glassC, glass);
         float windowLight = glass * lit * uNight;`,
       )
       .replace('#include <color_fragment>', '')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uLit * windowLight;');
   };
+  mat.customProgramCacheKey = () => `wall-${grain ? 'grain' : 'plain'}`;
+  return mat;
+}
+
+let grainTex = null;
+/**
+ * The grain of what is built (Robin, 2026-12-13: "Add more textures to grass, road, sidewalks, buildings etc so it
+ * looks more 'real'"): one small picture read at several sizes by where a thing is in the world, so nothing needs
+ * a map of its own. Red is a fine speckle (the stones in asphalt, the sand in plaster), green is soft blotches in
+ * two sizes (patches, stains), blue is a few thin cracks. It wraps on every side. Mine (Arthur, GD) until Walter,
+ * AD draws the surfaces.
+ */
+export function grainTexture() {
+  if (grainTex || !HAS_DOM) return grainTex;
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  let seed = 23;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  // The cracks first, as white lines on black; their red is moved into the blue below.
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, S, S);
+  ctx.strokeStyle = '#fff';
+  ctx.lineCap = 'round';
+  for (let k = 0; k < 9; k++) {
+    let x = rnd() * S;
+    let y = rnd() * S;
+    let a = rnd() * Math.PI * 2;
+    ctx.lineWidth = 0.8 + rnd() * 0.9;
+    const pts = [[x, y]];
+    for (let i = 0; i < 10 + rnd() * 16; i++) {
+      a += (rnd() - 0.5) * 1.3;
+      x += Math.cos(a) * (5 + rnd() * 8);
+      y += Math.sin(a) * (5 + rnd() * 8);
+      pts.push([x, y]);
+    }
+    for (const ox of [-S, 0, S]) {
+      for (const oy of [-S, 0, S]) {
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i ? ctx.lineTo(px + ox, py + oy) : ctx.moveTo(px + ox, py + oy)));
+        ctx.stroke();
+      }
+    }
+  }
+  const img = ctx.getImageData(0, 0, S, S);
+  const lattice = (N) => {
+    const lat = [];
+    for (let i = 0; i < N * N; i++) lat.push(rnd());
+    const at = (i, j) => lat[(((j % N) + N) % N) * N + (((i % N) + N) % N)];
+    const ease = (t) => t * t * (3 - 2 * t);
+    return (x, y) => {
+      const fx = (x / S) * N;
+      const fy = (y / S) * N;
+      const i = Math.floor(fx);
+      const j = Math.floor(fy);
+      const tx = ease(fx - i);
+      const ty = ease(fy - j);
+      return (at(i, j) * (1 - tx) + at(i + 1, j) * tx) * (1 - ty) + (at(i, j + 1) * (1 - tx) + at(i + 1, j + 1) * tx) * ty;
+    };
+  };
+  const wide = lattice(6);
+  const mid = lattice(19);
+  const speck = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) speck[i] = rnd();
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      const o = (y * S + x) * 4;
+      // (A speck and a little of its neighbour, so the grain is not single dots.)
+      const sp = speck[y * S + x] * 0.7 + speck[y * S + ((x + 1) % S)] * 0.3;
+      img.data[o + 2] = img.data[o];
+      img.data[o] = Math.round(sp * 255);
+      img.data[o + 1] = Math.round((wide(x, y) * 0.65 + mid(x, y) * 0.35) * 255);
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  grainTex = new THREE.CanvasTexture(c);
+  grainTex.wrapS = THREE.RepeatWrapping;
+  grainTex.wrapT = THREE.RepeatWrapping;
+  grainTex.colorSpace = THREE.NoColorSpace;
+  grainTex.anisotropy = 4;
+  return grainTex;
+}
+
+// What each built surface does with the grain, by where it is in the world (`vSurfAt`) and how it faces
+// (`vSurfUp`: 1 lying flat). All of it multiplies the surface's own colour, so the palette stays the look's.
+const SURFACES = {
+  // Asphalt: stones, lighter and darker stretches, a mended patch here and there, cracks in some stretches. A
+  // painted line (light) keeps its paint and gets only a little wear.
+  roads: `
+    vec2 sP = vSurfAt.xz;
+    float sStone = texture2D(uGrain, sP * 0.83).r;
+    float sStone2 = texture2D(uGrain, sP.yx * 0.21 + 0.4).r;
+    float sPatch = texture2D(uGrain, sP * 0.027 + 0.2).g;
+    float sWide = texture2D(uGrain, sP.yx * 0.0083 + 0.7).g;
+    float sCrack = texture2D(uGrain, sP * 0.093 + 0.15).b;
+    float sLuma = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
+    float sAsph = 1.0 - smoothstep(0.2, 0.42, sLuma);
+    float sM = (0.8 + 0.28 * sStone + 0.14 * sStone2) * (0.82 + 0.36 * sPatch) * (0.92 + 0.16 * sWide);
+    sM *= 1.0 - 0.5 * sCrack * smoothstep(0.42, 0.6, sWide);
+    sM *= 1.0 - 0.16 * smoothstep(0.7, 0.74, sPatch) * step(0.5, sWide);
+    diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.16 * sStone), (diffuseColor.rgb + 0.018) * sM, sAsph);`,
+  // A pavement: concrete slabs 70 cm square with joints, each slab its own tone, stains.
+  paves: `
+    vec2 sP = vSurfAt.xz;
+    float sSand = texture2D(uGrain, sP * 1.21).r;
+    float sStain = texture2D(uGrain, sP * 0.043 + 0.3).g;
+    vec2 sSl = sP / 0.7;
+    vec2 sF = abs(fract(sSl) - 0.5);
+    float sW = max(fwidth(sSl.x), fwidth(sSl.y));
+    float sNear = 1.0 - smoothstep(0.12, 0.45, sW);
+    float sJoint = smoothstep(0.455 - sW, 0.5, max(sF.x, sF.y)) * sNear;
+    float sTone = fract(sin(dot(floor(sSl), vec2(12.9898, 78.233))) * 43758.5453);
+    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.86 + 0.26 * sStain) * (1.0 - 0.26 * sJoint) * (1.0 + (sTone - 0.5) * 0.09 * sNear);`,
+  // A roof: grain and weathering; on a pitched roof the tiles lie in rows, each row's lower edge in shade.
+  roofs: `
+    vec2 sP = vSurfAt.xz;
+    float sSand = texture2D(uGrain, sP * 0.71).r;
+    float sStain = texture2D(uGrain, sP * 0.057 + 0.6).g;
+    float sPitch = 1.0 - smoothstep(0.9, 0.99, abs(vSurfUp));
+    float sRow = vSurfAt.y * 2.7;
+    float sRw = fwidth(sRow);
+    float sTile = 0.74 + 0.42 * fract(sRow);
+    float sAcross = dot(sP, vec2(0.7071, 0.7071)) * 3.4;
+    float sLap = 1.0 - 0.14 * smoothstep(0.38, 0.5, abs(fract(sAcross + floor(sRow) * 0.5) - 0.5)) * (1.0 - smoothstep(0.2, 0.6, fwidth(sAcross)));
+    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.84 + 0.3 * sStain) * mix(1.0, sTile * sLap, sPitch * (1.0 - smoothstep(0.7, 2.2, sRw)));`,
+};
+
+/** Gives a town material its surface (the grain read by the world's place), when there is a screen to draw on. */
+function surface(mat, kind) {
+  const tex = grainTexture();
+  if (!tex) return mat; // Node: plain
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uGrain = { value: tex };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSurfAt; varying float vSurfUp;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSurfAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSurfUp = normalize(mat3(modelMatrix) * objectNormal).y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrain; varying vec3 vSurfAt; varying float vSurfUp;')
+      .replace('#include <color_fragment>', `#include <color_fragment>${SURFACES[kind]}`);
+  };
+  mat.customProgramCacheKey = () => `surface-${kind}`;
   return mat;
 }
 
@@ -171,6 +342,16 @@ export function groundMaterial(opts = {}) {
         float gMul = (0.74 + 0.34 * gBlade + 0.18 * gFine) * (0.84 + 0.32 * gPatch) * (0.92 + 0.16 * gWide) * (0.80 + 0.40 * smoothstep(0.25, 0.75, gClump));
         vec3 gDry = vec3(diffuseColor.g * 1.05, diffuseColor.g * 0.98, diffuseColor.b * 0.8);
         vec3 gCol = mix(diffuseColor.rgb, gDry, smoothstep(0.62, 0.9, gPatch) * 0.35) * gMul;
+        // Bare earth where the grass is worn thin, and small white and yellow flowers in the lawns, seen near
+        // (Robin, 2026-12-13: "more natural"; mine).
+        float gEarth = smoothstep(0.66, 0.8, texture2D(uGrass, vGroundAt.zx * 0.017 + 0.52).g) * smoothstep(0.35, 0.7, gClump);
+        gCol = mix(gCol, vec3(0.42, 0.34, 0.22) * (0.8 + 0.3 * gFine), gEarth * 0.5);
+        vec2 gFl = vGroundAt.xz * 2.6;
+        vec2 gCell = floor(gFl);
+        float gH = fract(sin(dot(gCell, vec2(127.1, 311.7))) * 43758.5453);
+        vec2 gAt = fract(gFl) - 0.5 - (vec2(fract(gH * 17.3), fract(gH * 43.1)) - 0.5) * 0.6;
+        float gDot = (1.0 - smoothstep(0.05, 0.085, length(gAt))) * step(0.9, gH) * smoothstep(0.5, 0.62, gPatch) * (1.0 - smoothstep(0.08, 0.3, fwidth(gFl.x) + fwidth(gFl.y))) * (1.0 - gEarth);
+        gCol = mix(gCol, mix(vec3(0.96, 0.95, 0.88), vec3(0.98, 0.84, 0.2), step(0.955, gH)), gDot * 0.9);
         diffuseColor.rgb = mix(diffuseColor.rgb * (0.94 + 0.12 * gBlade), gCol, gGreen);
         // Sand (light and warm: a beach): the wind's ripples across it, near; lighter and darker in wide patches.
         float gSand = clamp((diffuseColor.r - diffuseColor.b - 0.3) * 12.0, 0.0, 1.0) * smoothstep(0.76, 0.84, diffuseColor.r) * (1.0 - gGreen);
@@ -238,17 +419,18 @@ export function surfMaterial() {
 }
 
 /** The materials of the tiled meshes, one per kind, shared by every tile. */
-export function townMaterials(look) {
+export function townMaterials(look, detail = true) {
   const vc = (extra = {}) => new THREE.MeshLambertMaterial({ vertexColors: true, ...extra });
   return {
     ground: groundMaterial({ vertexColors: true }),
     areas: groundMaterial({ vertexColors: true }),
     water: waterMaterial(),
     // The pavements a little behind in depth, so where a pavement and a road overlap the road always wins.
-    paves: vc({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }),
-    roads: vc(),
-    walls: wallMaterial(look),
-    roofs: vc({ side: THREE.DoubleSide }), // roofs overhang: their undersides are seen from the street
+    // (`detail`: the surfaces' grain, joints and tiles; off on the low level, where a picture's cost counts most.)
+    paves: detail ? surface(vc({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), 'paves') : vc({ polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }),
+    roads: detail ? surface(vc(), 'roads') : vc(),
+    walls: wallMaterial(look, detail),
+    roofs: detail ? surface(vc({ side: THREE.DoubleSide }), 'roofs') : vc({ side: THREE.DoubleSide }), // roofs overhang: their undersides are seen from the street
     // Soft shade on the ground at the foot of buildings: black with the vertex's alpha.
     ao: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
   };
