@@ -273,3 +273,7 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
    lane every fifty metres or so, a drain's grate by the kerb every thirty, none in a junction; beside six shop
    fronts in ten a rack of four hoops for bicycles and a flower box. (Fences and hedges were there, from the map.)
    The racks are only drawn: the car drives through them (open). Picture `look10-iron.jpg`.
+7. **The car climbs the kerb** (`kerbLift` in `src\main.js`): the car is drawn on the pavement's own height, a
+   wheel at a time, so it rocks up over the kerb and no wheel sinks into the stones. Read from the page: 0 on the
+   road, 0.09 on the pavement, a lean of 0.023 with two wheels up. Drawn only: the driving does not feel the kerb
+   (a kerb that slows or jolts the car would be a rule, Robin's). Traffic and parked cars stay on the road.

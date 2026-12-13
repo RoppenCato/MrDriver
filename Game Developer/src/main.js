@@ -20,6 +20,8 @@ import { createSession } from './game/session.js';
 import { createStatus, kr } from './ui/status.js';
 import { buildWorld } from './sim/world.js';
 import { bodyOf, newCar, stepCar, CAR, carBetween } from './sim/car.js';
+import { roadIndex } from './sim/geom.js';
+import { KERB } from './view/town/roads.js';
 import { buildRoadGraph, liftSpot, route, routeProgress, routeTurns, snapToRoad } from './sim/roads.js';
 import { createGps } from './view/gps.js';
 import { createNav } from './ui/nav.js';
@@ -715,8 +717,27 @@ const heightAt = (x, z) => {
   if (state.afloat) return state.world.waterAt(x, z) ?? state.afloat.level;
   const g = state.grind;
   if (g && overRail(g.rail, x, z)) return state.world.groundAt(g.rail.x, g.rail.z) + (g.rail.h || RAIL_H);
-  return state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0);
+  return state.world.heightAt(x, z, state.car ? state.car.deck : null) + (state.ramps && !(state.car && state.car.deck) ? rampHeight(state.ramps.ramps, x, z) : 0) + (state.car && state.car.deck ? 0 : kerbLift(x, z));
 };
+
+/**
+ * How high a pavement stands over its road at (x, z): the kerb's 9 cm on the strip beside a street, nothing on the
+ * road, in a junction (the kerb is dropped there) or anywhere else. The car is drawn on it, a wheel at a time, so
+ * it climbs the kerb with a small bump and no wheel sinks into the stones (my idea 7 of the eight, Robin,
+ * 2026-12-13). Drawn only: the driving does not feel the kerb.
+ */
+function kerbLift(x, z) {
+  const idx = state.kerbIndex;
+  if (!idx) return 0;
+  const n = idx.nearest(x, z, 12);
+  if (!n) return 0;
+  const r = n.road;
+  if (r.b || (r.k !== 'street' && r.k !== 'major')) return 0;
+  const half = r.w / 2;
+  if (n.d < half || n.d > half + 1.6) return 0;
+  if (idx.otherRoadNear(x, z, r, half + 7)) return 0;
+  return KERB;
+}
 
 // The grind (Robin, 2026-11-21: "there should be rails to grind on with the skateboard"): a board coming down
 // over a rail, going more or less its way, lands on the bar and slides along it to its end; a tap jumps off.
@@ -843,6 +864,7 @@ async function startTown(id, { at = null } = {}) {
   rangeBtn.hidden = !town.range;
   if (driving.test) driving.test = null;
   state.graph = buildRoadGraph(town.roads);
+  state.kerbIndex = roadIndex(town);
   state.world = buildWorld(town);
   state.basePlaces = placesOf(town, state.graph, (x, z) => !state.world.collide(x, z, 2).hit);
   // The sights to find and the made-up villa (group 9 of Robin's second list).
