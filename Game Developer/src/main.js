@@ -3,7 +3,7 @@
 // off, ?lite=1 or ?q=low|medium|high sets the quality, ?fps=1 shows the frame log, ?drive=1 stops the clock so a test
 // steps the game with window.dev.step(n, input) (lesson 41: never drive a test page with held keys).
 import { createScene } from './view/scene.js';
-import { setTownNight } from './view/town/index.js';
+import { setTownNight, setTownWeather } from './view/town/index.js';
 import { createTownChunks } from './view/town/chunks.js';
 import { getLook, LOOKS } from './view/look.js';
 import { QUALITY, SCALES, createAutoQuality, lower, scriptSpeed, smaller, softwareGraphics } from './view/quality.js';
@@ -77,6 +77,8 @@ import { hash } from './sim/rand.js';
 import { createSound } from './audio/sound.js';
 import { SONGS } from './audio/songs.js';
 import { createFx } from './view/fx.js';
+import { createRain } from './view/rain.js';
+import { weatherAt } from './sim/weather.js';
 import { drive as driveRoute, newDriver } from './sim/autopilot.js';
 import { CAR_CLASSES } from './data/cars.js';
 import { createHouseList } from './ui/houses.js';
@@ -415,6 +417,7 @@ const hiddenModels = [];
 const rampsView = createRampsView(view.scene);
 // The juice (step 15): tyre marks, smoke, sparks.
 const fx = createFx(view.scene);
+const rain = createRain(view.scene);
 
 // The houses (step 11): the estate agent's list.
 const houseList = createHouseList({
@@ -699,7 +702,7 @@ controls.onGear((g) => {
   shownGear = g;
 });
 
-const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, homes: [], races: [] };
+const state = { index: null, town: null, world: null, car: null, group: null, kit: null, tiles: [], running: false, acc: 0, last: 0, shown: 0, hour: flags.hour !== null && !Number.isNaN(Number(flags.hour)) ? Number(flags.hour) : LOOKS.varm.startHour, time: 0, metres: 0, tick: 0, lastCrash: 0, graph: null, frameNo: 0, places: [], inPlace: null, placeHold: 0, leftPlace: null, homes: [], races: [], rainForced: q.has('rain') ? 1 : undefined };
 // Where the GPS is taking the car: the target { x, z, name }, its route, the turns on it, the car's progress.
 const nav = { target: null, route: null, turns: [], along: 0, left: 0, hint: 0, offFor: 0, routedAt: -10, arrivedAt: null, onArrive: null };
 const frameLog = { times: new Float32Array(240), at: 0, n: 0 };
@@ -2054,6 +2057,11 @@ function updateDay(dt) {
   state.time += dt;
   const light = view.setDay(state.hour, dt);
   setTownNight(state.kit, light.night, state.time);
+  // The weather: a shower on some days, wet roads a while after (looks only; `dev.rain(k)` and ?rain=1 force it).
+  const weather = state.rainForced !== undefined ? { rain: state.rainForced, wet: state.rainForced > 0 ? 1 : 0 } : weatherAt(gameDay(session.state), state.hour);
+  setTownWeather(weather.wet, light.horizon);
+  rain.update(dt, view.camera, weather.rain);
+  state.wet = weather.wet;
   carMesh.setNight(light.night);
   state.night = light.night;
   // The lights' button is only there when the lights matter: from dusk to dawn.
@@ -2693,6 +2701,11 @@ window.dev = {
   },
   /** Drives another car of the line-up (an id), with a look. */
   drive: (id, look) => setDriving(CAR_BY_ID[id], { ...defaultLook(CAR_BY_ID[id]), ...(look || {}) }),
+  /** Forces the rain (0..1), or gives the weather back to the day with no argument. */
+  rain: (k) => {
+    state.rainForced = k;
+    return state.wet;
+  },
   /** Reads or sets the hour of the day (0..24). */
   hour: (h) => {
     if (h !== undefined) {

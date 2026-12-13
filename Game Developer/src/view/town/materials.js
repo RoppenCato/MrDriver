@@ -9,6 +9,8 @@ import { HAS_DOM } from './kit.js';
 export const dayUniforms = {
   uNight: { value: 0 },
   uTime: { value: 0 },
+  uWet: { value: 0 }, // how wet the roads are, 0..1 (sim/weather.js)
+  uSky: { value: new THREE.Color(0xe3edf4) }, // the sky a wet road mirrors
 };
 
 let maskTex = null;
@@ -201,7 +203,13 @@ const SURFACES = {
     float sLuma = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
     float sAsph = 1.0 - smoothstep(0.2, 0.42, sLuma);
     float sNear = 1.0 - smoothstep(0.02, 0.12, fwidth(sP.x) + fwidth(sP.y));
-    diffuseColor.rgb *= mix(1.0, (1.0 + (sStone - 0.5) * 0.1 * sNear) * (0.96 + 0.08 * sWide), sAsph);`,
+    diffuseColor.rgb *= mix(1.0, (1.0 + (sStone - 0.5) * 0.1 * sNear) * (0.96 + 0.08 * sWide), sAsph);
+    // Wet after rain: darker, with the sky in it where the eye looks along the road, most in the puddles.
+    vec3 sV = normalize(cameraPosition - vSurfAt);
+    float sFres = pow(1.0 - clamp(sV.y, 0.0, 1.0), 3.0);
+    float sPud = smoothstep(0.4, 0.7, texture2D(uGrain, sP * 0.031 + 0.2).g);
+    diffuseColor.rgb *= 1.0 - uWet * (0.36 + 0.14 * sPud) * sAsph;
+    float sShine = uWet * sFres * (0.3 + 0.7 * sPud) * 0.42;`,
   // A pavement: concrete slabs 70 cm square with joints, each slab its own tone, stains.
   paves: `
     vec2 sP = vSurfAt.xz;
@@ -213,7 +221,9 @@ const SURFACES = {
     float sNear = 1.0 - smoothstep(0.12, 0.45, sW);
     float sJoint = smoothstep(0.455 - sW, 0.5, max(sF.x, sF.y)) * sNear;
     float sTone = fract(sin(dot(floor(sSl), vec2(12.9898, 78.233))) * 43758.5453);
-    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.86 + 0.26 * sStain) * (1.0 - 0.26 * sJoint) * (1.0 + (sTone - 0.5) * 0.09 * sNear);`,
+    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.86 + 0.26 * sStain) * (1.0 - 0.26 * sJoint) * (1.0 + (sTone - 0.5) * 0.09 * sNear);
+    diffuseColor.rgb *= 1.0 - uWet * 0.24;
+    float sShine = uWet * pow(1.0 - clamp(normalize(cameraPosition - vSurfAt).y, 0.0, 1.0), 3.0) * 0.16;`,
   // A roof: grain and weathering; on a pitched roof the tiles lie in rows, each row's lower edge in shade.
   roofs: `
     vec2 sP = vSurfAt.xz;
@@ -225,7 +235,9 @@ const SURFACES = {
     float sTile = 0.74 + 0.42 * fract(sRow);
     float sAcross = dot(sP, vec2(0.7071, 0.7071)) * 3.4;
     float sLap = 1.0 - 0.14 * smoothstep(0.38, 0.5, abs(fract(sAcross + floor(sRow) * 0.5) - 0.5)) * (1.0 - smoothstep(0.2, 0.6, fwidth(sAcross)));
-    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.84 + 0.3 * sStain) * mix(1.0, sTile * sLap, sPitch * (1.0 - smoothstep(0.7, 2.2, sRw)));`,
+    diffuseColor.rgb *= (0.88 + 0.18 * sSand) * (0.84 + 0.3 * sStain) * mix(1.0, sTile * sLap, sPitch * (1.0 - smoothstep(0.7, 2.2, sRw)));
+    diffuseColor.rgb *= 1.0 - uWet * 0.14;
+    float sShine = 0.0;`,
 };
 
 /** Gives a town material its surface (the grain read by the world's place), when there is a screen to draw on. */
@@ -234,12 +246,16 @@ function surface(mat, kind) {
   if (!tex) return mat; // Node: plain
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uGrain = { value: tex };
+    shader.uniforms.uWet = dayUniforms.uWet;
+    shader.uniforms.uSky = dayUniforms.uSky;
+    shader.uniforms.uNight = dayUniforms.uNight;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSurfAt; varying float vSurfUp;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSurfAt = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvSurfUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrain; varying vec3 vSurfAt; varying float vSurfUp;')
-      .replace('#include <color_fragment>', `#include <color_fragment>${SURFACES[kind]}`);
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uGrain; uniform float uWet; uniform float uNight; uniform vec3 uSky; varying vec3 vSurfAt; varying float vSurfUp;')
+      .replace('#include <color_fragment>', `#include <color_fragment>${SURFACES[kind]}`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += (uSky * 0.8 + vec3(1.0, 0.72, 0.38) * uNight * 0.22) * sShine;');
   };
   mat.customProgramCacheKey = () => `surface-${kind}`;
   return mat;

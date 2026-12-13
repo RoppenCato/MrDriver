@@ -87,6 +87,12 @@ export function setTownNight(kit, night, time) {
   if (kit) setPropsNight(kit, night);
 }
 
+/** The weather on the town: how wet the roads are (0..1) and the sky they mirror. */
+export function setTownWeather(wet, sky) {
+  dayUniforms.uWet.value = wet;
+  if (sky) dayUniforms.uSky.value.copy(sky);
+}
+
 /** Hides the tiles further than `distance` (plus half a tile's diagonal) from (x, z). Returns how many are shown. */
 export function updateTiles(tiles, x, z, distance) {
   const reach = distance + TILE * 0.71;

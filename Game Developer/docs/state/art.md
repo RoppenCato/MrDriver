@@ -259,3 +259,10 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
    than seventeen degrees. The haze starts nearer (a fifth of the draw distance, was three tenths). Found on the
    way: a lit window at night was speckled (a float ran out of digits in the wall shader); now evenly lit.
    Picture `look8-evening.jpg`.
+4. **Rain and wet roads** (`src\sim\weather.js`, `src\view\rain.js`, the road's surface in `materials.js`): a shower
+   of an hour and a half on four days in ten (never the first day), seeded by the day; the roads stay wet two and
+   a half hours after it. Wet asphalt is darker and mirrors the sky where the eye looks along it, most in puddles;
+   pavements and roofs darken. Rain falls as thin streaks round the camera. **Looks only: the grip is the same**
+   (a road that slides when wet is a rule, Robin's to decide). To see it: `?rain=1` or `dev.rain(1)`.
+   Open: no sound of rain (Gordon, SD's), the sky stays blue in a shower, no wet look on the low level.
+   Pictures `look9-rain-day.jpg`, `look9-rain-night.jpg`.
