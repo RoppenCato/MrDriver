@@ -266,3 +266,6 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
    (a road that slides when wet is a rule, Robin's to decide). To see it: `?rain=1` or `dev.rain(1)`.
    Open: no sound of rain (Gordon, SD's), the sky stays blue in a shower, no wet look on the low level.
    Pictures `look9-rain-day.jpg`, `look9-rain-night.jpg`.
+5. **Wind in what grows** (`sway` in `src\view\town\props.js`): tree crowns, palms, bushes, reeds and grass tufts
+   lean to and fro, more the higher up, each in its own time, with gusts that come and go. In the vertex shader
+   (no cost to the processor); shadows stay still; off on the low level. Not done: more kinds of trees.

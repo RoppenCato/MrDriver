@@ -335,6 +335,34 @@ function tuftGeom() {
   return g;
 }
 
+/**
+ * Lets the wind move what grows (my idea 5 of the eight, Robin, 2026-12-13): everything above `y0` leans to and
+ * fro, more the higher it is (`amp` metres a metre), each plant in its own time by where it stands. In the vertex
+ * shader, so it costs the processor nothing; the shadow stays still.
+ */
+function sway(mat, y0, amp) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = dayUniforms.uTime;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          vec2 swP = instanceMatrix[3].xz;
+        #else
+          vec2 swP = vec2(0.0);
+        #endif
+        float swK = max(0.0, transformed.y - ${y0.toFixed(2)}) * ${amp.toFixed(3)};
+        float swG = 0.6 + 0.4 * sin(uTime * 0.37 + swP.x * 0.011 + swP.y * 0.013);
+        transformed.x += (sin(uTime * 1.3 + swP.x * 0.21 + swP.y * 0.17) + 0.5 * sin(uTime * 2.9 + swP.y * 0.4)) * swK * swG;
+        transformed.z += cos(uTime * 1.1 + swP.x * 0.13 - swP.y * 0.19) * swK * swG * 0.7;`,
+      );
+  };
+  mat.customProgramCacheKey = () => `sway-${y0}-${amp}`;
+  return mat;
+}
+
 /** The shared geometries and materials of the props, made once per town. */
 export function propKit(look, lite) {
   const C = (h) => new THREE.Color(h);
@@ -736,20 +764,20 @@ export function propKit(look, lite) {
     towers: towers.map((geom) => ({ geom, mat: vc })),
     trunk: { geom: flat(new THREE.CylinderGeometry(0.16, 0.24, 2.2, 6), 1.1), mat: lambert({ color: look.trunk }) },
     birchTrunk: { geom: flat(new THREE.CylinderGeometry(0.12, 0.18, 3.4, 6), 1.7), mat: lambert({ color: look.birch }) },
-    leafy: { geom: leafyGeom, mat: lambert({ color: 0xffffff }) },
-    pine: { geom: pineGeom, mat: lambert({ color: 0xffffff }) },
-    birchCrown: { geom: birchCrown, mat: lambert({ color: 0xffffff }) },
+    leafy: { geom: leafyGeom, mat: lite ? lambert({ color: 0xffffff }) : sway(lambert({ color: 0xffffff }), 1.8, 0.035) },
+    pine: { geom: pineGeom, mat: lite ? lambert({ color: 0xffffff }) : sway(lambert({ color: 0xffffff }), 1.5, 0.018) },
+    birchCrown: { geom: birchCrown, mat: lite ? lambert({ color: 0xffffff }) : sway(lambert({ color: 0xffffff }), 2.5, 0.04) },
     palmTrunk: { geom: palmTrunk, mat: lambert({ color: 0x9c8a70 }) },
-    palmCrown: { geom: palmCrown, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
-    bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lambert({ color: 0xffffff }) },
+    palmCrown: { geom: palmCrown, mat: lite ? lambert({ color: 0xffffff, side: THREE.DoubleSide }) : sway(lambert({ color: 0xffffff, side: THREE.DoubleSide }), 6.0, 0.07) },
+    bush: { geom: smooth(new THREE.IcosahedronGeometry(0.6, 0), 0.45, 1, 0.8, 1), mat: lite ? lambert({ color: 0xffffff }) : sway(lambert({ color: 0xffffff }), 0.15, 0.035) },
     mangrove: { geom: smooth(new THREE.IcosahedronGeometry(1, lite ? 0 : 1), 1.75, 2.3, 0.95, 2.3), mat: lambert({ color: 0xffffff }) },
     mangroveRoots: { geom: mangroveRoots.build(), mat: vc },
     // (Leaves from the water up: a low thick skirt about the roots, and the crown over it that leans out.)
     thicket: { geom: mergeIndexed([smooth(new THREE.IcosahedronGeometry(1, 0), 6.3, 4.4, 2.1, 4.4), smooth(new THREE.IcosahedronGeometry(1, 0).rotateY(0.6), 1.5, 3.1, 2.2, 3.1)]), mat: lambert({ color: 0xffffff }) },
     thicketRoots: { geom: thicketRoots.build(), mat: vc },
-    palmetto: { geom: palmetto, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
-    banana: { geom: banana, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
-    reed: { geom: reed, mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    palmetto: { geom: palmetto, mat: lite ? lambert({ color: 0xffffff, side: THREE.DoubleSide }) : sway(lambert({ color: 0xffffff, side: THREE.DoubleSide }), 0.2, 0.05) },
+    banana: { geom: banana, mat: lite ? lambert({ color: 0xffffff, side: THREE.DoubleSide }) : sway(lambert({ color: 0xffffff, side: THREE.DoubleSide }), 0.3, 0.045) },
+    reed: { geom: reed, mat: lite ? lambert({ color: 0xffffff, side: THREE.DoubleSide }) : sway(lambert({ color: 0xffffff, side: THREE.DoubleSide }), 0.1, 0.09) },
     reedColors: [0xa9b04a, 0x8fa33c, 0xc2b65a, 0x7f9a3a].map((c) => new THREE.Color(c)),
     // (Beach grass at the back of the sand: the same blades, paler and drier.)
     duneColors: [0xb7c47c, 0x9fb568, 0xd3cb8e].map((c) => new THREE.Color(c)),
@@ -758,7 +786,7 @@ export function propKit(look, lite) {
     leafColors: look.canopy,
     soil: { geom: flat(new THREE.CylinderGeometry(1.7, 1.8, 0.1, 14), 0.05), mat: lambert({ color: 0x5a4030 }) },
     flower: { geom: smooth(new THREE.IcosahedronGeometry(0.22, 0), 0.15), mat: lambert({ color: 0xffffff }) },
-    tuft: { geom: tuftGeom(), mat: lambert({ color: 0xffffff, side: THREE.DoubleSide }) },
+    tuft: { geom: tuftGeom(), mat: lite ? lambert({ color: 0xffffff, side: THREE.DoubleSide }) : sway(lambert({ color: 0xffffff, side: THREE.DoubleSide }), 0.02, 0.16) },
     // Longer grass: two darker greens, a lighter one and a dry one, from the ground's own colour.
     tuftColors: [0.72, 0.84, 1.12, 0].map((f) => (f ? new THREE.Color(look.ground.r * f, look.ground.g * f, look.ground.b * f) : new THREE.Color(look.ground.r * 1.12, look.ground.g * 0.98, look.ground.b * 0.7))),
     pole: { geom: flat(new THREE.CylinderGeometry(0.07, 0.1, 5, 6), 2.5), mat: lambert({ color: look.pole }) },
