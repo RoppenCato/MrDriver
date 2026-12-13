@@ -10,12 +10,15 @@ import { makeWheel, isShared } from './wheels.js';
 import { plateTexture } from './plate.js';
 import { defaultLook } from '../../data/cars.js';
 import { EXOTIC } from './exotic.js';
+import { createDoll, TOY } from '../figures.js';
+import { HERO_LOOK } from '../../data/looks.js';
 
 const PAINT = 0;
 const GLASS = 1;
 const TRIM = 2;
 const PAINT2 = 3; // a second paint (a two-tone car: the Chiron's dark rear)
-const FINISH = { gloss: { roughness: 0.26, metalness: 0.05 }, metallic: { roughness: 0.3, metalness: 0.65 }, matte: { roughness: 0.78, metalness: 0.0 } };
+// (`coat`: the clear lacquer over the paint, which gives a car its sharp highlight; none on matte.)
+const FINISH = { gloss: { roughness: 0.3, metalness: 0.05, coat: 1 }, metallic: { roughness: 0.34, metalness: 0.65, coat: 0.85 }, matte: { roughness: 0.78, metalness: 0.0, coat: 0 } };
 const DIRT = new THREE.Color(0x7a6a52);
 
 /** A loft's quads and caps into one indexed geometry, a group per material by `classify(vertices)` (per quad, so
@@ -188,6 +191,57 @@ function decalTexture(kind) {
   return t;
 }
 
+/** True for a car whose tail is its roof's end (a hatch, an estate, a van, an SUV). */
+const roofMountOf = (sh) => sh.style === 'wagon' || sh.style === 'van' || sh.style === 'suv' || sh.style === 'hatch';
+
+/**
+ * A closed car's inside, seen through its glass: the floor, two seats, a bench behind when there is room, the
+ * steering wheel, and the driver on the left. Returns the driver's doll.
+ */
+function cabinOf({ add, rounded, mats, sh, lines, hw, body, uB }) {
+  const beltAt = (u) => lineAt(lines.top, u);
+  // The floor, in four pieces along the cabin so it follows the body's top.
+  const u0 = sh.rg + 0.012;
+  const u1 = sh.wb0 - 0.012;
+  for (let i = 0; i < 4; i++) {
+    const u = u0 + ((u1 - u0) * (i + 0.5)) / 4;
+    add(new THREE.BoxGeometry(hw(u) * 1.7, 0.03, ((u1 - u0) * sh.L) / 4 + 0.02), mats.cabin, 0, beltAt(u) + 0.012, zOf(u, sh.L)).castShadow = false;
+  }
+  const seatU = Math.min(sh.wb0 - 0.13, uB + 0.075);
+  const zc = zOf(seatU, sh.L);
+  const belt = beltAt(seatU);
+  const room = sh.H - belt;
+  const x = Math.min(0.4, hw(seatU) * 0.46);
+  // The seats' backs stand out of the body's top, a head rest on each.
+  const back = Math.min(0.3, room * 0.5);
+  for (const sx of [-x, x]) {
+    add(rounded(0.42, back + 0.1, 0.11, 0.04), mats.seat, sx, belt + back / 2 - 0.04, zc + 0.3).rotation.x = -0.16;
+    add(rounded(0.22, 0.15, 0.09, 0.035), mats.seat, sx, belt + back + 0.08, zc + 0.35).castShadow = false;
+  }
+  // A bench behind, when the roof runs on behind the front seats.
+  if (uB - sh.rr > 0.07) {
+    const ub = sh.rr + 0.035;
+    add(rounded(hw(ub) * 1.5, back + 0.06, 0.12, 0.04), mats.seat, 0, beltAt(ub) + back / 2 - 0.05, zOf(ub, sh.L)).rotation.x = -0.2;
+    for (const sx of [-x, x]) add(rounded(0.2, 0.13, 0.08, 0.03), mats.seat, sx, beltAt(ub) + back + 0.05, zOf(ub, sh.L) + 0.04).castShadow = false;
+  }
+  // The dash's top, and the wheel on the left.
+  add(rounded(hw(sh.wb0) * 1.55, 0.07, 0.22, 0.03), mats.cabin, 0, beltAt(sh.wb0 - 0.03) + 0.03, zOf(sh.wb0 - 0.035, sh.L)).castShadow = false;
+  const sw = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 14), mats.cabin);
+  sw.position.set(-x, belt + Math.min(0.14, room * 0.3), zc - 0.2);
+  sw.rotation.x = -0.4;
+  body.add(sw);
+  // Him: his head under the roof, his hands on the wheel.
+  const doll = createDoll({ ...HERO_LOOK, pack: false }, { shadows: false });
+  const Hd = HERO_LOOK.h || 1;
+  const k = Math.min(1, (room + 0.42) / ((TOY.chest + TOY.head[1] + 0.06) * Hd)); // a low roof makes him smaller
+  const top = (TOY.hipY + TOY.chest + TOY.head[1] + 0.06) * Hd * k;
+  doll.group.scale.setScalar(k);
+  doll.group.position.set(-x, Math.min(sh.H - 0.07, belt + 0.66) - top, zc + 0.16);
+  body.add(doll.group);
+  doll.pose({ flat: true, hipL: 1.45, hipR: 1.45, kneeL: 0.5, kneeR: 0.5, spL: 0.06, spR: 0.06, y: TOY.hipY, spine: -0.1, shL: 1.15, shR: 1.15, elL: 0.5, elR: 0.5, abL: -0.08, abR: -0.08, twist: 0, headYaw: 0, headPitch: 0 });
+  return doll;
+}
+
 function rounded(w, h, d, r = 0.04, seg = 2) {
   return new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2 - 0.001, h / 2 - 0.001, d / 2 - 0.001));
 }
@@ -207,8 +261,10 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   const fin = FINISH[look.finish] || FINISH.gloss;
   const paintColor = new THREE.Color(look.paint);
   const mats = {
-    paint: new THREE.MeshStandardMaterial({ color: paintColor.clone(), roughness: fin.roughness, metalness: fin.metalness, envMap: env, envMapIntensity: 0.9 }),
-    glass: new THREE.MeshStandardMaterial({ color: new THREE.Color(0x1b2633).multiplyScalar(1 - look.tint * 0.28), roughness: 0.08, metalness: 0.2, envMap: env, envMapIntensity: 1.3 }),
+    paint: new THREE.MeshPhysicalMaterial({ color: paintColor.clone(), roughness: fin.roughness, metalness: fin.metalness, clearcoat: fin.coat, clearcoatRoughness: 0.07, envMap: env, envMapIntensity: 0.9 }),
+    // The glass is seen through (Robin, 2026-12-13: "see what graphical updates you can do"): the seats, the wheel
+    // and the driver show inside; a darker tint from the garage hides more of them.
+    glass: new THREE.MeshStandardMaterial({ color: new THREE.Color(0x1b2633).multiplyScalar(1 - look.tint * 0.28), roughness: 0.08, metalness: 0.2, envMap: env, envMapIntensity: 1.3, transparent: true, opacity: Math.min(0.94, 0.56 + (look.tint || 0) * 0.13) }),
     trim: new THREE.MeshLambertMaterial({ color: 0x16181b }),
     seam: new THREE.MeshLambertMaterial({ color: 0x3a3e44 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xd2d6db, roughness: 0.22, metalness: 0.9, envMap: env }),
@@ -218,6 +274,16 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     tyre: new THREE.MeshLambertMaterial({ color: 0x1c1d20 }),
     stripe: new THREE.MeshStandardMaterial({ color: look.stripes ?? 0xffffff, roughness: fin.roughness, metalness: fin.metalness, envMap: env, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     scuff: new THREE.MeshLambertMaterial({ color: 0x3a3a3a, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    // (Shared with the cars that have a face of their own, view/car/exotic.js.)
+    amber: new THREE.MeshStandardMaterial({ color: 0xf59a1b, emissive: 0xff8a00, emissiveIntensity: 0.35, roughness: 0.3 }),
+    lightW: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xeaf4ff, emissiveIntensity: 0.55, roughness: 0.1 }),
+    carbon: new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.45, metalness: 0.3, envMap: env, envMapIntensity: 0.5 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.12, metalness: 0.3, envMap: env, envMapIntensity: 1.1 }),
+    cabin: new THREE.MeshLambertMaterial({ color: 0x1c1d21 }),
+    seat: new THREE.MeshLambertMaterial({ color: 0x33363d }),
+    // The lamps that say what the car does: white when it backs, a red strip that lights with the brake.
+    reverse: new THREE.MeshStandardMaterial({ color: 0xd9dde2, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.2 }),
+    stop: new THREE.MeshStandardMaterial({ color: 0x6e1410, emissive: 0xff2010, emissiveIntensity: 0.1, roughness: 0.25 }),
   };
   const add = (geom, mat, x = 0, y = 0, z = 0, parent = body) => {
     const m = new THREE.Mesh(geom, mat);
@@ -229,7 +295,7 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
 
   const { bodyGeom, glassGeom, lines, hw, uB } = shellGeometries(sh);
   // (A two-tone car's second paint, from its catalog entry.)
-  mats.paint2 = new THREE.MeshStandardMaterial({ color: model.paint2 ?? 0x15171a, roughness: fin.roughness, metalness: fin.metalness, envMap: env, envMapIntensity: 0.9 });
+  mats.paint2 = new THREE.MeshPhysicalMaterial({ color: model.paint2 ?? 0x15171a, roughness: fin.roughness, metalness: fin.metalness, clearcoat: fin.coat, clearcoatRoughness: 0.07, envMap: env, envMapIntensity: 0.9 });
   add(bodyGeom, [mats.paint, mats.glass, mats.trim, mats.paint2]);
   add(glassGeom, [mats.paint, mats.glass, mats.trim, mats.paint2]);
 
@@ -252,19 +318,45 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     const lampY = sh.nose - (sh.style === 'van' ? 0.16 : sh.style === 'sports' ? 0.07 : 0.11);
     const lampW = sh.style === 'sports' ? 0.3 : sh.style === 'van' ? 0.26 : 0.32;
     const lampH = sh.style === 'sports' ? 0.08 : model.cls === 'classic' ? 0.16 : 0.12;
-    for (const s of [-1, 1]) add(rounded(lampW, lampH, 0.12, 0.035), mats.lightF, s * hf * 0.6, lampY, front + 0.025);
     for (const s of [-1, 1]) {
-      if (tall) add(rounded(0.11, 0.36, 0.08, 0.03), mats.lightR, s * hr * 0.86, sh.tail + 0.02, L2 - 0.01);
-      else add(rounded(0.34, 0.11, 0.08, 0.03), mats.lightR, s * hr * 0.6, sh.tail - 0.1, L2 - 0.01);
+      // A lamp in its dark housing, the blinker at its outer end.
+      add(rounded(lampW + 0.13, lampH + 0.045, 0.1, 0.035), mats.lens, s * (hf * 0.6 + 0.035), lampY, front + 0.05);
+      add(rounded(lampW, lampH, 0.12, 0.035), mats.lightF, s * hf * 0.6, lampY, front + 0.025);
+      add(rounded(0.07, lampH * 0.8, 0.1, 0.025), mats.amber, s * (hf * 0.6 + lampW / 2 + 0.05), lampY, front + 0.04);
+      // Small round lamps low in the bumper, and a red reflector at each end of the rear one.
+      add(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 10).rotateX(Math.PI / 2), mats.lightW, s * hf * 0.62, sh.sill + 0.11, front - 0.022);
+      add(rounded(0.16, 0.035, 0.03, 0.01), mats.stop, s * hr * 0.66, sh.sill + 0.12, L2 + 0.03);
     }
+    for (const s of [-1, 1]) {
+      if (tall) {
+        add(rounded(0.15, 0.4, 0.07, 0.03), mats.lens, s * hr * 0.86, sh.tail + 0.02, L2 - 0.02);
+        add(rounded(0.11, 0.24, 0.08, 0.03), mats.lightR, s * hr * 0.86, sh.tail + 0.08, L2 - 0.01);
+        add(rounded(0.1, 0.055, 0.08, 0.02), mats.amber, s * hr * 0.86, sh.tail - 0.075, L2 - 0.01);
+        add(rounded(0.1, 0.05, 0.08, 0.02), mats.reverse, s * hr * 0.86, sh.tail - 0.135, L2 - 0.01);
+      } else {
+        add(rounded(0.4, 0.15, 0.07, 0.03), mats.lens, s * hr * 0.6, sh.tail - 0.1, L2 - 0.02);
+        add(rounded(0.22, 0.11, 0.08, 0.03), mats.lightR, s * (hr * 0.6 + 0.06), sh.tail - 0.1, L2 - 0.01);
+        add(rounded(0.055, 0.1, 0.08, 0.02), mats.amber, s * (hr * 0.6 - 0.085), sh.tail - 0.1, L2 - 0.01);
+        add(rounded(0.045, 0.1, 0.08, 0.02), mats.reverse, s * (hr * 0.6 - 0.14), sh.tail - 0.1, L2 - 0.01);
+      }
+    }
+    // The badge on the nose; a bright frame round an old car's grille.
+    if (model.cls === 'classic' || model.cls === 'limo') add(rounded(sh.W * 0.42 + 0.04, (sh.nose - sh.sill) * 0.3 + 0.04, 0.08, 0.03), mats.chrome, 0, noseMid + 0.04, front + 0.075);
+    add(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12).rotateX(Math.PI / 2), mats.chrome, 0, model.cls !== 'electric' && model.cls !== 'super' ? noseMid + 0.04 : sh.nose - 0.09, front + 0.005);
     if (model.cls === 'electric' || model.cls === 'sports' || model.cls === 'super') add(rounded(hr * 1.5, 0.05, 0.06, 0.02), mats.lightR, 0, sh.tail - 0.1, L2 - 0.02);
   }
   // Mirrors at the windscreen's foot; door lines; an exhaust; roof rails on the estates and the SUV.
   const um = sh.wb0 - 0.035;
-  for (const s of [-1, 1]) add(rounded(0.18, 0.11, 0.13, 0.035), mats.paint, s * (hw(um) + 0.09), lineAt(lines.top, um) + 0.09, zOf(um, sh.L));
+  // (Each on a short black foot at the glass's edge: it stood a hand's width out in the air before, 2026-12-13.)
+  for (const s of [-1, 1]) {
+    const mx = hw(um) * 0.95;
+    add(rounded(0.17, 0.11, 0.12, 0.035), mats.paint, s * (mx + 0.075), lineAt(lines.top, um) + 0.07, zOf(um, sh.L));
+    add(new THREE.BoxGeometry(0.09, 0.035, 0.06), mats.trim, s * (mx - 0.005), lineAt(lines.top, um) + 0.045, zOf(um, sh.L));
+  }
   for (const u of [uB, sh.wb0 - 0.02]) {
     const yTop = lineAt(lines.top, u) - 0.03;
-    const yBot = sh.sill + 0.1;
+    // (Down to where the side turns under: lower, the line hung in the air beside the sill.)
+    const yBot = sh.sill + (yTop - sh.sill) * 0.34;
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.008, yTop - yBot, 0.012), mats.seam, s * (hw(u) * 0.97 + 0.004), (yTop + yBot) / 2, zOf(u, sh.L));
   }
   if (model.cls !== 'electric' && !own) add(new THREE.CylinderGeometry(0.04, 0.04, 0.16, 8).rotateX(Math.PI / 2), mats.chrome, hr * 0.55, sh.sill + 0.08, L2 + 0.0);
@@ -282,6 +374,45 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   if (own) {
     doll = own.build({ add, rounded, mats, sh, model, look, lines, hw, lineAt, zOf, L2, front, body, group, env, wheelPlaces: wheelPlaces(sh) }) || null;
   }
+
+  // What every car has (Robin, 2026-12-13: "go through all the cars and vehicles and see what graphical updates you
+  // can do"; the choice of parts is mine): door handles, wipers, an aerial, a brake light in the rear window.
+  const p = sh.p;
+  /** How far out the body's side is at u and height y (the loft's own cross-section). */
+  const sideX = (u, y) => {
+    const yb = lineAt(lines.bottom, u);
+    const f = Math.min(1, Math.max(0, (y - yb) / (lineAt(lines.top, u) - yb || 1)));
+    const nx = (1 - Math.min(0.999, Math.abs(2 * f - 1)) ** p) ** (1 / p);
+    return nx * hw(u) * (0.93 + 0.035 * f);
+  };
+  const bare = sh.open || model.extra === 'formel' || model.extra === 'raket';
+  if (!bare) {
+    const handle = model.cls === 'classic' || model.cls === 'limo' ? mats.chrome : mats.seam;
+    const doors = [uB + 0.035];
+    if (sh.style === 'wagon' || sh.style === 'suv' || sh.style === 'sedan' || sh.style === 'hatch') doors.push(Math.max(sh.rr + 0.02, uB - (sh.wb0 - uB) * 0.62));
+    for (const u of doors) {
+      const y = lineAt(lines.top, u) - 0.1;
+      for (const s of [-1, 1]) add(rounded(0.03, 0.03, 0.16, 0.012), handle, s * (sideX(u, y) + 0.008), y, zOf(u, sh.L));
+    }
+    // Two wipers at rest on the windscreen's foot.
+    const wy = lineAt(lines.top, sh.wb0 - 0.004) + 0.016;
+    const wl = hw(sh.wb0) * 0.74;
+    for (const [x, turn] of [[-wl * 0.56, 0.06], [wl * 0.5, 0.06]]) {
+      const w = add(new THREE.BoxGeometry(wl, 0.014, 0.022), mats.trim, x, wy, zOf(sh.wb0 - 0.006, sh.L));
+      w.rotation.y = turn;
+      w.castShadow = false;
+    }
+    if (model.cls === 'electric' || sh.style === 'suv') add(rounded(0.05, 0.07, 0.2, 0.02), mats.trim, 0, sh.H + 0.03, zOf(sh.rr + 0.02, sh.L));
+    else if (model.cls !== 'super' && model.cls !== 'sports') {
+      const rod = add(new THREE.CylinderGeometry(0.004, 0.006, 0.4, 5), mats.trim, hw(sh.rr) * 0.5, sh.H + 0.17, zOf(sh.rr + 0.01, sh.L) + 0.1);
+      rod.rotation.x = 0.4;
+      rod.castShadow = false;
+    }
+    if (roofMountOf(sh)) add(rounded(hw(sh.rr) * 0.7, 0.03, 0.04, 0.012), mats.stop, 0, sh.H - 0.012, zOf(sh.rr, sh.L) + 0.07);
+  }
+  // Inside the glass: a dark floor on the body's top, the seats' backs and head rests, the wheel, and the driver
+  // (the toy figure, Robin's own hero): his head and shoulders show, the rest of him is inside the body.
+  if (!bare && !doll && typeof document !== 'undefined') doll = cabinOf({ add, rounded, mats, sh, lines, hw, body, uB });
 
   // The parts the garage fits: a spoiler, a roof box, stripes.
   const roofMount = tall || sh.style === 'hatch';
@@ -440,6 +571,8 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
   }
 
   let spin = 0;
+  let nightNow = 0;
+  let brakeNow = 0;
   const paint2Color = mats.paint2.color.clone();
   const api = {
     group,
@@ -450,15 +583,27 @@ export function createCarModel(model, lookIn = {}, { env = null } = {}) {
     driver: doll,
     /** The night's light: the lamps brighter, the reflections dimmer. */
     setNight(night) {
+      nightNow = night;
       mats.lightF.emissiveIntensity = 0.4 + night * 3;
-      mats.lightR.emissiveIntensity = 0.35 + night * 1.8;
+      api.setBrake(brakeNow);
       for (const k of ['lightW', 'amber']) if (mats[k]) mats[k].emissiveIntensity = 0.35 + night * 2.2;
       for (const k of ['paint', 'paint2', 'glass', 'chrome', 'rim']) mats[k].envMapIntensity = (k === 'glass' ? 1.3 : 0.9) * (1 - night * 0.75);
+    },
+    /** The brake (0..1): the red lamps and the strip in the rear window light up. */
+    setBrake(b) {
+      brakeNow = b;
+      mats.lightR.emissiveIntensity = 0.35 + nightNow * 1.8 + b * 3.2;
+      mats.stop.emissiveIntensity = 0.1 + b * 4;
+    },
+    /** Backing: the white lamps at the tail. */
+    setReverse(on) {
+      mats.reverse.emissiveIntensity = on ? 2.6 : 0;
     },
     /** Dirt (0..1) dulls and browns the paint. */
     setDirt(d) {
       mats.paint.color.copy(paintColor).lerp(DIRT, d * 0.45);
       mats.paint.roughness = fin.roughness + d * (0.85 - fin.roughness) * 0.8;
+      mats.paint.clearcoat = mats.paint2.clearcoat = fin.coat * (1 - d * 0.9);
       mats.paint2.color.copy(paint2Color).lerp(DIRT, d * 0.45);
       mats.glass.roughness = 0.08 + d * 0.4;
     },

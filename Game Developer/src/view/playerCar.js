@@ -13,6 +13,8 @@ export function createPlayerCar(env) {
   let full = false;
   let len = 3.5;
   let botched = false; // he landed in the middle of a trick
+  const motion = { speed: null, accel: 0, brake: 0 };
+  let entryRide = false;
   // Headlights at night: one spot light ahead of the car (no shadow, cheap).
   const beam = new THREE.SpotLight(0xfff1cf, 0, 60, 0.55, 0.6, 1.2);
   const target = new THREE.Object3D();
@@ -32,6 +34,8 @@ export function createPlayerCar(env) {
       model = entry.ride ? createRideModel(entry, look) : createCarModel(entry, look, { env });
       group.add(model.group);
       const L = entry.shape.L;
+      entryRide = !!entry.ride;
+      motion.speed = null;
       len = L;
       beam.target = target;
       api.setBeam(full);
@@ -121,6 +125,21 @@ export function createPlayerCar(env) {
       if (air.flying) pitch = air.pitch = (air.pitch || pitch) * 0.98 - dt * 0.15;
       else air.pitch = pitch;
       const roll = Math.atan2(right - left, side * 2);
+      // What the car is doing, read off its speed (the view's own, so the rules know nothing of lamps): slowing
+      // hard lights the brake lamps and dips the nose, pulling away sits the tail down, backing lights the white
+      // lamps (Robin, 2026-12-13: "things that makes driving feel more alive"; how much is mine).
+      if (dt > 0 && dt < 0.08) {
+        const a = (car.speed - (motion.speed ?? car.speed)) / dt;
+        motion.accel += (Math.max(-14, Math.min(14, a)) - motion.accel) * Math.min(1, dt * 7);
+        const slowing = Math.abs(car.speed) > 0.5 && motion.accel * Math.sign(car.speed) < -2.6;
+        motion.brake += ((slowing || (car.handbrake && Math.abs(car.speed) > 1) ? 1 : 0) - motion.brake) * Math.min(1, dt * 14);
+      }
+      motion.speed = car.speed;
+      if (model.setBrake) {
+        model.setBrake(motion.brake);
+        model.setReverse(car.speed < -0.3);
+      }
+      if (!air.flying && !entryRide) pitch += Math.max(-0.028, Math.min(0.022, motion.accel * 0.0021));
       // The body leans a little out of a fast corner and shivers on a hit.
       const lean = (car.drift || 0) * 0.25 + car.steer * Math.min(1, Math.abs(car.speed) / 25) * 0.035;
       group.rotation.set(pitch, -car.heading, roll + lean, 'YXZ');

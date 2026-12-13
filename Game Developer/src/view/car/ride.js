@@ -10,29 +10,82 @@
 // with a nose and a tail that turn up, grip tape, two trucks and four wheels a little bigger than life so they are
 // seen on a phone. The looks are mine; Walter, AD may redraw them.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createDoll, standY, kneeUnder, TOY } from '../figures.js';
 import { HERO_LOOK } from '../../data/looks.js';
 import { EXTRA } from './extra.js';
+import { mergeSimple } from './wheels.js';
 
 // Who wears no helmet: on a board and in what has a seat and a wheel, and in every boat. (A cap.)
 const BAREHEADED = new Set(['board', 'mower', 'golf', 'cart', 'tractor', 'buggy', 'slingshot', 'jeep', 'kayak', 'pedalo', 'rib', 'jetski', 'airboat', 'boat', 'racer', 'yacht']);
 
+// (A part of any size has its edges rounded a little, so a moped or a quad is not a pile of sharp boxes; a thin
+// plate stays a plain box. Robin, 2026-12-13; how round is mine.)
+export function softBox(w, h, d) {
+  const least = Math.min(w, h, d);
+  return least < 0.05 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, 2, Math.min(0.045, least * 0.28));
+}
+
 function box(w, h, d, mat, x, y, z, parent) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const m = new THREE.Mesh(softBox(w, h, d), mat);
   m.position.set(x, y, z);
   m.castShadow = true;
   parent.add(m);
   return m;
 }
 
+// The wheels' shapes, made once a size and shared (never disposed with a model: `userData.shared`).
+const wheelGeoms = new Map();
+function wheelParts(r, w) {
+  const key = `${r},${w}`;
+  if (wheelGeoms.has(key)) return wheelGeoms.get(key);
+  let tyre;
+  const metal = [];
+  const turn = (g) => g.rotateZ(Math.PI / 2);
+  if (r < 0.12) {
+    // A caster or a board's wheel: a small drum with a bright middle.
+    tyre = turn(new THREE.CylinderGeometry(r, r, w, 12));
+    metal.push(turn(new THREE.CylinderGeometry(r * 0.45, r * 0.45, w + 0.008, 8)));
+  } else if (w < r * 0.5) {
+    // A cycle's wheel: a thin tyre on a bright rim, a hub and spokes (Robin, 2026-12-13: the wheels were a drum
+    // with a cross on it).
+    tyre = new THREE.TorusGeometry(r - w * 0.5, w * 0.5, 7, 22).rotateY(Math.PI / 2);
+    metal.push(new THREE.TorusGeometry(r - w * 1.05, w * 0.22, 5, 22).rotateY(Math.PI / 2));
+    metal.push(turn(new THREE.CylinderGeometry(r * 0.1, r * 0.1, w * 1.5, 8)));
+    const n = w < 0.08 ? 12 : 6;
+    for (let k = 0; k < n; k++) {
+      const sp = w < 0.08 ? new THREE.CylinderGeometry(0.004, 0.004, r - w, 4) : new THREE.BoxGeometry(w * 0.3, r - w, r * 0.13);
+      sp.translate(((k % 2) - 0.5) * w * 0.5, (r - w) / 2, 0).rotateX((k / n) * Math.PI * 2);
+      metal.push(sp);
+    }
+  } else {
+    // A fat wheel: a tyre with round shoulders, a dished rim with five spokes.
+    const sh = Math.min(w * 0.3, r * 0.2);
+    const ri = r * 0.6;
+    const pts = [new THREE.Vector2(ri, -w / 2)];
+    for (let k = 0; k <= 3; k++) pts.push(new THREE.Vector2(r - sh + Math.sin((k / 3) * Math.PI / 2) * sh, -w / 2 + sh - Math.cos((k / 3) * Math.PI / 2) * sh));
+    for (let k = 0; k <= 3; k++) pts.push(new THREE.Vector2(r - sh + Math.cos((k / 3) * Math.PI / 2) * sh, w / 2 - sh + Math.sin((k / 3) * Math.PI / 2) * sh));
+    pts.push(new THREE.Vector2(ri, w / 2));
+    tyre = new THREE.LatheGeometry(pts, 16).rotateZ(-Math.PI / 2);
+    tyre.computeVertexNormals();
+    metal.push(turn(new THREE.CylinderGeometry(ri, ri, w * 0.7, 14)));
+    metal.push(turn(new THREE.CylinderGeometry(ri * 0.3, ri * 0.3, w + 0.02, 8)));
+    for (let k = 0; k < 5; k++) metal.push(new THREE.BoxGeometry(w * 0.92, ri * 0.8, ri * 0.24).translate(0, ri * 0.5, 0).rotateX((k / 5) * Math.PI * 2));
+  }
+  const parts = { tyre, metal: mergeSimple(metal) };
+  parts.tyre.userData.shared = true;
+  parts.metal.userData.shared = true;
+  wheelGeoms.set(key, parts);
+  return parts;
+}
+
 function wheel(r, w, mats, x, y, z, parent, tyre = mats.tyre) {
   const pivot = new THREE.Group();
   pivot.position.set(x, y, z);
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 14).rotateZ(Math.PI / 2), tyre);
+  const g = wheelParts(r, w);
+  const t = new THREE.Mesh(g.tyre, tyre);
   t.castShadow = true;
-  const hub = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, r * 1.5, r * 0.22), mats.metal);
-  const hub2 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.01, r * 0.22, r * 1.5), mats.metal);
-  pivot.add(t, hub, hub2);
+  pivot.add(t, new THREE.Mesh(g.metal, mats.metal));
   parent.add(pivot);
   return pivot;
 }

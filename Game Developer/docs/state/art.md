@@ -146,6 +146,19 @@ The palette is `PALETTE` at the top of `townMesh.js`: the Art Director's drop is
 - **The parts** (`look`): rims and their colour, a spoiler (lip, wing, GT wing with end plates; on the roof of
   hatches, estates, vans and the SUV, on the boot of the others), lowering (three steps of 3 cm), window tint, two
   stripes (bonnet, roof, boot), a roof box, the plate's text.
+- **The second pass** (Robin, 2026-12-13: "go through all the cars and vehicles and see what graphical updates you
+  can do"; every choice mine): the paint has a clear lacquer over it (`MeshPhysicalMaterial`, none on matte, less
+  with dirt); **the glass is seen through** and inside are a dark floor, two seats with head rests, a bench, the
+  wheel and **the driver** (the hero's toy figure, his head and shoulders; smaller under a low roof; `cabinOf`);
+  each head lamp sits in a dark housing with an amber blinker, each tail lamp has red, amber and a white backing
+  lamp; small round lamps and red reflectors in the bumpers; a badge, a bright frame round an old car's grille;
+  door handles, two wipers, an aerial or a fin, a brake strip at the roof's end, a bright brake disc behind the
+  spokes; the mirrors stand on a foot (they hung in the air); the door lines stop where the side turns under.
+  **The lamps work**: `setBrake(0..1)` lights the red lamps and the strip, `setReverse` the white ones;
+  `playerCar.js` reads both off the car's speed, and dips the nose under braking and sits the tail down pulling
+  away (at most 1.6 and 1.3 degrees). **The small vehicles** (`ride.js`): a cycle's wheel is a thin tyre on a
+  bright rim with a hub and spokes, a fat wheel a round-shouldered tyre on a five-spoke rim (they were drums with
+  a cross), and every part thicker than 5 cm has rounded edges (`softBox`). Pictures: `docs\pictures\look1-*.jpg`.
 - **The player's car** (`src\view\playerCar.js`): the model of the car being driven, on the ground and tilted with it
   over its wheelbase and track, leaning a little out of corners, its wheels rolling and steering, a spot light ahead
   at night. `window.dev.drive(id, look)` swaps it.

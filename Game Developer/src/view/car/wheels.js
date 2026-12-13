@@ -115,6 +115,14 @@ export function mergeSimple(geoms) {
   return out;
 }
 
+function discGeometry(r, w) {
+  const key = `disc${r},${w}`;
+  if (cache.has(key)) return cache.get(key);
+  const g = new THREE.CylinderGeometry(r * 0.5, r * 0.5, 0.02, 16).rotateZ(Math.PI / 2).translate(w * 0.3 + 0.012, 0, 0);
+  cache.set(key, g);
+  return g;
+}
+
 /** A wheel facing +x (the right side); `left` mirrors it. Returns a group to spin round x. */
 export function makeWheel({ r, w, design, materials, left = false, seg = 18 }) {
   const g = new THREE.Group();
@@ -123,6 +131,8 @@ export function makeWheel({ r, w, design, materials, left = false, seg = 18 }) {
   // The brake disc and the dark inside of the rim, seen between the spokes.
   const inner = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.62, r * 0.62, w * 0.6, 12).rotateZ(Math.PI / 2), materials.trim);
   g.add(tyre, rim, inner);
+  // The brake disc, bright behind the spokes.
+  if (materials.chrome) g.add(new THREE.Mesh(discGeometry(r, w), materials.chrome));
   if (left) g.scale.x = -1;
   for (const m of [tyre, rim]) m.castShadow = true;
   return g;
