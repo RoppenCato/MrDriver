@@ -100,6 +100,8 @@ export function createScene(canvas, { quality, look }) {
     drawDistance: () => drawDistance,
     portrait: () => camera.aspect < 1,
     light: () => light,
+    /** The shower on the sky (0..1). */
+    setRain: (k) => sky.setRain(k),
     /** The hour (0..24) on the sky, the sun, the sky light and the fog. Returns the light of the hour. */
     setDay(hour, dt = 0) {
       light = sky.update(hour, camera, dt, drawDistance + 200);

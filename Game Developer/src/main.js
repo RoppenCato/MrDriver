@@ -2083,6 +2083,7 @@ function updateDay(dt) {
   const weather = state.rainForced !== undefined ? { rain: state.rainForced, wet: state.rainForced > 0 ? 1 : 0 } : weatherAt(gameDay(session.state), state.hour);
   setTownWeather(weather.wet, light.horizon);
   rain.update(dt, view.camera, weather.rain);
+  view.setRain(Math.max(weather.rain, weather.wet * 0.35));
   state.wet = weather.wet;
   carMesh.setNight(light.night);
   state.night = light.night;

@@ -277,3 +277,12 @@ Pictures: `docs\pictures\look4-street.jpg`, `look4-brick.jpg`, `look4-house.jpg`
    wheel at a time, so it rocks up over the kerb and no wheel sinks into the stones. Read from the page: 0 on the
    road, 0.09 on the pavement, a lean of 0.023 with two wheels up. Drawn only: the driving does not feel the kerb
    (a kerb that slows or jolts the car would be a rule, Robin's). Traffic and parked cars stay on the road.
+8. **The sky** (`src\view\sky.js`): a low sun spreads its colour along the horizon; many small stars beside the big
+   ones, the big ones twinkling; a moon with two grey seas and a small halo, where the night's light comes from; a
+   second layer of long thin clouds high up, drifting slower; in a shower the sky goes grey, the clouds darken and
+   the sun and stars do not show through. **The moon was not seen by me**: the camera never looked that high.
+   Pictures `look11-sunset.jpg`, `look11-night.jpg`, `look11-rain-sky.jpg`.
+
+Measured after all eight, 2026-12-13, flying at 120 over Norrköping in hidden Edge: 167 pictures a second at 3440 by
+1440, at 412 by 915 and with rain falling; the script 2.2 ms; Hög; no errors; no hidden browser left. 509 tests.
+Not seen on Robin's phone; not published.
