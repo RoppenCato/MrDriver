@@ -189,21 +189,16 @@ export function grainTexture() {
 // What each built surface does with the grain, by where it is in the world (`vSurfAt`) and how it faces
 // (`vSurfUp`: 1 lying flat). All of it multiplies the surface's own colour, so the palette stays the look's.
 const SURFACES = {
-  // Asphalt: stones, lighter and darker stretches, a mended patch here and there, cracks in some stretches. A
-  // painted line (light) keeps its paint and gets only a little wear.
+  // Asphalt, mainly clean (Robin, 2026-12-13: "The road texture looks weird. Its better if its mainly clean i
+  // think."): a fine grain seen near, and a slow change of tone over tens of metres. No patches, no cracks.
   roads: `
     vec2 sP = vSurfAt.xz;
     float sStone = texture2D(uGrain, sP * 0.83).r;
-    float sStone2 = texture2D(uGrain, sP.yx * 0.21 + 0.4).r;
-    float sPatch = texture2D(uGrain, sP * 0.027 + 0.2).g;
     float sWide = texture2D(uGrain, sP.yx * 0.0083 + 0.7).g;
-    float sCrack = texture2D(uGrain, sP * 0.093 + 0.15).b;
     float sLuma = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1));
     float sAsph = 1.0 - smoothstep(0.2, 0.42, sLuma);
-    float sM = (0.8 + 0.28 * sStone + 0.14 * sStone2) * (0.82 + 0.36 * sPatch) * (0.92 + 0.16 * sWide);
-    sM *= 1.0 - 0.5 * sCrack * smoothstep(0.42, 0.6, sWide);
-    sM *= 1.0 - 0.16 * smoothstep(0.7, 0.74, sPatch) * step(0.5, sWide);
-    diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.16 * sStone), (diffuseColor.rgb + 0.018) * sM, sAsph);`,
+    float sNear = 1.0 - smoothstep(0.02, 0.12, fwidth(sP.x) + fwidth(sP.y));
+    diffuseColor.rgb *= mix(1.0, (1.0 + (sStone - 0.5) * 0.1 * sNear) * (0.96 + 0.08 * sWide), sAsph);`,
   // A pavement: concrete slabs 70 cm square with joints, each slab its own tone, stains.
   paves: `
     vec2 sP = vSurfAt.xz;

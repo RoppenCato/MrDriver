@@ -1,6 +1,7 @@
 // The traffic and the people on screen (step 13 of the plan): the cars as instanced low-poly cars of the line-up,
 // one draw a model, painted by the instance; the people as the toy figures of view/figures.js (Robin, 2026-11-21:
 // "update the human models"), each with its own look from its number. Moved every frame from the simulation's lists.
+import { KERB } from './town/roads.js';
 import * as THREE from 'three';
 import { lowCarGeometry, lowCarMaterial } from './car/low.js';
 import { CAR_BY_ID } from '../data/cars.js';
@@ -115,7 +116,7 @@ export function createStreetLife(scene, { shadows = false, outline = true } = {}
         if (!look) looks.set(p.id, (look = lookOf(p.id * 13 + 5, { warm })));
         const scared = p.panic || (p.hop || 0) > 0.02;
         // (Thrown, he turns head over heels; down, he lies on his back; back to his pavement he runs.)
-        drawn.push({ id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.walking === false ? 0 : p.back ? 3.4 : p.v || 1.3, look, lift: p.mode === 'fly' || p.lie ? 0.02 : 0.17, hop: p.hop || 0, panic: scared, phase: p.phase, tumble: p.tumble || 0, lie: p.lie || 0 });
+        drawn.push({ id: p.id, x: p.x, z: p.z, heading: p.heading, speed: p.walking === false ? 0 : p.back ? 3.4 : p.v || 1.3, look, lift: p.mode === 'fly' || p.lie ? 0.02 : 0.17 + (p.crossing || p.mode ? 0 : KERB * Math.max(0, Math.min(1, ((p.ends ?? 99) - 9) / 8))), hop: p.hop || 0, panic: scared, phase: p.phase, tumble: p.tumble || 0, lie: p.lie || 0 });
       }
       figures.draw(drawn, dt, groundAt, eye);
     },

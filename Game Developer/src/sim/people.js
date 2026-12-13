@@ -95,6 +95,7 @@ export function createPeople(graph, spots = [], { seed = 2, count = 30 } = {}) {
     p.z = z + dx * off + (p.az || 0);
     p.dx = dx;
     p.dz = dz;
+    p.ends = Math.min(p.s, e.len - p.s); // how far to the nearer end of his street (the screen lowers the kerb there)
     p.heading = p.crossing ? Math.atan2(-dz * -p.side, -(dx * -p.side)) : Math.atan2(dx, -dz);
   }
 

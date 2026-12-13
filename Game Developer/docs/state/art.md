@@ -227,9 +227,13 @@ Mine (Arthur, GD) until Walter, AD draws them. Nothing is a picture file: one sm
 (`grainTexture` in `src\view\town\materials.js`: a speckle, soft blotches, a few cracks) is read at several sizes by
 where a thing stands in the world, and multiplies the look's own colours, so every look keeps its palette.
 
-- **Roads**: stones in the asphalt, lighter and darker stretches, mended patches, cracks in some stretches. Painted
-  lines keep their paint.
+- **Roads**: mainly clean (Robin, 2026-12-13: "The road texture looks weird. Its better if its mainly clean i
+  think."): a fine grain seen near and a slow change of tone over tens of metres. No patches, no cracks.
 - **Pavements**: concrete slabs 70 cm square with joints, each slab its own tone, stains. The joints fade with distance.
+  **Raised on a kerb** (Robin, 2026-12-13: "Maybe the pavement would look better if its raised a little to give
+  more depth?"; the 9 cm mine, `KERB` in `src\view\town\roads.js`): a light kerbstone, its face in shade, the outer
+  edge down into the ground. Towards a junction the pavement comes down to the road (a dropped kerb), so no pavement
+  lies over a crossing road. Walkers stand on it; a car's wheels sink 9 cm into it (open). Picture: `look5-kerb.jpg`.
 - **Walls**: a red wall is brick (courses, each brick its own tone, pale mortar, fading to plain far away); any other
   is plaster with a fine grain, wide stains and streaks running down.
 - **Roofs**: grain and weathering; a pitched roof has rows of tiles.
