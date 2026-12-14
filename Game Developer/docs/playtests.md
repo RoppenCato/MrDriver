@@ -210,4 +210,6 @@ the kerb, the sky) are not published: one ask, one publish.
 
 **Published a fourth time** 2026-12-13 (Robin: "Yea publish. Then add a Volkswagen passat (white) to the game."):
 the eight steps. Build `index-DGA5bFfe.js`, the live name matched, 167 pictures a second in hidden Edge, no errors.
-The white Passat built after it (the starting car, and one for every earlier game) is not published.
+**Published a fifth time** 2026-12-14 (Robin: "Yeah publish"): the white Passat, the starting car, and one for
+every earlier game. Build `index-D7W8FRkK.js`, the live name matched, 171 pictures a second in hidden Edge, no errors.
+Not seen on a phone, and Robin's own save not seen getting its Passat.
