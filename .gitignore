@@ -22,3 +22,4 @@ Sound Director/work/
 *.log
 Thumbs.db
 .DS_Store
+.wrangler/
