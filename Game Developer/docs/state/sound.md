@@ -165,14 +165,21 @@ lets go of the stream (a paused stream keeps using the phone's data).
   96 kbps, each levelled to one loudness and faded out at three minutes; fetched only when tuned in, a song about
   2 MB). A station goes round and round on the clock, so tuning in lands in the middle of a song, as on a real
   radio; the next song follows by itself and a toast says its name and artist (the licence asks for the name).
+  **Each song is fetched whole, then played from the phone's memory** (the next one when twenty seconds are left):
+  the game's host sends a whole file whatever part of it is asked for, so a song played straight off the host
+  cannot start in its middle (lesson 51). A tenth of a second of silence is started in the tap itself, so a phone
+  that only lets sound start in a tap lets the song follow. No network: "Stationen gick inte att spela just nu."
+  **What is live (the eighth publish) is the first way**: it plays the songs straight off the host, so there a
+  song starts at its beginning. The whole-song way is in the repo, not published.
   The data: `src\audio\stations.js`, written by `node tools\dev\music-build.mjs` from
   `tools\dev\music-sources.json` (the downloads: `work\music\raw`, not in the repo). The credits:
   `public\audio\MUSIC-CREDITS.md`, linked from the start screen. To add or drop a song: change the list, run the tool.
   Not there: songs with singing (the free ones found need a login to download, or a name shown in a way not yet
   looked at), the station from the crime game (not free).
 
-Checked: the tests (`test\radio.test.js`); in the pane three of the game's own songs played muted, two of them
-started a minute or two in; all five of Norrköping's channels of Sveriges Radio played for 2.5 seconds each with
+Checked: the tests (`test\radio.test.js`); in the pane (muted) Radio Funk came on 84 seconds into the song the
+clock said, went on to the next song by itself at the end and said its name, and let go when turned off; on the
+live site the songs answer and play, from their beginning; all five of Norrköping's channels of Sveriges Radio played for 2.5 seconds each with
 the sound muted; with `?mute=1` the button steps songs, radio ("Ljudet är avstängt."), silence.
 **Nobody has heard it through the game's own button.**
 

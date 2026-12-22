@@ -148,36 +148,91 @@ describe('the game\'s own stations', () => {
     const { createRadio, dialFor } = await import('../src/audio/radio.js');
     const made = fakeAudio();
     const told = [];
-    const radio = createRadio({ volume: () => 0.5, clock: () => 30, onTrack: (t, st) => told.push(`${st.id}:${t.title}`) });
+    // (Each song is fetched whole into memory: here "mem:" and its address; `freed` what was let go of.)
+    const fetched = [];
+    const freed = [];
+    const radio = createRadio({ volume: () => 0.5, clock: () => 30, onTrack: (t, st) => told.push(`${st.id}:${t.title}`), fetchSong: async (u) => (fetched.push(u), 'mem:' + u), freeSong: (u) => freed.push(u) });
     const rock = dialFor('norrkoping')[0];
     const r = await radio.play(rock);
     expect(r).toMatchObject({ on: true, own: true, name: 'Radio Rock' });
     expect(r.track).toBe(rock.tracks[0]);
     expect(radio.channel).toBe('rock');
-    expect(made[0].src).toBe(`audio/${rock.tracks[0].file}#t=30`);
+    expect(made[0].src).toBe(`mem:audio/${rock.tracks[0].file}`);
+    expect(made[0].currentTime).toBe(30);
     expect(made[0].volume).toBe(0.5);
-    made[0].onended();
-    expect(made[0].src).toBe(`audio/${rock.tracks[1].file}`);
+    // Twenty seconds from its end the next song is fetched, once.
+    made[0].duration = 180;
+    made[0].currentTime = 100;
+    made[0].ontimeupdate();
+    expect(fetched.length).toBe(1);
+    made[0].currentTime = 165;
+    made[0].ontimeupdate();
+    made[0].ontimeupdate();
+    expect(fetched).toEqual([`audio/${rock.tracks[0].file}`, `audio/${rock.tracks[1].file}`]);
+    await made[0].onended();
+    expect(made[0].src).toBe(`mem:audio/${rock.tracks[1].file}`);
+    expect(fetched.length).toBe(2);
+    expect(freed).toEqual([`mem:audio/${rock.tracks[0].file}`]);
     expect(told).toEqual([`rock:${rock.tracks[1].title}`]);
-    expect(made[0].plays).toBe(2);
+    // (the breath of silence in the tap, the first song, the second)
+    expect(made[0].plays).toBe(3);
     // (round to the first again after the last)
-    for (let i = 0; i < rock.tracks.length - 1; i++) made[0].onended();
-    expect(made[0].src).toBe(`audio/${rock.tracks[0].file}`);
+    for (let i = 0; i < rock.tracks.length - 1; i++) await made[0].onended();
+    expect(made[0].src).toBe(`mem:audio/${rock.tracks[0].file}`);
     radio.off();
     expect(radio.on).toBe(false);
     expect(made[0].src).toBe('');
     expect(made[0].onended).toBeNull();
+    // Every song that was fetched has been let go of.
+    expect(freed.length).toBe(fetched.length);
   });
 
   it('is silent with the sound off, and one of Sveriges Radio\'s channels still plays after it', async () => {
     const { createRadio, dialFor } = await import('../src/audio/radio.js');
     const made = fakeAudio();
     expect(await createRadio({ muted: true }).play(dialFor('norrkoping')[0])).toEqual({ on: false, error: 'Ljudet är avstängt.' });
-    const radio = createRadio({ clock: () => 0 });
+    const radio = createRadio({ clock: () => 0, fetchSong: async (u) => 'mem:' + u, freeSong: () => {} });
     await radio.play(dialFor('norrkoping')[1]);
     const r = await radio.play(dialFor('norrkoping')[3]);
     expect(r).toMatchObject({ on: true, name: 'P4 Östergötland' });
     expect(made[made.length - 1].src).toBe('https://live1.sr.se/p4ostg-mp3-96');
     expect(made[made.length - 1].onended).toBeNull();
+  });
+});
+
+describe('a station whose song cannot be had, or that is turned off while its song is on the way', () => {
+  afterEach(() => {
+    delete globalThis.Audio;
+  });
+  it('says so, and a late song never starts', async () => {
+    const { createRadio, dialFor } = await import('../src/audio/radio.js');
+    const made = [];
+    globalThis.Audio = class {
+      constructor() {
+        this.src = '';
+        made.push(this);
+      }
+      play() {
+        return Promise.resolve();
+      }
+      pause() {}
+      removeAttribute() {
+        this.src = '';
+      }
+      load() {}
+    };
+    const gone = createRadio({ fetchSong: async () => { throw new Error('offline'); }, freeSong: () => {} });
+    expect(await gone.play(dialFor('miami')[0])).toEqual({ on: false, error: 'Stationen gick inte att spela just nu.' });
+    expect(gone.on).toBe(false);
+    let arrive;
+    const freed = [];
+    const slow = createRadio({ fetchSong: () => new Promise((ok) => (arrive = ok)), freeSong: (u) => freed.push(u) });
+    const asked = slow.play(dialFor('miami')[2]);
+    slow.off();
+    arrive('mem:late');
+    expect((await asked).on).toBe(false);
+    expect(slow.on).toBe(false);
+    expect(freed).toEqual(['mem:late']);
+    expect(made[made.length - 1].src).toBe('');
   });
 });

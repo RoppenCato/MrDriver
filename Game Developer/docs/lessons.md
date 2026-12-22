@@ -166,6 +166,11 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+51. **Where the game is hosted decides how a long sound can be played.** The radio's songs started in their middle
+    on my own PC and from their beginning on the live site: Cloudflare Pages sends the whole file whatever part
+    is asked for, and my PC's server sends the part. I found it after publishing. Rule: before building on a
+    thing the host must do (send a part of a file, a header, a cache), ask the live host for it once; and a long
+    sound that must start anywhere is fetched whole and played from memory.
 50. **A recording's revs are in its notes.** Nobody here hears, so an engine loop is known by its spectrum: every
     note of a four-stroke engine is a multiple of its cycle (two turns), so revs = 120 times the lowest common
     step; a four's strongest note is 4 times the cycle, a V8's 8 or 4, a V10's 10 and 5. Three sounds named

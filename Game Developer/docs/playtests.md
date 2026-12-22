@@ -222,3 +222,11 @@ matched, 239 pictures a second in hidden Edge, no errors. The radio not heard th
 it when im away from home"): every car's recorded engine and the recorded driving sounds. Build
 `index-DM_FoicO.js`, the live name matched after half a minute, the sound files answer on the live site (audio/mpeg),
 239 pictures a second in hidden Edge, no errors. Nobody has heard it in the game yet: Robin's ears are the test.
+
+**Published an eighth time** 2026-12-22 (Robin: "Yeah add the free songs to the station and push/publish"): the
+game's own stations, Radio Rock, Radio 80 and Radio Funk, twelve free songs by Kevin MacLeod. Build
+`index-C2DhQy-d.js`, the live name matched within ten seconds, a song and the music credits answer on the live
+site, no errors. 168 pictures a second in hidden Edge, against 239 that morning: the local copy gave the same 168
+with and without the change, so it is the computer's pace that hour, not the game's. Found right after: on the live site a song starts at its
+beginning, not in its middle (the host sends whole files only, lesson 51). The mend (each song fetched whole) is
+in the repo and waits for Robin's word to publish. Nobody has heard a station; the songs were picked unheard.
