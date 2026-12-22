@@ -438,9 +438,24 @@ export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine
 // the same car) and how loud. A car's own `sound` ('set' or ['set', tune, loud]) wins over its class's. A sport
 // exhaust is deeper and louder, a race one more so (Robin, 2026-11-21: "Exhausts that change the sound"). Null: the
 // engine made in code (audio/sound.js), as before.
-export const SOUND_BY_CLASS = {};
+export const SOUND_BY_CLASS = {
+  small: 'small', estate: 'diesel2', classic: 'oldcarb', van: 'van', hot: 'turbo4', suv: 'diesel2', monster: ['v8', 0.85, 1.25],
+  race: 'rally', limo: ['v8', 0.9, 0.8], bus: 'bus', police: ['diesel2', 1.05], sports: 'v8', super: 'v10',
+  moped: ['scooter', 1.25], kart: ['scooter', 1.45], mc: 'bike', mower: ['scooter', 0.7, 0.9], tractor: ['van', 0.72, 1.1],
+  quad: 'quad', buggy: ['rally', 0.9], trike: 'harley', spyder: ['bike', 0.85], jeep: ['v8', 0.92], slingshot: ['turbo4', 1.05],
+};
+// The cars that have their own (mine, 2026-12-22; nobody has heard them side by side yet). The supercars all have
+// the one V10 there is a free recording of, each tuned a little: no free recording of a V12, a flat-six or a
+// flat-plane V8 held at steady revs was found (docs/sound-sources.md). The rocket car keeps the engine made in code.
+export const SOUND_BY_CAR = {
+  passat: 'diesel', v70: 'diesel2', xc90: ['diesel2', 0.93], saab900: ['turbo4', 0.95], raggar: ['v8', 0.9, 1.1],
+  epa: ['oldcarb', 1.08], vespa: 'scooter', raket: null, formel: ['v10', 1.2, 1.1],
+  p911: ['v10', 0.86], huracan: 'v10', guld: ['v10', 1.02], jesko: ['v10', 0.9, 1.15], testarossa: ['v10', 1.1],
+  countach: ['v10', 1.13, 1.1], f8: ['v10', 0.94], m720s: ['v10', 0.91], svj: ['v10', 1.16, 1.15], chiron: ['v8', 1.12, 1.2],
+  mustang: 'v8', c8: ['v8', 1.08], g63: ['v8', 0.95, 1.1],
+};
 export function soundOf(model, look = {}) {
-  const s = model.sound ?? SOUND_BY_CLASS[model.cls] ?? null;
+  const s = model.sound !== undefined ? model.sound : model.id in SOUND_BY_CAR ? SOUND_BY_CAR[model.id] : SOUND_BY_CLASS[model.cls] ?? null;
   if (!s) return null;
   const [set, tune = 1, loud = 1] = Array.isArray(s) ? s : [s];
   const exh = look.exhaust === 'race' ? { t: 0.94, l: 1.3 } : look.exhaust === 'sport' ? { t: 0.97, l: 1.15 } : { t: 1, l: 1 };

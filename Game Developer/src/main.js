@@ -44,7 +44,7 @@ import { THINGS } from './sim/furniture.js';
 import { coinsOf, seaCoinsOf, buoyCourse, createCoins, worth, COIN } from './sim/coins.js';
 import { createCoinsView } from './view/coins.js';
 import { channelsFor, createRadio } from './audio/radio.js';
-import { engineOf } from './data/cars.js';
+import { engineOf, soundOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
@@ -658,7 +658,7 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   const st = entry.stats;
   // (A sport exhaust is deeper and brighter, a race one more so: Robin, 2026-11-21, "Exhausts that change the sound".)
   const exh = look.exhaust === 'race' ? { p: 0.86, b: 1.7 } : look.exhaust === 'sport' ? { p: 0.93, b: 1.3 } : { p: 1, b: 1 };
-  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) });
+  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) }, soundOf(entry, look));
 }
 // True while he is out in a boat (`state.afloat` says which): the car waits at the station.
 let boating = false;

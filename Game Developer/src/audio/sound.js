@@ -64,7 +64,7 @@ const ENGINES = {
 };
 
 // How loud a recorded engine is against the rest (its loops are levelled to one strength: public/audio/CREDITS.md).
-const REC_LEVEL = 0.5;
+const REC_LEVEL = 0.75;
 
 export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false, context = null, fetcher = undefined, base = 'audio/' } = {}) {
   let ctx = null;

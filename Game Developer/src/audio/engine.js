@@ -14,37 +14,32 @@ export const RATE_MAX = 2.6;
 export const layerRate = (layer, rpm) => Math.max(RATE_MIN, Math.min(RATE_MAX, rpm / Math.max(1, layer.rpm)));
 
 /**
- * How loud each loop of a set is (0..1) at `rpm` with `load` (0 coasting .. 1 pulling). Within the pulling loops
- * and within the coasting ones, the two nearest in revs share the sound (equal power, so the fade has no dip);
- * between pulling and coasting the load decides. Loops that say neither are always in. Pure.
+ * How loud each loop of a set is (0..1) at `rpm` with `load` (0 coasting .. 1 pulling). There are two rows of
+ * loops, the pulling ones and the coasting ones; a loop that says neither (an idle, or every loop of a set recorded
+ * one way only) is in both. Within a row the two nearest in revs share the sound (equal power, so the fade has no
+ * dip); between the rows the load decides, again with equal power, so a loop that is in both keeps its strength. Pure.
  */
 export function layerGains(layers, rpm, load) {
-  const out = layers.map(() => 0);
-  const kinds = { on: [], off: [], any: [] };
-  layers.forEach((l, i) => kinds[l.load === 'on' || l.load === 'off' ? l.load : 'any'].push(i));
-  // A set with only one of the two kinds: those loops are simply the engine.
-  if (!kinds.on.length || !kinds.off.length) {
-    kinds.any.push(...kinds.on, ...kinds.off);
-    kinds.on = [];
-    kinds.off = [];
-  }
   const k = Math.max(0, Math.min(1, load));
-  for (const [kind, idx] of Object.entries(kinds)) {
-    if (!idx.length) continue;
-    const share = kind === 'on' ? Math.sqrt(k) : kind === 'off' ? Math.sqrt(1 - k) : 1;
-    const sorted = [...idx].sort((a, b) => layers[a].rpm - layers[b].rpm);
-    let hi = sorted.findIndex((i) => layers[i].rpm > rpm);
-    if (hi === 0) out[sorted[0]] = share;
-    else if (hi < 0) out[sorted[sorted.length - 1]] = share;
+  const power = layers.map(() => 0);
+  for (const [kind, share] of [['on', k], ['off', 1 - k]]) {
+    const row = layers.map((l, i) => i).filter((i) => layers[i].load === kind || (layers[i].load !== 'on' && layers[i].load !== 'off'));
+    // (a set with no loop of its own for this row: the other row's loops are simply the engine)
+    const idx = layers.some((l) => l.load === kind) ? row : layers.map((l, i) => i);
+    if (!idx.length || share <= 0) continue;
+    const sorted = [...idx].sort((p, q) => layers[p].rpm - layers[q].rpm);
+    const hi = sorted.findIndex((i) => layers[i].rpm > rpm);
+    if (hi === 0) power[sorted[0]] += share;
+    else if (hi < 0) power[sorted[sorted.length - 1]] += share;
     else {
-      const a = sorted[hi - 1];
-      const b = sorted[hi];
-      const x = (rpm - layers[a].rpm) / Math.max(1, layers[b].rpm - layers[a].rpm);
-      out[a] = share * Math.cos((x * Math.PI) / 2);
-      out[b] = share * Math.sin((x * Math.PI) / 2);
+      const lo = sorted[hi - 1];
+      const up = sorted[hi];
+      const x = (rpm - layers[lo].rpm) / Math.max(1, layers[up].rpm - layers[lo].rpm);
+      power[lo] += share * Math.cos((x * Math.PI) / 2) ** 2;
+      power[up] += share * Math.sin((x * Math.PI) / 2) ** 2;
     }
   }
-  return out;
+  return power.map(Math.sqrt);
 }
 
 /** The engine's revs (per minute) from the game's 0..1: 0.08 is standing still, 1 the top of a gear. */

@@ -41,6 +41,14 @@ describe('the loops of a recorded engine', () => {
     expect(layerGains([{ rpm: 2000 }], 5000, 0.2)).toEqual([1]);
   });
 
+  it('an idle loop that says neither pulling nor coasting serves both, at full strength', () => {
+    const set = [{ rpm: 800 }, { rpm: 2200, load: 'off' }, { rpm: 2200, load: 'on' }, { rpm: 3300 }];
+    for (const load of [0, 0.4, 1]) expect(layerGains(set, 700, load).map((x) => +x.toFixed(3))).toEqual([1, 0, 0, 0]);
+    expect(layerGains(set, 2200, 1).map((x) => +x.toFixed(3))).toEqual([0, 0, 1, 0]);
+    expect(layerGains(set, 2200, 0).map((x) => +x.toFixed(3))).toEqual([0, 1, 0, 0]);
+    for (const rpm of [800, 1500, 2200, 2800, 3300, 5000]) for (const load of [0, 0.5, 1]) expect(power(layerGains(set, rpm, load)), `${rpm} ${load}`).toBeCloseTo(1, 5);
+  });
+
   it('a loop is sped up to the revs, within what still sounds like an engine', () => {
     expect(layerRate({ rpm: 3000 }, 4500)).toBeCloseTo(1.5, 5);
     expect(layerRate({ rpm: 3000 }, 100)).toBe(RATE_MIN);
@@ -130,5 +138,38 @@ describe('the bank of recorded sounds', () => {
     expect(bank.get('missing.ogg')).toBe(null);
     expect(bank.play('missing.ogg', {})).toBe(false);
     expect(n).toBe(1);
+  });
+});
+
+describe('the recorded engines of the game', () => {
+  it('every set a car names exists, and every loop of every set is a file in the game', async () => {
+    const { ALL_RIDES, CARS, soundOf } = await import('../src/data/cars.js');
+    const { ENGINE_SETS } = await import('../src/audio/enginesets.js');
+    const { existsSync } = await import('node:fs');
+    let named = 0;
+    for (const car of new Set([...CARS, ...ALL_RIDES])) {
+      const s = soundOf(car);
+      if (!s) continue;
+      named++;
+      expect(ENGINE_SETS[s.set], `${car.id} names ${s.set}`).toBeTruthy();
+      expect(s.tune).toBeGreaterThan(0.6);
+      expect(s.tune).toBeLessThan(1.6);
+    }
+    expect(named).toBeGreaterThan(40);
+    for (const [name, set] of Object.entries(ENGINE_SETS)) {
+      expect(set.redline, name).toBeGreaterThan(set.idle);
+      for (const l of set.layers) {
+        expect(existsSync(new URL('../public/audio/' + l.file, import.meta.url)), l.file).toBe(true);
+        expect(l.loop[1] - l.loop[0], l.file).toBeGreaterThan(0.5);
+      }
+    }
+  });
+
+  it('a car with no engine, an electric one and a boat name no recorded engine', async () => {
+    const { ALL_RIDES, CARS, soundOf, engineOf } = await import('../src/data/cars.js');
+    for (const car of new Set([...CARS, ...ALL_RIDES])) {
+      const k = engineOf(car);
+      if (k === 'none' || k === 'electric' || k === 'paddle') expect(soundOf(car), car.id).toBeNull();
+    }
   });
 });
