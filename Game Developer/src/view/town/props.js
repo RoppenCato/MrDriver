@@ -191,6 +191,8 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
     const area = Math.abs(signedArea(a.p));
     if (area < 600) continue;
     const box = bbox(a.p);
+    // (A park's holes are not park: a yard or a pitch inside it gets no bush, bed or statue.)
+    const inHole = (x, z) => (a.i || []).some((h) => pointInRing(x, z, h));
     // Bushes in groups about the park (Robin, 2026-11-20: "trees, bushes, flowers in green areas"), and a statue
     // in the middle of a big one.
     const groups = Math.round(Math.min(10, area / 700) * density);
@@ -198,7 +200,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       for (let tries = 0; tries < 8; tries++) {
         const x = box.minX + rand() * (box.maxX - box.minX);
         const z = box.minZ + rand() * (box.maxZ - box.minZ);
-        if (!pointInRing(x, z, a.p) || roadIdx.covers(x, z, 2)) continue;
+        if (!pointInRing(x, z, a.p) || inHole(x, z) || roadIdx.covers(x, z, 2)) continue;
         const n = 2 + Math.floor(rand() * 3);
         for (let b = 0; b < n; b++) {
           const bx = x + (rand() - 0.5) * (warm ? 4 : 2.4);
@@ -218,7 +220,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       }
       cx /= a.p.length / 2;
       cz /= a.p.length / 2;
-      if (pointInRing(cx, cz, a.p) && !roadIdx.covers(cx, cz, 3)) {
+      if (pointInRing(cx, cz, a.p) && !inHole(cx, cz) && !roadIdx.covers(cx, cz, 3)) {
         tiles.spot('statue', cx, cz, [cx, hAt(cx, cz), cz, 1, unit(`st${cx | 0}`) * 6.283]);
         counts.statues++;
       }
@@ -228,7 +230,7 @@ export function addPropSpots(tiles, town, hAt, density, roadIdx, given = {}) {
       for (let tries = 0; tries < 12; tries++) {
         const x = box.minX + rand() * (box.maxX - box.minX);
         const z = box.minZ + rand() * (box.maxZ - box.minZ);
-        if (!pointInRing(x, z, a.p)) continue;
+        if (!pointInRing(x, z, a.p) || inHole(x, z) || roadIdx.covers(x, z, 2)) continue;
         const y = hAt(x, z);
         tiles.spot('soil', x, z, [x, y + 0.02, z, 1, 0]);
         for (let f = 0; f < 14; f++) {

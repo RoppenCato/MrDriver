@@ -166,6 +166,11 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+53. **A new place is ridden before it is shown.** The skate park went out after I had looked at it from its gate
+    and opened its panel. Robin rode it and found five faults in a minute: a statue on the pyramid, a tree on a
+    ramp, a hop at every step, quarter pipes that threw him over the fence. Rule: before a place is shown, ride
+    every kind of thing in it in the pane (hold a speed with `dev.notch`, read `dev.body()`), from the front,
+    the side and the back, and look at it from inside.
 52. **A button tested with a script's click is not tested.** The test ground's purple button never took a tap: the
     HUD lets taps through to the road and the button did not ask for its own, but `button.click()` in my checks
     worked every time, for a month. Robin found it. Rule: a new button on the HUD is pressed in the pane with a

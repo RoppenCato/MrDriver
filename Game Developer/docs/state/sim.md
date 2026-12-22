@@ -376,6 +376,30 @@ kickers, a low box, three rails. Only the classes of `SKATE_CLASSES` (board, bik
 panel's `SKATE_GROUPS`; he arrives on one of his own that fits, else the first there is. Entered from the start
 screen's button beside the test ground's. What stands where is mine.
 
+**How a ramp is ridden** (Robin, 2026-12-22: "the character just jumps automatically when touching a ramp. It
+should be from the velocity, angles etc"; the quarter pipes "more like in a skategame where you swing up in the
+air and can do a trick, then land back down in the ramp"). The rules are pure, in `ramps.js`; `rampRules` in
+`main.js` applies them each step, in every town:
+- `rampLedge`: a ramp's back and sides (a rise over 0.3 m steeper than 3 in 1) stop what rolls into them, by its
+  middle or its nose; in the air and high enough it comes down on top. For every vehicle.
+- `rampSlope` and `slopePull`: a slope takes a rider's speed going up and gives it back going down (boards,
+  bicycles, kick-scooters only: a car has an engine).
+- `lipOf` and `lipFlight`: a rider going up a quarter pipe who reaches its lip goes straight up with the speed he
+  came with (0.95 of it, at least 1.6 m/s), drifts along the lip, turns in the air and lands in the same ramp,
+  rolling out as a ball comes off a wall (`state.vert`); the view keeps him on the curve on the way down.
+- In the view a step up gives no speed upward (it gave up to the vehicle's own speed, which threw a rider off the
+  pyramid's joint), and a slope gives at most 1.1 times the speed.
+The numbers are mine. Measured in the pane on a bicycle: up the north quarter pipe at 27 km/h, 1.3 m over the lip,
+about a second in the air, down into it and out again at the speed he came with; three kickers jumped, each by
+its own slope; the pyramid crossed with no hop; a ramp's back and a low box's side stop him.
+
+The skate park's surroundings (Robin: "there should be some more details around. It looks empty and weird"): a
+clubhouse, a kiosk, a stand, a row of houses, a car park, a football pitch, woods in the corners, hedges,
+footpaths with benches; in the yard also a spine, a second low box and a fourth rail. A park area's holes (`i`)
+are honoured by the trees and now by the bushes, flower beds and the statue too (a statue stood on the pyramid
+and a tree on a ramp: the grass lay under the whole yard). "Till vägen" on the test ground and in the skate park
+goes to the start, which faces the place (Robin: "He should face the park").
+
 **The jump's tilt** (Robin, 2026-12-22: "it should tilt up in the direction its driving up the ramp and then slowly
 tilt forward to go down with a natural jump") is the view's (`view\playerCar.js`): in the air the nose points
 the way the body moves (up at the lip, level at the top, forward on the way down, eased), and at the lip it does

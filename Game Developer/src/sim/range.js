@@ -120,7 +120,8 @@ export function rangeTown(layout = 'race') {
     rails: [],
     buildings,
     areas: [
-      { k: 'park', p: [-R, -R, R, -R, R, R, -R, R] },
+      // (The grass has a hole where the yard is, so no tree is planted among the ramps.)
+      { k: 'park', p: [-R, -R, R, -R, R, R, -R, R], i: [[-290, -44, -96, -44, -96, 284, -290, 284]] },
       { k: 'plaza', p: [-286, -40, -100, -40, -100, 280, -286, 280] },
     ],
     // The arena's wall, all the way round.
@@ -204,7 +205,15 @@ export const SKATE_CLASSES = ['board', 'bike', 'kick'];
 export function skateTown() {
   const G = 140;
   const [X, Z] = [34, 26];
-  const roads = [{ k: 'street', w: 5, d: 1, n: 'Parkgången', p: [0, 90, 0, 60, 0, Z + 2] }];
+  const roads = [
+    { k: 'street', w: 5, d: 1, n: 'Parkgången', p: [0, 120, 0, 90, 0, 60, 0, Z + 2] },
+    // The way in to the car park, and footpaths round the yard and out to the pitch (benches stand along them).
+    { k: 'service', w: 5, d: 1, n: 'Parkeringen', p: [0, 70, 30, 70, 62, 70] },
+    { k: 'path', w: 2.5, d: 0, p: [-5, Z + 6, -X - 7, Z + 6, -X - 7, -Z - 7, X + 7, -Z - 7, X + 7, Z + 6, 5, Z + 6] },
+    { k: 'path', w: 2.5, d: 0, p: [-X - 7, 4, -58, 4, -88, 4] },
+    { k: 'path', w: 2.5, d: 0, p: [0, -Z - 7, 0, -52, 30, -70, 70, -80] },
+  ];
+  const box = (x0, z0, x1, z1, h, col) => ({ h, c: col, p: [x0, z0, x1, z0, x1, z1, x0, z1] });
   return {
     v: 1,
     id: SKATE_ID,
@@ -218,17 +227,36 @@ export function skateTown() {
     spawn: { x: 0, z: 42, heading: 0, road: 'Parkgången' },
     roads,
     rails: [],
-    buildings: [],
-    areas: [
-      { k: 'park', p: [-G, -G, G, -G, G, G, -G, G] },
-      { k: 'plaza', p: [-X, -Z, X, -Z, X, Z, -X, Z] },
+    // Round the yard, so it stands in a place and not in a field (Robin, 2026-12-22: "there should be some more
+    // details around. It looks empty and weird"): a clubhouse and a kiosk by the gate, a stand along the east
+    // fence, a row of houses behind, a car park, a football pitch, woods in the corners, hedges. Mine.
+    buildings: [
+      box(-30, 33, -12, 45, 4.5, 2), box(9, 31, 15, 37, 3, 6), box(X + 2.5, -15, X + 6, 15, 2.6, 4),
+      box(-70, -92, -52, -78, 7, 1), box(-44, -94, -26, -80, 6, 3), box(-16, -92, 4, -78, 8, 5), box(14, -94, 32, -80, 6, 0), box(42, -92, 60, -78, 7, 2),
+      box(84, 20, 100, 36, 6, 7), box(84, -6, 100, 10, 7, 1),
     ],
-    // A fence round the yard, open at the gate in the south.
-    barriers: [{ k: 'fence', p: [4, Z, X, Z, X, -Z, -X, -Z, -X, Z, -4, Z] }],
+    areas: [
+      // (The grass has holes where the yard and the pitch are, so no tree is planted on a ramp or in a goal.)
+      { k: 'park', p: [-G, -G, G, -G, G, G, -G, G], i: [[-X - 3, -Z - 3, X + 3, -Z - 3, X + 3, Z + 3, -X - 3, Z + 3], [-124, -34, -52, -34, -52, 44, -124, 44], [16, 50, 76, 50, 76, 90, 16, 90]] },
+      { k: 'plaza', p: [-X, -Z, X, -Z, X, Z, -X, Z] },
+      { k: 'pitch', p: [-120, -30, -56, -30, -56, 40, -120, 40] },
+      { k: 'parking', p: [20, 54, 72, 54, 72, 86, 20, 86] },
+      { k: 'wood', p: [-G, -G, -84, -G, -84, -56, -G, -56] },
+      { k: 'wood', p: [76, -G, G, -G, G, -30, 76, -30] },
+      { k: 'wood', p: [-G, 70, -40, 70, -40, G, -G, G] },
+      { k: 'wood', p: [90, 96, G, 96, G, G, 90, G] },
+    ],
+    // A fence round the yard, open at the gate in the south; hedges by the pitch and the car park.
+    barriers: [
+      { k: 'fence', p: [4, Z, X, Z, X, -Z, -X, -Z, -X, Z, -4, Z] },
+      { k: 'hedge', p: [-52, -30, -52, -2] },
+      { k: 'hedge', p: [-52, 10, -52, 40] },
+      { k: 'hedge', p: [18, 90, 76, 90, 76, 52] },
+    ],
     spots: [],
     landmarks: [],
     places: [],
-    stats: { roads: roads.length, buildings: 0 },
+    stats: { roads: roads.length, buildings: 10 },
     terrain: makeTerrain(-300, -300, 10, 61, 61, () => 0),
   };
 }
@@ -251,7 +279,11 @@ export function skateRamps() {
     makeRamp(16, 4, N, 2.6, 3.2, 0.9, 'kicker', true),
     makeRamp(16, -7, N, 3.4, 3.2, 1.2, 'kicker', true),
     makeRamp(-18, 13, E, 9, 3, 0.35, 'box', true),
+    // A spine between the pyramid and the mini ramp (two quarter pipes back to back), and a low box by the kickers.
+    makeRamp(-11.2, -12, E, 3.2, 6, 1.2, 'quarter', true),
+    makeRamp(-4.8, -12, W, 3.2, 6, 1.2, 'quarter', true),
+    makeRamp(24, 18, N, 6, 2.5, 0.4, 'box', true),
   ];
-  const rails = [{ x: 8, z: 15, heading: N, len: 8 }, { x: -10, z: 9, heading: N, len: 6 }, { x: 22, z: -15, heading: E, len: 8 }];
+  const rails = [{ x: 8, z: 15, heading: N, len: 8 }, { x: -10, z: 9, heading: N, len: 6 }, { x: 22, z: -15, heading: E, len: 8 }, { x: -13, z: 18, heading: E, len: 9 }];
   return { park: null, ramps, rails };
 }

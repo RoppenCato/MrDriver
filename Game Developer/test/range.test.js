@@ -226,3 +226,55 @@ describe('the skate park', async () => {
     expect(rangeGroupOf(fit.find((v) => v.cls === 'bike'), SKATE_GROUPS)).toBe('bike');
   });
 });
+
+// Robin, 2026-12-22, of the skate park: "the character just jumps automatically when touching a ramp. It should be
+// from the velocity, angles etc"; the quarter pipes "more like in a skategame where you swing up in the air and
+// can do a trick, then land back down in the ramp".
+describe('how a ramp is ridden', async () => {
+  const { makeRamp, rampLedge, rampSlope, slopePull, lipOf, lipFlight } = await import('../src/sim/ramps.js');
+  const N = 0;
+  const quarter = makeRamp(0, 0, N, 3.2, 10, 1.6, 'quarter', true); // foot at z 0, lip at z -3.2
+  const kicker = makeRamp(20, 0, N, 3, 3, 0.9);
+
+  it('a ramp\'s back and sides are ledges; its foot and its slope are not', () => {
+    expect(rampLedge([quarter], 0, -3.4, 0, -3.15)).toBe(true); // from behind, into its high end
+    expect(rampLedge([kicker], 21.6, -2.5, 21.45, -2.5)).toBe(true); // from the side, near the top
+    expect(rampLedge([kicker], 20, 0.1, 20, -0.1)).toBe(false); // onto its foot
+    expect(rampLedge([kicker], 20, -1, 20, -1.2)).toBe(false); // up its slope
+    expect(rampLedge([kicker], 20, -2.9, 20, -3.2)).toBe(false); // off its high end: a drop, not a ledge
+  });
+
+  it('a slope takes speed going up and gives it going down, more the steeper it is', () => {
+    expect(rampSlope([kicker], 20, -1.5, N)).toBeCloseTo(0.3, 2);
+    expect(rampSlope([kicker], 20, -1.5, Math.PI)).toBeCloseTo(-0.3, 2);
+    expect(rampSlope([kicker], 20, 5, N)).toBe(0);
+    expect(slopePull(0.3)).toBeLessThan(-2);
+    expect(slopePull(-0.3)).toBeGreaterThan(2);
+    expect(Math.abs(slopePull(1))).toBeGreaterThan(Math.abs(slopePull(0.3)));
+    expect(slopePull(0)).toBeCloseTo(0, 9);
+  });
+
+  it('a rider going up a quarter pipe reaches its lip; along it, down it, beside it or on a kicker he does not', () => {
+    expect(lipOf([quarter, kicker], 0, -3, N)).toMatchObject({ ramp: quarter });
+    expect(lipOf([quarter], 0, -1.5, N)).toBeNull(); // not at the top yet
+    expect(lipOf([quarter], 0, -3, Math.PI)).toBeNull(); // going down
+    expect(lipOf([quarter], 0, -3, Math.PI / 2)).toBeNull(); // along the lip
+    expect(lipOf([quarter], 6, -3, N)).toBeNull(); // beside it
+    expect(lipOf([kicker], 20, -2.9, N)).toBeNull(); // a kicker is jumped off, not swung up
+  });
+
+  it('off the lip he goes up with the speed he came with, and comes down turned back into the ramp', () => {
+    const slow = lipFlight(quarter, N, 4);
+    const fast = lipFlight(quarter, N, 8);
+    expect(fast.up).toBeGreaterThan(slow.up * 1.8);
+    expect(fast.seconds).toBeGreaterThan(1); // time for a trick
+    expect(Math.abs(Math.cos(fast.out) - Math.cos(Math.PI))).toBeLessThan(1e-6); // straight in, straight back
+    expect(fast.side).toBeCloseTo(0, 6);
+    // At an angle: he drifts along the lip, and comes out as a ball off a wall.
+    const a = lipFlight(quarter, 0.5, 8);
+    expect(a.side).toBeGreaterThan(3);
+    expect(a.out).toBeCloseTo(Math.PI - 0.5, 6);
+    expect(a.up).toBeLessThan(fast.up);
+    expect(lipFlight(quarter, N, 1.3).up).toBeGreaterThanOrEqual(1.6); // slow: still a small swing, never over the back
+  });
+});

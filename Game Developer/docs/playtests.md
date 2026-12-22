@@ -268,3 +268,15 @@ the skate park). Not published.
 the jump's tilt, the skate park, the credits after the town list, the round vehicle button. Build
 `index-B45xtukv.js`, the live file matches the build, 168 pictures a second in hidden Edge, no errors. Not tried on
 a phone.
+
+**Robin in the skate park, 2026-12-22**: "you need to test jumping and going around. Now the character behaves
+weird when jumping on a ramp. Its like the character just jumps automatically when touching a ramp. It should be
+from the velocity, angles etc"; "when going up those halfpipes on the sides the char shouldnt jump over them like
+normal ramps, it should be more like in a skategame where you swing up in the air and can do a trick, then land
+back down in the ramp"; "there was a tree in the middle of a ramp"; "there should be some more details around. It
+looks empty and weird"; "when falling, the char started outside facing away from the park. He should face the
+park." Found: a step up (the pyramid's joint, a ramp's side) threw the body up at its own speed; nothing slowed a
+rider on a slope; a quarter pipe was a ramp like any other; the grass lay under the whole yard, so trees and a
+statue were planted in it; "Till vägen" put him on the path outside, facing as he faced. Done: the rules of
+docs/state/sim.md ("How a ramp is ridden"), the surroundings, the holes, the start that faces the park.
+Rule: lesson 53. Not published.

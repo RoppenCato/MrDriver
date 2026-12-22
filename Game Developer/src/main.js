@@ -47,7 +47,7 @@ import { createRadio, dialFor } from './audio/radio.js';
 import { engineOf, hornOf, soundOf, TURBO } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
-import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
+import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H, rampLedge, rampSlope, slopePull, lipOf, lipFlight } from './sim/ramps.js';
 import { meetSpotsOf, meetSpot, meetCars, withMeet } from './sim/meets.js';
 import { MEET_HOURS } from './data/meets.js';
 import { RANGE_ID, SKATE_CLASSES, SKATE_ID, rangeLayout, rangeSpawn, rangeTown, rangeRamps, skateRamps, skateTown } from './sim/range.js';
@@ -763,6 +763,73 @@ function kerbLift(x, z) {
   if (n.d < half || n.d > half + 1.6) return 0;
   if (idx.otherRoadNear(x, z, r, half + 7)) return 0;
   return KERB;
+}
+
+// How a ramp is ridden (sim/ramps.js says the rules): its back and sides stop what rolls into them; a slope takes
+// a rider's speed going up and gives it back going down; and a rider at a quarter pipe's lip goes straight up,
+// turns in the air (time for a trick) and comes down into the same ramp, rolling out the way a ball comes off a
+// wall (Robin, 2026-12-22).
+function rampRules(before) {
+  const ramps = state.ramps && state.ramps.ramps;
+  if (!ramps || !ramps.length || state.car.deck) {
+    state.vert = null;
+    return;
+  }
+  const rider = !!(driving.P && driving.P.hops);
+  let v = state.vert;
+  if (v) {
+    v.t += DT;
+    if (state.fallUntil || !rider) {
+      state.vert = null;
+      return;
+    }
+    // In the air over the lip: he drifts along it, turns, and does not go on over the back.
+    const p = Math.min(1, v.t / Math.max(0.2, v.seconds));
+    const half = v.ramp.w / 2 - 0.4;
+    v.across = Math.max(-half, Math.min(half, v.across + v.side * DT));
+    const along = v.ramp.len - 0.4;
+    const x = v.ramp.x + v.ramp.fx * along + -v.ramp.fz * v.across;
+    const z = v.ramp.z + v.ramp.fz * along + v.ramp.fx * v.across;
+    const landed = v.t > 0.12 && !carMesh.flying;
+    state.car = { ...state.car, x, z, heading: landed ? v.out : v.from + v.turn * (p * p * (3 - 2 * p)), speed: landed ? v.speed * 0.94 : 0.01, steer: 0, drift: 0, crash: before.crash, blocked: 0 };
+    if (landed || v.t > v.seconds + 1) {
+      state.vert = null;
+      state.stickUntil = state.time + 0.9; // down the curve, on it
+    }
+    return;
+  }
+  const c = state.car;
+  // A ledge: the back or the side of a ramp, met by the body's middle or by its nose (or its tail, backing). In
+  // the air and high enough he comes down on top of it.
+  const dir = c.speed < 0 ? -1 : 1;
+  const reach = (driving.entry ? driving.entry.shape.wb / 2 : 0.5) + 0.15;
+  const nx = Math.sin(c.heading) * reach * dir;
+  const nz = -Math.cos(c.heading) * reach * dir;
+  const ledge = rampLedge(ramps, before.x, before.z, c.x, c.z) || rampLedge(ramps, before.x + nx, before.z + nz, c.x + nx, c.z + nz);
+  if (ledge && !(carMesh.flying && carMesh.height > heightAt(c.x + nx, c.z + nz) - 0.15)) {
+    state.car = { ...c, x: before.x, z: before.z, speed: -c.speed * 0.15, blocked: c.speed >= 0 ? 1 : -1 };
+    return;
+  }
+  if (!rider || state.fallUntil) return;
+  const way = c.heading + (c.speed < 0 ? Math.PI : 0);
+  if (Math.abs(c.speed) > 1.2) {
+    const lip = lipOf(ramps, c.x, c.z, way);
+    if (lip) {
+      const f = lipFlight(lip.ramp, way, c.speed);
+      if (!carMesh.flying) carMesh.hop(f.up);
+      let turn = f.out - c.heading;
+      while (turn > Math.PI) turn -= Math.PI * 2;
+      while (turn < -Math.PI) turn += Math.PI * 2;
+      state.vert = { ramp: lip.ramp, across: lip.across, side: f.side * 0.5, from: c.heading, turn, out: f.out, speed: Math.max(2.5, Math.abs(c.speed)), seconds: f.seconds, t: 0 };
+      sound.ui('hop');
+      return;
+    }
+  }
+  // The slope's pull on a rider on the ground.
+  if (!carMesh.flying) {
+    const s = rampSlope(ramps, c.x, c.z, c.heading);
+    if (Math.abs(s) > 0.03) state.car = { ...c, speed: c.speed + slopePull(s) * DT };
+  }
 }
 
 // The grind (Robin, 2026-11-21: "there should be rails to grind on with the skateboard"): a board coming down
@@ -1782,6 +1849,15 @@ function closePlace(p) {
 
 /** The car lifted onto the nearest road with room for it, facing along it the way it was facing, at rest. */
 function rescue() {
+  // On the test ground and in the skate park: back to the start, which faces the place (Robin, 2026-12-22: after
+  // a fall "the char started outside facing away from the park. He should face the park").
+  if (state.town && state.town.range) {
+    rangeRestart();
+    state.stuckFor = 0;
+    state.offFor = 0;
+    rescueBtn.hidden = true;
+    return true;
+  }
   // In a boat: back to open water off the nearest jetty.
   if (state.afloat) {
     const all = (state.marinas || []).slice().sort((a, b) => Math.hypot(a.launch.x - state.car.x, a.launch.z - state.car.z) - Math.hypot(b.launch.x - state.car.x, b.launch.z - state.car.z));
@@ -2002,6 +2078,7 @@ function step(input) {
     state.bitAt = state.time;
     status.toast(bit.croc ? '🐊 Krokodilen högg efter bilen! Tuta, så flyttar den sig.' : '🐊 Alligatorn högg efter bilen! Tuta, så flyttar den sig.', 'warn', 3000);
   }
+  rampRules(before);
   grind();
   // The street's furniture (Robin, 2026-11-20: "street details you can knock down"): a cone flies, a lamp post
   // comes down and costs speed; slowly, a post stands and stops the car.
@@ -2263,7 +2340,7 @@ function update(dt) {
   if (state.frameNo % 2 === 0) minimap.draw(state.car, nav.route, nav.along, nav.target);
   // (The car and the camera where it is between its steps: smooth on a fast screen.)
   const seen = state.drawCar || state.car;
-  const landed = carMesh.update(seen, dt, heightAt);
+  const landed = carMesh.update(seen, dt, heightAt, state.time < (state.stickUntil || 0) && !state.vert);
   updateFx(dt, landed);
   chase.setBodyY(carMesh.group.position.y);
   chase.update(seen, dt, view.portrait(), heightAt, ceilingAt, solidAt);
@@ -2458,7 +2535,8 @@ window.dev = {
   CAR,
   car: () => state.car,
   // The body's flight: the nose's angle, how fast it rises, whether it is in the air.
-  body: () => ({ pitch: carMesh.pitch, vy: carMesh.vy, flying: carMesh.flying }),
+  notch: (n) => controls.setNotch(n),
+  body: () => ({ pitch: carMesh.pitch, vy: carMesh.vy, flying: carMesh.flying, height: carMesh.height, vert: !!state.vert }),
   town: () => state.town,
   things: () => state.things,
   signals: () => state.signals,

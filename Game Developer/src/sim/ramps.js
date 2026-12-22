@@ -32,6 +32,72 @@ export function rampHeight(ramps, x, z) {
   return best;
 }
 
+// How a ramp is ridden (Robin, 2026-12-22, of the skate park: "the character just jumps automatically when touching
+// a ramp. It should be from the velocity, angles etc", and of the quarter pipes: "more like in a skategame where
+// you swing up in the air and can do a trick, then land back down in the ramp"). Three rules, all pure:
+// a ramp's back and sides are a ledge that stops what rolls into them; a slope takes speed from a rider going up
+// and gives it back going down; and a rider who reaches a quarter pipe's lip goes straight up from it with the
+// speed he came with, turns in the air and comes down into the same ramp. The numbers are mine.
+
+/** A step up higher than this, steeper than a wall's lean, is a ledge: nothing rolls up it. */
+export const LEDGE = 0.3;
+
+/** True when going from (x0, z0) to (x1, z1) on the ground would climb a ledge of a ramp. */
+export function rampLedge(ramps, x0, z0, x1, z1) {
+  const rise = rampHeight(ramps, x1, z1) - rampHeight(ramps, x0, z0);
+  if (rise <= LEDGE) return false;
+  const d = Math.hypot(x1 - x0, z1 - z0);
+  return rise > d * 3;
+}
+
+/** How steeply the ramps rise along `heading` at (x, z): metres up a metre forward, 0 on the flat, at most 1.2. */
+export function rampSlope(ramps, x, z, heading, d = 0.2) {
+  const fx = Math.sin(heading);
+  const fz = -Math.cos(heading);
+  const s = (rampHeight(ramps, x + fx * d, z + fz * d) - rampHeight(ramps, x - fx * d, z - fz * d)) / (2 * d);
+  return Math.max(-1.2, Math.min(1.2, s));
+}
+
+/** What a slope does to a rider's speed along his heading in a second, m/s²: gravity's share down the slope. */
+export function slopePull(slope, g = 9.81) {
+  return (-g * slope) / Math.hypot(1, slope);
+}
+
+/**
+ * The quarter pipe whose lip a rider at (x, z) moving along `way` (the heading he moves in) has reached: on it,
+ * within `near` metres of its top, and going up it. `{ ramp, along, across }` or null.
+ */
+export function lipOf(ramps, x, z, way, near = 0.5) {
+  for (const r of ramps) {
+    if (r.profile !== 'quarter') continue;
+    const dx = x - r.x;
+    const dz = z - r.z;
+    const along = dx * r.fx + dz * r.fz;
+    if (along < r.len - near || along > r.len) continue;
+    const across = dx * -r.fz + dz * r.fx;
+    if (Math.abs(across) > r.w / 2) continue;
+    if (Math.sin(way) * r.fx + -Math.cos(way) * r.fz < 0.3) continue; // along the lip or down it: no
+    return { ramp: r, along, across };
+  }
+  return null;
+}
+
+/**
+ * A rider's flight off a quarter pipe's lip, from the speed and the way he came with: `up` m/s straight up,
+ * `side` m/s along the lip (he drifts that way in the air), `out` the heading he comes down with (his way turned
+ * back in the ramp, as a ball off a wall), `seconds` in the air under gravity `g`.
+ */
+export function lipFlight(ramp, way, speed, g = 9.81 * 1.25) {
+  const dx = Math.sin(way);
+  const dz = -Math.cos(way);
+  const f = dx * ramp.fx + dz * ramp.fz;
+  const up = Math.max(1.6, Math.abs(speed) * f * 0.95);
+  const side = Math.abs(speed) * (dx * -ramp.fz + dz * ramp.fx);
+  const ox = dx - 2 * f * ramp.fx;
+  const oz = dz - 2 * f * ramp.fz;
+  return { up, side, out: Math.atan2(ox, -oz), seconds: (2 * up) / g };
+}
+
 /** A rail's bar over the ground, metres, when it says nothing itself. */
 export const RAIL_H = 0.44;
 

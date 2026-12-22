@@ -71,7 +71,7 @@ export function createPlayerCar(env) {
      * Moves the car to its place; `heightAt(x, z)` gives the ground so it sits and tilts on hills. Over a crest at
      * speed it leaves the ground and lands with a bounce (step 15); returns how hard it landed (m/s), or 0.
      */
-    update(car, dt, heightAt = () => 0) {
+    update(car, dt, heightAt = () => 0, stick = false) {
       if (!model) return 0;
       const sh = model.model.shape;
       const fx = Math.sin(car.heading);
@@ -108,10 +108,21 @@ export function createPlayerCar(env) {
           } else {
             // (The ground can rise under it only as fast as it drives up a steep ramp: driving onto a ramp from
             // its side is a step up, not a leap into the sky.)
-            air.vy = Math.min(Math.abs(car.speed) * 0.75 + 1.5, Math.max(0, (ground - air.y) / dt));
+            // (No more than its own speed up a steep ramp gives: a step up never throws it into the air. Robin,
+            // 2026-12-22: "its like the character just jumps automatically when touching a ramp".)
+            // And a step (the ground higher at once, more than any slope under the wheels could lift it) is
+            // stepped onto: it gives no speed upward at all.
+            const rise = Math.max(0, (ground - air.y) / dt);
+            air.vy = rise > Math.abs(car.speed) * 1.3 + 0.5 ? 0 : Math.min(Math.abs(car.speed) * 1.1, rise);
             air.y = ground;
             air.flying = false;
           }
+        } else if (stick && vy <= 0 && ny < ground + 1.2) {
+          // (Rolling down a quarter pipe he came down into: he stays on its curve, as a skater does, and does
+          // not sail off it to the flat.)
+          air.vy = Math.max(vy, -6);
+          air.y = ground;
+          air.flying = false;
         } else {
           air.vy = vy;
           air.y = ny;
