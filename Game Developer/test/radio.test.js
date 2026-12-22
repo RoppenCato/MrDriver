@@ -82,3 +82,102 @@ describe('the radio', () => {
     expect(plays).toBe(1);
   });
 });
+
+// The game's own stations (Robin, 2026-12-22: "add the free songs to the station"): free songs from the game's own
+// files, song after song, tuned in to where the station is on the clock.
+describe('the game\'s own stations', () => {
+  afterEach(() => {
+    delete globalThis.Audio;
+  });
+  const fakeAudio = () => {
+    const made = [];
+    globalThis.Audio = class {
+      constructor() {
+        this.src = '';
+        this.volume = 1;
+        this.plays = 0;
+        made.push(this);
+      }
+      play() {
+        this.plays++;
+        return Promise.resolve();
+      }
+      pause() {}
+      removeAttribute() {
+        this.src = '';
+      }
+      load() {}
+    };
+    return made;
+  };
+
+  it('come first on the dial in every town: rock, the eighties, funk, each with songs that are files of the game', async () => {
+    const { dialFor } = await import('../src/audio/radio.js');
+    const { STATIONS } = await import('../src/audio/stations.js');
+    const { existsSync } = await import('node:fs');
+    expect(dialFor('norrkoping').map((c) => c.id)).toEqual(['rock', '80', 'funk', 'p4ostg', 'p3', 'p4plus', 'dingata', 'p2']);
+    expect(dialFor('miami').slice(0, 3).map((c) => c.name)).toEqual(['Radio Rock', 'Radio 80', 'Radio Funk']);
+    expect(new Set(dialFor('norrkoping').map((c) => c.id)).size).toBe(8);
+    for (const st of STATIONS) {
+      expect(st.tracks.length, st.id).toBeGreaterThanOrEqual(3);
+      for (const t of st.tracks) {
+        expect(existsSync(new URL('../public/audio/' + t.file, import.meta.url)), t.file).toBe(true);
+        expect(t.title.length).toBeGreaterThan(2);
+        expect(t.artist.length).toBeGreaterThan(2);
+        expect(t.seconds).toBeGreaterThan(60);
+        // (the budget: a song under 2.5 MB, so at most three minutes)
+        expect(t.seconds).toBeLessThanOrEqual(180.5);
+      }
+    }
+    expect(existsSync(new URL('../public/audio/MUSIC-CREDITS.md', import.meta.url))).toBe(true);
+  });
+
+  it('a station is where the clock says: in the middle of a song, round and round, never in a song\'s last seconds', async () => {
+    const { whereAt } = await import('../src/audio/radio.js');
+    const tracks = [{ seconds: 100 }, { seconds: 200 }, { seconds: 50 }];
+    expect(whereAt(tracks, 0)).toEqual({ index: 0, at: 0 });
+    expect(whereAt(tracks, 42.7)).toEqual({ index: 0, at: 42 });
+    expect(whereAt(tracks, 150)).toEqual({ index: 1, at: 50 });
+    expect(whereAt(tracks, 350 + 150)).toEqual({ index: 1, at: 50 });
+    expect(whereAt(tracks, 95)).toEqual({ index: 1, at: 0 });
+    expect(whereAt(tracks, 345)).toEqual({ index: 0, at: 0 });
+    expect(whereAt([], 10)).toEqual({ index: 0, at: 0 });
+  });
+
+  it('plays from the game\'s own files, goes on to the next song when one ends and says which, and stops when turned off', async () => {
+    const { createRadio, dialFor } = await import('../src/audio/radio.js');
+    const made = fakeAudio();
+    const told = [];
+    const radio = createRadio({ volume: () => 0.5, clock: () => 30, onTrack: (t, st) => told.push(`${st.id}:${t.title}`) });
+    const rock = dialFor('norrkoping')[0];
+    const r = await radio.play(rock);
+    expect(r).toMatchObject({ on: true, own: true, name: 'Radio Rock' });
+    expect(r.track).toBe(rock.tracks[0]);
+    expect(radio.channel).toBe('rock');
+    expect(made[0].src).toBe(`audio/${rock.tracks[0].file}#t=30`);
+    expect(made[0].volume).toBe(0.5);
+    made[0].onended();
+    expect(made[0].src).toBe(`audio/${rock.tracks[1].file}`);
+    expect(told).toEqual([`rock:${rock.tracks[1].title}`]);
+    expect(made[0].plays).toBe(2);
+    // (round to the first again after the last)
+    for (let i = 0; i < rock.tracks.length - 1; i++) made[0].onended();
+    expect(made[0].src).toBe(`audio/${rock.tracks[0].file}`);
+    radio.off();
+    expect(radio.on).toBe(false);
+    expect(made[0].src).toBe('');
+    expect(made[0].onended).toBeNull();
+  });
+
+  it('is silent with the sound off, and one of Sveriges Radio\'s channels still plays after it', async () => {
+    const { createRadio, dialFor } = await import('../src/audio/radio.js');
+    const made = fakeAudio();
+    expect(await createRadio({ muted: true }).play(dialFor('norrkoping')[0])).toEqual({ on: false, error: 'Ljudet är avstängt.' });
+    const radio = createRadio({ clock: () => 0 });
+    await radio.play(dialFor('norrkoping')[1]);
+    const r = await radio.play(dialFor('norrkoping')[3]);
+    expect(r).toMatchObject({ on: true, name: 'P4 Östergötland' });
+    expect(made[made.length - 1].src).toBe('https://live1.sr.se/p4ostg-mp3-96');
+    expect(made[made.length - 1].onended).toBeNull();
+  });
+});

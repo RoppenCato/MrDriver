@@ -198,6 +198,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   publish the new version to pages so i can play it when im away from home" (Robin). Which engine each car got, that
   the supercars share one V10, the turbo's whistle, the exhaust's pops, a horn by the kind of vehicle, the car going
   by, every level: mine, and unheard.
+- 2026-12-22: "Yeah add the free songs to the station and push/publish" (Robin): the game's own radio stations.
+  Which songs (twelve by Kevin MacLeod, free with his name shown), three stations and their names, that a station
+  is in the middle of a song when tuned in: mine; the songs were picked unheard.
 - 2026-12-22: the repo is https://github.com/RoppenCato/MrDriver (Robin gave the link: "You need to push all your
   changes etc to git"). Open question 1 is answered.
 

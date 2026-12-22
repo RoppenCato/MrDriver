@@ -141,8 +141,8 @@ too loud or too quiet against the music it is one number (`REC_LEVEL` in `src\au
 
 ## The radio (`src\audio\radio.js`; Robin, 2026-11-20 and 2026-12-22: "so we have music channels as well")
 
-Sveriges Radio, live, played straight from its servers by the phone. The 📻 button steps on with each tap: the
-three songs, then the town's own P4 (Östergötland, Uppland, Västernorrland; a town abroad has none), then **P3**
+The 📻 button steps on with each tap: the three songs made in code, then **the game's own stations** (below), then
+Sveriges Radio, live, played straight from its servers by the phone: the town's own P4 (Östergötland, Uppland, Västernorrland; a town abroad has none), then **P3**
 (new pop and hip hop), **P4 Plus** (older hits), **P3 Din gata** (hip hop and r&b), **P2** (classical and jazz),
 then silence. The order is mine. A toast names the channel and says it comes from Sveriges Radio. Turning it off
 lets go of the stream (a paused stream keeps using the phone's data).
@@ -156,11 +156,24 @@ lets go of the stream (a paused stream keeps using the phone's data).
   its terms now say no to every outside app and game, also free ones. NRK: its streams are for private use only.
   Radio Paradise (a rock mix, a country mix, a soul mix), KEXP and NTS publish stream addresses but say nothing
   either way about another app playing them: a mail from Robin and a yes would be needed first.
-- **Not built: the game's own stations of free songs** (a rock, an 80s and a funk station from songs under CC0 and
-  CC BY, played from the game's own files). Candidates were found; each needs downloading and Robin's ear.
+- **The game's own stations** (Robin, 2026-12-22: "Yeah add the free songs to the station"): **Radio Rock**
+  (Whiskey on the Mississippi, Guts and Bourbon, Big Rock, Malt Shop Bop), **Radio 80** (Eighties Action, Neon
+  Laser Horizon, Disco Medusae, Miami Viceroy) and **Radio Funk** (Funkorama, Funky Chunk, Protofunk, Enter the
+  Party). Twelve songs by Kevin MacLeod from his own site (incompetech.com), free to use with his name shown
+  (CC BY 4.0), all without singing. Which songs, the stations' names and their order are mine; **I picked them
+  by their descriptions, unheard**. They play from the game's own files (`public\audio\music`, 24 MB, stereo
+  96 kbps, each levelled to one loudness and faded out at three minutes; fetched only when tuned in, a song about
+  2 MB). A station goes round and round on the clock, so tuning in lands in the middle of a song, as on a real
+  radio; the next song follows by itself and a toast says its name and artist (the licence asks for the name).
+  The data: `src\audio\stations.js`, written by `node tools\dev\music-build.mjs` from
+  `tools\dev\music-sources.json` (the downloads: `work\music\raw`, not in the repo). The credits:
+  `public\audio\MUSIC-CREDITS.md`, linked from the start screen. To add or drop a song: change the list, run the tool.
+  Not there: songs with singing (the free ones found need a login to download, or a name shown in a way not yet
+  looked at), the station from the crime game (not free).
 
-Checked: the tests (`test\radio.test.js`); in the pane all five of Norrköping's channels played for 2.5 seconds
-each with the sound muted; with `?mute=1` the button steps songs, radio ("Ljudet är avstängt."), silence.
+Checked: the tests (`test\radio.test.js`); in the pane three of the game's own songs played muted, two of them
+started a minute or two in; all five of Norrköping's channels of Sveriges Radio played for 2.5 seconds each with
+the sound muted; with `?mute=1` the button steps songs, radio ("Ljudet är avstängt."), silence.
 **Nobody has heard it through the game's own button.**
 
 ## How it was checked

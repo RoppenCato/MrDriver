@@ -17,6 +17,8 @@ The GD makes stand-ins in code (Web Audio synthesis) for everything, so nothing 
   engine 40 to 190 kB, fetched when he gets in; pitched 0.45 to 2.6 times.
 - **Effects**: a sound under 80 kB; two to four variations of a hit; peak under -1 dBFS.
 - **Music**: a loop of whole bars, seamless; the menu theme under 1.5 MB; a radio piece 60 to 120 s under 2.5 MB.
+  The game's own stations (2026-12-22): a song up to three minutes, stereo MP3 at 96 kbps, under 2.1 MB, levelled
+  to -16 LUFS, never in the first download. Twelve songs are 24 MB in the repo: no more without Robin's word.
 - **Free sounds** (Robin, 2026-11-04: "have the SD find some free car driving sounds to use"): CC0 or public domain
   first, CC-BY with the credit written down; each download only with Robin's OK in the chat (what, where, how big).
   He said yes on 2026-12-22 to the 79 sounds of `docs\sound-sources.md` (34 MB of preview copies from Freesound,

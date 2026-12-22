@@ -95,3 +95,6 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
 - The hint on every town start: "Tap GAS to go faster, BRAKE to slow down, hold BRAKE to stop. Touch the left or
   right side to steer."
 - The HUD: the town's name, the street's name or "off the road", the speed with "km/h", the menu button.
+- The game's own radio stations (2026-12-22; placeholders of mine until Robin names them): "Radio Rock" ("rock,
+  blues och rock’n’roll"), "Radio 80" ("synth och disco"), "Radio Funk" ("funk"). Sveriges Radio's channels carry
+  their own names.
