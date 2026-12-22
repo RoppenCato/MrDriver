@@ -1,7 +1,12 @@
 // Robin, 2026-11-21: "I want you to make a driving range you can go to through the menu, to test your vehicles.
 // Also make options with some ramps and stuff to jump or skate."
 import { describe, expect, it } from 'vitest';
-import { RANGE_ID, RANGE_LAYOUTS, rangeTown, rangeRamps } from '../src/sim/range.js';
+// Robin, 2026-12-22: "you start offroad. You should start on the road", "its better if the map is one of those
+// classic racing maps where you go in a big arena with some longer paths, some turns, some ramps", and the
+// vehicles "cathegoriesed and easy to browse through".
+import { RANGE_ID, RANGE_LAYOUTS, circuitAt, onCircuit, rangeCircuit, rangeLayout, rangeSpawn, rangeTown, rangeRamps } from '../src/sim/range.js';
+import { RANGE_GROUPS, rangeGroup, rangeGroupOf } from '../src/ui/range.js';
+import { ALL_RIDES, CARS } from '../src/data/cars.js';
 import { rampHeight } from '../src/sim/ramps.js';
 import { buildWorld } from '../src/sim/world.js';
 import { buildRoadGraph } from '../src/sim/roads.js';
@@ -12,24 +17,94 @@ describe('the test ground', () => {
   const town = rangeTown();
   const world = buildWorld(town);
 
-  it('is a place of its own: paved, flat, empty, with a track and a straight', () => {
+  it('is a place of its own: a racing circuit on grass in a walled arena, with a paved yard inside it', () => {
     expect(town.id).toBe(RANGE_ID);
     expect(town.range).toBe(true);
-    expect(town.buildings).toHaveLength(0);
     expect(buildRoadGraph(town.roads).edges.length).toBeGreaterThan(2);
-    const s = town.spawn;
-    expect(world.onRoad(s.x, s.z)).toBe(true);
-    // Paved everywhere a ramp may stand, and nothing to hit there.
-    for (const [x, z] of [[40, 100], [-200, -200], [300, 50], [0, 0]]) {
-      expect(world.onRoad(x, z)).toBe(true);
+    // On the circuit, in the yard, on the grass: flat everywhere; the grass is not road.
+    for (const [x, z] of [[-320, 0], [352, -60], [-200, 100]]) {
+      expect(world.onRoad(x, z), `${x},${z}`).toBe(true);
       expect(world.collide(x, z, 2).hit).toBe(false);
       expect(world.heightAt(x, z)).toBeCloseTo(0, 5);
     }
-    expect(world.onRoad(480, 480)).toBe(false); // the grass round it
+    expect(world.onRoad(100, 60)).toBe(false);
+    expect(world.onRoad(480, 480)).toBe(false);
+    // The wall stops a car at the arena's edge.
+    expect(world.collide(420, 0, 2).hit).toBe(true);
+  });
+
+  it('the circuit is a closed lap with long stretches and bends a car can take, and never meets itself', () => {
+    const c = rangeCircuit();
+    let length = 0;
+    let longest = 0;
+    let run = 0;
+    for (let i = 0; i < c.length; i++) {
+      const [p, q, r] = [c[i], c[(i + 1) % c.length], c[(i + 2) % c.length]];
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      length += d;
+      expect(world.onRoad(p[0], p[1])).toBe(true);
+      let turn = Math.abs(Math.atan2(r[0] - q[0], r[1] - q[1]) - Math.atan2(q[0] - p[0], q[1] - p[1]));
+      if (turn > Math.PI) turn = 2 * Math.PI - turn;
+      // No bend tighter than 20 m in the middle of a road 16 m wide.
+      if (turn > 1e-3) expect(d / turn, `bend at ${q}`).toBeGreaterThan(20);
+      run = turn < 0.01 ? run + d : 0;
+      longest = Math.max(longest, run);
+    }
+    expect(length).toBeGreaterThan(2500);
+    expect(length).toBeLessThan(4000);
+    expect(longest).toBeGreaterThan(200); // dead straight for that far: a stretch to reach top speed on
+    for (let i = 0; i < c.length; i++) for (let j = i + 14; j < c.length; j++) {
+      if (c.length - j + i < 14) continue;
+      expect(Math.hypot(c[i][0] - c[j][0], c[i][1] - c[j][1])).toBeGreaterThan(40);
+    }
+    expect(circuitAt(-320, 0)).toBeGreaterThan(200);
+    const p = onCircuit(circuitAt(352, -60));
+    expect(Math.hypot(p.x - 352, p.z + 60)).toBeLessThan(15);
+  });
+
+  it('he starts on the road and along it in every layout', () => {
+    for (const l of Object.keys(RANGE_LAYOUTS)) {
+      const t = rangeTown(l);
+      const w = buildWorld(t);
+      const s = t.spawn;
+      expect(s).toEqual(rangeSpawn(l));
+      expect(w.onRoad(s.x, s.z), l).toBe(true);
+      // Road for 30 m ahead and 2 m to each side: on it, not across it.
+      for (const d of [5, 15, 30]) for (const side of [-2, 2]) expect(w.onRoad(s.x + Math.sin(s.heading) * d + Math.cos(s.heading) * side, s.z - Math.cos(s.heading) * d + Math.sin(s.heading) * side), `${l} ${d}`).toBe(true);
+      expect(t.roads.some((r) => r.n === s.road)).toBe(true);
+      expect(rampHeight(rangeRamps(l).ramps, s.x, s.z)).toBe(0);
+    }
+    expect(rangeLayout('open')).toBe('race'); // an older save's layout
+    expect(rangeLayout(undefined)).toBe('race');
+  });
+
+  it('a car steered along the circuit goes round the whole lap without leaving the road', () => {
+    const P = physicsOf(CAR_BY_ID.passat, {}, CAR);
+    const c = rangeCircuit();
+    let car = newCar(town.spawn);
+    let seen = new Set();
+    let off = 0;
+    for (let i = 0; i < 60 * 400 && seen.size < c.length; i++) {
+      // Aim at the line 14 m ahead; 45 km/h.
+      const m = circuitAt(car.x, car.z);
+      const aim = onCircuit(m + 14);
+      let want = Math.atan2(aim.x - car.x, -(aim.z - car.z)) - car.heading;
+      while (want > Math.PI) want -= 2 * Math.PI;
+      while (want < -Math.PI) want += 2 * Math.PI;
+      car = stepCar(car, { steer: Math.max(-1, Math.min(1, want * 2.5)), gas: car.speed < 12.5 ? 0.7 : 0 }, 1 / 60, world, P);
+      if (!world.onRoad(car.x, car.z)) off++;
+      let best = 0;
+      for (let k = 1; k < c.length; k++) if (Math.hypot(c[k][0] - car.x, c[k][1] - car.z) < Math.hypot(c[best][0] - car.x, c[best][1] - car.z)) best = k;
+      seen.add(best);
+    }
+    expect(seen.size).toBeGreaterThan(c.length * 0.95);
+    expect(off).toBe(0);
+    expect(car.crash).toBe(0);
   });
 
   it('any vehicle drives off from the start and reaches its speed on the open ground', () => {
     for (const id of ['up', 'board', 'jesko', 'gokart']) {
+      // (the start straight: 440 m of road ahead)
       const P = physicsOf(CAR_BY_ID[id], {}, CAR);
       let car = newCar(town.spawn);
       for (let i = 0; i < 60 * 6; i++) car = stepCar(car, { steer: 0, gas: 1 }, 1 / 60, world, P);
@@ -39,9 +114,16 @@ describe('the test ground', () => {
     }
   });
 
-  it('has three layouts: the open ground, ramps to jump, a skate layout', () => {
-    expect(Object.keys(RANGE_LAYOUTS)).toEqual(['open', 'ramps', 'skate']);
-    expect(rangeRamps('open').ramps).toHaveLength(0);
+  it('has three layouts: the circuit with jumps on it, ramps to jump, a skate layout', () => {
+    expect(Object.keys(RANGE_LAYOUTS)).toEqual(['race', 'ramps', 'skate']);
+    const race = rangeRamps('race');
+    expect(race.ramps.length).toBeGreaterThanOrEqual(5);
+    for (const r of race.ramps) {
+      // Each stands on the circuit, along it.
+      expect(world.onRoad(r.x, r.z)).toBe(true);
+      const at = onCircuit(circuitAt(r.x, r.z));
+      expect(Math.abs(Math.cos(r.heading - at.heading))).toBeGreaterThan(0.95);
+    }
     const jump = rangeRamps('ramps');
     const skate = rangeRamps('skate');
     expect(jump.ramps.length).toBeGreaterThan(8);
@@ -54,9 +136,8 @@ describe('the test ground', () => {
       for (const r of l.ramps) {
         // On the paving, and not on the start line.
         expect(world.onRoad(r.x + r.fx * r.len, r.z + r.fz * r.len)).toBe(true);
-        expect(Math.hypot(r.x - town.spawn.x, r.z - town.spawn.z)).toBeGreaterThan(15);
+        expect(Math.hypot(r.x - rangeSpawn('ramps').x, r.z - rangeSpawn('ramps').z)).toBeGreaterThan(15);
       }
-      expect(rampHeight(l.ramps, town.spawn.x, town.spawn.z)).toBe(0);
     }
   });
 
@@ -64,8 +145,36 @@ describe('the test ground', () => {
     for (const l of ['ramps', 'skate']) {
       const { ramps } = rangeRamps(l);
       let found = 0;
-      for (let d = 10; d < 80; d += 0.5) if (rampHeight(ramps, town.spawn.x, town.spawn.z - d) > 0.2) found++;
+      const s = rangeSpawn(l);
+      for (let d = 10; d < 80; d += 0.5) if (rampHeight(ramps, s.x, s.z - d) > 0.2) found++;
       expect(found, l).toBeGreaterThan(2);
     }
+  });
+});
+
+describe('the test ground\'s vehicle picker', () => {
+  const all = [...CARS, ...ALL_RIDES].filter((c) => !c.water).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: c.id === 'passat' }));
+
+  it('every vehicle is in exactly one group, and no group is longer than a screen or two', () => {
+    const ids = RANGE_GROUPS.map((g) => g[0]);
+    expect(ids[0]).toBe('mine');
+    let n = 0;
+    for (const g of ids.slice(1)) {
+      const list = rangeGroup(all, g);
+      expect(list.length, g).toBeGreaterThan(0);
+      expect(list.length, g).toBeLessThanOrEqual(18);
+      n += list.length;
+    }
+    expect(n).toBe(all.length);
+    // No class is in two groups.
+    const cls = RANGE_GROUPS.flatMap((g) => g[2] || []);
+    expect(new Set(cls).size).toBe(cls.length);
+    for (const v of all) expect(cls, v.cls).toContain(v.cls);
+  });
+
+  it('"Mina" holds what he owns; a supercar is under the supercars', () => {
+    expect(rangeGroup(all, 'mine').map((v) => v.id)).toEqual(['passat']);
+    expect(rangeGroupOf(all.find((v) => v.id === 'jesko'))).toBe('super');
+    expect(rangeGroupOf(all.find((v) => v.id === 'passat'))).toBe('daily');
   });
 });

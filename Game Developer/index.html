@@ -1053,6 +1053,9 @@
         font-weight: 800;
         font-size: 15px;
         box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+        /* (The HUD lets taps through to the road; a button on it must take its own.) */
+        pointer-events: auto;
+        touch-action: manipulation;
       }
       #rangeBtn[hidden] {
         display: none;
@@ -1083,7 +1086,38 @@
       #rangePanel .rv.on {
         background: #7c3aed;
       }
+      #rangePanel .rnow {
+        color: #c4b5fd;
+      }
+      /* The groups: a row of tabs that scrolls sideways. */
+      #rangePanel .rtabs {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+        margin-bottom: 4px;
+        scrollbar-width: none;
+      }
+      #rangePanel .rtabs button {
+        flex: none;
+        padding: 10px 12px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.08);
+        font-weight: 800;
+        font-size: 14px;
+        white-space: nowrap;
+      }
+      #rangePanel .rtabs button.on {
+        background: #7c3aed;
+      }
+      #rangePanel .rtabs i {
+        font-style: normal;
+        opacity: 0.6;
+        font-size: 12px;
+      }
       #rangePanel .rgrid {
+        min-height: 130px;
+        align-content: start;
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;

@@ -166,6 +166,10 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+52. **A button tested with a script's click is not tested.** The test ground's purple button never took a tap: the
+    HUD lets taps through to the road and the button did not ask for its own, but `button.click()` in my checks
+    worked every time, for a month. Robin found it. Rule: a new button on the HUD is pressed in the pane with a
+    real click at its place on the screen, and `elementFromPoint` there must be the button.
 51. **Where the game is hosted decides how a long sound can be played.** The radio's songs started in their middle
     on my own PC and from their beginning on the live site: Cloudflare Pages sends the whole file whatever part
     is asked for, and my PC's server sends the part. I found it after publishing. Rule: before building on a

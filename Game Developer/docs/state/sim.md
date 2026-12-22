@@ -348,14 +348,26 @@ water."
   is on the nearest street within 900 m (its middle is a runway). `TOWN_MODELS.keywest`: Key West's own mix of
   cars. `marketOf(town)` (`data\cars.js`): whose vehicles a town's dealers sell; the Keys sell Miami's.
 
-## The test ground (`range.js`, 2026-11-21)
+## The test ground (`range.js`, 2026-11-21; a racing circuit since 2026-12-22)
 
-`rangeTown()` is a town's data made in code (id 'range', `range: true`): a paved square, a ring road, a straight, a
-flat height grid, nothing else. `rangeRamps(layout)` gives the ramps of 'open', 'ramps' or 'skate' in the form
-`rampsOf` gives a town's. `main.js` loads it like a town (`startTown('range')`) but skips what a town has: the
-save's town, traffic, people, hidden vehicles, the first fare, the clock's tick. A vehicle there is a test drive
-that does not end (`driving.test.from === 'range'`), so nothing reaches the rules. The layout is a setting
-(`rangeLayout`). The panel is `ui\range.js`.
+Robin, 2026-12-22: "its better if the map is one of those classic racing maps where you go in a big arena with some
+longer paths, some turns, some ramps", "you start offroad. You should start on the road". `rangeTown(layout)` is a
+town's data made in code (id 'range', `range: true`): a walled arena 840 m across, grass, and a circuit 3.4 km
+round and 16 m wide ("Startrakan": a start straight of 490 m with stands beside it, a fast first bend, a chicane, a
+long right-hander, a back stretch, two hairpins, esses, a wide last bend), drawn as a smooth closed line through
+`CORNERS` (`rangeCircuit()`; `onCircuit(metres)` and `circuitAt(x, z)` place things on it). Inside the circuit by
+the start is a paved yard with its own road ("Depån", "Rampgatan"). The shape and the sizes are mine.
+`rangeRamps(layout)` gives the layout's ramps in the form `rampsOf` gives a town's: 'race' (a kicker on half the
+start straight, a big jump with a landing on the back stretch, three bumps in the infield), 'ramps' and 'skate' (in
+the yard, as before). `rangeSpawn(layout)` is the start, on a road and along it: the circuit's start line, or
+the yard's road in front of the ramps; `main.js` sets `town.spawn` from it when the layout changes.
+`rangeLayout(saved)` turns an older save's 'open' into 'race'. `main.js` loads the ground like a town
+(`startTown('range')`) but skips what a town has; the vehicle is a test drive that does not end
+(`driving.test.from === 'range'`), so nothing reaches the rules. The layout is a setting (`rangeLayout`).
+The panel is `ui\range.js`: the layout, then the vehicles in groups (`RANGE_GROUPS`: Mina, Vardag, Klassiker,
+Sport, Superbilar, Stora, Två hjul, Skoj; mine), one group on screen at a time from a row of tabs, opening on the
+group of the vehicle he is in. Boats are not offered (no water). Known and left: the game puts a petrol station's
+and a car wash's sign on two of the stands, as it does on a town's buildings.
 
 ## A vehicle's own jobs (`jobs.js`, 2026-11-21)
 

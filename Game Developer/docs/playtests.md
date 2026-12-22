@@ -237,3 +237,11 @@ it at once but the file itself answered as a web page for about ten seconds, the
 byte. On the live site, muted and by hand, a song fetched whole started 150 seconds in. 172 pictures a second in
 hidden Edge, no errors. In the app's own browser pane the offline helper does not install (the eighth publish
 gives the same message there, Edge gives none): the pane's, not the game's. Nobody has heard a station.
+
+**Robin on the test ground, 2026-12-22**: "you start offroad. You should start on the road"; "its better if the map
+is one of those classic racing maps where you go in a big arena with some longer paths, some turns, some ramps";
+"the button to change cars doesnt work. Also it needs to be cathegoriesed and easy to browse through the available
+cars." Found: the purple button was drawn but let every tap through (lesson 52); the start stood across a narrow
+road on a paved square where no road shows. Done: a racing circuit in a walled arena with jumps on it, a start on
+the start line (or on the yard's road in the ramp and skate layouts), the button takes taps, the vehicles in eight
+groups. Rule: lesson 52.

@@ -98,3 +98,6 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
 - The game's own radio stations (2026-12-22; placeholders of mine until Robin names them): "Radio Rock" ("rock,
   blues och rock’n’roll"), "Radio 80" ("synth och disco"), "Radio Funk" ("funk"). Sveriges Radio's channels carry
   their own names.
+- The test ground (2026-12-22; mine until Robin names them): the layouts "Racerbana", "Ramper", "Skate"; the roads
+  "Startrakan", "Depån", "Rampgatan"; the picker's groups "Mina", "Vardag", "Klassiker", "Sport", "Superbilar",
+  "Stora", "Två hjul", "Skoj".

@@ -50,7 +50,7 @@ import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
 import { meetSpotsOf, meetSpot, meetCars, withMeet } from './sim/meets.js';
 import { MEET_HOURS } from './data/meets.js';
-import { RANGE_ID, rangeTown, rangeRamps } from './sim/range.js';
+import { RANGE_ID, rangeLayout, rangeSpawn, rangeTown, rangeRamps } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
@@ -567,7 +567,8 @@ function rangeRestart() {
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
 }
 async function enterRange() {
-  const model = driving.test && driving.test.from === 'range' ? driving.test.model : session.car.model;
+  let model = driving.test && driving.test.from === 'range' ? driving.test.model : session.car.model;
+  if (CAR_BY_ID[model].water) model = (session.state.cars.find((c) => !CAR_BY_ID[c.model].water) || { model: CARS[0].id }).model; // no water here
   await startTown(RANGE_ID);
   if (!state.town || !state.town.range) return;
   rangeDrive(model);
@@ -578,12 +579,15 @@ function openRangePanel() {
   controls.clear();
   const s = session.state;
   const owned = new Set(s.cars.map((c) => c.model));
-  const vehicles = [...ALL_RIDES, ...CARS].filter((c) => owned.has(c.id) || !c.unlock || (s.unlocked || []).includes(c.id)).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: owned.has(c.id) }));
-  rangeUi.show({ vehicles, layout: settings.rangeLayout || 'ramps', vehicle: driving.test ? driving.test.model : session.car.model });
+  // (Everything he owns or could buy; no boats, there is no water here. Mine.)
+  const vehicles = [...CARS, ...ALL_RIDES].filter((c) => !c.water && (owned.has(c.id) || !c.unlock || (s.unlocked || []).includes(c.id))).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: owned.has(c.id) }));
+  rangeUi.show({ vehicles, layout: rangeLayout(settings.rangeLayout), vehicle: driving.test ? driving.test.model : session.car.model });
 }
 const rangeUi = createRangeUi({
   onLayout: (l) => {
     applySetting({ rangeLayout: l });
+    // (Each layout has its own start, on a road: the circuit's start line, or the yard's road by the ramps.)
+    state.town.spawn = rangeSpawn(l);
     state.ramps = rangeRamps(l);
     rampsView.build(state.ramps, state.world.groundAt);
     rangeRestart();
@@ -863,7 +867,7 @@ async function startTown(id, { at = null } = {}) {
   menu.say(`Laddar ${entry ? entry.name : id}…`);
   let town;
   try {
-    town = id === RANGE_ID ? rangeTown() : await loadTown(id);
+    town = id === RANGE_ID ? rangeTown(rangeLayout(settings.rangeLayout)) : await loadTown(id);
   } catch (err) {
     menu.say(`Kunde inte ladda ${id}: ${err.message}`);
     errors.push(String(err));
@@ -934,7 +938,7 @@ async function startTown(id, { at = null } = {}) {
     view.scene.add(villaCar);
   }
   // The ramps on the squares and car parks, and the skatepark; the parks, for the ice-cream van and the mower.
-  state.ramps = town.range ? rangeRamps(settings.rangeLayout || 'ramps') : rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
+  state.ramps = town.range ? rangeRamps(rangeLayout(settings.rangeLayout)) : rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
   rampsView.build(state.ramps, state.world.groundAt);
   state.parks = parksOf(town, state.graph, roomFor);
   if (state.ramps.park && !town.skateparkAdded) {
