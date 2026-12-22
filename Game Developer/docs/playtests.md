@@ -259,3 +259,7 @@ the nose's angle was read from the ground under the wheels, so it dropped the mo
 lip; the credits were pinned to the screen's bottom, on top of the list. Done: the nose follows the flight
 (measured in the pane off the big ramp: 0.26 up the ramp, 0.27 at the lip, level at the top, -0.10 coming down);
 the skate park, with boards, bicycles and kick-scooters only; the credits after the list. Not published.
+
+The same day: "that button to change vehicle is too big. It should be a round icon on the side like the others."
+Done: a round purple icon the others' size, under the radio and the view (a car on the test ground, a board in
+the skate park). Not published.

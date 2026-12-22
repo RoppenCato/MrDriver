@@ -545,7 +545,8 @@ rangeBtn.id = 'rangeBtn';
 rangeBtn.type = 'button';
 rangeBtn.dataset.ui = '';
 rangeBtn.hidden = true;
-rangeBtn.textContent = '🧪 Testbanan';
+rangeBtn.textContent = '🚗';
+rangeBtn.setAttribute('aria-label', 'Byt fordon eller bana');
 rangeBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
 rangeBtn.addEventListener('click', () => openRangePanel());
 document.getElementById('hud').appendChild(rangeBtn);
@@ -574,9 +575,9 @@ async function enterRange(skate = false) {
   if (!rangeFits(CAR_BY_ID[model], skate)) model = (session.state.cars.find((c) => rangeFits(CAR_BY_ID[c.model], skate)) || { model: [...CARS, ...ALL_RIDES].find((c) => rangeFits(c, skate) && !c.unlock).id }).model;
   await startTown(skate ? SKATE_ID : RANGE_ID);
   if (!state.town || !state.town.range) return;
-  rangeBtn.textContent = skate ? '🛹 Skateparken' : '🧪 Testbanan';
+  rangeBtn.textContent = skate ? '🛹' : '🚗';
   rangeDrive(model);
-  status.toast(skate ? 'Skateparken: tryck på den lila knappen för att byta bräda eller cykel.' : 'Testbanan: tryck på den lila knappen för att byta fordon eller bana.', 'level', 5000);
+  status.toast(skate ? 'Skateparken: tryck på den runda lila knappen till vänster för att byta bräda eller cykel.' : 'Testbanan: tryck på den runda lila knappen till vänster för att byta fordon eller bana.', 'level', 5000);
 }
 function openRangePanel() {
   state.running = false;
