@@ -228,5 +228,12 @@ game's own stations, Radio Rock, Radio 80 and Radio Funk, twelve free songs by K
 `index-C2DhQy-d.js`, the live name matched within ten seconds, a song and the music credits answer on the live
 site, no errors. 168 pictures a second in hidden Edge, against 239 that morning: the local copy gave the same 168
 with and without the change, so it is the computer's pace that hour, not the game's. Found right after: on the live site a song starts at its
-beginning, not in its middle (the host sends whole files only, lesson 51). The mend (each song fetched whole) is
-in the repo and waits for Robin's word to publish. Nobody has heard a station; the songs were picked unheard.
+beginning, not in its middle (the host sends whole files only, lesson 51). The mend (each song fetched whole) went
+into the repo and waited for Robin's word. Nobody has heard a station; the songs were picked unheard.
+
+**Published a ninth time** 2026-12-22 (Robin, to "Want me to publish the fix to mrdriver.pages.dev?": "Yeah"): each
+song of a station is fetched whole, so it can start in its middle. Build `index-iiDllell.js`; the live page named
+it at once but the file itself answered as a web page for about ten seconds, then matched the build byte for
+byte. On the live site, muted and by hand, a song fetched whole started 150 seconds in. 172 pictures a second in
+hidden Edge, no errors. In the app's own browser pane the offline helper does not install (the eighth publish
+gives the same message there, Edge gives none): the pane's, not the game's. Nobody has heard a station.
