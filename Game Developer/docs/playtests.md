@@ -245,3 +245,8 @@ cars." Found: the purple button was drawn but let every tap through (lesson 52);
 road on a paved square where no road shows. Done: a racing circuit in a walled arena with jumps on it, a start on
 the start line (or on the yard's road in the ramp and skate layouts), the button takes taps, the vehicles in eight
 groups. Rule: lesson 52.
+
+**Published a tenth time** 2026-12-22 (Robin, to "Want me to publish the new Testbanan to mrdriver.pages.dev?": "Yes"): the
+test ground as a racing circuit, the start on the road, the purple button that takes taps, the vehicles in groups.
+Build `index-4EN7Hpin.js`, the live file matches the build, 169 pictures a second in hidden Edge, no errors. Nobody
+has driven a lap by hand or tried it on a phone.
