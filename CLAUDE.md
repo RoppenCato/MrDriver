@@ -11,7 +11,7 @@ C:\dev\MrDriver\Sound Director   Gordon, SD   everything heard; delivers into it
 
 **The design is `C:\dev\MrDriver\MrDriver-brief.md`**: Robin's decisions, each with his name and the date, and the open
 questions. Read it first every session. Undecided ideas go to `Game Developer\docs\idea-bank.md`, never into the brief.
-The repo is `(no repo yet)`; the Game Developer commits and pushes; a studio commits only its own folder.
+The repo is `https://github.com/RoppenCato/MrDriver` (Robin, 2026-12-22); the Game Developer commits and pushes; a studio commits only its own folder.
 
 ## Names
 
