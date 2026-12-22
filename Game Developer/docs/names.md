@@ -101,3 +101,5 @@ Listed as they are written, so the voice stays one (all mine, 2026-11-04, in Eng
 - The test ground (2026-12-22; mine until Robin names them): the layouts "Racerbana", "Ramper", "Skate"; the roads
   "Startrakan", "Depån", "Rampgatan"; the picker's groups "Mina", "Vardag", "Klassiker", "Sport", "Superbilar",
   "Stora", "Två hjul", "Skoj".
+- The skate park (2026-12-22; mine until Robin names them): "Skateparken", its path "Parkgången", the picker's
+  groups "Brädor", "Cyklar", "Sparkcyklar".

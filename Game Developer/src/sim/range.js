@@ -191,3 +191,67 @@ export function rangeRamps(layout = 'race') {
   }
   return { park: null, ramps, rails };
 }
+
+// The skate park (Robin, 2026-12-22: "add a skating park on the main menu too. There you should only be able to
+// drive what makes sense, like skate, bike etc"): a place of its own beside the test ground, entered from the
+// start screen. A fenced concrete yard 68 by 52 m on grass with a path in through its gate: quarter pipes along
+// all four sides, a pyramid in the middle, a mini ramp, a row of kickers, a low box and three rails. Only
+// boards, bicycles and kick-scooters go there (`SKATE_CLASSES`). What stands where is mine (Arthur, GD).
+export const SKATE_ID = 'skatepark';
+export const SKATE_CLASSES = ['board', 'bike', 'kick'];
+
+/** The skate park as a town's data. */
+export function skateTown() {
+  const G = 140;
+  const [X, Z] = [34, 26];
+  const roads = [{ k: 'street', w: 5, d: 1, n: 'Parkgången', p: [0, 90, 0, 60, 0, Z + 2] }];
+  return {
+    v: 1,
+    id: SKATE_ID,
+    name: 'Skateparken',
+    range: true,
+    skate: true,
+    country: '',
+    center: [0, 0],
+    radius: 160,
+    bounds: { minX: -G, maxX: G, minZ: -G, maxZ: G },
+    spawn: { x: 0, z: 42, heading: 0, road: 'Parkgången' },
+    roads,
+    rails: [],
+    buildings: [],
+    areas: [
+      { k: 'park', p: [-G, -G, G, -G, G, G, -G, G] },
+      { k: 'plaza', p: [-X, -Z, X, -Z, X, Z, -X, Z] },
+    ],
+    // A fence round the yard, open at the gate in the south.
+    barriers: [{ k: 'fence', p: [4, Z, X, Z, X, -Z, -X, -Z, -X, Z, -4, Z] }],
+    spots: [],
+    landmarks: [],
+    places: [],
+    stats: { roads: roads.length, buildings: 0 },
+    terrain: makeTerrain(-300, -300, 10, 61, 61, () => 0),
+  };
+}
+
+/** The skate park's ramps and rails: { park: null, ramps, rails }. */
+export function skateRamps() {
+  const [N, S, E, W] = [0, Math.PI, Math.PI / 2, -Math.PI / 2];
+  const q = (x, z, h, w, high = 1.5) => makeRamp(x, z, h, 3.2, w, high, 'quarter', true);
+  const ramps = [
+    // Quarter pipes along the sides: the big one across the north end, two by the gate, one east, one west.
+    makeRamp(0, -20, N, 3.8, 30, 1.9, 'quarter', true),
+    q(-20, 20.5, S, 16), q(20, 20.5, S, 16), q(28.5, 2, E, 18), q(-28.5, 6, W, 14),
+    // The pyramid in the middle: two boxes across each other.
+    makeRamp(0, 6, N, 12, 5, 0.9, 'box', true),
+    makeRamp(-6, 0, E, 12, 5, 0.9, 'box', true),
+    // A mini ramp in the north-west corner: two quarter pipes facing each other.
+    q(-20, -13, N, 9, 1.6), q(-20, -6.5, S, 9, 1.6),
+    // A row of kickers up the east side, each higher; a low box to the south-west.
+    makeRamp(16, 14, N, 2.6, 3.2, 0.7, 'kicker', true),
+    makeRamp(16, 4, N, 2.6, 3.2, 0.9, 'kicker', true),
+    makeRamp(16, -7, N, 3.4, 3.2, 1.2, 'kicker', true),
+    makeRamp(-18, 13, E, 9, 3, 0.35, 'box', true),
+  ];
+  const rails = [{ x: 8, z: 15, heading: N, len: 8 }, { x: -10, z: 9, heading: N, len: 6 }, { x: 22, z: -15, heading: E, len: 8 }];
+  return { park: null, ramps, rails };
+}

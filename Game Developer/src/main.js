@@ -50,7 +50,7 @@ import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
 import { meetSpotsOf, meetSpot, meetCars, withMeet } from './sim/meets.js';
 import { MEET_HOURS } from './data/meets.js';
-import { RANGE_ID, rangeLayout, rangeSpawn, rangeTown, rangeRamps } from './sim/range.js';
+import { RANGE_ID, SKATE_CLASSES, SKATE_ID, rangeLayout, rangeSpawn, rangeTown, rangeRamps, skateRamps, skateTown } from './sim/range.js';
 import { createRangeUi } from './ui/range.js';
 import { createRampsView } from './view/ramps.js';
 import { marinasOf, marinaNear } from './sim/marinas.js';
@@ -504,7 +504,7 @@ const pauseMenu = createPauseMenu({
   jobs: openBoard,
   cars: () => openShop('cars'),
   achievements: () => achievementsUi.show(),
-  range: () => (state.town && state.town.range ? openRangePanel() : enterRange()),
+  range: () => (state.town && state.town.range && !state.town.skate ? openRangePanel() : enterRange()),
   settings: () => settingsUi.show(),
   start: openMenu,
 });
@@ -566,13 +566,17 @@ function rangeRestart() {
   controls.setNotch(0);
   chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
 }
-async function enterRange() {
+/** What may be tried in a place: on the test ground all but boats, in the skate park boards, bicycles, kick-scooters. */
+const rangeFits = (c, skate) => (skate ? SKATE_CLASSES.includes(c.cls) : !c.water);
+async function enterRange(skate = false) {
+  // The vehicle he was in, if it fits the place; else one of his own that does; else the first there is.
   let model = driving.test && driving.test.from === 'range' ? driving.test.model : session.car.model;
-  if (CAR_BY_ID[model].water) model = (session.state.cars.find((c) => !CAR_BY_ID[c.model].water) || { model: CARS[0].id }).model; // no water here
-  await startTown(RANGE_ID);
+  if (!rangeFits(CAR_BY_ID[model], skate)) model = (session.state.cars.find((c) => rangeFits(CAR_BY_ID[c.model], skate)) || { model: [...CARS, ...ALL_RIDES].find((c) => rangeFits(c, skate) && !c.unlock).id }).model;
+  await startTown(skate ? SKATE_ID : RANGE_ID);
   if (!state.town || !state.town.range) return;
+  rangeBtn.textContent = skate ? '🛹 Skateparken' : '🧪 Testbanan';
   rangeDrive(model);
-  status.toast('Testbanan: tryck på den lila knappen för att byta fordon eller bana.', 'level', 5000);
+  status.toast(skate ? 'Skateparken: tryck på den lila knappen för att byta bräda eller cykel.' : 'Testbanan: tryck på den lila knappen för att byta fordon eller bana.', 'level', 5000);
 }
 function openRangePanel() {
   state.running = false;
@@ -580,8 +584,8 @@ function openRangePanel() {
   const s = session.state;
   const owned = new Set(s.cars.map((c) => c.model));
   // (Everything he owns or could buy; no boats, there is no water here. Mine.)
-  const vehicles = [...CARS, ...ALL_RIDES].filter((c) => !c.water && (owned.has(c.id) || !c.unlock || (s.unlocked || []).includes(c.id))).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: owned.has(c.id) }));
-  rangeUi.show({ vehicles, layout: rangeLayout(settings.rangeLayout), vehicle: driving.test ? driving.test.model : session.car.model });
+  const vehicles = [...CARS, ...ALL_RIDES].filter((c) => rangeFits(c, !!state.town.skate) && (owned.has(c.id) || !c.unlock || (s.unlocked || []).includes(c.id))).map((c) => ({ id: c.id, name: c.name, cls: c.cls, owned: owned.has(c.id) }));
+  rangeUi.show({ vehicles, skate: !!state.town.skate, layout: rangeLayout(settings.rangeLayout), vehicle: driving.test ? driving.test.model : session.car.model });
 }
 const rangeUi = createRangeUi({
   onLayout: (l) => {
@@ -606,6 +610,7 @@ const rangeUi = createRangeUi({
   onClose: () => resume(),
 });
 document.getElementById('rangeStartBtn').addEventListener('click', () => enterRange());
+document.getElementById('skateStartBtn').addEventListener('click', () => enterRange(true));
 // The achievements: from the pause menu (back to the road when closed) and from the start screen.
 const achievementsUi = createAchievementsUi({ session, onClose: () => {
   if (state.car && document.getElementById('menu').hidden) resume();
@@ -867,7 +872,7 @@ async function startTown(id, { at = null } = {}) {
   menu.say(`Laddar ${entry ? entry.name : id}…`);
   let town;
   try {
-    town = id === RANGE_ID ? rangeTown(rangeLayout(settings.rangeLayout)) : await loadTown(id);
+    town = id === RANGE_ID ? rangeTown(rangeLayout(settings.rangeLayout)) : id === SKATE_ID ? skateTown() : await loadTown(id);
   } catch (err) {
     menu.say(`Kunde inte ladda ${id}: ${err.message}`);
     errors.push(String(err));
@@ -938,7 +943,7 @@ async function startTown(id, { at = null } = {}) {
     view.scene.add(villaCar);
   }
   // The ramps on the squares and car parks, and the skatepark; the parks, for the ice-cream van and the mower.
-  state.ramps = town.range ? rangeRamps(rangeLayout(settings.rangeLayout)) : rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
+  state.ramps = town.skate ? skateRamps() : town.range ? rangeRamps(rangeLayout(settings.rangeLayout)) : rampsOf(town, (x, z) => !state.world.collide(x, z, 1.5).hit);
   rampsView.build(state.ramps, state.world.groundAt);
   state.parks = parksOf(town, state.graph, roomFor);
   if (state.ramps.park && !town.skateparkAdded) {
@@ -2451,6 +2456,8 @@ window.dev = {
   errors,
   CAR,
   car: () => state.car,
+  // The body's flight: the nose's angle, how fast it rises, whether it is in the air.
+  body: () => ({ pitch: carMesh.pitch, vy: carMesh.vy, flying: carMesh.flying }),
   town: () => state.town,
   things: () => state.things,
   signals: () => state.signals,

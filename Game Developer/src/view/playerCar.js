@@ -121,9 +121,21 @@ export function createPlayerCar(env) {
       air.squash = Math.max(0, (air.squash || 0) - dt * 0.6);
       group.position.set(car.x, air.y - air.squash, car.z);
       let pitch = Math.atan2(ahead - behind, sh.wb);
-      // In the air the nose keeps its angle, dipping slowly.
-      if (air.flying) pitch = air.pitch = (air.pitch || pitch) * 0.98 - dt * 0.15;
-      else air.pitch = pitch;
+      // A jump (Robin, 2026-12-22: "When you jump, the car kinda tilts down quickly. I think it should tilt up in
+      // the direction its driving up the ramp and then slowly tilt forward to go down with a natural jump"): the
+      // nose points the way the car is moving. Up the ramp that is the ramp's slope; past the lip, where the
+      // ground under the front wheels is gone but the car still rises, it stays up; in the air it comes level at
+      // the top and tips forward on the way down, a little behind the fall (how much is mine).
+      const way = Math.atan2(air.vy, Math.max(4, Math.abs(car.speed))) * (car.speed < 0 ? -1 : 1);
+      if (air.flying) {
+        const want = Math.max(-0.45, Math.min(0.6, way > 0 ? way : way * 0.75));
+        air.pitch += (want - air.pitch) * Math.min(1, dt * 4);
+        pitch = air.pitch;
+      } else {
+        // (Leaving the lip: still rising, so the nose does not drop with the ground ahead.)
+        if (air.vy > 1 && Math.abs(car.speed) > 3 && pitch * Math.sign(car.speed) < way * Math.sign(car.speed)) pitch = Math.abs(way) < Math.abs(air.pitch) ? air.pitch : way;
+        air.pitch = pitch;
+      }
       const roll = Math.atan2(right - left, side * 2);
       // What the car is doing, read off its speed (the view's own, so the rules know nothing of lamps): slowing
       // hard lights the brake lamps and dips the nose, pulling away sits the tail down, backing lights the white
@@ -188,6 +200,10 @@ export function createPlayerCar(env) {
     },
     get braking() {
       return motion.brake;
+    },
+    /** The nose's angle now, radians (over 0: up). */
+    get pitch() {
+      return group.rotation.x;
     },
     /** True while the car is in the air. */
     get flying() {

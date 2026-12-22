@@ -178,3 +178,51 @@ describe('the test ground\'s vehicle picker', () => {
     expect(rangeGroupOf(all.find((v) => v.id === 'passat'))).toBe('daily');
   });
 });
+
+// Robin, 2026-12-22: "add a skating park on the main menu too. There you should only be able to drive what makes
+// sense, like skate, bike etc".
+describe('the skate park', async () => {
+  const { SKATE_CLASSES, SKATE_ID, skateRamps, skateTown } = await import('../src/sim/range.js');
+  const { SKATE_GROUPS } = await import('../src/ui/range.js');
+  const town = skateTown();
+  const world = buildWorld(town);
+
+  it('is a place of its own: a fenced paved yard on grass, and he starts on the path, facing the gate', () => {
+    expect(town.id).toBe(SKATE_ID);
+    expect(town.range && town.skate).toBe(true);
+    const s = town.spawn;
+    expect(world.onRoad(s.x, s.z)).toBe(true);
+    // Nothing between him and the yard: the gate is open.
+    for (let d = 2; d < 30; d += 2) expect(world.collide(s.x, s.z - d, 0.6).hit, `d ${d}`).toBe(false);
+    expect(world.onRoad(0, 0)).toBe(true);
+    expect(world.collide(34, 0, 1).hit).toBe(true); // the fence
+  });
+
+  it('has quarter pipes, a pyramid, kickers and rails of a board\'s size, all inside the fence and clear of the gate', () => {
+    const { ramps, rails } = skateRamps();
+    expect(ramps.filter((r) => r.profile === 'quarter').length).toBeGreaterThanOrEqual(6);
+    expect(ramps.filter((r) => r.profile === 'box').length).toBeGreaterThanOrEqual(3);
+    expect(ramps.filter((r) => r.profile === 'kicker').length).toBeGreaterThanOrEqual(3);
+    expect(rails.length).toBeGreaterThanOrEqual(3);
+    for (const r of ramps) {
+      expect(r.h).toBeLessThan(2);
+      for (const t of [0, 1]) {
+        const [x, z] = [r.x + r.fx * r.len * t, r.z + r.fz * r.len * t];
+        expect(Math.abs(x), `${r.x},${r.z}`).toBeLessThan(33);
+        expect(Math.abs(z), `${r.x},${r.z}`).toBeLessThan(25.5);
+      }
+    }
+    for (let z = 42; z > 8; z -= 1) expect(rampHeight(ramps, 0, z)).toBe(0);
+  });
+
+  it('only boards, bicycles and kick-scooters go there, each in a group', () => {
+    expect(SKATE_CLASSES).toEqual(['board', 'bike', 'kick']);
+    const fit = [...CARS, ...ALL_RIDES].filter((c) => SKATE_CLASSES.includes(c.cls)).map((c) => ({ id: c.id, cls: c.cls, owned: false }));
+    expect(fit.length).toBeGreaterThanOrEqual(9);
+    expect(fit.some((v) => !['board', 'bike', 'kick'].includes(v.cls))).toBe(false);
+    let n = 0;
+    for (const [g] of SKATE_GROUPS.slice(1)) n += rangeGroup(fit, g, SKATE_GROUPS).length;
+    expect(n).toBe(fit.length);
+    expect(rangeGroupOf(fit.find((v) => v.cls === 'bike'), SKATE_GROUPS)).toBe('bike');
+  });
+});

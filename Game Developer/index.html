@@ -806,12 +806,11 @@
       #pauseMenu[hidden] {
         display: none;
       }
+      /* The credits stand after the list, at its end (Robin, 2026-12-22: "This text jumps up and down when you
+         scroll so it overlaps": it was pinned to the screen's bottom, on top of the towns). */
       .credit {
-        position: absolute;
-        bottom: max(10px, env(safe-area-inset-bottom));
-        left: 0;
-        right: 0;
-        margin: 0;
+        margin: 14px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
         text-align: center;
         font-size: 11px;
         opacity: 0.55;
@@ -2531,7 +2530,7 @@
         <button id="continueBtn" type="button" data-ui class="big">Kör</button>
         <div class="row2"><button id="carsBtn" type="button" data-ui>🚗 Dina bilar</button><button id="settingsBtn" type="button" data-ui>⚙️ Inställningar</button></div>
         <div class="row2"><button id="achBtn" type="button" data-ui>🏆 Utmaningar</button><button id="howtoBtn" type="button" data-ui>❓ Så spelar du</button></div>
-        <button id="rangeStartBtn" type="button" data-ui>🧪 Testbanan: prova fordon och ramper</button>
+        <div class="row2"><button id="rangeStartBtn" type="button" data-ui>🧪 Testbanan</button><button id="skateStartBtn" type="button" data-ui>🛹 Skateparken</button></div>
       </div>
       <h3 class="pick">Välj stad</h3>
       <div id="towns"></div>

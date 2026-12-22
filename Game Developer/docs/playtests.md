@@ -250,3 +250,12 @@ groups. Rule: lesson 52.
 test ground as a racing circuit, the start on the road, the purple button that takes taps, the vehicles in groups.
 Build `index-4EN7Hpin.js`, the live file matches the build, 169 pictures a second in hidden Edge, no errors. Nobody
 has driven a lap by hand or tried it on a phone.
+
+**Robin, 2026-12-22, after the tenth publish**: "When you jump, the car kinda tilts down quickly. I think it should
+tilt up in the direction its driving up the ramp and then slowly tilt forward to go down with a natural jump";
+"add a skating park on the main menu too. There you should only be able to drive what makes sense, like skate,
+bike etc"; and of the start screen's credits: "This text jumps up and down when you scroll so it overlaps". Found:
+the nose's angle was read from the ground under the wheels, so it dropped the moment the front wheels passed the
+lip; the credits were pinned to the screen's bottom, on top of the list. Done: the nose follows the flight
+(measured in the pane off the big ramp: 0.26 up the ramp, 0.27 at the lip, level at the top, -0.10 coming down);
+the skate park, with boards, bicycles and kick-scooters only; the credits after the list. Not published.

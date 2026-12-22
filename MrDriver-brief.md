@@ -204,6 +204,9 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-12-22: the test ground is a racing circuit (Robin: "one of those classic racing maps where you go in a big
   arena with some longer paths, some turns, some ramps"), he starts on the road there, and its vehicles are in
   groups ("cathegoriesed and easy to browse"). The circuit's shape, the jumps and the groups: mine.
+- 2026-12-22: a skate park on the start screen, where only boards, bicycles and kick-scooters go (Robin: "only
+  what makes sense, like skate, bike etc"); in a jump the nose stays up off the ramp and tips forward slowly
+  (Robin). The park's things and how fast the nose eases: mine.
 - 2026-12-22: the repo is https://github.com/RoppenCato/MrDriver (Robin gave the link: "You need to push all your
   changes etc to git"). Open question 1 is answered.
 

@@ -366,7 +366,22 @@ the yard's road in front of the ramps; `main.js` sets `town.spawn` from it when 
 (`driving.test.from === 'range'`), so nothing reaches the rules. The layout is a setting (`rangeLayout`).
 The panel is `ui\range.js`: the layout, then the vehicles in groups (`RANGE_GROUPS`: Mina, Vardag, Klassiker,
 Sport, Superbilar, Stora, Två hjul, Skoj; mine), one group on screen at a time from a row of tabs, opening on the
-group of the vehicle he is in. Boats are not offered (no water). Known and left: the game puts a petrol station's
+group of the vehicle he is in. Boats are not offered (no water).
+
+**The skate park** (Robin, 2026-12-22: "add a skating park on the main menu too. There you should only be able to
+drive what makes sense, like skate, bike etc"): `skateTown()` and `skateRamps()` in the same file, id
+'skatepark', `range: true` and `skate: true`, so it runs as the test ground does. A fenced paved yard 68 by 52 m
+on grass with a path in through the gate: quarter pipes along all four sides, a pyramid, a mini ramp, three
+kickers, a low box, three rails. Only the classes of `SKATE_CLASSES` (board, bike, kick) are offered, in the
+panel's `SKATE_GROUPS`; he arrives on one of his own that fits, else the first there is. Entered from the start
+screen's button beside the test ground's. What stands where is mine.
+
+**The jump's tilt** (Robin, 2026-12-22: "it should tilt up in the direction its driving up the ramp and then slowly
+tilt forward to go down with a natural jump") is the view's (`view\playerCar.js`): in the air the nose points
+the way the body moves (up at the lip, level at the top, forward on the way down, eased), and at the lip it does
+not drop with the ground ahead while the car still rises. `dev.body()` gives the angle. How fast it eases is mine.
+
+Known and left: the game puts a petrol station's
 and a car wash's sign on two of the stands, as it does on a town's buildings.
 
 ## A vehicle's own jobs (`jobs.js`, 2026-11-21)
