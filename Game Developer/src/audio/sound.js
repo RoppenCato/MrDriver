@@ -6,6 +6,9 @@
 // first tap (the browsers' rule), and nothing at all with `?mute=1`.
 
 import { createSongs, SONGS } from './songs.js';
+import { createBank } from './bank.js';
+import { createEngineVoice, revsOf } from './engine.js';
+import { ENGINE_SETS } from './enginesets.js';
 
 // What a thing of the street sounds like when it is knocked away (Robin, 2026-11-23: more to knock down): the
 // noise's filter and its pitch, how loud, how long, and a tone under it (a hollow barrel, a wooden crate).
@@ -60,7 +63,10 @@ const ENGINES = {
   paddle: { lo: 60, hi: 120, bright: 0.3, gain: 0, wave: 'sine', water: 1, strokes: 1 },
 };
 
-export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false, context = null } = {}) {
+// How loud a recorded engine is against the rest (its loops are levelled to one strength: public/audio/CREDITS.md).
+const REC_LEVEL = 0.5;
+
+export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, muted = false, context = null, fetcher = undefined, base = 'audio/' } = {}) {
   let ctx = null;
   let master = null;
   let sfx = null;
@@ -92,6 +98,28 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let shiftAt = -1;
   let shiftUp = true;
   let lastRpm = 0;
+  // The recorded sounds (Robin, 2026-12-22: "search online for good free sounds to use"): the bank of files, the
+  // engine's recorded voice, and the car's own recorded engine as asked for (`{ set, tune, loud }`, or null: the
+  // engine made in code). Until a set's loops have come the engine made in code plays, so nothing waits.
+  let bank = null;
+  let rec = null;
+  let wantRec = null;
+  let pending = null;
+
+  function loadSet() {
+    if (!ctx || !rec) return;
+    const s = wantRec ? ENGINE_SETS[wantRec.set] : null;
+    if (!s) {
+      if (rec.set) rec.stop();
+      pending = null;
+      return;
+    }
+    if (rec.set === s) return;
+    rec.stop();
+    pending = Promise.all(s.layers.map((l) => bank.load(l.file))).then((bufs) => {
+      if (wantRec && ENGINE_SETS[wantRec.set] === s && rec.set !== s) rec.use(s, bufs);
+    });
+  }
 
   function noiseBuffer() {
     const len = ctx.sampleRate * 2;
@@ -142,6 +170,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     music.connect(master);
     noise = noiseBuffer();
     apply();
+    bank = createBank(ctx, fetcher ? { base, fetcher } : { base });
+    rec = createEngineVoice(ctx, sfx);
     // The engine: a saw and a square an octave down, through a low-pass that opens with the pull.
     const o1 = ctx.createOscillator();
     const o2 = ctx.createOscillator();
@@ -222,6 +252,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     }
     songs = createSongs(ctx, music, noise);
     if (wantSong) songs.play(wantSong);
+    loadSet();
     if (context) return;
     document.addEventListener('visibilitychange', () => {
       if (!ctx) return;
@@ -382,9 +413,19 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       return lastRpm;
     },
     /** The engine's kind: small | sporty | big | electric | moped | none, or a boat's: outboard | jet | fan | paddle. */
-    setEngine(k, v = null) {
+    setEngine(k, v = null, recorded = null) {
       setKind(k);
       voice = { pitch: 1, bright: 1, ...(v || {}) };
+      wantRec = recorded && ENGINE_SETS[recorded.set] ? { tune: 1, loud: 1, ...recorded } : null;
+      loadSet();
+    },
+    /** Resolves when the car's recorded engine has come (or at once if it has none): for the tools and the tests. */
+    loaded() {
+      return pending || Promise.resolve();
+    },
+    /** The recorded engine playing now (its set), or null while the engine made in code plays. */
+    get recorded() {
+      return rec ? rec.set : null;
     },
     /**
      * Each frame while driving: the speed (m/s), the car's top speed, the pull (0..1: the cruise asking for more),
@@ -438,7 +479,18 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       eng.o2.frequency.setTargetAtTime(f / 2, t, 0.05);
       eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright * voice.bright * (1 - 0.35 * coast), t, 0.08);
       const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * (gearTop && gas ? Math.max(pull, 0.6) : pull)) * (1 - 0.3 * coast) : 0;
-      eng.g.gain.setTargetAtTime(loud, t, 0.1);
+      // The car's recorded engine, when its loops are here: the engine made in code goes silent under it.
+      const real = rec && rec.set && !E.water && kind !== 'none';
+      eng.g.gain.setTargetAtTime(real ? 0 : loud, t, 0.1);
+      if (rec && rec.set) {
+        const push = gearTop && gas ? Math.max(pull, 0.6) : pull;
+        rec.update({
+          rpm: revsOf(rec.set, rpm) * waver * (1 - 0.04 * coast) * wantRec.tune,
+          load: onGas ? 0.3 + 0.7 * push : 0.25 * (1 - coast),
+          loud: real && running ? REC_LEVEL * wantRec.loud * (0.5 + 0.25 * rpm + 0.25 * push) * (1 - 0.25 * coast) : 0,
+          open: (0.7 + 0.3 * push) * (1 - 0.5 * coast),
+        });
+      }
       // A boat's own: the beat on its engine, the propeller's roar, the hull through the water, a paddle's strokes.
       const pace = E.rate ? E.rate[0] + (E.rate[1] - E.rate[0]) * rpm : 20;
       const air = running && E.roar ? E.roar * (0.25 + 0.75 * rpm) : 0;

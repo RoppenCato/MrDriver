@@ -62,6 +62,52 @@ device. **Nobody has heard any of it.**
 **The place's voices (2026-11-30, mine):** by the sea in a warm town the small birds are gulls (two or three
 falling cries); in the marsh frogs croak, by day and louder and oftener by night. Nobody has heard them.
 
+## Recorded sounds (2026-12-22; Robin: "search online for good free sounds to use... different car sounds")
+
+The game can play recorded sounds beside the ones made in code. **No recording is in the game yet**: the list that
+was found and checked is `docs\sound-sources.md` (79 sounds on Freesound, 68 of them CC0, 11 CC BY), and each
+download waits for Robin's OK.
+
+- **The bank** (`src\audio\bank.js`): a file under `public\audio\` is fetched and decoded the first time it is
+  asked for, and kept. A sound that has not come, or never comes, plays nothing: `play` answers false and the
+  stand-in made in code plays, so nothing waits for a file. Sound files are not in the installed game's first
+  download (the service worker caches script, pictures and town files only).
+- **The recorded engine** (`src\audio\engine.js`): a set is a few loops of one real engine, each at a steady
+  speed (`rpm`), pulling (`on`) or coasting (`off`). All play at once, each sped up or slowed to the engine's
+  revs (0.45 to 2.6 times), and only the two nearest are heard, fading from one to the next with no dip (equal
+  power). The sets are data (`src\audio\enginesets.js`, empty today); which car has which, tuned how, is the
+  cars' (`sound` and `soundOf` in `src\data\cars.js`; a sport or race exhaust is deeper and louder). While a
+  car's set is not here the engine made in code plays; when it is, that one goes silent under it. The gears, the
+  limiter, the dip and blip of a shift and the fall back off the gas drive both the same way.
+- **Hearing it** (`node tools\dev\sound-demo.mjs passat`): the game's own sound code on a device that renders to
+  a file: the car stands, pulls away through its gears, lifts, brakes. An MP3 into `work\sound-demo\` for Robin's
+  phone, with its RMS and peak printed. It borrows two things that are on Robin's PC already: the package
+  node-web-audio-api from a Sound Director's folder and ffmpeg.
+
+## The radio (`src\audio\radio.js`; Robin, 2026-11-20 and 2026-12-22: "so we have music channels as well")
+
+Sveriges Radio, live, played straight from its servers by the phone. The 📻 button steps on with each tap: the
+three songs, then the town's own P4 (Östergötland, Uppland, Västernorrland; a town abroad has none), then **P3**
+(new pop and hip hop), **P4 Plus** (older hits), **P3 Din gata** (hip hop and r&b), **P2** (classical and jazz),
+then silence. The order is mine. A toast names the channel and says it comes from Sveriges Radio. Turning it off
+lets go of the stream (a paused stream keeps using the phone's data).
+
+- The addresses are the fixed ones Sveriges Radio publishes itself for internet radios
+  (`https://live1.sr.se/<channel>-mp3-96`; about 43 MB an hour). The game no longer asks api.sr.se: Sveriges Radio
+  said on 2026-12-21 that its open API is being closed. The same notice says they point listeners first to their
+  own platforms. Whether the radio stays is Robin's to say.
+- **Other stations, looked at 2026-12-22, not in the game.** The station from the crime game Robin named: its
+  songs are the record companies' and its talk the game maker's; not used. SomaFM (it has a 70s rock channel):
+  its terms now say no to every outside app and game, also free ones. NRK: its streams are for private use only.
+  Radio Paradise (a rock mix, a country mix, a soul mix), KEXP and NTS publish stream addresses but say nothing
+  either way about another app playing them: a mail from Robin and a yes would be needed first.
+- **Not built: the game's own stations of free songs** (a rock, an 80s and a funk station from songs under CC0 and
+  CC BY, played from the game's own files). Candidates were found; each needs downloading and Robin's ear.
+
+Checked: the tests (`test\radio.test.js`); in the pane all five of Norrköping's channels played for 2.5 seconds
+each with the sound muted; with `?mute=1` the button steps songs, radio ("Ljudet är avstängt."), silence.
+**Nobody has heard it through the game's own button.**
+
 ## How it was checked
 
 Offline (an `OfflineAudioContext` in the page, nothing to the speakers): every sound renders, RMS 0.17, peak 0.71

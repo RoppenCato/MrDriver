@@ -43,7 +43,7 @@ import { createThings } from './sim/things.js';
 import { THINGS } from './sim/furniture.js';
 import { coinsOf, seaCoinsOf, buoyCourse, createCoins, worth, COIN } from './sim/coins.js';
 import { createCoinsView } from './view/coins.js';
-import { createRadio } from './audio/radio.js';
+import { channelsFor, createRadio } from './audio/radio.js';
 import { engineOf } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
@@ -268,7 +268,7 @@ camBtn.addEventListener('pointerdown', (e) => {
   if (state.car) chase.reset(state.car, view.portrait(), heightAt, ceilingAt, solidAt);
 });
 document.getElementById('hud').appendChild(camBtn);
-// The radio (group 11): the town's local channel of Sveriges Radio, off until tapped.
+// The radio (group 11): Sveriges Radio live, the town's own channel and the music channels, off until tapped.
 const radio = createRadio({ muted: flags.mute, volume: () => settings.volume.master * settings.volume.music });
 const radioBtn = document.createElement('button');
 radioBtn.id = 'radioBtn';
@@ -281,23 +281,30 @@ radioBtn.addEventListener('pointerdown', async (e) => {
   e.preventDefault();
   e.stopPropagation();
   if (!state.town) return;
-  // One tap steps on (Robin, 2026-11-23: "Let me change song in game"): the three songs, then the town's radio,
+  // One tap steps on (Robin, 2026-11-23: "Let me change song in game"; 2026-12-22: "so we have music channels as
+  // well"): the three songs, then the radio's channels one by one (the town's own first, then the music ones),
   // then silence, then the first song again. The order is mine.
-  const order = ['solsken', 'kvall', 'landsvag', 'radio', 'off'];
-  const now = radio.on ? 'radio' : settings.song || 'solsken';
+  if (radioBtn.classList.contains('wait')) return;
+  const channels = channelsFor(state.town.id);
+  const order = ['solsken', 'kvall', 'landsvag', ...channels.map((c) => `radio:${c.id}`), 'off'];
+  const now = radio.on ? `radio:${radio.channel}` : settings.song || 'solsken';
   let next = order[(order.indexOf(now) + 1) % order.length];
   if (radio.on) radio.off();
-  if (next === 'radio') {
+  if (next.startsWith('radio:')) {
     radioBtn.classList.add('wait');
-    const r = await radio.toggle(state.town.id);
+    const r = await radio.play(channels.find((c) => `radio:${c.id}` === next));
     radioBtn.classList.remove('wait');
     if (r.on) {
       radioBtn.classList.add('on');
-      status.toast(`Radio: ${r.name}, direkt från Sveriges Radio`, 'info', 3000);
+      status.toast(`Radio: ${r.name} · ${r.note}. Direkt från Sveriges Radio`, 'info', 3400);
       return;
     }
-    // No radio just now: on to silence.
+    // No radio just now: say so, and on to silence.
+    status.toast(r.error, 'info', 2600);
     next = 'off';
+    applySetting({ song: next });
+    radioBtn.classList.remove('on');
+    return;
   }
   applySetting({ song: next });
   radioBtn.classList.toggle('on', next !== 'off');

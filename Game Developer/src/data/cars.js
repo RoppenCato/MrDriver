@@ -433,6 +433,20 @@ export function catOf(model) {
 /** The engine a vehicle sounds like and drinks like: its own, or its class's. */
 export const engineOf = (model) => model.engine || CAR_CLASSES[model.cls].engine;
 
+// The car's recorded engine (Robin, 2026-12-22: "some variation and also different car sounds"): which set of
+// loops (audio/enginesets.js), tuned how (1 = as recorded; a little higher or lower so two cars with one set are not
+// the same car) and how loud. A car's own `sound` ('set' or ['set', tune, loud]) wins over its class's. A sport
+// exhaust is deeper and louder, a race one more so (Robin, 2026-11-21: "Exhausts that change the sound"). Null: the
+// engine made in code (audio/sound.js), as before.
+export const SOUND_BY_CLASS = {};
+export function soundOf(model, look = {}) {
+  const s = model.sound ?? SOUND_BY_CLASS[model.cls] ?? null;
+  if (!s) return null;
+  const [set, tune = 1, loud = 1] = Array.isArray(s) ? s : [s];
+  const exh = look.exhaust === 'race' ? { t: 0.94, l: 1.3 } : look.exhaust === 'sport' ? { t: 0.97, l: 1.15 } : { t: 1, l: 1 };
+  return { set, tune: tune * exh.t, loud: loud * exh.l };
+}
+
 // Every vehicle by its id: the cars and the small ones.
 export const CAR_BY_ID = Object.fromEntries([...CARS, ...ALL_RIDES].map((c) => [c.id, c]));
 

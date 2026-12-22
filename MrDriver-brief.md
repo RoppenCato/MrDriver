@@ -188,6 +188,13 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   This replaces "The starting car stays the Up" of 2026-11-20. Which Passat (the estate of 2015 to 2019), its
   driving numbers, that it costs as little to keep as the Up did, that every earlier game gets one beside its
   cars, and that the Up is now sold for 4 800 kr: mine.
+- 2026-12-22: "make massive improvements to the engine sounds and driving sounds. I want you to search online for
+  good free sounds to use. Would be even better if there is some variation and also different car sounds... Also,
+  look for other radio channels that can be used, so we have music channels as well" (Robin). Which sounds, which
+  licences are taken (CC0 and CC BY only), which channels and their order: mine. Every download waits for his OK
+  (Robin, 2026-11-04). The station he named from another game is not used: its music and talk are not free.
+- 2026-12-22: the repo is https://github.com/RoppenCato/MrDriver (Robin gave the link: "You need to push all your
+  changes etc to git"). Open question 1 is answered.
 
 ## Open questions
 
