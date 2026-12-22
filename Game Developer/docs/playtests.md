@@ -280,3 +280,8 @@ rider on a slope; a quarter pipe was a ramp like any other; the grass lay under 
 statue were planted in it; "Till vägen" put him on the path outside, facing as he faced. Done: the rules of
 docs/state/sim.md ("How a ramp is ridden"), the surroundings, the holes, the start that faces the park.
 Rule: lesson 53. Not published.
+
+**Published a twelfth time** 2026-12-22 (Robin: "Yeah publish"): the skate park ridden like a skate park (jumps from
+speed and slope, quarter pipes up and back down), its surroundings, no trees on the ramps, the start that faces
+the park. Build `index-DfubpPNP.js`, the live file matches the build, 170 pictures a second in hidden Edge, no
+errors. Not ridden by hand with tricks; not tried on a phone.
