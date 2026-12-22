@@ -213,3 +213,7 @@ the eight steps. Build `index-DGA5bFfe.js`, the live name matched, 167 pictures 
 **Published a fifth time** 2026-12-14 (Robin: "Yeah publish"): the white Passat, the starting car, and one for
 every earlier game. Build `index-D7W8FRkK.js`, the live name matched, 171 pictures a second in hidden Edge, no errors.
 Not seen on a phone, and Robin's own save not seen getting its Passat.
+
+**Published a sixth time** 2026-12-22 (Robin: "Yes", to "publish the radio fix with the music channels"): the radio
+on Sveriges Radio's fixed addresses with P3, P4 Plus, P3 Din gata and P2. Build `index-BUHmI43v.js`, the live name
+matched, 239 pictures a second in hidden Edge, no errors. The radio not heard through the game's own button.

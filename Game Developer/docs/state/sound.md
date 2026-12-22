@@ -64,25 +64,80 @@ falling cries); in the marsh frogs croak, by day and louder and oftener by night
 
 ## Recorded sounds (2026-12-22; Robin: "search online for good free sounds to use... different car sounds")
 
-The game can play recorded sounds beside the ones made in code. **No recording is in the game yet**: the list that
-was found and checked is `docs\sound-sources.md` (79 sounds on Freesound, 68 of them CC0, 11 CC BY), and each
-download waits for Robin's OK.
+The engines and the driving sounds are recordings now, cut from 60 of the 79 free sounds Robin said yes to
+downloading (`docs\sound-sources.md`; who made each: `public\audio\CREDITS.md`, linked from the start screen's
+credit line). 74 files, 2.0 MB, MP3; none is in the game's first download: a car fetches its own engine when he
+gets in, the effects come at the first tap. **Every recorded sound has the old one made in code under it**: until a
+file has come, or if it never comes, that one plays, so nothing waits for a file. **Nobody has heard any of it in
+the game**: I cannot hear; the clips sent to Robin are the game's own sound code rendered to MP3.
 
-- **The bank** (`src\audio\bank.js`): a file under `public\audio\` is fetched and decoded the first time it is
-  asked for, and kept. A sound that has not come, or never comes, plays nothing: `play` answers false and the
-  stand-in made in code plays, so nothing waits for a file. Sound files are not in the installed game's first
-  download (the service worker caches script, pictures and town files only).
-- **The recorded engine** (`src\audio\engine.js`): a set is a few loops of one real engine, each at a steady
-  speed (`rpm`), pulling (`on`) or coasting (`off`). All play at once, each sped up or slowed to the engine's
-  revs (0.45 to 2.6 times), and only the two nearest are heard, fading from one to the next with no dip (equal
-  power). The sets are data (`src\audio\enginesets.js`, empty today); which car has which, tuned how, is the
-  cars' (`sound` and `soundOf` in `src\data\cars.js`; a sport or race exhaust is deeper and louder). While a
-  car's set is not here the engine made in code plays; when it is, that one goes silent under it. The gears, the
-  limiter, the dip and blip of a shift and the fall back off the gas drive both the same way.
-- **Hearing it** (`node tools\dev\sound-demo.mjs passat`): the game's own sound code on a device that renders to
-  a file: the car stands, pulls away through its gears, lifts, brakes. An MP3 into `work\sound-demo\` for Robin's
-  phone, with its RMS and peak printed. It borrows two things that are on Robin's PC already: the package
-  node-web-audio-api from a Sound Director's folder and ffmpeg.
+**The engines** (`public\audio\engines`, 20 sets; `src\audio\enginesets.js`). A set is one to six loops of a real
+engine, each at steady revs. All play at once, each sped up or slowed to the engine's revs (0.45 to 2.6 times), and
+only the two nearest are heard, fading into each other with no dip. The gears, the limiter, the dip and blip of a
+shift and the fall back off the gas drive it as they drove the old engine.
+
+| Set | What it is (whose recording) | Loops at (revs) | Who has it |
+| --- | --- | --- | --- |
+| diesel | a BMW 120d standing (GiocoSound) | 840, 1480, 2010, 2550 | the Passat |
+| diesel2 | a small modern diesel (Mihacappy) | 820, 1940, 2410, 2820, 3380 | the V70, the XC90, the police car |
+| van | a VW T4 1.9 TD, one loop (grauxonen) | 2000 | the Transporter, the ice cream van, the tractor |
+| small | a small car's idle (seth-m), a Hyundai Kona (KVV_Audio) | 880, 2240, 2910 | the Up |
+| turbo4 | an Audi 2.0 TFSI run up slowly (Soundholder) | 810, 1030, 3580, 4310, 4930, 5420 | the Golf GTI, the Saab 900 Turbo, the Slingshot |
+| oldcarb | a Renault 19 under the bonnet (lovretta) | 770, 2450, 3530 | the Volvo 240, the EPA tractor |
+| rally | a rally car (Pól) | 800, 2260 coasting, 2260 pulling, 3310 | the Volvo 240 Rally, the buggy |
+| v8 | an old eight's lumpy idle (Lumamorph), a muscle car (FreeCarSoundsGaming), a Corvette LS6 (cr4sht3st) | 550, 1620, 2120, 2870, 5440, 5980 | the Mustang, the Corvette, the raggarbil, the G 63, the monster truck, the limousine, the jeep, the Chiron |
+| v10 | an Audi R8 held at four speeds (Jonas_Jocys) | 830, 2770, 3230, 4070 | the Huracán and every other supercar, the 911, the formula car, each tuned a little |
+| bike | a Honda CB400 standing (AlexanderChe), a Hornet 600 ridden (martian) | 2390, 7500 | the motorbike, the Spyder |
+| harley | a Harley at its slow idle (allencote) | 1030 | the trike |
+| scooter | a scooter, one loop (Dmitry_mansurev64) | 3410 | the mopeds, the Vespa, the go-kart, the mower |
+| quad | a quad at idle (Alex_hears_things) | 1270 | the quad |
+| bus | a bus at idle and at 1900 (Mihacappy) | 600, 1900 | the sightseeing bus |
+| outboard, outboard2, speedboat, marine, jetski, airboat | one loop each (nomadas, kyles, morganpurkis, AugustSandberg, wjauch, Watchforsnakes) | | the boats |
+
+Which vehicle has which, tuned how (a little higher or lower, louder or quieter) is the cars' own data
+(`SOUND_BY_CLASS`, `SOUND_BY_CAR`, `soundOf` in `src\data\cars.js`); a sport or race exhaust is deeper and louder.
+The electric cars, the rocket car, the bicycles and the boards keep the sound made in code. **The weak spot: the
+supercars.** No free recording of a V12, a flat-six or a flat-plane V8 at steady revs was found, so they all have
+the one V10, tuned apart. The top loop of most sets is recorded far below the redline and is sped up to reach it
+(the diesel's by 1.7, the V10's by 2.1): it may sound thin at the top of a gear.
+
+**The driving sounds** (`public\audio\fx`, 25 files; `src\audio\fxfiles.js`):
+
+- **Loops**, each taking over from the one made in code: the wind (it grows with the square of the speed), the road
+  under the tyres (new: there was none), gravel off the road, tyres squealing in a slide and howling when the car is
+  far round (two loops faded by how far), steel on a rail under a board.
+- **Crashes** by how hard: a knock, a hit or a wreck, each one of two or three by chance and a little faster or
+  slower each time, a low thump under it, glass after a wreck. Bumps that pile up within an eighth of a second are one.
+- **Horns** by the vehicle (`hornOf`): a small car's, a bigger car's, a van's, a toot for the mopeds and their kind.
+- **The gearbox** (one of two clunks), **a landing** after a jump, **the starter** when he gets into another
+  vehicle, **a car going by** the other way (the traffic, when the two pass at 50 km/h or more between them, at
+  most one every two seconds).
+- **An exhaust that pops** when the gas is let up at high revs: a sporty engine now and then, a sport exhaust
+  mostly, a race exhaust always and sometimes twice. **A turbo** (the Golf, the Saab, the rally Volvo, the G 63, the
+  Jesko, the Chiron, the 720S, the F8): a thin whistle that rises on the gas and a hiss when it is let up; both
+  made in code.
+
+**The levels are mine and unheard.** Every engine loop is levelled to one strength and the recorded engine set a
+little under the old one's level, since a recording carries more of what a phone's speaker plays. If the engine is
+too loud or too quiet against the music it is one number (`REC_LEVEL` in `src\audio\sound.js`).
+
+**How they are made** (nobody here hears, so every step is by numbers):
+
+- `node tools\dev\sound-cut.mjs <id> [--track 1] [--steady] [--at 33 39] [--comb] [--shape]` reads a download: its
+  level, its strongest notes, where it holds one pitch, how loud it is along its length. An engine's revs are read
+  from its notes: they are all multiples of its cycle (two turns), so revs = 120 times the cycle.
+- `tools\dev\sound-recipes.mjs` says what is cut from what. `node tools\dev\sound-build.mjs` cuts it: finds the
+  steadiest stretch, blends the loop's end into its start, holds a moving stretch to one pitch, levels it, and
+  prints for each loop whether the pitch and the level hold. It writes the files, the two data files and the
+  credits. It needs the downloads in `work\sounds\raw` (not in the repo: `tools\dev\sound-sources.json` lists
+  them) and ffmpeg.
+- A loop is kept in its file with a tenth of a second of itself before and after, and the game loops a stretch
+  inside: an MP3 decoder may add a little silence at the start, and this way it cannot land in the loop.
+- `node tools\dev\sound-demo.mjs passat [--tour] [--old]` renders the game's own sound code to an MP3 for Robin's
+  phone (`--tour`: every driving sound in 22 seconds; `--old`: as the game was, for a before).
+  `node tools\dev\sound-look.mjs <clip>` reads such a clip back as levels and notes.
+- In the browser, unheard: `dev.soundCheck('car:passat')` fetches and plays the car's recorded sounds on a device
+  that renders to nothing, and says whether the recorded engine played.
 
 ## The radio (`src\audio\radio.js`; Robin, 2026-11-20 and 2026-12-22: "so we have music channels as well")
 

@@ -2,7 +2,9 @@
 // better"; nobody here hears as he does). The game's own sound code runs on a sound device that renders to a file
 // instead of the speakers: the car stands, pulls away through its gears on full gas, lets the gas up, brakes and
 // stands again. With --slide the tyres slide in the middle, with --crash it hits something twice, with --horn it
-// sounds its horn.
+// sounds its horn. With --tour it does all of it in one go (the horn, away through the gears, a slide, a stretch
+// of gravel, a small bump, the gas let up, a hard crash, a landing), and with --old no recorded sound is used at
+// all: the sounds made in code, as the game was before, for a "before" to compare with.
 //
 //   node tools/dev/sound-demo.mjs passat                 → work/sound-demo/passat.mp3
 //   node tools/dev/sound-demo.mjs mustang --seconds 16 --name mustang-before
@@ -17,7 +19,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSound } from '../../src/audio/sound.js';
-import { CAR_BY_ID, defaultLook, engineOf, soundOf } from '../../src/data/cars.js';
+import { CAR_BY_ID, defaultLook, engineOf, hornOf, soundOf, TURBO } from '../../src/data/cars.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -47,7 +49,7 @@ function ffmpeg() {
 /** The files under public/audio, read from the disk the way the game fetches them. */
 const fetcher = async (url) => {
   const file = join(root, 'public', url);
-  if (!existsSync(file)) return { ok: false };
+  if (flag('old') || !existsSync(file)) return { ok: false };
   const b = readFileSync(file);
   return { ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
 };
@@ -82,14 +84,14 @@ async function render(id) {
   const st = entry.stats;
   const look = { ...defaultLook(entry), exhaust: opt('exhaust', 'stock') };
   const exh = look.exhaust === 'race' ? { p: 0.86, b: 1.7 } : look.exhaust === 'sport' ? { p: 0.93, b: 1.3 } : { p: 1, b: 1 };
-  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) }, soundOf ? soundOf(entry, look) : null);
+  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)), horn: hornOf(entry), pops: look.exhaust === 'race' ? 1 : look.exhaust === 'sport' ? 0.6 : engineOf(entry) === 'sporty' ? 0.22 : 0, turbo: TURBO.has(entry.id) }, soundOf(entry, look));
   // (The recorded loops, if the car has them, before the drive begins.)
   if (sound.loaded) await sound.loaded();
   const top = st.top / 3.6;
   let speed = 0;
   let fastest = 0;
   // The drive: stand 1.5 s, full gas to 65% of the time, lift for 14%, brake to a stop, stand.
-  const tGo = 1.5;
+  const tGo = flag('tour') ? 2.2 : 1.5;
   const tLift = seconds * 0.65;
   const tBrake = seconds * 0.79;
   const step = (t) => {
@@ -101,9 +103,23 @@ async function render(id) {
     } else if (t >= tLift && t < tBrake) speed = Math.max(0, speed - 1.2 / 60);
     else if (t >= tBrake) speed = Math.max(0, speed - (st.brake || 12) / 60);
     fastest = Math.max(fastest, speed);
-    const slide = flag('slide') && t > tLift - 3 && t < tLift - 1 ? 0.45 : 0;
-    sound.drive({ speed, top, pull, drift: slide, offRoad: false, running: true });
+    const tour = flag('tour');
+    // (The tour's slide: two seconds, the second one further round; then two seconds of gravel.)
+    const u = t / seconds;
+    const slide = tour ? (u > 0.36 && u < 0.41 ? 0.2 : u >= 0.41 && u < 0.47 ? 0.6 : 0) : flag('slide') && t > tLift - 3 && t < tLift - 1 ? 0.45 : 0;
+    const offRoad = tour && u > 0.5 && u < 0.6;
+    sound.drive({ speed, top, pull, drift: slide, offRoad, running: true });
     const frame = Math.round(t * 60);
+    const at = (x) => frame === Math.round(x * seconds * 60);
+    if (tour) {
+      if (frame === 6) sound.ignition();
+      if (frame === 60) sound.horn();
+      if (at(0.3)) sound.crash(0.2);
+      if (at(0.7)) sound.passby(0.6);
+      if (at(0.76)) sound.crash(0.5);
+      if (at(0.85)) sound.crash(0.95);
+      if (at(0.94)) sound.land(0.4);
+    }
     if (flag('crash') && (frame === Math.round((tLift + 0.5) * 60) || frame === Math.round((tBrake + 0.4) * 60))) sound.crash(frame < tBrake * 60 ? 0.9 : 0.4);
     if (flag('horn') && frame === Math.round(0.4 * 60)) sound.horn();
   };

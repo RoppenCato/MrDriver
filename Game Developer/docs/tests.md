@@ -58,6 +58,7 @@ earlier games made, so the pane and Robin's device are part of the check.
 | `test\sound.test.js` | `npm test` | every boat has a voice of the water and no car has; every engine kind runs on a made-up sound device at rest, flat out and paused with every dial finite; a boat's beat is not a car's |
 | `test\engine.test.js` | `npm test` | which loops of a recorded engine are heard at which revs (the two nearest share the sound and it keeps its strength; pulling or coasting by the load), how fast each is played, the revs from the game's 0..1; the voice starts nothing until every loop is here; the bank fetches a file once and plays nothing for a file that cannot be had |
 | `test\radio.test.js` | `npm test` | the dial of a town: its own P4 first, then the four music channels, each over a safe fixed address of Sveriges Radio; a town abroad has only the music ones; one channel at a time; nobody is asked for the address; turning it off lets go of the stream; it says so when it cannot play |
+| `test\recorded.test.js` | `npm test` | every recorded sound the game plays is a file of the game and none is there for nothing; with the files here the six loops of the drive run, a crash is a recorded one by how hard (glass after a wreck), piled bumps are one crash, cars going by are heard one at a time, the horn is the vehicle's own, the gearbox, a landing and the starter are recorded, a race exhaust pops and a family car does not; with no file to be had everything still sounds, made in code; which horn and which turbo |
 | `test\everglades.test.js` | `npm test` | a swamp made from a small map (water everywhere but a road's bank, in few points; open under a bridge; a shut-in pond filled; a yard and a car park dry; made-up tree islands the same every time and clear of the road); `mixed` spreads keys that differ in their last character; the Everglades: one swamp area, pools, the start dry and water 60 m off; a car held on the bank, an airboat half a minute on the water and never on land; two to five stations with the map's airboat parks, "Sumpbåt och kajak"; over a hundred alligators (the swimming ones wet, the others dry and off the road, the verge's within reach of the road, the marsh's within reach of open water, a few crocodiles); flamingos and mangroves; the look; the road from Miami and back; an alligator in the rules (once, a crocodile more, all of a town a prize, another town's not counted), the old save read, the achievements |
 | `test\florida.test.js` | `npm test` | a town is warm by its look; a domino table has four seats and two cigars; the look has bougainvillea, short lawns (`tufts` a number) and every new shape whole, finite and light; a Swedish town has none of it; Miami's is the same on every phone: flamingos in flocks (in the water or on free ground, no two on one spot), alligators on dry banks off the street with water five metres away, mangroves in the sea and none at a boat station, domino tables on free ground 140 m apart with their cigars; an alligator is found from near by and not twice; palms on both sides of the streets |
 | `test\keys.test.js` | `npm test` | the map tool knows an airport (not the navy's); Miami and Key West name each other as the town a road leads to; Key West has its sea, starts on Duval Street, has boat stations and one airport whose rows are the flights (and the bus station none); it sells what Miami sells and has its own cars; each town's gate is a ring on a big named road inside the map, he comes in outside the ring heading into town; the way from there to Duval Street is over the bridge, which stands over the sea; by road is free |
@@ -85,6 +86,15 @@ that never saw the game.
 
 The pane's frame times say little about a phone; Robin's device with `?fps=1` is the judge. Auto mode steps down a
 level when the median frame is over 24 ms (`docs\state\client.md`, "Quality, the logs").
+
+## A sound nobody here can hear
+
+`node tools\dev\sound-demo.mjs passat --tour` renders the game's own sound code to an MP3 in `work\sound-demo\` (send it
+to Robin); `--old` renders the game as it was, with no recorded sound, for a before. `node tools\dev\sound-look.mjs
+passat-tour` reads a clip back: each second's level and strongest notes, so a silent stretch, a wrong pitch or a
+sound three times too loud is seen. `dev.soundCheck('car:passat')` in the pane says whether this browser fetched,
+decoded and played the car's recorded sounds. The cutter (`tools\dev\sound-build.mjs`) prints for every loop
+whether its pitch and level hold and how well its end meets its start. None of this says whether it sounds good.
 
 ## "It is laggy" on a computer: measure before changing anything
 

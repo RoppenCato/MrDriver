@@ -44,6 +44,22 @@ function highpass(x, hz) {
   return out;
 }
 
+/** The same sound at one even level: each moment divided by how loud the quarter second round it is (a recording that swells and fades, made fit to loop). */
+function flatten(x, win = 0.25) {
+  const w = Math.floor(win * RATE);
+  const sq = new Float64Array(x.length + 1);
+  for (let i = 0; i < x.length; i++) sq[i + 1] = sq[i] + x[i] * x[i];
+  const all = Math.sqrt(sq[x.length] / x.length);
+  const out = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) {
+    const a = Math.max(0, i - (w >> 1));
+    const c = Math.min(x.length, i + (w >> 1));
+    const env = Math.sqrt((sq[c] - sq[a]) / (c - a));
+    out[i] = (x[i] * all) / Math.max(env, all * 0.25);
+  }
+  return out;
+}
+
 /** How unsteady the level is over a stretch: the spread of ten parts' levels against their mean (0 = dead level). */
 function wobble(x) {
   const n = 10;
@@ -84,6 +100,7 @@ function cutLayer(layer, set) {
     note = ` held ${fs[0].toFixed(1)}..${fs[fs.length - 1].toFixed(1)} at ${mid.toFixed(1)} Hz`;
   }
   x = highpass(x, layer.hp ?? set.hp ?? 28);
+  if (layer.flat) x = flatten(x.slice(Math.floor(t0 * RATE), Math.floor(t1 * RATE))), (t1 -= t0), (t0 = 0.05);
   const len = Math.min(layer.len ?? set.len ?? 2.4, t1 - t0 - 0.3);
   const cut = pickLoop(x, len, t0, t1);
   const loop = levelTo(cut.loop, layer.rms ?? 0.14, 0.9);
@@ -125,11 +142,16 @@ if (!args.includes('--fx')) {
 
 /** One effect: a hit (faded in and out) or a loop. */
 const fx = {};
-for (const [name, f] of Object.entries(FX)) {
+for (let [name, f] of Object.entries(FX)) {
   if (only.length && !only.includes(name) && !args.includes('--fx')) continue;
   if (only.length && !only.includes(name) && args.includes('--fx') && only.length) continue;
   let x = raw(f.src);
   if (f.hp) x = highpass(x, f.hp);
+  if (f.flat) {
+    const a0 = f.from ?? 0.2;
+    x = flatten(x.slice(Math.floor(a0 * RATE), Math.floor((f.to ?? x.length / RATE) * RATE)));
+    f = { ...f, from: 0.05, to: x.length / RATE };
+  }
   let out;
   let loopAt = null;
   let seconds;

@@ -9,6 +9,7 @@ import { createSongs, SONGS } from './songs.js';
 import { createBank } from './bank.js';
 import { createEngineVoice, revsOf } from './engine.js';
 import { ENGINE_SETS } from './enginesets.js';
+import { FX_FILES } from './fxfiles.js';
 
 // What a thing of the street sounds like when it is knocked away (Robin, 2026-11-23: more to knock down): the
 // noise's filter and its pitch, how loud, how long, and a tone under it (a hollow barrel, a wooden crate).
@@ -105,6 +106,15 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
   let rec = null;
   let wantRec = null;
   let pending = null;
+  // The recorded loops of the drive (the wind, the road under the tyres, gravel, tyres sliding, a rail): each silent
+  // until its file has come; the sound made in code plays until then and goes silent under it.
+  let loops = {};
+  let lastHit = -1; // when the last recorded crash began, so a pile of bumps is not a pile of crashes
+  let wasOnGas = false;
+  let boost = 0; // a turbo's pressure, 0..1: it builds on the gas and is let go with a hiss
+  let whistle = null;
+  let lastPass = -9;
+  let fxLoads = []; // the recorded effects being fetched (for the tools and the tests: `loaded`)
 
   function loadSet() {
     if (!ctx || !rec) return;
@@ -119,6 +129,45 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     pending = Promise.all(s.layers.map((l) => bank.load(l.file))).then((bufs) => {
       if (wantRec && ENGINE_SETS[wantRec.set] === s && rec.set !== s) rec.use(s, bufs);
     });
+  }
+
+  /** Plays one of the recorded hits `names` (one by chance). False when none has come: the caller's own plays. */
+  function hit(names, opts = {}) {
+    if (!bank) return false;
+    return bank.play(names.map((n) => FX_FILES[n] && FX_FILES[n].file).filter(Boolean), sfx, opts);
+  }
+
+  /** A recorded loop, silent, started when its file has come: { g (its level), src (once it plays), ready }. */
+  function loopVoice(name) {
+    const v = { g: ctx.createGain(), src: null, ready: false };
+    v.g.gain.value = 0;
+    v.g.connect(sfx);
+    const f = FX_FILES[name];
+    if (f && bank) {
+      const p = bank.load(f.file).then((buf) => {
+        if (!buf || !ctx) return;
+        v.src = ctx.createBufferSource();
+        v.src.buffer = buf;
+        v.src.loop = true;
+        if (f.loop) {
+          v.src.loopStart = f.loop[0];
+          v.src.loopEnd = f.loop[1];
+        }
+        v.src.connect(v.g);
+        v.src.start();
+        v.ready = true;
+      });
+      fxLoads.push(p);
+    }
+    return v;
+  }
+  /** Sets a recorded loop's level and speed; false while it has not come (the sound made in code plays). */
+  function loopSet(name, gain, rate = 1, t = ctx.currentTime, ease = 0.1) {
+    const v = loops[name];
+    if (!v || !v.ready) return false;
+    v.g.gain.setTargetAtTime(gain, t, ease);
+    v.src.playbackRate.setTargetAtTime(rate, t, 0.1);
+    return true;
   }
 
   function noiseBuffer() {
@@ -172,6 +221,9 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     apply();
     bank = createBank(ctx, fetcher ? { base, fetcher } : { base });
     rec = createEngineVoice(ctx, sfx);
+    for (const name of ['wind', 'road', 'gravel', 'squeal', 'skid', 'scrape']) loops[name] = loopVoice(name);
+    // (The hits are small: fetched now, so the first crash is already a recorded one.)
+    for (const f of Object.values(FX_FILES)) if (!f.loop) fxLoads.push(bank.load(f.file));
     // The engine: a saw and a square an octave down, through a low-pass that opens with the pull.
     const o1 = ctx.createOscillator();
     const o2 = ctx.createOscillator();
@@ -250,6 +302,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       g.connect(sfx);
       scrape = { n, g, os };
     }
+    // A turbo's whistle: a thin band of noise, higher the more it blows.
+    whistle = loopNoise('bandpass', 3000, 9);
     songs = createSongs(ctx, music, noise);
     if (wantSong) songs.play(wantSong);
     loadSet();
@@ -368,6 +422,54 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     }
   }
 
+  /**
+   * A crash, `strength` 0..1: a recorded one when it has come (a knock, a hit or a wreck by how hard, never the same
+   * twice: one of three by chance, a little faster or slower each time), with a low thump under it; else made in code.
+   */
+  function crashNow(strength = 0.5) {
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const s = Math.min(1, Math.max(0.15, strength));
+    const names = s < 0.3 ? ['crashS1', 'crashS2', 'crashS3'] : s < 0.62 ? ['crashM1', 'crashM2', 'crashM3'] : ['crashL1', 'crashL2'];
+    if (t - lastHit < 0.12) return;
+    if (hit(names, { gain: 0.3 + 0.6 * s, spread: 0.09 })) {
+      lastHit = t;
+      tone([55 + 25 * Math.random(), 0.22, 'sine', 0.3 * s]);
+      if (s > 0.78) hit(['glass'], { gain: 0.45 * s, spread: 0.1, when: t + 0.07 });
+      return;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = 500 + 1500 * s;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.5 * s, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 + 0.25 * s);
+    src.connect(f).connect(g).connect(sfx);
+    src.start(t, Math.random());
+    src.stop(t + 0.6);
+    tone([60 + 30 * Math.random(), 0.25, 'sine', 0.45 * s]);
+  }
+
+  /** A turbo letting its pressure go when the gas is let up: a short hiss that falls, `k` how much it had (0..1). */
+  function blowOff(t, k) {
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.Q.value = 1.4;
+    f.frequency.setValueAtTime(3400, t);
+    f.frequency.exponentialRampToValueAtTime(900, t + 0.3);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.11 * k, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+    src.connect(f).connect(g).connect(sfx);
+    src.start(t, Math.random());
+    src.stop(t + 0.36);
+  }
+
   return {
     /** The first tap: the browser lets sound start. */
     unlock() {
@@ -391,6 +493,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       shiftUp = !!up;
       const E = ENGINES[kind];
       if (!E || E.water || kind === 'electric' || kind === 'none') return;
+      if (hit(['shift1', 'shift2'], { gain: 0.42, spread: 0.07 })) return;
       // The gearbox: a short dull knock and a click over it.
       const t = ctx.currentTime;
       const src = ctx.createBufferSource();
@@ -415,13 +518,15 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     /** The engine's kind: small | sporty | big | electric | moped | none, or a boat's: outboard | jet | fan | paddle. */
     setEngine(k, v = null, recorded = null) {
       setKind(k);
-      voice = { pitch: 1, bright: 1, ...(v || {}) };
+      // (`v` may also say the horn ('small' | 'big' | 'van' | 'toot'), how readily the exhaust pops when the gas is
+      // let up (`pops` 0..1) and whether the engine has a turbo.)
+      voice = { pitch: 1, bright: 1, horn: null, pops: 0, turbo: false, ...(v || {}) };
       wantRec = recorded && ENGINE_SETS[recorded.set] ? { tune: 1, loud: 1, ...recorded } : null;
       loadSet();
     },
-    /** Resolves when the car's recorded engine has come (or at once if it has none): for the tools and the tests. */
+    /** Resolves when the car's recorded engine and the recorded effects have come (or cannot be had): for the tools and the tests. */
     loaded() {
-      return pending || Promise.resolve();
+      return Promise.all([pending, ...fxLoads]).then(() => {});
     },
     /** The recorded engine playing now (its set), or null while the engine made in code plays. */
     get recorded() {
@@ -480,7 +585,7 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       eng.f.frequency.setTargetAtTime((300 + 2200 * rpm * (0.5 + pull * 0.5)) * E.bright * voice.bright * (1 - 0.35 * coast), t, 0.08);
       const loud = running ? E.gain * (0.45 + 0.35 * rpm + 0.3 * (gearTop && gas ? Math.max(pull, 0.6) : pull)) * (1 - 0.3 * coast) : 0;
       // The car's recorded engine, when its loops are here: the engine made in code goes silent under it.
-      const real = rec && rec.set && !E.water && kind !== 'none';
+      const real = !!(rec && rec.set) && kind !== 'none';
       eng.g.gain.setTargetAtTime(real ? 0 : loud, t, 0.1);
       if (rec && rec.set) {
         const push = gearTop && gas ? Math.max(pull, 0.6) : pull;
@@ -493,9 +598,24 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
       }
       // A boat's own: the beat on its engine, the propeller's roar, the hull through the water, a paddle's strokes.
       const pace = E.rate ? E.rate[0] + (E.rate[1] - E.rate[0]) * rpm : 20;
-      const air = running && E.roar ? E.roar * (0.25 + 0.75 * rpm) : 0;
+      const air = running && E.roar && !real ? E.roar * (0.25 + 0.75 * rpm) : 0;
       eng.lfo.frequency.setTargetAtTime(pace, t, 0.1);
       eng.depth.gain.setTargetAtTime(E.burble || 0, t, 0.1);
+      // The gas let up at high revs: an exhaust that pops (a sporty engine now and then, a sport or race exhaust
+      // nearly always, sometimes twice), and a turbo letting its pressure go.
+      const combustion = !E.water && kind !== 'electric' && kind !== 'none';
+      const target = combustion && voice.turbo && onGas && running ? rpm * (0.4 + 0.6 * pull) : 0;
+      boost += (target - boost) * (target > boost ? 0.035 : 0.25);
+      if (wasOnGas && !onGas && running && combustion) {
+        if (voice.turbo && boost > 0.3) blowOff(t, Math.min(1, boost * 1.4));
+        if (voice.pops > 0 && rpm > 0.55 && Math.random() < voice.pops) {
+          hit(['backfire'], { gain: 0.25 + 0.3 * voice.pops, spread: 0.15, when: t + 0.09 });
+          if (voice.pops > 0.5 && Math.random() < 0.5) hit(['backfire'], { gain: 0.2 + 0.2 * voice.pops, rate: 1.15, spread: 0.15, when: t + 0.24 });
+        }
+      }
+      wasOnGas = onGas;
+      whistle.g.gain.setTargetAtTime(running && voice.turbo ? 0.03 * boost * boost : 0, t, 0.08);
+      whistle.f.frequency.setTargetAtTime(2600 + 4200 * boost, t, 0.1);
       roar.g.gain.setTargetAtTime(air, t, 0.12);
       roar.d.gain.setTargetAtTime(air * 0.5, t, 0.12);
       roar.f.frequency.setTargetAtTime(260 + 420 * rpm, t, 0.12);
@@ -505,23 +625,35 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
         splash(t, Math.min(1, v / 3));
         strokeAt = t + 0.95 / (0.6 + v / 4);
       }
-      wind.g.gain.setTargetAtTime(running ? Math.min(0.11, v * 0.0042) : 0, t, 0.2);
+      // The wind: recorded when it has come (it grows with the square of the speed, as wind does), else made in code.
+      const blown = loopSet('wind', running ? Math.min(0.32, (v / 34) * (v / 34) * 0.26) : 0, 0.85 + Math.min(0.4, v / 110), t, 0.25);
+      wind.g.gain.setTargetAtTime(running && !blown ? Math.min(0.11, v * 0.0042) : 0, t, 0.2);
       wind.f.frequency.setTargetAtTime(500 + v * 28, t, 0.2);
       // The tyres in a slide, the rumble off the road, the town's hum.
       const slide = running && v > 4 && !E.water ? Math.min(1, Math.max(0, (Math.abs(drift) - 0.05) * 5)) : 0;
-      tyre.g.gain.setTargetAtTime(slide * 0.15, t, 0.06);
+      // (Recorded: a squeal that turns into a howl the further round the car is; on gravel only a little of it.
+      // And the road under the tyres, which a bicycle or a board has little of and a boat none.)
+      const hard = Math.max(0, Math.min(1, (slide - 0.55) / 0.45));
+      const grip = offRoad ? 0.15 : 1;
+      const sq = loopSet('squeal', slide * (1 - 0.55 * hard) * 0.34 * grip, 0.9 + v / 130 + 0.08 * slide, t, slide > 0 ? 0.05 : 0.12);
+      loopSet('skid', hard * 0.36 * grip, 0.92 + v / 160, t, 0.08);
+      loopSet('road', running && !E.water && !offRoad ? Math.min(0.2, (v / 26) * 0.17) * (kind === 'none' ? 0.35 : 1) : 0, 0.75 + v / 50, t, 0.2);
+      tyre.g.gain.setTargetAtTime(sq ? 0 : slide * 0.15, t, 0.06);
       tyre.f.frequency.setTargetAtTime(1300 + v * 25, t, 0.1);
       // The tyres' note: higher the faster and the further round the car is, wavering.
       const note = 760 + v * 9 + slide * 160 + 30 * Math.sin(t * 3.1);
       for (const s of squeal.os) s.o.frequency.setTargetAtTime(note * s.ratio, t, 0.08);
       squeal.f.frequency.setTargetAtTime(note * 1.6, t, 0.08);
-      squeal.g.gain.setTargetAtTime(slide * slide * 0.05, t, slide > 0 ? 0.05 : 0.12);
+      squeal.g.gain.setTargetAtTime(sq ? 0 : slide * slide * 0.05, t, slide > 0 ? 0.05 : 0.12);
       // A board on a rail: louder and brighter the faster it slides.
       const gr = running && grind > 0 ? Math.min(1, grind / 8) : 0;
-      scrape.n.g.gain.setTargetAtTime(gr ? 0.1 + 0.12 * gr : 0, t, 0.03);
+      const railed = loopSet('scrape', gr ? 0.2 + 0.25 * gr : 0, 0.85 + 0.4 * gr, t, 0.03);
+      scrape.n.g.gain.setTargetAtTime(gr && !railed ? 0.1 + 0.12 * gr : 0, t, 0.03);
       scrape.n.f.frequency.setTargetAtTime(2600 + 1800 * gr, t, 0.05);
-      scrape.g.gain.setTargetAtTime(gr ? 0.006 + 0.008 * gr : 0, t, 0.03);
-      rumble.g.gain.setTargetAtTime(running && offRoad && !E.water ? Math.min(0.25, v * 0.02) : 0, t, 0.1);
+      scrape.g.gain.setTargetAtTime(gr && !railed ? 0.006 + 0.008 * gr : 0, t, 0.03);
+      const rough = running && offRoad && !E.water;
+      const stones = loopSet('gravel', rough ? Math.min(0.42, v * 0.03 + slide * 0.12) : 0, 0.8 + v / 45, t, 0.1);
+      rumble.g.gain.setTargetAtTime(rough ? Math.min(0.25, v * 0.02) * (stones ? 0.35 : 1) : 0, t, 0.1);
       hum.g.gain.setTargetAtTime(E.water ? 0.012 : running ? 0.05 : 0.02, t, 0.5);
       // Birds now and then by day.
       // (By the sea the gulls cry instead; in the marsh the frogs croak, by day and louder by night.)
@@ -542,21 +674,24 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     },
     /** A bump, by how hard (0..1). */
     crash(strength = 0.5) {
+      crashNow(strength);
+    },
+    /** The wheels come down after a jump: a recorded thud when it has come, else the bump's own. */
+    land(strength = 0.3) {
       if (!ctx) return;
-      const t = ctx.currentTime;
-      const s = Math.min(1, Math.max(0.15, strength));
-      const src = ctx.createBufferSource();
-      src.buffer = noise;
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = 500 + 1500 * s;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.5 * s, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18 + 0.25 * s);
-      src.connect(f).connect(g).connect(sfx);
-      src.start(t, Math.random());
-      src.stop(t + 0.6);
-      tone([60 + 30 * Math.random(), 0.25, 'sine', 0.45 * s]);
+      if (!hit(['landing'], { gain: Math.min(0.9, 0.35 + strength), spread: 0.1 })) crashNow(strength);
+    },
+    /** A car going by the other way: a whoosh, `k` how fast the two pass (0..1). Not more than one every two seconds. */
+    passby(k = 0.5) {
+      if (!ctx || ctx.currentTime - lastPass < 2) return;
+      if (hit(['passby'], { gain: 0.25 + 0.4 * k, rate: 0.95 + 0.5 * k, spread: 0.06 })) lastPass = ctx.currentTime;
+    },
+    /** The engine is started (he gets into a car): the starter, for an engine that burns fuel on land. */
+    ignition() {
+      if (!ctx) return;
+      const E = ENGINES[kind];
+      if (E.water || kind === 'electric' || kind === 'none') return;
+      hit(['start'], { gain: 0.5, rate: kind === 'big' ? 0.92 : kind === 'small' || kind === 'moped' ? 1.12 : 1, spread: 0.03 });
     },
     /** A light thing of the street knocked away: a box, a barrel, a sack, a pot, a crate, a bin, a cone. */
     knock(kind) {
@@ -581,6 +716,8 @@ export function createSound({ volume = { master: 0.8, music: 0.6, sfx: 0.9 }, mu
     },
     horn() {
       if (!ctx) return;
+      const own = { small: 'hornSmall', big: 'hornBig', van: 'hornVan', toot: 'hornToot' }[voice.horn];
+      if (own && hit([own], { gain: 0.6 })) return;
       const t = ctx.currentTime;
       const f = ctx.createBiquadFilter();
       f.type = 'lowpass';

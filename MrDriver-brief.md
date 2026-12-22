@@ -193,6 +193,11 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
   look for other radio channels that can be used, so we have music channels as well" (Robin). Which sounds, which
   licences are taken (CC0 and CC BY only), which channels and their order: mine. Every download waits for his OK
   (Robin, 2026-11-04). The station he named from another game is not used: its music and talk are not free.
+- 2026-12-22: "Yes" (Robin), to downloading the 79 free sounds of `Game Developer\docs\sound-sources.md` from
+  Freesound and to publishing the radio's music channels. Then: "Once you are done i want you to push it to git and
+  publish the new version to pages so i can play it when im away from home" (Robin). Which engine each car got, that
+  the supercars share one V10, the turbo's whistle, the exhaust's pops, a horn by the kind of vehicle, the car going
+  by, every level: mine, and unheard.
 - 2026-12-22: the repo is https://github.com/RoppenCato/MrDriver (Robin gave the link: "You need to push all your
   changes etc to git"). Open question 1 is answered.
 

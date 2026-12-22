@@ -166,6 +166,17 @@ Units: metres on the ground, seconds, the car 4.2 m long. One row per number; a 
     megabytes in the old town), and four batches of parked cars a tile for eleven models. The roofs' weight was
     not roofs but a white post at every corner of every wooden house, and each door two boxes. Rule: one batch
     per thing is the cost on a phone, not its triangles; and a "roofs" mesh holds whatever was put in it.
+50. **A recording's revs are in its notes.** Nobody here hears, so an engine loop is known by its spectrum: every
+    note of a four-stroke engine is a multiple of its cycle (two turns), so revs = 120 times the lowest common
+    step; a four's strongest note is 4 times the cycle, a V8's 8 or 4, a V10's 10 and 5. Three sounds named
+    "idle" were at 2 100 revs. Rule: measure each loop (`tools\dev\sound-cut.mjs`) and write the note that proves
+    its revs into the recipe; the cutter checks it is still there after cutting.
+49. **The free sounds decide the design, not the other way.** I built a player for engines recorded both pulling
+    and coasting; no free set has both (one of twenty has it at one speed). And no free supercar is held at steady
+    revs: one V10 serves them all. Rule: find and measure the sounds first, then build what they can feed.
+48. **An MP3 is not a loop.** Its decoder may put a little silence at the start, so a file that loops end to
+    start clicks or stutters in some browsers. Rule: keep a tenth of a second of the loop before and after it in
+    the file and loop a stretch inside, by loop points kept as data.
 47. **A link to my own server was given a day and a half after it was last asked.** Robin, 2026-12-13: "Also link
     doesnt work". `http://localhost:5174` answered on the evening of the 11th; the app stopped the server soon
     after, and the message with the link went out on the 13th with nothing asked again. Rule: a link to a server

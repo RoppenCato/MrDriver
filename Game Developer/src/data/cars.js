@@ -443,6 +443,8 @@ export const SOUND_BY_CLASS = {
   race: 'rally', limo: ['v8', 0.9, 0.8], bus: 'bus', police: ['diesel2', 1.05], sports: 'v8', super: 'v10',
   moped: ['scooter', 1.25], kart: ['scooter', 1.45], mc: 'bike', mower: ['scooter', 0.7, 0.9], tractor: ['van', 0.72, 1.1],
   quad: 'quad', buggy: ['rally', 0.9], trike: 'harley', spyder: ['bike', 0.85], jeep: ['v8', 0.92], slingshot: ['turbo4', 1.05],
+  // The boats: an outboard, a speedboat, a marine diesel, a jet ski, an airboat.
+  rib: 'outboard', boat: 'speedboat', racer: ['outboard2', 1.08], yacht: 'marine', jetski: 'jetski', airboat: 'airboat',
 };
 // The cars that have their own (mine, 2026-12-22; nobody has heard them side by side yet). The supercars all have
 // the one V10 there is a free recording of, each tuned a little: no free recording of a V12, a flat-six or a
@@ -452,8 +454,19 @@ export const SOUND_BY_CAR = {
   epa: ['oldcarb', 1.08], vespa: 'scooter', raket: null, formel: ['v10', 1.2, 1.1],
   p911: ['v10', 0.86], huracan: 'v10', guld: ['v10', 1.02], jesko: ['v10', 0.9, 1.15], testarossa: ['v10', 1.1],
   countach: ['v10', 1.13, 1.1], f8: ['v10', 0.94], m720s: ['v10', 0.91], svj: ['v10', 1.16, 1.15], chiron: ['v8', 1.12, 1.2],
-  mustang: 'v8', c8: ['v8', 1.08], g63: ['v8', 0.95, 1.1],
+  mustang: 'v8', c8: ['v8', 1.08], g63: ['v8', 0.95, 1.1], vattenskoterturbo: ['jetski', 1.12, 1.1],
 };
+// The horn by the kind of vehicle (recorded: a small car's, a bigger car's, a van's, a toot for the small rides).
+// A bicycle, a board and a boat keep the one made in code.
+const HORN_BY_CLASS = {
+  small: 'small', hot: 'small', electric: 'small', race: 'small', slingshot: 'small',
+  estate: 'big', classic: 'big', suv: 'big', limo: 'big', police: 'big', sports: 'big', super: 'big', rocket: 'big',
+  van: 'van', bus: 'van', monster: 'van', tractor: 'van', jeep: 'van',
+  moped: 'toot', kart: 'toot', mc: 'toot', quad: 'toot', mower: 'toot', golf: 'toot', buggy: 'toot', spyder: 'toot', trike: 'toot',
+};
+export const hornOf = (model) => HORN_BY_CLASS[model.cls] ?? null;
+// The petrol engines with a turbo: a whistle on the gas and a hiss when it is let up.
+export const TURBO = new Set(['golf', 'saab900', 'rally', 'jesko', 'chiron', 'm720s', 'f8', 'g63']);
 export function soundOf(model, look = {}) {
   const s = model.sound !== undefined ? model.sound : model.id in SOUND_BY_CAR ? SOUND_BY_CAR[model.id] : SOUND_BY_CLASS[model.cls] ?? null;
   if (!s) return null;

@@ -90,4 +90,28 @@ export const ENGINE_SETS = {
     {"file":"engines/bus-1.mp3","rpm":600,"gain":0.9,"loop":[0.06,3.0614]},
     {"file":"engines/bus-2.mp3","rpm":1896,"loop":[0.06,2.368]},
   ] },
+  // an outboard motor on a river boat at a steady speed (nomadas)
+  "outboard": { idle: 1500, redline: 4700, gain: 1, layers: [
+    {"file":"engines/outboard-1.mp3","rpm":3000,"loop":[0.06,3.341]},
+  ] },
+  // an outboard motor flat out, recorded on board (kyles)
+  "outboard2": { idle: 1400, redline: 3900, gain: 1, layers: [
+    {"file":"engines/outboard2-1.mp3","rpm":3000,"loop":[0.06,3.3786]},
+  ] },
+  // a speedboat, one loop (morganpurkis)
+  "speedboat": { idle: 1500, redline: 4500, gain: 1, layers: [
+    {"file":"engines/speedboat-1.mp3","rpm":3000,"loop":[0.06,3.2698]},
+  ] },
+  // a marine diesel (AugustSandberg)
+  "marine": { idle: 800, redline: 2300, gain: 1, layers: [
+    {"file":"engines/marine-1.mp3","rpm":1200,"loop":[0.06,3.3397]},
+  ] },
+  // a jet ski held at speed (wjauch)
+  "jetski": { idle: 1700, redline: 5400, gain: 1, layers: [
+    {"file":"engines/jetski-1.mp3","rpm":3600,"loop":[0.06,2.1408]},
+  ] },
+  // an airboat: an aero engine and its propeller (Watchforsnakes)
+  "airboat": { idle: 1500, redline: 3900, gain: 1, layers: [
+    {"file":"engines/airboat-1.mp3","rpm":2700,"loop":[0.06,3.1909]},
+  ] },
 };

@@ -44,7 +44,7 @@ import { THINGS } from './sim/furniture.js';
 import { coinsOf, seaCoinsOf, buoyCourse, createCoins, worth, COIN } from './sim/coins.js';
 import { createCoinsView } from './view/coins.js';
 import { channelsFor, createRadio } from './audio/radio.js';
-import { engineOf, soundOf } from './data/cars.js';
+import { engineOf, hornOf, soundOf, TURBO } from './data/cars.js';
 import { withRivals } from './sim/rivals.js';
 import { sightsOf, villaOf, hiddenOf } from './sim/sights.js';
 import { rampsOf, rampHeight, railCatch, railStep, overRail, RAIL_H } from './sim/ramps.js';
@@ -658,8 +658,12 @@ function setDriving(entry, look = defaultLook(entry), perf = {}) {
   const st = entry.stats;
   // (A sport exhaust is deeper and brighter, a race one more so: Robin, 2026-11-21, "Exhausts that change the sound".)
   const exh = look.exhaust === 'race' ? { p: 0.86, b: 1.7 } : look.exhaust === 'sport' ? { p: 0.93, b: 1.3 } : { p: 1, b: 1 };
-  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)) }, soundOf(entry, look));
+  sound.setEngine(engineOf(entry), { pitch: Math.max(0.6, Math.min(1.45, (1.3 - st.mass * 0.35 + (st.top - 150) / 600) * exh.p)), bright: Math.max(0.7, Math.min(2.2, (0.6 + st.accel / 20) * exh.b)), horn: hornOf(entry), pops: look.exhaust === 'race' ? 1 : look.exhaust === 'sport' ? 0.6 : engineOf(entry) === 'sporty' ? 0.22 : 0, turbo: TURBO.has(entry.id) }, soundOf(entry, look));
+  // (Another vehicle: its engine is started.)
+  if (entry.id !== startedId) sound.ignition();
+  startedId = entry.id;
 }
+let startedId = null;
 // True while he is out in a boat (`state.afloat` says which): the car waits at the station.
 let boating = false;
 /** The car the rules say is active, on the road (rebuilt only when it or its look or parts changed). */
@@ -705,6 +709,8 @@ controls.onNotch((n) => hud.showNotch(n));
 // A gear changed on the keyboard: shown under the speed, and heard (Robin, 2026-12-01: "Make the car sound change
 // when shifting gear").
 let shownGear = 0;
+// The traffic's cars that are beside him now, so each is heard going by once.
+const passing = new WeakSet();
 controls.onGear((g) => {
   hud.showGear(g);
   if (g !== shownGear) sound.shift(g > shownGear);
@@ -1853,6 +1859,16 @@ function updateStreetLife(dt) {
     state.trams.step(h, car);
     rem -= h;
   }
+  // A car of the traffic going by the other way: a whoosh as it passes (Robin, 2026-12-22: "driving sounds").
+  for (const t of state.traffic.cars) {
+    const near = (t.x - car.x) ** 2 + (t.z - car.z) ** 2 < 81;
+    if (near && !passing.has(t)) {
+      const rel = Math.hypot(t.dx * t.v - Math.sin(car.heading) * car.speed, t.dz * t.v - Math.cos(car.heading) * car.speed);
+      if (rel > 14) sound.passby(Math.min(1, (rel - 14) / 30));
+    }
+    if (near) passing.add(t);
+    else passing.delete(t);
+  }
   // The cars of the traffic, and a race's rivals with them.
   const carHeight = (c) => (c.rival ? state.world.groundAt(c.x, c.z) : roadHeight(c.x, c.z, state.graph.edges[c.e].road));
   let onStreet = state.rivals ? state.traffic.cars.concat(state.rivals.cars) : state.traffic.cars;
@@ -2188,7 +2204,7 @@ function updateFx(dt, landed) {
   }
   if (landed > (driving.P.hops ? 5 : 3)) {
     chase.shake(Math.min(0.25, landed * 0.04));
-    sound.crash(Math.min(0.45, landed * 0.07));
+    sound.land(Math.min(0.45, landed * 0.07));
   }
 }
 
@@ -2486,6 +2502,17 @@ window.dev = {
     const off = new OfflineAudioContext(2, 44100 * seconds, 44100);
     const s = createSound({ volume: settings.volume, context: off });
     s.unlock();
+    let recorded;
+    // ('car:passat': the car's recorded engine and the recorded hits, fetched and played by this browser, unheard.)
+    if (what.startsWith('car:')) {
+      const e = CAR_BY_ID[what.slice(4)];
+      s.setEngine(engineOf(e), { horn: hornOf(e), pops: 1, turbo: TURBO.has(e.id) }, soundOf(e, defaultLook(e)));
+      await s.loaded();
+      recorded = !!s.recorded;
+      s.drive({ speed: 20, top: 50, pull: 1, drift: 0.5, offRoad: false, running: true });
+      s.horn();
+      s.crash(0.9);
+    } else
     if (what === 'drift') s.drive({ speed: 16, top: 40, pull: 0.5, drift: 0.4, offRoad: false, running: true });
     else if (what === 'grind') s.drive({ speed: 5, top: 8, pull: 0, drift: 0, offRoad: false, running: true, grind: 5 });
     else if (what === 'knocks') for (const k of ['box', 'barrel', 'sack', 'pot', 'crate', 'bin', 'cone']) s.knock(k);
@@ -2502,7 +2529,7 @@ window.dev = {
       peak = Math.max(peak, Math.abs(d[i]));
       sum += d[i] * d[i];
     }
-    return { what, seconds, rms: Math.round(Math.sqrt(sum / d.length) * 1000) / 1000, peak: Math.round(peak * 1000) / 1000 };
+    return { what, seconds, rms: Math.round(Math.sqrt(sum / d.length) * 1000) / 1000, peak: Math.round(peak * 1000) / 1000, ...(recorded === undefined ? {} : { recorded }) };
   },
   coins: () => state.coins,
   /** The boat stations; the nearest one's shelf opened; a boat put in the water there; back ashore. */

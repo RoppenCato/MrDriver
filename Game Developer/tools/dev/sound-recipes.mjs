@@ -128,7 +128,70 @@ export const ENGINES = {
       { src: 803761, rpm: 1896, f: 31.6 },
     ],
   },
+  // The boats: one loop each, played slower at rest and faster flat out (a boat has no gears).
+  outboard: {
+    what: 'an outboard motor on a river boat at a steady speed (nomadas)',
+    idle: 1500, redline: 4700,
+    layers: [{ src: 690161, rpm: 3000, f: 103.6, from: 12, to: 110, len: 3.2 }],
+  },
+  outboard2: {
+    what: 'an outboard motor flat out, recorded on board (kyles)',
+    idle: 1400, redline: 3900,
+    layers: [{ src: 637744, rpm: 3000, f: 49.15, from: 10, to: 110, len: 3.2 }],
+  },
+  speedboat: {
+    what: 'a speedboat, one loop (morganpurkis)',
+    idle: 1500, redline: 4500,
+    layers: [{ src: 394287, rpm: 3000, f: 47.7, from: 0.2, to: 5.5, len: 3.2 }],
+  },
+  marine: {
+    what: 'a marine diesel (AugustSandberg)',
+    idle: 800, redline: 2300,
+    layers: [{ src: 264864, rpm: 1200, f: 30.6, from: 10, to: 65, len: 3.2 }],
+  },
+  jetski: {
+    what: 'a jet ski held at speed (wjauch)',
+    idle: 1700, redline: 5400,
+    layers: [{ src: 212441, rpm: 3600, f: 62.5, from: 5.9, to: 8.7, len: 2.0, flat: true }],
+  },
+  airboat: {
+    what: 'an airboat: an aero engine and its propeller (Watchforsnakes)',
+    idle: 1500, redline: 3900,
+    layers: [{ src: 818272, rpm: 2700, f: 81.7, from: 6, to: 52, len: 3.2 }],
+  },
 };
 
-// A hit (`from`, `len`, levelled by its `peak`) or a loop (`loop: true`, `len`, levelled by its `rms`).
-export const FX = {};
+// A hit (`from`, `len`, faded `in` and `out`, levelled by its `peak`) or a loop (`loop: true`, looked for between
+// `from` and `to`, `len` long, levelled by its `rms`; `flat`: a recording that swells and fades, evened out first).
+export const FX = {
+  // The engine's small sounds.
+  start: { src: 401558, from: 0, len: 1.5, out: 0.45, peak: 0.6 },
+  shift1: { src: 385936, from: 0.13, len: 0.36, peak: 0.7 },
+  shift2: { src: 629324, from: 0.27, len: 0.4, peak: 0.7 },
+  backfire: { src: 385935, from: 0, len: 0.4, peak: 0.9 },
+  // The tyres, the road, the wind: loops.
+  squeal: { src: 71739, loop: true, from: 5, to: 13.5, len: 3.5, flat: true },
+  skid: { src: 71740, loop: true, from: 3.6, to: 5.8, len: 1.7 },
+  gravel: { src: 341069, loop: true, from: 0.4, to: 7.2, len: 4, flat: true },
+  road: { src: 425398, loop: true, from: 22, to: 36, len: 4, hp: 40 },
+  wind: { src: 439242, loop: true, from: 10, to: 60, len: 5, hp: 40 },
+  scrape: { src: 385939, loop: true, from: 0.3, to: 4.0, len: 3 },
+  // Hits: a landing, crashes small, middle and big, glass.
+  landing: { src: 385933, from: 0, len: 0.75, peak: 0.8 },
+  crashS1: { src: 332056, from: 0, len: 0.3, peak: 0.8 },
+  crashS2: { src: 151624, from: 0, len: 0.5, peak: 0.8 },
+  crashS3: { src: 385940, from: 0, len: 0.9, out: 0.3, peak: 0.8 },
+  crashM1: { src: 332058, from: 0, len: 0.9, out: 0.15, peak: 0.85 },
+  crashM2: { src: 385937, from: 0.08, len: 1.3, out: 0.4, peak: 0.85 },
+  crashM3: { src: 385938, from: 0.05, len: 0.7, out: 0.2, peak: 0.85 },
+  crashL1: { src: 237375, from: 0, len: 2.6, out: 0.8, peak: 0.9 },
+  crashL2: { src: 592388, from: 0, len: 2.1, out: 0.4, peak: 0.9 },
+  glass: { src: 587928, from: 0.04, len: 1.2, out: 0.3, peak: 0.7 },
+  // Horns: a small car, a bigger one, a van, a toot for the small rides.
+  hornSmall: { src: 732545, from: 2.05, len: 0.82, in: 0.005, out: 0.05, peak: 0.6 },
+  hornBig: { src: 182474, from: 1.6, len: 1.0, in: 0.01, out: 0.08, peak: 0.6 },
+  hornVan: { src: 425848, from: 1.99, len: 0.95, in: 0.005, out: 0.05, peak: 0.6 },
+  hornToot: { src: 434878, from: 0, len: 0.42, out: 0.05, peak: 0.6 },
+  // A car going by the other way.
+  passby: { src: 462862, from: 0.5, len: 4.6, in: 0.5, out: 1.0, peak: 0.7 },
+};

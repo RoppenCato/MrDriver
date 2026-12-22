@@ -1,8 +1,13 @@
 # Free sounds found for the game, and what each would be used for
 
 Robin, 2026-12-22: "I want you to search online for good free sounds to use. Would be even better if there is some
-variation and also different car sounds." Searched and read on 2026-12-22 by Arthur, GD. **Nothing on this page has
-been downloaded**: each download waits for Robin's OK in the chat (Robin, 2026-11-04; `docs\sound-demands.md`).
+variation and also different car sounds." Searched and read on 2026-12-22 by Arthur, GD. **Robin said yes to
+downloading these 79 on 2026-12-22**; they are in `work\sounds\raw` on his PC (not in the repo). 60 of them were
+used: which, and for what, is `public\audio\CREDITS.md`; how the game uses them, `docs\state\sound.md`. Not used:
+the Ferrari, the Maserati, the sports car pulling away, the Porsche and the Subaru (no steady revs to loop), the
+Rover, the Kona's idle, door and parking brake, the second door, the handbrake, the two indicators, one bus loop,
+one of the muscle car's loops, the truck's idle, the diesel's stop, the handbrake turn, braking on gravel (19 in
+all). Any further download needs a new yes.
 
 All of it is on Freesound (freesound.org). Every line below was read on the sound's own page that day: its title,
 its author, its licence. Two licences only:

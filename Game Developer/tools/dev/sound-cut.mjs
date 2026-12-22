@@ -9,7 +9,8 @@ import { comb, decode, follow, level, peaks, pitchAt, RATE, root, spectrum } fro
 
 const args = process.argv.slice(2);
 const opt = (n, d) => (args.includes(`--${n}`) ? Number(args[args.indexOf(`--${n}`) + 1]) : d);
-const ids = args.filter((a, i) => /^\d+$/.test(a) && !(args[i - 1] || '').startsWith('--'));
+// (a sound's number on Freesound has five digits or more; shorter numbers are seconds and rates)
+const ids = args.filter((a) => /^\d{5,}$/.test(a));
 const step = opt('track', 0);
 const lo = opt('lo', 20);
 const hi = opt('hi', 400);
@@ -70,5 +71,20 @@ for (const id of ids) {
       rows.push(`${t.toFixed(1)}s ${r.rms.toFixed(3)} ${p.f.toFixed(1)}Hz(${p.strength.toFixed(2)})`);
     }
     console.log('  ' + rows.join(' | '));
+  }
+}
+
+// --shape [step]: the whole file's loudness along its length as one row of digits (0 = silence, 9 = full), a digit
+// every `step` seconds (0.05 if not said): where a hit starts and how long it rings, where a horn sounds.
+if (args.includes('--shape')) {
+  const st = Number(args[args.indexOf('--shape') + 1]) > 0 ? Number(args[args.indexOf('--shape') + 1]) : 0.05;
+  for (const id of ids) {
+    const x = decode(join(root, 'work/sounds/raw', `${id}.mp3`));
+    let row = '';
+    for (let a = 0; a < x.length; a += Math.floor(st * RATE)) {
+      const r = level(x, a, Math.min(x.length, a + Math.floor(st * RATE))).rms;
+      row += String(Math.max(0, Math.min(9, Math.round((20 * Math.log10(Math.max(1e-6, r)) + 54) / 6))));
+    }
+    console.log(`${id} (${st} s a digit): ${row}`);
   }
 }

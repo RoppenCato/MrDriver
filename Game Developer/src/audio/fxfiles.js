@@ -2,5 +2,29 @@
 // The recorded effects: each a file under public/audio/, a loop with where it comes round, or a hit.
 // Where every file comes from, its author and its licence: public/audio/CREDITS.md.
 export const FX_FILES = {
-
+  "start": {"file":"fx/start.mp3","seconds":1.5},
+  "shift1": {"file":"fx/shift1.mp3","seconds":0.36},
+  "shift2": {"file":"fx/shift2.mp3","seconds":0.4},
+  "backfire": {"file":"fx/backfire.mp3","seconds":0.4},
+  "squeal": {"file":"fx/squeal.mp3","loop":[0.06,3.5617],"seconds":3.502},
+  "skid": {"file":"fx/skid.mp3","loop":[0.06,1.7565],"seconds":1.697},
+  "gravel": {"file":"fx/gravel.mp3","loop":[0.06,4.0848],"seconds":4.025},
+  "road": {"file":"fx/road.mp3","loop":[0.06,3.9649],"seconds":3.905},
+  "wind": {"file":"fx/wind.mp3","loop":[0.06,5.0903],"seconds":5.03},
+  "scrape": {"file":"fx/scrape.mp3","loop":[0.06,3.0933],"seconds":3.033},
+  "landing": {"file":"fx/landing.mp3","seconds":0.75},
+  "crashS1": {"file":"fx/crashS1.mp3","seconds":0.3},
+  "crashS2": {"file":"fx/crashS2.mp3","seconds":0.5},
+  "crashS3": {"file":"fx/crashS3.mp3","seconds":0.9},
+  "crashM1": {"file":"fx/crashM1.mp3","seconds":0.9},
+  "crashM2": {"file":"fx/crashM2.mp3","seconds":1.3},
+  "crashM3": {"file":"fx/crashM3.mp3","seconds":0.7},
+  "crashL1": {"file":"fx/crashL1.mp3","seconds":2.6},
+  "crashL2": {"file":"fx/crashL2.mp3","seconds":2.1},
+  "glass": {"file":"fx/glass.mp3","seconds":1.2},
+  "hornSmall": {"file":"fx/hornSmall.mp3","seconds":0.82},
+  "hornBig": {"file":"fx/hornBig.mp3","seconds":1},
+  "hornVan": {"file":"fx/hornVan.mp3","seconds":0.95},
+  "hornToot": {"file":"fx/hornToot.mp3","seconds":0.42},
+  "passby": {"file":"fx/passby.mp3","seconds":4.6},
 };
