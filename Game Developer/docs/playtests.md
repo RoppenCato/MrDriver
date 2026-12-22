@@ -217,3 +217,8 @@ Not seen on a phone, and Robin's own save not seen getting its Passat.
 **Published a sixth time** 2026-12-22 (Robin: "Yes", to "publish the radio fix with the music channels"): the radio
 on Sveriges Radio's fixed addresses with P3, P4 Plus, P3 Din gata and P2. Build `index-BUHmI43v.js`, the live name
 matched, 239 pictures a second in hidden Edge, no errors. The radio not heard through the game's own button.
+
+**Published a seventh time** 2026-12-22 (Robin: "push it to git and publish the new version to pages so i can play
+it when im away from home"): every car's recorded engine and the recorded driving sounds. Build
+`index-DM_FoicO.js`, the live name matched after half a minute, the sound files answer on the live site (audio/mpeg),
+239 pictures a second in hidden Edge, no errors. Nobody has heard it in the game yet: Robin's ears are the test.
