@@ -285,3 +285,7 @@ Rule: lesson 53. Not published.
 speed and slope, quarter pipes up and back down), its surroundings, no trees on the ramps, the start that faces
 the park. Build `index-DfubpPNP.js`, the live file matches the build, 170 pictures a second in hidden Edge, no
 errors. Not ridden by hand with tricks; not tried on a phone.
+
+**Robin, 2026-12-22, after the twelfth publish**: "The quarter pipes throw you too high". Done: 0.62 of the speed
+goes up, was 0.95, and never more than 5.5 m/s. Measured on a bicycle at 27 km/h: 0.3 m over the lip and 0.6 s in
+the air, was 1.3 m and a second. Not published.

@@ -39,6 +39,10 @@ export function rampHeight(ramps, x, z) {
 // and gives it back going down; and a rider who reaches a quarter pipe's lip goes straight up from it with the
 // speed he came with, turns in the air and comes down into the same ramp. The numbers are mine.
 
+/** How much of a rider's speed up a quarter pipe sends him up off its lip, and the most it can be (m/s). */
+export const LIP_SHARE = 0.62;
+export const LIP_MAX = 5.5;
+
 /** A step up higher than this, steeper than a wall's lean, is a ledge: nothing rolls up it. */
 export const LEDGE = 0.3;
 
@@ -91,7 +95,9 @@ export function lipFlight(ramp, way, speed, g = 9.81 * 1.25) {
   const dx = Math.sin(way);
   const dz = -Math.cos(way);
   const f = dx * ramp.fx + dz * ramp.fz;
-  const up = Math.max(1.6, Math.abs(speed) * f * 0.95);
+  // (Robin, 2026-12-22: "The quarter pipes throw you too high": 0.62 of the speed, was 0.95, and never more than
+  // 5.5 m/s, which is 1.2 m over the lip.)
+  const up = Math.min(LIP_MAX, Math.max(1.6, Math.abs(speed) * f * LIP_SHARE));
   const side = Math.abs(speed) * (dx * -ramp.fz + dz * ramp.fx);
   const ox = dx - 2 * f * ramp.fx;
   const oz = dz - 2 * f * ramp.fz;

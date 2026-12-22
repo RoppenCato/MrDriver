@@ -267,7 +267,9 @@ describe('how a ramp is ridden', async () => {
     const slow = lipFlight(quarter, N, 4);
     const fast = lipFlight(quarter, N, 8);
     expect(fast.up).toBeGreaterThan(slow.up * 1.8);
-    expect(fast.seconds).toBeGreaterThan(1); // time for a trick
+    expect(fast.seconds).toBeGreaterThan(0.7); // time for a trick
+    // Never thrown high (Robin, 2026-12-22: "The quarter pipes throw you too high"): at most 1.3 m over the lip.
+    expect((lipFlight(quarter, N, 20).up ** 2) / (2 * 9.81 * 1.25)).toBeLessThan(1.3);
     expect(Math.abs(Math.cos(fast.out) - Math.cos(Math.PI))).toBeLessThan(1e-6); // straight in, straight back
     expect(fast.side).toBeCloseTo(0, 6);
     // At an angle: he drifts along the lip, and comes out as a ball off a wall.

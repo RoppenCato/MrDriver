@@ -385,12 +385,13 @@ air and can do a trick, then land back down in the ramp"). The rules are pure, i
 - `rampSlope` and `slopePull`: a slope takes a rider's speed going up and gives it back going down (boards,
   bicycles, kick-scooters only: a car has an engine).
 - `lipOf` and `lipFlight`: a rider going up a quarter pipe who reaches its lip goes straight up with the speed he
-  came with (0.95 of it, at least 1.6 m/s), drifts along the lip, turns in the air and lands in the same ramp,
+  came with (0.62 of it, between 1.6 and 5.5 m/s: Robin, 2026-12-22, "The quarter pipes throw you too high", it
+  was 0.95 with no top), drifts along the lip, turns in the air and lands in the same ramp,
   rolling out as a ball comes off a wall (`state.vert`); the view keeps him on the curve on the way down.
 - In the view a step up gives no speed upward (it gave up to the vehicle's own speed, which threw a rider off the
   pyramid's joint), and a slope gives at most 1.1 times the speed.
-The numbers are mine. Measured in the pane on a bicycle: up the north quarter pipe at 27 km/h, 1.3 m over the lip,
-about a second in the air, down into it and out again at the speed he came with; three kickers jumped, each by
+The numbers are mine. Measured in the pane on a bicycle: up the north quarter pipe at 27 km/h, 0.3 m over the lip
+(it was 1.3), 0.6 s in the air, down into it and out again at the speed he came with; three kickers jumped, each by
 its own slope; the pyramid crossed with no hop; a ramp's back and a low box's side stop him.
 
 The skate park's surroundings (Robin: "there should be some more details around. It looks empty and weird"): a
