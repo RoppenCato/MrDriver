@@ -263,3 +263,8 @@ the skate park, with boards, bicycles and kick-scooters only; the credits after 
 The same day: "that button to change vehicle is too big. It should be a round icon on the side like the others."
 Done: a round purple icon the others' size, under the radio and the view (a car on the test ground, a board in
 the skate park). Not published.
+
+**Published an eleventh time** 2026-12-22 (Robin, to "Want me to publish all four to mrdriver.pages.dev?": "Yeah"):
+the jump's tilt, the skate park, the credits after the town list, the round vehicle button. Build
+`index-B45xtukv.js`, the live file matches the build, 168 pictures a second in hidden Edge, no errors. Not tried on
+a phone.
