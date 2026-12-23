@@ -517,6 +517,13 @@ const settingsUi = createSettings({
     if (state.car && document.getElementById('menu').hidden) resume();
   },
   onTilt: () => controls.requestTilt(),
+  // The sky held at an hour (not saved; the rules' clock runs on): see SKY_HOURS.
+  sky: () => (state.skyHold === null || state.skyHold === undefined ? 'clock' : String(state.skyHold)),
+  onSky: (v) => {
+    state.skyHold = v === 'clock' ? null : Number(v);
+    state.hour = state.skyHold === null ? gameHour(session.state) : state.skyHold;
+    if (state.car) showClock();
+  },
 });
 controls.setTilt(settings.steering === 'tilt');
 controls.setStickSide(settings.stickSide);
@@ -2188,7 +2195,7 @@ function showClock() {
 
 /** The time of day: one game hour every two real minutes; the sky, the light, the windows and lamps, the headlights. */
 function updateDay(dt) {
-  state.hour = (state.hour + dt / 120) % 24;
+  state.hour = state.skyHold !== null && state.skyHold !== undefined ? state.skyHold : (state.hour + dt / 120) % 24;
   state.time += dt;
   const light = view.setDay(state.hour, dt);
   setTownNight(state.kit, light.night, state.time);

@@ -207,6 +207,8 @@ A line each, newest at the bottom: the date, the decision, Robin's words.
 - 2026-12-22: a skate park on the start screen, where only boards, bicycles and kick-scooters go (Robin: "only
   what makes sense, like skate, bike etc"); in a jump the nose stays up off the ramp and tips forward slowly
   (Robin). The park's things and how fast the nose eases: mine.
+- 2026-12-23: the settings can jump to day, evening or night, to show how the town looks (Robin). Only what is
+  seen is held, the game's days run on, and it is not saved: mine.
 - 2026-12-22: a jump comes from the speed and the slope, never from touching a ramp; a quarter pipe sends a rider
   straight up to do a trick and land back in it, "like in a skategame"; the skate park stands among houses, a
   pitch and woods; after a fall he faces the park (Robin). The numbers and what stands round it: mine.

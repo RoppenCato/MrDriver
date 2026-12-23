@@ -51,7 +51,14 @@ export function createPauseMenu(handlers) {
  * or off, the backup code out and in, starting over, the log. `get()` gives the settings, `set(patch)` saves a change;
  * `session` for the backup code and the reset.
  */
-export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
+/**
+ * The sky held at an hour, to show the town by day, evening or night (Robin, 2026-12-23: "I wanna show what it looks
+ * like in the night. Can you add to the settings so i can jump to day/night?"). Only what is seen: the game's own
+ * clock (the rent, the days) runs on, and the hold is not saved. The hours are mine.
+ */
+export const SKY_HOURS = [['clock', 'Klockan'], ['13', 'Dag'], ['20.5', 'Kväll'], ['23.5', 'Natt']];
+
+export function createSettings({ get, set, session, onLog, onClose, onTilt, sky, onSky }) {
   const el = sheet('settings');
   let resetArmed = 0;
 
@@ -69,6 +76,9 @@ export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
       ${seg('song', [['solsken', 'Solsken'], ['kvall', 'Kvällstur'], ['landsvag', 'Landsväg'], ['off', 'Av']], s.song || 'solsken')}
       <h4>Grafik</h4>
       ${seg('quality', [['auto', 'Auto'], ...Object.keys(QUALITY).map((k) => [k, QUALITY[k].name])], s.quality)}
+      <h4>Tid på dygnet</h4>
+      <div class="seg">${SKY_HOURS.map(([v, n]) => `<button type="button" data-sky="${v}" class="${String(sky ? sky() : 'clock') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <p class="note">Hoppa till dag, kväll eller natt för att se hur stan ser ut. Klockan står still där tills du väljer Klockan igen.</p>
       <h4>Kontroller</h4>
       ${seg('controls', [['stick', 'Spak'], ['pedals', 'Pedaler']], s.controls)}
       <p class="note">Spak: en tumme på spaken längst ner. Högre upp kör fortare, längst ner backar du, åt sidan svänger du. Pedaler: tryck GAS och BROMS, styr med resten av skärmen.</p>
@@ -100,6 +110,10 @@ export function createSettings({ get, set, session, onLog, onClose, onTilt }) {
       if (key === 'fuelWear') v = v === 'true';
       if (key === 'steering' && v === 'tilt' && onTilt) onTilt();
       set({ [key]: v });
+      render();
+    }));
+    el.querySelectorAll('[data-sky]').forEach((b) => b.addEventListener('click', () => {
+      if (onSky) onSky(b.dataset.sky);
       render();
     }));
     el.querySelectorAll('[data-slide]').forEach((inp) => inp.addEventListener('input', () => {

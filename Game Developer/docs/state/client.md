@@ -357,3 +357,11 @@ stepped down, the picture made smaller) with their time; "Kopiera" copies the te
 
 Vite 8; `vite-plugin-pwa` makes the manifest and a service worker that caches the page, the script and the town
 files, so an installed game plays with no network. `npm run build` → `dist\`; `npm run preview` serves it.
+
+## The sky held at an hour
+
+In the settings, "Tid på dygnet": Klockan, Dag (13:00), Kväll (20:30), Natt (23:30) (Robin, 2026-12-23: "I wanna show
+what it looks like in the night. Can you add to the settings so i can jump to day/night?"). It holds what is seen
+(the sky, the lamps, the windows, the headlights, the small clock's hour) until "Klockan" is chosen again; the
+rules' clock (the days, the rent) runs on, and the hold is not saved: a fresh start follows the clock. The hours and
+that it is not saved are mine. `SKY_HOURS` in `src/ui/menus.js`, `state.skyHold` in `main.js`.
